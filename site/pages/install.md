@@ -14,7 +14,7 @@
 
 1. **Download** the zip from the [latest release](https://github.com/Whacker007/vitomir/releases/latest). Vitomir is
    published only there; a copy from anywhere else is not this project's.
-2. **Unzip the whole Vitomir folder** into a folder of your own, such as `C:\Games\Vitomir`. Unzip it first: do not start
+2. **Unzip the whole zip** into a folder of your own, such as `C:\Games\Vitomir`. Unzip it first: do not start
    it from inside the zip. And never put it:
    - in **Program Files**: Windows does not let programs there keep their own files beside them;
    - in **the game's own folder** (Steam's `steamapps\common`, GOG's `GOG Games`, or a disc install's): the store can
@@ -50,7 +50,8 @@ Your original saves are only read.
 
 ## Updating and removing
 
-- **Updating:** unzip the new version over the old one. Your saves and settings stay in your user folder.
+- **Updating:** unzip the new version into the same folder, letting it replace the files. Your saves and settings stay in
+  your user folder. (1.0.0's zip held a `Vitomir` folder of its own; from 1.0.1 the files are at the zip's top.)
 - **Removing:** delete the Vitomir folder, and your user folder too, which holds your saves, settings and other files, if you want
   those gone. Delete the shortcuts
   if you made them; FFmpeg, if Setup installed it, is removed from Windows' installed apps like any other program.

@@ -16,6 +16,9 @@ A hotfix for what players found in the first week.
   could not be moved at all.
 - **The launcher's module list** no longer fails now and then on Windows when its order is changed several times in a
   row ("Access to the path is denied"): the save is tried again while Windows briefly holds the file.
+- **The zip unpacks straight into the folder you choose** (no `Vitomir` folder inside it any more). To update, unzip it
+  into your Vitomir folder, such as `C:\Games\Vitomir`, and let it replace the files; your saves, settings and imported
+  game are kept. 1.0.0's zip had a folder of its own, so unzipping it into `C:\Games\Vitomir` made a second one inside.
 - **Keep Swivel Lock** (the quality-of-life switch that was *Relock After Menus*): the swivel lock now comes back on
   after conversations, cutscenes, level changes and loads too, not only after menus.
 

@@ -22,7 +22,7 @@ What you need
 Installing
 ----------
 
-1. Unzip the whole Vitomir folder to a folder of your own, such as
+1. Unzip the whole zip into a folder of your own, such as
    C:\Games\Vitomir. Never into Program Files, and never into the game's own
    folder (Steam's steamapps\common, GOG's, or a CD install's): a store can
    change or delete files there when it updates, checks or uninstalls the
@@ -67,12 +67,12 @@ folder keeps yours.
 Updating
 --------
 
-Unzip the new version over this folder, or beside it. Your saves and settings
-stay where they are, in your user folder. A new version unzipped into another
-folder needs your vitomir.ini copied beside its vitomir-launcher.exe, or, on
-its first start, "Use an existing one..." to point it at your user folder.
-To remove Vitomir, delete its folder (and the user folder too, if you want
-your saves gone).
+Unzip the new version into this same folder, letting it replace the files.
+Your saves and settings stay where they are, in your user folder. A new
+version unzipped into another folder needs your vitomir.ini copied beside its
+vitomir-launcher.exe, or, on its first start, "Use an existing one..." to
+point it at your user folder. To remove Vitomir, delete its folder (and the
+user folder too, if you want your saves gone).
 
 Thanks
 ------

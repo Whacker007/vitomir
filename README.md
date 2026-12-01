@@ -29,7 +29,7 @@ this engine plays.
 
 1. **Download** the zip from the [latest release](https://github.com/Whacker007/vitomir/releases/latest). Vitomir is
    published only here; a copy from anywhere else is not this project's.
-2. **Unzip the whole Vitomir folder** into a folder of your own, such as `C:\Games\Vitomir`. Unzip it first: do not start
+2. **Unzip the whole zip** into a folder of your own, such as `C:\Games\Vitomir`. Unzip it first: do not start
    it from inside the zip. And never put it:
    - in **Program Files**: Windows does not let programs there keep their own files beside them;
    - in **the game's own folder** (Steam's `steamapps\common`, GOG's `GOG Games`, or a disc install's): the store can
@@ -43,7 +43,8 @@ this engine plays.
    **Play**.
 5. If you want them, Setup's last section makes a Desktop and a Start menu shortcut (nothing is made unless you ask).
 
-**Updating:** unzip the new version over the old one. Your saves and settings stay in your user folder. **Removing:**
+**Updating:** unzip the new version into the same folder, letting it replace the files. Your saves and settings stay in
+your user folder. **Removing:**
 delete the Vitomir folder, and the user folder too if you want your saves gone.
 
 ## Building from source

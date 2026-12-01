@@ -1,8 +1,9 @@
 # Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 # Free for noncommercial use, never to be sold, never shipped with the original game's files.
-# Builds release 1's package: one zip, Vitomir-<version>-win-x64.zip, that unpacks to one Vitomir\ folder:
+# Builds release 1's package: one zip, Vitomir-<version>-win-x64.zip, whose files are at its root (since 1.0.1; 1.0.0's had
+# them in a Vitomir\ folder, which unzipped into C:\Games\Vitomir made C:\Games\Vitomir\Vitomir). Staged as out\package\Vitomir\:
 #
-#   Vitomir\
+#   (the zip's root)
 #     vitomir-launcher.exe   what a player starts (Play, Setup, Modules, Folders, About)
 #     README.txt             for the player (tools\package\README.txt)
 #     LICENSE.txt            Vitomir's licence (the repository's LICENSE)
@@ -15,7 +16,8 @@
 #     People\                only with -WithPeople: the models repository's people (tools\platform\package-people.ps1)
 #
 # and SHA256SUMS.txt beside the zip (the zip's SHA-256 in the coreutils format, `sha256sum -c SHA256SUMS.txt`). This is the
-# developer's step; a player only unzips the folder (to somewhere like C:\Games\Vitomir) and starts vitomir-launcher.exe.
+# developer's step; a player only unzips it into a folder of their own (such as C:\Games\Vitomir), the same folder again
+# for an update, and starts vitomir-launcher.exe.
 #
 #   powershell -ExecutionPolicy Bypass -File tools\package.ps1
 #   powershell -ExecutionPolicy Bypass -File tools\package.ps1 -WithPeople -ModelsRepo <the models repository's folder>
@@ -183,12 +185,12 @@ if ($leaks.Count -gt 0) { throw "this machine in the package's text files: $(($l
 $sums = $files | Sort-Object { Rel $_ } | ForEach-Object { "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $(Rel $_)" }
 [IO.File]::WriteAllText((Join-Path $bin "files.sha256"), (($sums -join "`n") + "`n"))
 
-# The zip (entries with /, the Vitomir\ folder at its root) and its SHA-256 beside it.
+# The zip (entries with /, the stage's contents at its root, no folder above them) and its SHA-256 beside it.
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zipName = "Vitomir-$version-$Runtime.zip"
 $zip = Join-Path $Out $zipName
 if (Test-Path $zip) { Remove-Item $zip -Force }
-[IO.Compression.ZipFile]::CreateFromDirectory($stage, $zip, [IO.Compression.CompressionLevel]::Optimal, $true)
+[IO.Compression.ZipFile]::CreateFromDirectory($stage, $zip, [IO.Compression.CompressionLevel]::Optimal, $false)
 $zipSha = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
 [IO.File]::WriteAllText((Join-Path $Out "SHA256SUMS.txt"), "$zipSha  $zipName`n")
 $unzipped = ($files | Measure-Object Length -Sum).Sum + (Get-Item (Join-Path $bin "files.sha256")).Length

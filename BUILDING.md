@@ -71,7 +71,7 @@ The developer's tools are `vitomir-tools`; `vitomir-tools --help` lists them wit
 
 ## Package
 
-The zip a player unzips, `Vitomir-<version>-win-x64.zip`, with `vitomir-launcher.exe` at the top of its `Vitomir` folder and
+The zip a player unzips, `Vitomir-<version>-win-x64.zip`, with `vitomir-launcher.exe` at its top (no folder above it, since 1.0.1) and
 the rest in `bin`:
 
 ```
