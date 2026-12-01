@@ -147,6 +147,9 @@ unsafe sealed partial class ClassicGame : ClassicRun
     int swallowMotion;
     bool rightTurns;
     global::Vitomir.Engine.Ui.SwivelHold swivelHold = null!;
+    // Whether the swivel lock was on or waiting when the last frame ended: a load starts a new run (a new ClassicGame) in the
+    // same process, and the lock goes with it under the QoL `relock` (SwivelHold.Carry).
+    static bool lockCarried;
     global::Vitomir.Engine.Ui.CentreLook centreLook = null!;
     global::Vitomir.Engine.Ui.CentreLook.Point? lockAt;
     float frameMouseX;

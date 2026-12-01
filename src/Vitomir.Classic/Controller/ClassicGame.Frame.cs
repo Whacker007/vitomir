@@ -41,7 +41,9 @@ unsafe sealed partial class ClassicGame
         // Whether the right button is turning the free camera (the harness's, with no player).
         rightTurns = false;
         // The swivel's hold kept honest across a cutscene, and the swivel lock (ours, Engine.Ui.SwivelHold).
+        // A load starts the run again (a new ClassicGame): a lock that was on comes back with the QoL `relock` (SwivelHold.Carry).
         swivelHold = new SwivelHold();
+        swivelHold.Carry(lockCarried, qol.Relock);
         // Its centred look (ours, Engine.Ui.CentreLook): where the pointer is held while it is locked, and what opened.
         centreLook = new CentreLook();
         lockAt = null;
@@ -254,10 +256,10 @@ unsafe sealed partial class ClassicGame
         if (!cameraKeys) worldCam.StopTurning();        // vui's frame puts the rates back regardless
         float zoomDt = frozen ? 0f : dt;                // the zoom keys step by the game's clock
         while (KeyInput.TakeAct() is { } act) OurKey(act);
-        swivelHold.Relock = qol.Relock;                 // the QoL `relock`: a menu or a pane sets the lock aside, not off
+        swivelHold.Relock = qol.Relock;                 // the QoL `relock`: whatever takes the camera sets the lock aside, not off
+        lockCarried = swivelHold.Held;                  // what a load carries into the next run
         Swivel(swivelHold.Frame(SwivelCamera(), worldCam.Mode == CameraMode.Look, looking,
-                                KeyInput.Held(KeyCommand.Swivel) || qol.Camera && KeyInput.Held(KeyCommand.DragSwivel),
-                                aside: follow && worldCam.Mode == CameraMode.Game));
+                                KeyInput.Held(KeyCommand.Swivel) || qol.Camera && KeyInput.Held(KeyCommand.DragSwivel)));
         if (follow && player is not null && !buyPass.Enabled && cameraKeys)
         {
             if (!atEdge) worldCam.StopTurning();

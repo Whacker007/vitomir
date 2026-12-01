@@ -157,6 +157,75 @@ public class SeeThroughTests
         Assert.Equal(0f, crate.SeeThroughLevel);
     }
 
+    /// <summary>
+    /// Issue 5 (1.0.1): the amulet Christof holds up is attached to him, and what a subject carries is part of it, so it is
+    /// never faded, even right in the way; a crate in the same place still is.
+    /// </summary>
+    [Fact]
+    public void What_a_subject_carries_is_never_faded()
+    {
+        var level = Box();
+        var place = PlaceOf(level);
+        var christof = Thing(place, Vector3.Zero, ThingType.Player);
+        var amulet = Thing(place, new Vector3(0, -250, 0), ThingType.Prop, height: 400f);
+        var crate = Thing(place, new Vector3(0, -250, 0), ThingType.Prop, height: 400f);
+        amulet.AttachedTo = christof;
+        Assert.False(SeeThrough.Fades(amulet, [christof]));
+        Assert.True(SeeThrough.Fades(crate, [christof]));
+        var seen = new SeeThrough();
+        seen.Decide(level, [amulet, crate], Eye, [christof], 256f, 0f, SeeThroughMode.On);
+        Assert.Equal(0f, amulet.SeeThroughLevel);
+        Assert.Equal(1f, crate.SeeThroughLevel);
+        // Carried at a second remove (a thing on a thing he holds) too.
+        var chain = Thing(place, new Vector3(0, -250, 0), ThingType.Prop, height: 400f);
+        chain.AttachedTo = amulet;
+        Assert.False(SeeThrough.Fades(chain, [christof]));
+    }
+
+    /// <summary>
+    /// Issue 5 (1.0.1, Whacker007's idea): a prop within <see cref="SeeThrough.NearKeep"/> of the subject — the anvil he stands
+    /// at, the bed he lies in — is never faded, even in the way under the game camera; one further off still is.
+    /// </summary>
+    [Fact]
+    public void A_prop_beside_the_subject_is_kept_and_one_further_off_is_faded()
+    {
+        var level = Box();
+        var place = PlaceOf(level);
+        var christof = Thing(place, Vector3.Zero, ThingType.Player);
+        var anvil = Thing(place, new Vector3(0, -60, 0), ThingType.Prop, radius: 20f, height: 400f);   // its edge 40 from him
+        var crate = Thing(place, new Vector3(0, -250, 0), ThingType.Prop, height: 400f);
+        Assert.True(SeeThrough.Near(anvil, christof.Position + new Vector3(0, 0, SeeThrough.Heights[0])));
+        Assert.False(SeeThrough.Near(crate, christof.Position + new Vector3(0, 0, SeeThrough.Heights[0])));
+        var seen = new SeeThrough();
+        seen.Decide(level, [anvil, crate], Eye, [christof], 256f, 0f, SeeThroughMode.On);
+        Assert.Equal(0f, anvil.SeeThroughLevel);
+        Assert.Equal(1f, crate.SeeThroughLevel);
+    }
+
+    /// <summary>
+    /// Issue 5 (1.0.1): a cutscene's, a camera path's and a conversation's shots are composed (the bed he lies in while they
+    /// talk to him), so only the game camera with no conversation going on fades props; the walls in the way are faded
+    /// under every camera that has subjects, as before (what keeps a pulled-in shot from clipping).
+    /// </summary>
+    [Fact]
+    public void Props_are_faded_only_under_the_game_camera_with_no_conversation_and_walls_under_any()
+    {
+        Assert.True(SeeThrough.FadesThings(CameraMode.Game, talking: false));
+        Assert.False(SeeThrough.FadesThings(CameraMode.Game, talking: true));
+        Assert.False(SeeThrough.FadesThings(CameraMode.Cutscene, talking: false));
+        Assert.False(SeeThrough.FadesThings(CameraMode.Cutscene, talking: true));
+        Assert.False(SeeThrough.FadesThings(CameraMode.Path, talking: false));
+
+        var level = Box();
+        var place = PlaceOf(level);
+        var christof = Thing(place, Vector3.Zero, ThingType.Player);
+        var bed = Thing(place, new Vector3(0, -250, 0), ThingType.Prop, height: 400f);
+        var seen = new SeeThrough();
+        seen.Decide(level, [bed], Eye, [christof], 256f, 0f, SeeThroughMode.On, props: false);
+        Assert.Equal(0f, bed.SeeThroughLevel);
+        Assert.True(seen.Faded(0, WallBetween));
+    }
+
     [Fact]
     public void Each_level_eases_in_and_out_over_a_fifth_of_a_second()
     {

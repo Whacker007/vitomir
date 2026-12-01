@@ -82,11 +82,18 @@ public static class WeaponOverride
     /// locomotion chosen again. The held model follows from
     /// <see cref="Actor.Weapon"/> (<see cref="HeldModel.Weapon"/>): a claw carries
     /// `SPECIFIC MODELS`, so it is drawn as `christof_claws` and not by skeleton.
+    ///
+    /// <para>**A new weapon is drawn, even where the old one was hidden.** 1.1 keeps the hide bit
+    /// (`EnableActorWeapon`, a conversation's putting away) on the weapon's sub-model instance (+0x14), and
+    /// `SetWeapon` loads a fresh instance when the weapon changes, so the bit goes with the old one. Vitomir keeps it on the actor (<see cref="Actor.WeaponHidden"/>), so it is cleared here:
+    /// the locket a conversation puts in Christof's hand while he talks (`CTDY_6_1`, after the mines) is
+    /// seen, as in 1.1 (issue 5).</para>
     /// </summary>
     static void SetWeapon(WorldThing thing, Actor actor, Weapon? weapon)
     {
         if (ReferenceEquals(actor.Weapon, weapon)) return;               // The same one is left alone
         actor.Weapon = weapon ?? actor.DefaultWeapon;
+        actor.WeaponHidden = false;                                      // a fresh instance: no hide bit
         thing.Locomotion?.Reanimate();
     }
 }

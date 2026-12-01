@@ -318,7 +318,8 @@ unsafe sealed partial class ClassicGame
             Swivel(swivelHold.SetAside());
             Console.WriteLine($"  keys: swivel lock {(swivelHold.Waiting ? "set aside" : "off")} ({open} opened)");
         }
-        // The QoL `relock`: a lock set aside comes back once all that was opened is closed again.
+        // The QoL `relock`: a lock set aside comes back once all that was opened is closed again and the game camera has the
+        // mouse, with the world drawn (after a conversation, a cutscene, a level's change or a load too: SwivelHold.Relock).
         if (swivelHold.Waiting && swivelHold.Resume(open == OpenPanes.None && SwivelCamera() && Pick.View.Drawn) is var back && back != SwivelStep.Nothing)
         {
             Swivel(back);
@@ -326,7 +327,8 @@ unsafe sealed partial class ClassicGame
         }
         if (!swivelHold.Locked || !looking) { lockAt = null; return; }
         int lw = 0, lh = 0; host.PictureSize(&lw, &lh);
-        if (CentreLook.At(lw, lh, frame.WorldRows(lh), Pick.View) is not { } at) { Swivel(swivelHold.End()); return; }
+        // No world drawn (a level's change, a load's black): set aside, to come back with the QoL `relock` once it is.
+        if (CentreLook.At(lw, lh, frame.WorldRows(lh), Pick.View) is not { } at) { Swivel(swivelHold.SetAside()); return; }
         lockAt = at;
         (lookAnchorX, lookAnchorY) = (at.X, at.Y);      // where the pointer is left when the lock ends
         (pointerX, pointerY, winW, winH) = (at.X, at.Y, lw, lh);

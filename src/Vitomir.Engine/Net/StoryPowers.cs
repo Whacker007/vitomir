@@ -286,6 +286,15 @@ public sealed class StoryPowers(GameServer server, Location place, Ui.Strings? s
             where.Resector(ghost, sector);
             where.Move(ghost, point);
         }
+        // **A walker of its own** (1.0.1, issue 4): steered, the ghost is the control, and a click on the ground is the
+        // control's move order, as in 1.1. The Storyteller's template has no AI file, so no mind made it one, and with
+        // none the steered walker was nobody and the head could not be moved. One made as a script's is, its walk stopped
+        // and put on the ground where it was set down.
+        if (where.WalkerFor(ghost) is { } walker)
+        {
+            walker.Stop();
+            walker.Ground();
+        }
         return ghost;
     }
 

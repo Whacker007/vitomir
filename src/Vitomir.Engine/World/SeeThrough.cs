@@ -42,6 +42,16 @@ namespace Vitomir.Engine.World;
 /// two subjects. In either, the people of a conversation going on. The first-person look and the free camera have none, and
 /// nothing is faded.</para>
 ///
+/// <para><b>Props only under the game camera, with no conversation going on</b> (<see cref="FadesThings"/>; 1.0.1). A
+/// cutscene's shot, a camera path's and a conversation's are the designers' own composition: the bed Christof lies in while
+/// Anezka and the archbishop talk to him, the smithy's anvil, the amulet he holds up. There only the level's walls and
+/// ceilings are seen through (what keeps a pulled-in shot from clipping, S269); its props are drawn as 1.1 draws them. And
+/// under any camera, **nothing a subject carries is ever faded** (<see cref="Fades"/>): a thing attached to one, at any
+/// depth, is part of it; nor **anything within <see cref="NearKeep"/> of a subject** (<see cref="Near"/>; Whacker007's idea):
+/// what it stands at, sits on or lies in — the bed, the anvil, the table — belongs in the picture with it.
+/// Reported on the first public release (issue 5: the bed missing in the convent's conversation, Christof floating; the
+/// anvil; the amulet not in his hand).</para>
+///
 /// <para>Each level eases towards 1 (in the way) or 0 over <see cref="EaseSeconds"/>, so nothing pops; a frame with no time
 /// (a still) takes the levels where they are going at once.</para>
 /// </summary>
@@ -80,6 +90,12 @@ public sealed class SeeThrough
 
     /// <summary>How far a thing's body is grown when asked whether a drawn body's point is within it (<see cref="Holds"/>).</summary>
     public const float HoldSlack = 8f;
+
+    /// <summary>
+    /// How near one of a subject's points a prop's body may come and still never be faded (<see cref="Near"/>, 1.0.1): what
+    /// the subject stands at, sits on or lies in. A little more than a body's reach from its chest to a bench or an anvil.
+    /// </summary>
+    public const float NearKeep = 64f;
 
     /// <summary>
     /// A subject's body as last drawn (the world box of its posed vertices, <c>ScenePoses.BodyOf</c>), or null when not known:
@@ -234,14 +250,21 @@ public sealed class SeeThrough
             return;
         }
         SubjectsOf(place, camera, subjects);
+        bool props = FadesThings(camera.Mode, place.Talk?.Current is not null);
         float column = ColumnLeast;
         if (subjects.Count > 0)
         {
             float half = MathF.Tan(Math.Clamp(camera.Fov, 1f, 170f) * 0.5f * MathF.PI / 180f);
             column = Math.Clamp(Vector3.Distance(eye, subjects[0].Position) * half, ColumnLeast, ColumnMost);
         }
-        Decide(place.Level, place.Things, eye, subjects, column, seconds, camera.SeeThrough);
+        Decide(place.Level, place.Things, eye, subjects, column, seconds, camera.SeeThrough, props);
     }
+
+    /// <summary>
+    /// Whether props in the way are faded as well as the level's surfaces: only under the game camera, and only with no
+    /// conversation going on. A cutscene's, a camera path's and a conversation's shots are composed; their props are kept.
+    /// </summary>
+    public static bool FadesThings(CameraMode mode, bool talking) => mode == CameraMode.Game && !talking;
 
     /// <summary>
     /// The frame's windows (<see cref="SeeThroughMode.On"/>; none otherwise): one about each of the first
@@ -295,6 +318,49 @@ public sealed class SeeThrough
         var middle = (min + max) * 0.5f;
         float aside = new Vector2(middle.X - subject.Position.X, middle.Y - subject.Position.Y).Length();
         return aside <= BodyAside && max.Z - min.Z >= BodyUpright ? null : middle;
+    }
+
+    // Whether a thing comes within NearKeep of one of the subjects' points: what a subject stands at or lies in is not faded.
+    bool NearAny(WorldThing t)
+    {
+        foreach (var p in points) if (Near(t, p)) return true;
+        return false;
+    }
+
+    /// <summary>
+    /// Whether a thing's body comes within <see cref="NearKeep"/> of <paramref name="point"/>: its box (turned as the thing is),
+    /// its upright cylinder or its ball. A thing with no body, by its own point.
+    /// </summary>
+    public static bool Near(WorldThing t, Vector3 point, float reach = NearKeep)
+    {
+        switch (t.Collide)
+        {
+            case CollideShape.Box:
+            {
+                var r = t.Rotation;
+                var d = point - t.Position;
+                Span<Vector3> axes = [new(r.M11, r.M12, r.M13), new(r.M21, r.M22, r.M23), new(r.M31, r.M32, r.M33)];
+                float[] lo = [t.BoxMin.X, t.BoxMin.Y, t.BoxMin.Z], hi = [t.BoxMax.X, t.BoxMax.Y, t.BoxMax.Z];
+                float sum = 0f;
+                for (int i = 0; i < 3; i++)
+                {
+                    float x = Vector3.Dot(d, axes[i]);
+                    float outside = x < lo[i] ? lo[i] - x : x > hi[i] ? x - hi[i] : 0f;
+                    sum += outside * outside;
+                }
+                return sum <= reach * reach;
+            }
+            case CollideShape.Cylinder:
+            {
+                float across = MathF.Max(0f, new Vector2(point.X - t.Position.X, point.Y - t.Position.Y).Length() - t.Radius);
+                float up = point.Z < t.Position.Z ? t.Position.Z - point.Z : point.Z > t.Position.Z + t.Height ? point.Z - t.Position.Z - t.Height : 0f;
+                return across * across + up * up <= reach * reach;
+            }
+            case CollideShape.Sphere:
+                return Vector3.Distance(point, t.Position) <= t.Radius + reach;
+            default:
+                return Vector3.Distance(point, t.Position) <= reach;
+        }
     }
 
     // Whether a thing holds one of the points of a body drawn away from its own point: what it lies in or under is not faded.
@@ -359,10 +425,10 @@ public sealed class SeeThrough
     /// <paramref name="world"/> and <paramref name="candidates"/> between <paramref name="eye"/> and
     /// <paramref name="who"/>, and the ceilings over them within <paramref name="column"/>, eased by
     /// <paramref name="seconds"/> (none: at once); seen through by <paramref name="mode"/>, whose windows it lays
-    /// (<see cref="Windows"/>).
+    /// (<see cref="Windows"/>). With <paramref name="props"/> false (<see cref="FadesThings"/>) only the level's surfaces are.
     /// </summary>
     public void Decide(NilLevel world, IEnumerable<WorldThing> candidates, Vector3 eye, IReadOnlyList<WorldThing> who,
-                       float column, float seconds, SeeThroughMode mode = SeeThroughMode.XRay)
+                       float column, float seconds, SeeThroughMode mode = SeeThroughMode.XRay, bool props = true)
     {
         Table(world);
         Mode = mode;
@@ -394,8 +460,9 @@ public sealed class SeeThrough
                 if (Overlaps(e.Min, e.Max, lo, hi) && InTheWay(world, e, eye)) wanted[i] = true;
                 else if (Over(world, e, eye, who, column)) wanted[i] = true;
             }
-            foreach (var t in candidates)
-                if (Fades(t, who) && !HoldsAny(t) && Meets(t, eye)) thingsWanted.Add(t);
+            if (props)
+                foreach (var t in candidates)
+                    if (Fades(t, who) && !HoldsAny(t) && !NearAny(t) && Meets(t, eye)) thingsWanted.Add(t);
         }
         Ease(seconds);
     }
@@ -446,11 +513,16 @@ public sealed class SeeThrough
         return false;
     }
 
-    // Only props and containers are faded: never a character, nor what a subject is.
-    static bool Fades(WorldThing t, IReadOnlyList<WorldThing> who)
+    /// <summary>
+    /// Whether a thing may be faded for being in the way of <paramref name="who"/>: only a prop or a container, never a
+    /// character, never one of the subjects, and **never what a subject carries** — a thing attached to one, at any depth
+    /// (the amulet in Christof's hand).
+    /// </summary>
+    public static bool Fades(WorldThing t, IReadOnlyList<WorldThing> who)
     {
         if (t.Type is not (ThingType.Prop or ThingType.Container) || t.IsActor || !t.InWorld || t.ModelHidden) return false;
-        foreach (var s in who) if (ReferenceEquals(s, t)) return false;
+        for (var on = t; on is not null; on = on.AttachedTo)
+            foreach (var s in who) if (ReferenceEquals(s, on)) return false;
         return true;
     }
 

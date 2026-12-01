@@ -91,8 +91,8 @@ public class SwivelLockTests
 
     /// <summary>
     /// **The lock comes back** (the QoL <c>relock</c>): with it on, a pane or a menu opening sets the lock aside — the swivel
-    /// stops, the pointer is free — and once everything opened is closed it comes back on by itself; a cutscene still ends it
-    /// for good, and with the switch off a pane ends it as before.
+    /// stops, the pointer is free — and once everything opened is closed it comes back on by itself; so does anything else
+    /// that takes the game camera (a conversation, a cutscene, a level's change), and only its own keys turn it off.
     /// </summary>
     [Fact]
     public void With_relock_on_a_pane_or_a_menu_sets_the_lock_aside_and_it_comes_back_once_they_are_closed()
@@ -109,20 +109,23 @@ public class SwivelLockTests
         Assert.True(hold.Locked);
         Assert.False(hold.Waiting);
 
-        // The escape menu takes the game camera's mouse (aside): set aside there too, and back when it is closed.
-        Assert.Equal(SwivelStep.Stop, hold.Frame(gameCamera: false, look: false, swivelling: true, held: false, aside: true));
+        // The escape menu takes the game camera's mouse: set aside there too, and back when it is closed.
+        Assert.Equal(SwivelStep.Stop, hold.Frame(gameCamera: false, look: false, swivelling: true, held: false));
         Assert.True(hold.Waiting);
-        Assert.Equal(SwivelStep.Nothing, hold.Frame(gameCamera: false, look: false, swivelling: false, held: false, aside: true));
+        Assert.Equal(SwivelStep.Nothing, hold.Frame(gameCamera: false, look: false, swivelling: false, held: false));
         Assert.True(hold.Waiting);
         Assert.Equal(SwivelStep.Start, hold.Resume(clear: true));
         Assert.True(hold.Locked);
         Assert.Equal(SwivelStep.Nothing, hold.Frame(true, false, swivelling: true, held: false));   // the next frame, swivelling
 
-        // A cutscene (not aside) ends it, and nothing waits.
+        // A conversation's cutscene, then a level's change, while it waits: still waiting, and back after both.
         Assert.Equal(SwivelStep.Stop, hold.Frame(gameCamera: false, look: false, swivelling: true, held: false));
-        Assert.False(hold.Waiting);
-        Assert.Equal(SwivelStep.Nothing, hold.Resume(clear: true));
-        Assert.False(hold.Locked);
+        Assert.True(hold.Waiting);
+        Assert.Equal(SwivelStep.Nothing, hold.Frame(gameCamera: false, look: false, swivelling: false, held: false));
+        Assert.Equal(SwivelStep.Nothing, hold.Resume(clear: false));          // the new level not drawn yet
+        Assert.True(hold.Waiting);
+        Assert.Equal(SwivelStep.Start, hold.Resume(clear: true));
+        Assert.True(hold.Locked);
 
         // Its own keys turn it off for good, set aside or not.
         hold.Frame(true, false, false, false);
@@ -130,6 +133,34 @@ public class SwivelLockTests
         hold.SetAside();
         Assert.Equal(SwivelStep.Start, hold.Toggle(true));                    // a press while waiting turns it on, as ever
         Assert.False(hold.Waiting);
+    }
+
+    /// <summary>
+    /// A load starts a new run with a new hold (<see cref="SwivelHold.Carry"/>): with <c>relock</c> on, a lock that was on,
+    /// or waiting, waits to come back in the new run; off, it does not.
+    /// </summary>
+    [Fact]
+    public void With_relock_on_a_load_carries_the_lock_into_the_next_run()
+    {
+        var before = new SwivelHold { Relock = true };
+        before.Frame(true, false, false, false);
+        before.Toggle(true);
+        Assert.True(before.Held);
+
+        var after = new SwivelHold();
+        after.Carry(before.Held, relock: true);
+        Assert.True(after.Waiting);
+        Assert.Equal(SwivelStep.Start, after.Resume(clear: true));
+        Assert.True(after.Locked);
+
+        var off = new SwivelHold();
+        off.Carry(before.Held, relock: false);
+        Assert.False(off.Waiting);
+        Assert.Equal(SwivelStep.Nothing, off.Resume(clear: true));
+
+        var none = new SwivelHold();
+        none.Carry(held: false, relock: true);
+        Assert.False(none.Waiting);
     }
 
     [Fact]

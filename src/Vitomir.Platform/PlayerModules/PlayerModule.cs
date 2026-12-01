@@ -346,8 +346,6 @@ public sealed class PlayerModule
 
     internal static void WriteRecord(string folder, ModuleRecord record)
     {
-        string path = Path.Combine(folder, RecordName), temp = path + ".writing";
-        File.WriteAllText(temp, JsonSerializer.Serialize(record, Json));
-        File.Move(temp, path, overwrite: true);
+        FileReplace.WriteAllText(Path.Combine(folder, RecordName), JsonSerializer.Serialize(record, Json));
     }
 }

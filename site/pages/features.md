@@ -40,7 +40,7 @@ switch.
 | Drop Cells | An item put down in the inventory goes into the cells it covers most. |
 | Soak Pie | The soak wedge fills in even steps, full at 100. |
 | Spawn Walls | A creature made during play (a rat out of a barrel) stays on the floor plan instead of running through walls. |
-| Relock After Menus | The camera's swivel lock comes back on when the menus over it close. |
+| Keep Swivel Lock | The camera's swivel lock comes back on after menus, conversations, cutscenes, level changes and loads. |
 | Whisper Echo | A whisper you send is shown to you too. |
 | Film Volume | Films follow the sound slider instead of playing at full volume. |
 | Alt+Tab | Alt+Tab leaves the game even while it holds the keyboard. |

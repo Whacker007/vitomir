@@ -83,12 +83,13 @@ public static partial class GameFeatures
             Title = "Film Volume",
             Default = true, Takes = [Points.FilmFlags], Changes = [Data.FilmVolume], Whose = FeatureWhose.Machine,
         },
-        // SwivelHold.SetAside (CentreLook): the swivel lock and its centred look are ours; opening a pane or a menu
-        // over the game camera ended the lock. On, it is set aside and comes back on once everything opened is closed
-        // (Whacker007, 2026-11-22). The player's own controls: each machine's.
-        new(FeatureKind.Qol, "relock", "the swivel lock comes back on when the panes and menus that opened over it are closed")
+        // SwivelHold.SetAside (CentreLook): the swivel lock and its centred look are ours; anything that took the game
+        // camera ended the lock. On, it is set aside and comes back on once the game camera is back with nothing open
+        // (Whacker007, 2026-11-22 for panes and menus; 2026-11-30 for conversations, cutscenes, level changes and loads).
+        // The player's own controls: each machine's.
+        new(FeatureKind.Qol, "relock", "the swivel lock comes back on after whatever interrupted it: a menu, a pane, a conversation, a cutscene, a level's change or a load")
         {
-            Title = "Relock After Menus",
+            Title = "Keep Swivel Lock",
             Default = true, Takes = [Points.LockAside], Changes = [Data.PointerLock], Whose = FeatureWhose.Machine,
         },
         // ClassicFrontEnd.TitleAndMenus: 1.1 plays the logo and the trailer before the title screen every time it starts

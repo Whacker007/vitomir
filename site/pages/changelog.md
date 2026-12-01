@@ -1,5 +1,24 @@
 # Changes
 
+## 1.0.1
+
+A hotfix for what players found in the first week.
+
+- **Things in the camera's way** (issue 5): the see-through no longer fades props in a conversation, a cutscene or a
+  camera path, where the shot is the designers' own; never fades what a character carries; and never fades what stands
+  right beside the character the camera is on. So Christof's bed in the convent's morning conversation is there again,
+  and he no longer floats over it.
+- **Something put in a character's hand during a conversation is drawn** (issue 5): the Amulet of Saint Jude Christof
+  holds out to Anezka after the mines was hidden with his sword when the conversation began; as in the original, a new
+  thing in the hand is shown.
+- **The Storyteller's head walks** (issue 4): put on the ground with the right button in the Storyteller's seat, the
+  head is steered as in the original, and a click on the ground now walks it there with the camera following. It
+  could not be moved at all.
+- **The launcher's module list** no longer fails now and then on Windows when its order is changed several times in a
+  row ("Access to the path is denied"): the save is tried again while Windows briefly holds the file.
+- **Keep Swivel Lock** (the quality-of-life switch that was *Relock After Menus*): the swivel lock now comes back on
+  after conversations, cutscenes, level changes and loads too, not only after menus.
+
 ## 1.0.0
 
 The first public release: the original game, faithfully, on a modern PC.

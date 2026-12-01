@@ -99,8 +99,8 @@ public class StorySeatTests
     /// control's hand it never casts — the ghost, found or made, is stood at the spot in the spot's sector with
     /// its turn kept, made the control and the target, and a possession is over (1.1's
     /// possessed is the control). A miss spends the click; a hand holding something is used as
-    /// ever; out of the seat it is the cast. A seat click on a thing takes the ghost out of the world without
-    /// destroying it, and the next right click brings the same one back.
+    /// ever; out of the seat it is the cast. Steered, the ghost walks where the ground is clicked. A seat click on a
+    /// thing takes the ghost out of the world without destroying it, and the next right click brings the same one back.
     /// </summary>
     [Fact]
     public void In_the_seat_the_right_button_on_the_ground_puts_the_ghost_there_and_steers_it()
@@ -134,6 +134,12 @@ public class StorySeatTests
             Assert.Same(ghost, inn.Steered);
             Assert.Same(ghost, powers.Target);
             Assert.Null(host.Server.Possessed);
+            // Steered, it walks where the ground is clicked, as the control does (1.0.1, issue 4: it had no walker).
+            Assert.Same(ghost, inn.SteeredWalker?.Thing);
+            var walkTo = StoryCarryTests.FloorNear(inn, spot, 120f);
+            Assert.True(inn.SteeredWalker!.WalkTo(walkTo, inn.Walk!.Find(walkTo, 256f)));
+            Assert.True(inn.SteeredWalker.Walking);
+            inn.SteeredWalker.Stop();
 
             // Clicked away, it leaves the world and is kept; the right button brings the same one back.
             Assert.True(inn.SetSteered(mine));

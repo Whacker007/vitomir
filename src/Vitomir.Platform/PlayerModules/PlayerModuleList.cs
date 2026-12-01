@@ -110,9 +110,7 @@ public sealed class GameModuleList
     public void Write(string path)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        string temp = path + ".writing";
-        File.WriteAllText(temp, JsonSerializer.Serialize(this, Json));
-        File.Move(temp, path, overwrite: true);
+        FileReplace.WriteAllText(path, JsonSerializer.Serialize(this, Json));   // Windows' brief holds waited out
     }
 
     /// <summary>The cached checks of a combination, as kept beside the list.</summary>

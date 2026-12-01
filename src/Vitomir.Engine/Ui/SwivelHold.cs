@@ -31,10 +31,11 @@ public enum SwivelStep
 /// What was worth keeping of the bug is the **swivel lock** (<see cref="KeyCommand.SwivelLock"/>, Ctrl and
 /// the middle button by default, <c>[qol] camera</c>'s): a press turns the swivel on with nothing held,
 /// the next turns it off. While it is locked, letting go of a swivel key does not end it. **It ends
-/// itself** wherever the swivel must end — whenever the game camera loses the mouse, as above — and is
-/// not turned back on when the camera comes back: a lock is a choice made in the game camera, and a
-/// cutscene between is a new start — and a menu or a pane between too, unless the QoL <c>relock</c> is on
-/// (<see cref="Relock"/>), when the lock comes back once they are closed. While it is locked the look is **centred**
+/// itself** wherever the swivel must end — whenever the game camera loses the mouse, as above — and, with the
+/// QoL <c>relock</c> off, is not turned back on when the camera comes back. With <c>relock</c> on (<see cref="Relock"/>)
+/// whatever took the mouse only sets the lock aside — a menu, a pane, a conversation, a cutscene, a camera path, a
+/// level's change, a load — and it comes back once the game camera has the mouse again with nothing open; only its own
+/// keys turn it off. While it is locked the look is **centred**
 /// (<see cref="CentreLook"/>): the pointer at the middle of the world's view, clicking there, and
 /// a pane opening ends it (<see cref="End"/>).
 /// </summary>
@@ -46,15 +47,31 @@ public sealed class SwivelHold
     public bool Locked { get; private set; }
 
     /// <summary>
-    /// **The lock comes back** (the QoL <c>relock</c>, ours): a pane or a menu opening over the game camera only sets the
-    /// lock aside (<see cref="SetAside"/>), and it comes back on when everything opened is closed again (<see cref="Resume"/>).
-    /// Off, opening one ends it, as before. A cutscene, the first-person look or anything else that takes the game camera
-    /// still ends it either way: a new start.
+    /// **The lock comes back** (the QoL <c>relock</c>, ours): anything that takes the mouse from the game camera — a pane
+    /// or a menu opening over it, a conversation, a cutscene, a camera path, the first-person look, a level's change, a
+    /// load (<see cref="Carry"/>) — only sets the lock aside (<see cref="SetAside"/>), and it comes back on once the game
+    /// camera has the mouse again with nothing open (<see cref="Resume"/>). Off, any of them ends it, as 1.0 did for all but
+    /// the panes and menus. Whacker007, 2026-11-30: <i>"that option always turns itself back on, not just after menus, but
+    /// also dialogs, level transitions, etc."</i>
     /// </summary>
     public bool Relock { get; set; }
 
-    /// <summary>Whether a lock set aside by a pane or a menu waits to come back (<see cref="Relock"/>).</summary>
+    /// <summary>Whether a lock set aside waits to come back (<see cref="Relock"/>).</summary>
     public bool Waiting { get; private set; }
+
+    /// <summary>Whether the lock is on or waiting to come back: what a load carries into the next run (<see cref="Carry"/>).</summary>
+    public bool Held => Locked || Waiting;
+
+    /// <summary>
+    /// A new run's hold (a load, which starts the run again in the same process) takes on the last one's lock: with
+    /// <paramref name="relock"/> on, a lock that was <paramref name="held"/> (<see cref="Held"/>) waits to come back
+    /// (<see cref="Resume"/>); off, or with none, nothing.
+    /// </summary>
+    public void Carry(bool held, bool relock)
+    {
+        Relock = relock;
+        Waiting = relock && held;
+    }
 
     /// <summary>Whether a swivel key's release ends the swivel: not while it is locked.</summary>
     public bool ReleaseEnds => !Locked;
@@ -85,9 +102,10 @@ public sealed class SwivelHold
     }
 
     /// <summary>
-    /// A pane or a menu opened over the game camera (<see cref="CentreLook.Opened"/>): the lock is let go and **the
-    /// swivel stops**, and with <see cref="Relock"/> on it waits to come back (<see cref="Resume"/>); off, this is
-    /// <see cref="End"/>. Nothing when it is not locked.
+    /// Something took the lock's mouse (a pane or a menu opened over the game camera, <see cref="CentreLook.Opened"/>; or
+    /// the game camera lost it, <see cref="Frame"/>): the lock is let go and **the swivel stops**, and with
+    /// <see cref="Relock"/> on it waits to come back (<see cref="Resume"/>); off, this is <see cref="End"/>. Nothing when it
+    /// is not locked.
     /// </summary>
     public SwivelStep SetAside()
     {
@@ -117,17 +135,17 @@ public sealed class SwivelHold
     /// and nothing is over it (no menu, shop or document). <paramref name="look"/>: the first-person look
     /// has the camera, whose hold on the mouse is its own. <paramref name="swivelling"/>: the hold is on.
     /// <paramref name="held"/>: one of the swivel's chords is really down now (the swivel's own, or the
-    /// drag swivel's under <c>[qol] camera</c>). <paramref name="aside"/>: what took the mouse from the game camera is a
-    /// menu, a shop or a document over it, which sets the lock aside (<see cref="Relock"/>) rather than ending it.
+    /// drag swivel's under <c>[qol] camera</c>). Whatever took the mouse from the game camera sets the lock aside, to come
+    /// back with <see cref="Relock"/>, and ends it without (<see cref="SetAside"/>).
     /// </summary>
-    public SwivelStep Frame(bool gameCamera, bool look, bool swivelling, bool held, bool aside = false)
+    public SwivelStep Frame(bool gameCamera, bool look, bool swivelling, bool held)
     {
         if (!gameCamera)
         {
-            // A menu, a shop or a document over the game camera (aside) sets the lock aside, to come back with Relock;
-            // anything else that takes the camera ends it, and a lock waiting to come back with it.
-            if (Locked && aside) SetAside();
-            else if (!aside) Waiting = false;
+            // Anything that takes the camera sets the lock aside: it waits with Relock on, and ends with it off (and a lock
+            // already waiting stops waiting).
+            if (Locked) SetAside();
+            else if (!Relock) Waiting = false;
             Locked = false;
             bool left = inGame;
             inGame = false;

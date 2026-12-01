@@ -175,6 +175,33 @@ public class NamedShapeTests
         Assert.True(NamedShapes.IsHidden(archer, NamedShapes.Arrow, HeldModel.WeaponSlot));
     }
 
+    /// <summary>
+    /// Issue 5 (1.0.1): a conversation puts the player's weapon away (the hide bit), and a script then puts the locket in
+    /// his hand (`CTDY_6_1`). 1.1 keeps the bit on the old weapon's instance and loads a fresh one for the new weapon, so the
+    /// locket is drawn; and the weapon given back at the swap's end is drawn too.
+    /// </summary>
+    [Fact]
+    public void A_weapon_swapped_in_while_the_old_one_is_put_away_is_drawn()
+    {
+        var christof = new WorldThing
+        {
+            Index = 0, Guid = 1, Scene = NsdThing.Placed("test", System.Numerics.Vector3.Zero, System.Numerics.Vector3.Zero, 0),
+            Template = "test", Type = ThingType.Player, Actor = new Actor { Health = 100, MaxHealth = 100 },
+        };
+        var actor = christof.Actor!;
+        var own = new Weapon { Name = "broadsword" };
+        actor.Weapon = actor.DefaultWeapon = own;
+        actor.WeaponHidden = true;                                       // put away for the conversation
+        var locket = new Weapon { Name = "weapLocket" };
+        Assert.True(WeaponOverride.Override(christof, locket, clearOffhand: false, hideFists: false));
+        Assert.Same(locket, actor.Weapon);
+        Assert.False(actor.WeaponHidden);
+        actor.WeaponHidden = true;
+        Assert.True(WeaponOverride.Cancel(christof));
+        Assert.Same(own, actor.Weapon);
+        Assert.False(actor.WeaponHidden);
+    }
+
     [Fact]
     public void Claws_hide_the_fists_and_giving_the_hand_back_shows_them()
     {
