@@ -57,9 +57,19 @@ public sealed record PlayerDependency(string Id, VersionRange Versions);
 ///   "incompatible": [ "rival-pack" ],
 ///   "madeFor": [ "oneone" ],
 ///   "fits": { "new-models": [ "3d/materials/christof.tga" ], "base-pack": "*" },
-///   "actions": { "sbVault": "open-vault" }
+///   "actions": { "sbVault": "open-vault" },
+///   "code": { "assembly": "bin/SharperPrague.dll", "type": "SharperPrague.Mod", "sdk": "1.0.0" },
+///   "provides": { "actions": { "open-stash": { "words": "opens the stash", "rules": true } } },
+///   "saves": "AoR_Saves",
+///   "chronicle": "aor_sp"
 /// }
 /// </code>
+/// <para><b>Code (1.2.0, the module SDK).</b> <c>code</c> names the module's assembly (under its <c>bin/</c>), the type in it that
+/// implements <c>Vitomir.Classic.Sdk.IClassicMod</c>, and the SDK version it was built for. <c>provides</c> declares the interface
+/// actions its code registers, so a binding to one can be checked, and its rules weighed, without running anything.</para>
+/// <para><b>Its own saves and story.</b> <c>saves</c> names a saves folder of its own, beside the player's <c>Saves</c> (a modded game's
+/// saves never mixed with the base game's: <see cref="SavesProblem"/> bounds the name); <c>chronicle</c> the chronicle a new game
+/// starts (<see cref="ChronicleProblem"/>; the module or the game must have it, which the checks see).</para>
 /// </summary>
 public sealed record PlayerModuleManifest
 {
@@ -68,7 +78,8 @@ public sealed record PlayerModuleManifest
 
     /// <summary>The fields a player module's manifest may have.</summary>
     public static readonly string[] Fields =
-        ["id", "name", "version", "author", "description", "game", "kind", "dependencies", "loadAfter", "incompatible", "madeFor", "fits", "actions"];
+        ["id", "name", "version", "author", "description", "game", "kind", "dependencies", "loadAfter", "incompatible", "madeFor", "fits", "actions",
+         "code", "provides", "saves", "chronicle"];
 
     /// <summary>The only game player modules are for in release 1.</summary>
     public const string ClassicGame = "classic";
@@ -110,6 +121,56 @@ public sealed record PlayerModuleManifest
     /// action's name, as written. The checker refuses an action not on the list and says which bindings 1.1's own elements keep.
     /// </summary>
     public IReadOnlyDictionary<string, string> Actions { get; init; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The module's code (the module SDK), or null for a module of data only.</summary>
+    public ModuleCode? Code { get; init; }
+
+    /// <summary>The interface actions its code registers, by name (declared, so they are checked without running it).</summary>
+    public IReadOnlyDictionary<string, InterfaceAction> Provides { get; init; } = new Dictionary<string, InterfaceAction>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The saves folder of its own (beside the player's <c>Saves</c>), as written; null to keep its saves with the base game's.</summary>
+    public string? Saves { get; init; }
+
+    /// <summary>The chronicle a new game starts (<c>aor_sp</c>, its <c>chronicles\aor_sp.nsc</c>), as written; null for the game's own.</summary>
+    public string? Chronicle { get; init; }
+
+    /// <summary>The base game's own saves folders, which no module may name: Vitomir's and 1.1's.</summary>
+    public static readonly string[] BaseSaves = ["Saves", "SaveGames"];
+
+    /// <summary>Windows' reserved device names, which no folder may have.</summary>
+    static readonly string[] ReservedNames =
+        ["CON", "PRN", "AUX", "NUL", .. Enumerable.Range(1, 9).Select(n => "COM" + n), .. Enumerable.Range(1, 9).Select(n => "LPT" + n)];
+
+    /// <summary>
+    /// What is wrong with a saves folder's name, or null: 1 to 32 characters; letters, digits, <c>_</c> and <c>-</c>, starting with a
+    /// letter; none of Windows' reserved names (<c>CON</c>, <c>NUL</c>, <c>COM1</c> …), nor the base game's own (<c>Saves</c>,
+    /// <c>SaveGames</c>), without regard to case. (That no two of a game's modules name the same folder is the import's and the checks'.)
+    /// </summary>
+    public static string? SavesProblem(string? name)
+    {
+        if (name is not { Length: > 0 }) return "the name of its saves folder, such as \"AoR_Saves\"";
+        if (name.Length > 32) return $"'{name}' is longer than 32 characters";
+        if (!char.IsAsciiLetter(name[0]) || name.Any(c => !(char.IsAsciiLetterOrDigit(c) || c is '_' or '-')))
+            return $"'{name}' must be letters, digits, '_' and '-' only, starting with a letter";
+        if (ReservedNames.Contains(name, StringComparer.OrdinalIgnoreCase)) return $"'{name}' is one of Windows' reserved names";
+        if (BaseSaves.Contains(name, StringComparer.OrdinalIgnoreCase)) return $"'{name}' is the base game's own saves folder";
+        return null;
+    }
+
+    /// <summary>
+    /// What is wrong with a chronicle's name, or null: its file's name without <c>.nsc</c> (<c>aor_sp</c>), 1 to 32 letters, digits,
+    /// <c>_</c> and <c>-</c>, starting with a letter.
+    /// </summary>
+    public static string? ChronicleProblem(string? name)
+    {
+        if (name is not { Length: > 0 }) return "the chronicle a new game starts, its file's name without .nsc, such as \"aor_sp\"";
+        if (name.Length > 32 || !char.IsAsciiLetter(name[0]) || name.Any(c => !(char.IsAsciiLetterOrDigit(c) || c is '_' or '-')))
+            return $"'{name}' is not a chronicle's name: its file's name without .nsc, up to 32 letters, digits, '_' and '-', starting with a letter";
+        return null;
+    }
+
+    /// <summary>The path of its chronicle's file among 1.1's (<c>chronicles/aor_sp.nsc</c>), or null when it names none.</summary>
+    public string? ChroniclePath => Chronicle is { } c ? $"chronicles/{c}.nsc" : null;
 
     /// <summary>Whether the author says <paramref name="path"/> fits <paramref name="module"/>'s models.</summary>
     public bool FitsWith(string module, string path) =>
@@ -208,11 +269,62 @@ public sealed record PlayerModuleManifest
             else if (!actions.TryAdd(element, action)) f.Problem($"'actions': '{element}' is bound twice (names are read without regard to case)");
         }
 
+        ModuleCode? code = null;
+        if (f.Has("code"))
+        {
+            string? assembly = null, type = null; ModuleVersion? sdk = null;
+            foreach (var (key, value) in f.Members("code"))
+            {
+                string? text = value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+                switch (key)
+                {
+                    case "assembly": assembly = text; break;
+                    case "type": type = text; break;
+                    case "sdk": sdk = text is not null && ModuleVersion.TryParse(text, out var v) ? v : null; if (sdk is null) f.Problem("'code': 'sdk' is the SDK version it was built for, \"major.minor.patch\""); break;
+                    default: f.Problem($"'code': '{key}' is not one of its fields (assembly, type, sdk)"); break;
+                }
+            }
+            if (ModuleCode.AssemblyProblem(assembly) is { } ap) f.Problem($"'code': 'assembly': {ap}");
+            if (ModuleCode.TypeProblem(type) is { } tp) f.Problem($"'code': 'type': {tp}");
+            if (!f.Members("code").Any(m => m.Name == "sdk")) f.Problem("'code': 'sdk' is missing (the SDK version it was built for)");
+            if (assembly is not null && type is not null && sdk is { } built && ModuleCode.AssemblyProblem(assembly) is null && ModuleCode.TypeProblem(type) is null)
+                code = new ModuleCode(assembly.Replace('\\', '/'), type, built);
+        }
+
+        var provides = new Dictionary<string, InterfaceAction>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (key, value) in f.Members("provides"))
+        {
+            if (key != "actions") { f.Problem($"'provides': '{key}' is not one of its fields (actions)"); continue; }
+            if (value.ValueKind != JsonValueKind.Object) { f.Problem("'provides': 'actions' maps each action's name to its words and rules"); continue; }
+            foreach (var a in value.EnumerateObject())
+            {
+                if (InterfaceActions.NameProblem(a.Name) is { } np) { f.Problem($"'provides': action '{a.Name}': {np}"); continue; }
+                if (a.Value.ValueKind != JsonValueKind.Object) { f.Problem($"'provides': action '{a.Name}' gives \"words\" (what it does) and \"rules\" (true or false)"); continue; }
+                string? words = null; bool rules = false; bool ok = true;
+                foreach (var m in a.Value.EnumerateObject())
+                {
+                    if (m.Name == "words" && m.Value.ValueKind == JsonValueKind.String) words = m.Value.GetString();
+                    else if (m.Name == "rules" && m.Value.ValueKind is JsonValueKind.True or JsonValueKind.False) rules = m.Value.GetBoolean();
+                    else { f.Problem($"'provides': action '{a.Name}': '{m.Name}' is not \"words\" (a string) or \"rules\" (true or false)"); ok = false; }
+                }
+                if (words is not { Length: > 0 and <= 200 }) { f.Problem($"'provides': action '{a.Name}' needs its \"words\", up to 200 characters"); ok = false; }
+                if (ok && !provides.TryAdd(a.Name, new InterfaceAction(a.Name, words!, Rules: rules) { Provider = id }))
+                    f.Problem($"'provides': action '{a.Name}' is given twice (names are read without regard to case)");
+            }
+        }
+        if (provides.Count > 0 && code is null && f.Has("provides")) f.Problem("'provides': actions are provided by a module's code; it has no 'code'");
+
+        string? saves = f.Text("saves", required: false);
+        if (saves is not null && SavesProblem(saves) is { } sp) f.Problem($"'saves': {sp}");
+        string? chronicle = f.Text("chronicle", required: false);
+        if (chronicle is not null && ChronicleProblem(chronicle) is { } cp) f.Problem($"'chronicle': {cp}");
+
         if (problems.Count > before || id is null || name is null || version is null || game is null) return null;
         return new PlayerModuleManifest
         {
             Id = id, Name = name, Version = version.Value, Author = author ?? "", Description = description ?? "", Game = game, Kind = kind,
             Dependencies = dependencies, LoadAfter = loadAfter, Incompatible = incompatible, MadeFor = madeFor, Fits = fits, Actions = actions,
+            Code = code, Provides = provides, Saves = saves, Chronicle = chronicle,
         };
     }
 
@@ -282,10 +394,65 @@ public sealed record PlayerModuleManifest
                 foreach (var (element, action) in Actions) w.WriteString(element, action);
                 w.WriteEndObject();
             }
+            if (Code is { } code)
+            {
+                w.WriteStartObject("code");
+                w.WriteString("assembly", code.Assembly);
+                w.WriteString("type", code.Type);
+                w.WriteString("sdk", code.Sdk.ToString());
+                w.WriteEndObject();
+            }
+            if (Provides.Count > 0)
+            {
+                w.WriteStartObject("provides");
+                w.WriteStartObject("actions");
+                foreach (var a in Provides.Values)
+                {
+                    w.WriteStartObject(a.Name);
+                    w.WriteString("words", a.Words);
+                    w.WriteBoolean("rules", a.Rules);
+                    w.WriteEndObject();
+                }
+                w.WriteEndObject();
+                w.WriteEndObject();
+            }
+            if (Saves is { } savesFolder) w.WriteString("saves", savesFolder);
+            if (Chronicle is { } story) w.WriteString("chronicle", story);
             w.WriteEndObject();
         }
         return Encoding.UTF8.GetString(stream.ToArray()) + "\n";
     }
 
     public override string ToString() => $"{Id} {Version}";
+}
+
+/// <summary>
+/// **A player module's code** (1.2.0, the module SDK): its assembly's path in the module (under <c>bin/</c>), the type in it that
+/// implements <c>Vitomir.Classic.Sdk.IClassicMod</c>, and the SDK version it was built for.
+/// </summary>
+public sealed record ModuleCode(string Assembly, string Type, ModuleVersion Sdk)
+{
+    /// <summary>The folder a module's code is in: everything a module's code needs is under it.</summary>
+    public const string Folder = "bin";
+
+    /// <summary>What is wrong with an assembly's path, or null: a <c>.dll</c> under <c>bin/</c>, relative, no <c>..</c>, letters, digits and <c>._-/</c>.</summary>
+    public static string? AssemblyProblem(string? path)
+    {
+        if (path is not { Length: > 0 }) return "the path of the module's assembly, such as \"bin/MyMod.dll\"";
+        string p = path.Replace('\\', '/');
+        if (!p.StartsWith(Folder + "/", StringComparison.OrdinalIgnoreCase) || !p.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+            return $"'{path}' must be a .dll in the module's {Folder}/ folder, such as \"bin/MyMod.dll\"";
+        if (p.Length > 120 || p.Split('/').Any(part => part is "" or "." or "..") || p.Any(c => !(char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-' or '/')))
+            return $"'{path}' must be a plain path: up to 120 characters, letters, digits, '.', '_', '-' and '/', no '..'";
+        return null;
+    }
+
+    /// <summary>What is wrong with a type's name, or null: a full .NET type name of letters, digits, <c>_</c> and dots.</summary>
+    public static string? TypeProblem(string? type)
+    {
+        if (type is not { Length: > 0 }) return "the full name of the type that implements IClassicMod, such as \"MyMod.Mod\"";
+        if (type.Length > 200 || type.Split('.').Any(part => part.Length == 0 || char.IsAsciiDigit(part[0]) || part.Any(c => !(char.IsAsciiLetterOrDigit(c) || c == '_'))))
+            return $"'{type}' is not a type's full name (namespaces and the type, separated by dots)";
+        return null;
+    }
 }

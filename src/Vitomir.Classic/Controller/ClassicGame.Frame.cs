@@ -32,6 +32,7 @@ unsafe sealed partial class ClassicGame
 
         last = host.Now();
         fpsStart = last;
+        frameRate.Start(last / 1_000_000UL);
 
         running = true; looking = false;
         // Where the pointer was when a swivel started, and how many absolute motions to ignore after
@@ -94,6 +95,8 @@ unsafe sealed partial class ClassicGame
         playDumpLog = playDump is null ? null : Vitomir.Engine.Diagnostics.FrameDumpLog.Open(Arg("--frame-dump-log"));
         if (playDump is not null) host.KeepPictures();   // every frame through the picture's own target, to be read back
         dumpWheel = 0; dumpClicks = 0;
+        // The modules' code is told the run began (1.2.0, the module SDK; nothing with none).
+        mods?.Begin(() => location, () => net is not null, line => session.Messages.Add(line), loaded?.Modules);
         if (Next()) return null;
         return PlayEnd();
     }
@@ -160,7 +163,8 @@ unsafe sealed partial class ClassicGame
         if (Arg("--shot") is { } lastShot) Png.Write(lastShot, width, height, Screenshots.Rgba(Still(net?.View?.Frame ?? frame, width, height), gpu.ColourIsBgra));
         if (playDump is not null) Console.WriteLine($"frame dump: {playDump.Written} pictures at {playDump.Fps:0.##} a second");
         playDumpLog?.Flush();   // not closed: a run after a load (in the same process) carries the log on
-        SaveAsAsked();
+        SaveAsAsked();                                   // the modules' blocks in it too: their run has not ended yet
+        mods?.End();                                     // the modules' code told the run ended (1.2.0)
         Shutdown();
         frameTimes?.Dispose();
         Tell((o, run) => o.WindowClosed(run));
@@ -445,6 +449,7 @@ unsafe sealed partial class ClassicGame
                 Prepare(frame, picture.Width, picture.Height, frameSeconds, dt);
                 picture.Draw(frame, cam);
             }
+            if (frameSeconds > 0f) mods?.Tick();          // the modules' code after the simulation's step (1.2.0; nothing with none)
         }
         slowFrames.Mark(2);
         host.Submit(picture);
@@ -461,6 +466,11 @@ unsafe sealed partial class ClassicGame
         slowFrames.Mark(7);
         InputTape.FrameEnd(location, frame.Sim.Milliseconds, () => scenes?.ReplayDigest());   // the frame's digest
         slowFrames.Mark(8);
+        // The console's `framerate 1`: 1.1's line in the message box once a second (FrameRateLine).
+        if (frameRate.Frame(frameNs / 1_000_000UL, () => Vitomir.Engine.Ui.FrameRateLine.Counts(location, frame.Game)) is { } rateLine)
+            session.Messages.Add(rateLine);
+        // The slide watch: in a network game, a player's character that moves without walking is said in the log (SlideWatch).
+        if (net is not null) slideWatch.Look(location.Milliseconds, Watched());
         if (++fpsFrames == 120)
         {
             double secs = (frameNs - fpsStart) / 1e9;

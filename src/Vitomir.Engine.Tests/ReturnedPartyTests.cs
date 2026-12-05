@@ -25,6 +25,50 @@ public class ReturnedPartyTests
         for (int i = 0; i < 30; i++) sim.Step(1f / 30f);
     }
 
+    /// <summary>
+    /// **A fallen companion carried through a door still lies there** (seen in play: a chapter skip with two in torpor stood
+    /// them up, out of reach). 1.1's thing crosses with its model and the pose it holds; Vitomir builds the body again, and
+    /// now plays the held pose again from its end, as a load does.
+    /// </summary>
+    [Fact]
+    public void A_fallen_companion_carried_to_another_place_still_lies_there()
+    {
+        using var files = Install.Open();
+        var effects = new EffectDefinitions(files);
+        var powers = new DisciplineDefinitions(files);
+        var classes = new AiClasses(files);
+        var chronicle = ChronicleSet.Load(files)["prague"]!;
+        var session = new Session { Chronicle = chronicle };
+        Location Build(string name, string? scene, int entrance)
+        {
+            var place = Location.Load(files, name, sky: false, scene: scene, player: "Christof", entrance: entrance);
+            place.Session = session;
+            place.Awaken(classes, 1, effects, powers);
+            return place;
+        }
+        chronicle.Current = chronicle.Find("OldTown");
+        var at = chronicle.At(chronicle.Current)!;
+        var here = Build(at.LevelName, at.SceneName.Length > 0 ? at.SceneName : null, -1);
+        session.Here = here;
+        var christof = here.Player!.Thing;
+        christof.Actor!.Flags |= Actor.Flag.Party;
+        var wilhem = here.Place("Wilhem", christof.Position + new Vector3(60f, 0f, 0f), default, christof.Sector)!;
+        wilhem.Actor!.Flags |= Actor.Flag.Party;
+        here.Minds!.Adopt(wilhem);
+        Damage.Kill(wilhem, null, HitKind.Melee, DamageType.Lethal, nowMs: 0, motions: here.Motions);
+        Settle(here);
+        var fell = Assert.IsType<Vitomir.Engine.Save.PoseSave>(Vitomir.Engine.Save.Poses.Of(wilhem));
+
+        var campaign = new Campaign { Chronicle = chronicle, Build = Build, Here = here };
+        Assert.True(campaign.Chronicle.Jump("NQuarter", 0));
+        Assert.NotNull(campaign.Travel());
+        var there = campaign.Here.PartyMembers().Single(m => m.Template == "Wilhem");
+        Assert.True(there.Actor!.Dead);
+        var lies = Assert.IsType<Vitomir.Engine.Save.PoseSave>(Vitomir.Engine.Save.Poses.Of(there));
+        Assert.Equal(fell.Animation, lies.Animation, StringComparer.OrdinalIgnoreCase);
+        Assert.True(there.Animation!.Action is { Held: true }, "held at its last frame");
+    }
+
     [Fact]
     public void Companions_back_in_a_place_still_loaded_take_the_first_slots_again()
     {

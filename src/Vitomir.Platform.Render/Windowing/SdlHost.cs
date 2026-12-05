@@ -161,9 +161,9 @@ public abstract unsafe class SdlHost : IClassicHost, IServiceProvider
         keptGpu = GpuDrivers.Open(Window, ask.Driver, ask.Debug, Console.WriteLine);
         // A replay check runs on its tape's steps, not the wall clock: drawn as fast as the machine can.
         if (ask.Unwatched is { } what && keptGpu.Unthrottle()) Console.WriteLine($"{what}: not waiting for the screen");
-        // `--no-vsync` (a harness knob, ours): the same for any run, so a measured one shows what a frame
-        // costs and not the screen's refresh. With `--frame-ms` the steps are fixed and the run is the same at any pace.
-        else if (ask.NoVsync && keptGpu.Unthrottle()) Console.WriteLine("window: not waiting for the screen (--no-vsync)");
+        // `--no-vsync` (a harness knob, ours) or the player's VSync off (the window's `vsync`): the same for any run, so a
+        // measured one shows what a frame costs and not the screen's refresh. With `--frame-ms` the steps are fixed and the run is the same at any pace.
+        else if (ask.NoVsync && keptGpu.Unthrottle()) Console.WriteLine("window: not waiting for the screen (VSync off)");
         keptRenderer = new ClassicRenderer(keptGpu);
         Opened(keptGpu);
         return keptRenderer;

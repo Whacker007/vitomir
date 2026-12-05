@@ -41,15 +41,28 @@ sealed class ConsoleRun(string[] lines)
     /// </summary>
     public const int Frame = 10;
 
-    bool done;
+    int next;
+    int at = -1;
 
-    /// <summary>Runs the lines, once, when their frame has come.</summary>
+    /// <summary>
+    /// Runs the lines when their frame has come. **`wait n`** (ours) holds the lines after it back
+    /// for n frames, so a run can jump somewhere and act there once the place is up:
+    /// <c>--console-run "jump Monastery 0;wait 300;addthing Skel_Bow"</c>.
+    /// </summary>
     public void Pump(int frame, bool filmPlaying, DevConsole? console)
     {
-        if (done || frame < Frame || filmPlaying || console is null) return;
-        done = true;
-        foreach (var line in lines)
+        if (next >= lines.Length || frame < Frame || filmPlaying || console is null) return;
+        if (at < 0) at = frame;
+        if (frame < at) return;
+        while (next < lines.Length)
         {
+            var line = lines[next++];
+            if (line.StartsWith("wait ", StringComparison.OrdinalIgnoreCase)
+                && int.TryParse(line.AsSpan(5).Trim(), out int frames))
+            {
+                at = frame + Math.Max(1, frames);
+                return;
+            }
             Console.WriteLine($"  console-run: {line}");
             console.Run(line);
         }

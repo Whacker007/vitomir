@@ -42,6 +42,8 @@ unsafe sealed partial class ClassicGame
         {
             var game = SaveCapture.Take(location, session, campaign, PlaceWords);
             game.Header.Mods = [.. files.RulesModules];                 // the rules modules it is made with, in load order (look modules are each player's own)
+            if (mods is not null)                                       // the player modules' own blocks (the module SDK's save data)
+                foreach (var (id, block) in mods.Saving()) game.Modules[id] = block;
             // What the player typed, when they typed something.
             if (!string.IsNullOrEmpty(description)) game.Header.Description = description;
             if (plain) SaveArchive.WritePlain(game, path);

@@ -434,8 +434,12 @@ public static class Damage
         if (doing == ActionMode.Thrown) return 0;
         if (doing == ActionMode.Throwing) SpecialMove.Dropped(thing);
 
-        actor.Action = ActionMode.None;
-        actor.BusyUntil = 0;
+        // **What it was doing is left for the kill's cancel**, which follows the death effects (the cancel forced): a feeder
+        // still feeding lets go of its victim there, who plays its release, busy for its length. The death effects touch no
+        // action (read in a comparison with 1.1). Vitomir put the action back to nothing here, before the cancel, until 1.2.0, so
+        // a feeder killed at the neck left the cancel nothing to do; its victim was let go half a second later by its own tick,
+        // whose cancel stops the release it plays — a character standing still, unable to act until the release's length had
+        // passed (GitHub #10: Othelios killed feeding on the steered character).
         // Whatever it was walking towards, it is not going there. The mind has already stopped
         // thinking (the AI gate drops a dead character), so nothing would clear the route.
         thing.Mind?.Walker.Stop();

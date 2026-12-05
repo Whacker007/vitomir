@@ -10,11 +10,14 @@ namespace Vitomir.Platform.Host;
 /// <summary>
 /// **The player modules' steps of the setup** (<c>vitomir-platform --setup module-…</c>), each the <see cref="PlayerModuleStore"/>'s,
 /// which a page of the launcher can call the same way:
-/// <c>module-add &lt;folder | zip | .nob&gt; [--id &lt;id&gt;] [--replace]</c> imports a pack and puts it at the end of the game's list, on;
+/// <c>module-add &lt;folder | zip | .nob&gt; [--id &lt;id&gt;] [--replace] [--allow-code]</c> imports a pack and puts it at the end of the game's list, on
+/// (a pack that carries code only with <c>--allow-code</c>: code runs with the player's rights);
 /// <c>module-remove &lt;id&gt;</c>; <c>module-list</c>; <c>module-order &lt;id&gt;...</c> (those first, in that order);
 /// <c>module-enable &lt;id&gt; [--off]</c> and <c>module-disable &lt;id&gt;</c>; <c>module-check [--all] [--fresh]</c> (the start's resolution
 /// and checks, every problem a line; <c>--all</c> names every file of a problem of many); <c>module-accept</c> (accepts the warnings of
-/// the combination on, which a start then plays). <c>--game &lt;id&gt;</c> names the game (the Classic game's by default).
+/// the combination on, which a start then plays); <c>module-overrides [--all] [--path &lt;text&gt;] [--module &lt;id&gt;]</c> (the override
+/// report, <see cref="OverrideReport"/>: who gives each file and each patched entry, in order, and who wins; the clashes and each module's
+/// count alone unless <c>--all</c>). <c>--game &lt;id&gt;</c> names the game (the Classic game's by default).
 /// </summary>
 public static partial class SetupCommand
 {
@@ -27,12 +30,12 @@ public static partial class SetupCommand
         {
             case "module-add":
                 {
-                    if (words.Count != 1) { say("setup: module-add: name one pack: a folder, a zip or a .nob (module-add <path> [--id <id>] [--replace])"); return Exit.Usage; }
+                    if (words.Count != 1) { say("setup: module-add: name one pack: a folder, a zip or a .nob (module-add <path> [--id <id>] [--replace] [--allow-code])"); return Exit.Usage; }
                     say($"== module-add: {words[0]} into {store.Folder}, for the game {gameId}");
                     using var install = BaseInstall(cli, say, required: false);
                     var report = store.Add(words[0], new ModuleImportOptions
                     {
-                        Id = cli.Arg("--id"), Replace = cli.Flag("--replace"), By = PlatformVersion.Text, Progress = new Tenths("module-add", say),
+                        Id = cli.Arg("--id"), Replace = cli.Flag("--replace"), AllowCode = cli.Flag("--allow-code"), By = PlatformVersion.Text, Progress = new Tenths("module-add", say),
                     }, install, cancel);
                     foreach (var o in report.LeftOut.Where(o => o.Class is "code" or "program"))
                         say($"  refused ({o.Class}): {o.Path}: {o.Why}");
@@ -49,10 +52,19 @@ public static partial class SetupCommand
                     int refused = report.LeftOut.Count(o => o.Class is "code" or "program");
                     say($"setup: imported the module {m.Id} {m.Manifest.Version} ({PackKindWords.Words(m.Kinds)}{(m.Rules ? "; a rules module: every player of a network game needs it, and saves name it" : "")}): "
                         + $"{Of(m.Record.Files.Count, "file")} ({SetupWords.Size(m.Record.Files.Sum(f => f.Size))}), {Count(report.Copied)} copied, {Count(report.Kept)} already there; "
-                        + $"each read back and its SHA-256 kept" + (refused > 0 ? $"; {Count(refused)} refused (code and program files: player modules carry data only)" : "")
+                        + $"each read back and its SHA-256 kept" + (refused > 0 ? $"; {Count(refused)} refused (program files, and code Vitomir does not take: each is named above)" : "")
                         + (documents.Count > 0 ? $"; {Count(documents.Count)} kept aside in {Path.Combine(m.Folder, PlayerModule.DocumentsFolderName)}" : ""));
-                    int broken = m.Record.Files.Count(PlayerModuleChecks.DoesNotRead);
+                    // Its code and scripts (1.2.0), by folder: what the count of files above (its data) leaves out.
+                    int In(string folder) => m.Record.Code.Count(c => c.Path.StartsWith(folder + "/", StringComparison.OrdinalIgnoreCase));
+                    var code = new List<string>();
+                    if (In(PlayerModule.ScriptsFolderName) is > 0 and var scripts) code.Add($"{Of(scripts, "script")} in its {PlayerModule.ScriptsFolderName} folder");
+                    if (In(PlayerModule.ScriptFilesFolderName) is > 0 and var read) code.Add($"{Of(read, "file")} its scripts read in its {PlayerModule.ScriptFilesFolderName} folder");
+                    if (In(ModuleCode.Folder) is > 0 and var bin) code.Add($"{Of(bin, "file")} of code in its {ModuleCode.Folder} folder");
+                    if (code.Count > 0) say($"setup: and {string.Join(", ", code)}");
+                    int broken = m.Record.Files.Count(PlayerModuleChecks.Blocks);
                     if (broken > 0) say($"setup: {Count(broken)} of its files do not decode: module-check names them, and the game does not start with it on until they are mended");
+                    int pictures = m.Record.Files.Count(PlayerModuleChecks.IsUnreadTexture);
+                    if (pictures > 0) say($"setup: {Count(pictures)} of its textures cannot be read as pictures: drawn with no texture, as 1.1 draws them (module-check names them)");
                     say($"setup: it is on, at the end of the game's list (module-order changes the order; module-enable {m.Id} --off turns it off); module-check checks the modules on together");
                     return Exit.Done;
                 }
@@ -103,8 +115,45 @@ public static partial class SetupCommand
                     }
                     return StartCode(start);
                 }
+            case "module-overrides":
+                {
+                    using var install = BaseInstall(cli, say, required: true);
+                    if (install is null) return Exit.NotTheData;
+                    var start = store.Prepare(install, fresh: false, cancel);
+                    say($"== module-overrides: the player modules on for the game {gameId}, in load order: {(start.Order.Count == 0 ? "none" : string.Join(", ", start.Order.Select(m => m.ToString())))}");
+                    if (start.Order.Count == 0) return Exit.Done;
+                    using var layers = new LayeredFiles(install, start.Order);
+                    var report = OverrideReport.Of(layers, cancel);
+                    Overrides(report, start.Order, cli.Flag("--all"), cli.Arg("--path"), cli.Arg("--module"), say);
+                    return Exit.Done;
+                }
         }
         return Exit.Usage;
+    }
+
+    /// <summary>
+    /// The override report as lines: each module's count (files it gives whole over 1.1's or another's, entries it patches, how many of
+    /// those a later module's win over); then the lines, the clashes alone unless <paramref name="all"/>; <paramref name="path"/> and
+    /// <paramref name="module"/> narrow them.
+    /// </summary>
+    static void Overrides(OverrideReport report, IReadOnlyList<PlayerModule> order, bool all, string? path, string? module, Action<string> say)
+    {
+        foreach (var m in order)
+        {
+            var files = report.Lines.Where(l => l.Entry is null && l.Steps.Any(s => s.Source == m.Id)).ToList();
+            var entries = report.Lines.Where(l => l.Entry is not null && l.Patchers.Contains(m.Id)).ToList();
+            int lostFiles = files.Count(l => l.Winner != m.Id), lostEntries = entries.Count(l => l.Winner != m.Id);
+            say($"  {m.Id}: {Of(files.Count, "file")} given whole over another's{(lostFiles > 0 ? $" ({lostFiles} of them a later module's instead)" : "")}; "
+                + $"{(entries.Count == 1 ? "1 entry" : entries.Count.ToString("N0", CultureInfo.InvariantCulture) + " entries")} patched{(lostEntries > 0 ? $" ({lostEntries} of them a later module's or file's instead)" : "")}");
+        }
+        foreach (var why in report.Unread) say($"  a patch that does not read, left out: {why}");
+        var shown = report.Lines.Where(l => all || l.Clash || l.Steps.Any(s => !s.Used))
+                                .Where(l => path is null || l.Path.Contains(path, StringComparison.OrdinalIgnoreCase))
+                                .Where(l => module is null || l.Steps.Any(s => s.Source.Equals(module, StringComparison.OrdinalIgnoreCase)))
+                                .ToList();
+        say(all ? $"== every file and entry more than one source gives ({shown.Count}):"
+                : $"== the clashes ({shown.Count}): two modules giving one file or one entry, or a patch a later whole file replaces (--all: every line)");
+        foreach (var l in shown) say("  " + l.Text);
     }
 
     /// <summary>The base game's files the checks read: the start's own (<see cref="Resolve"/>); none said, and an error when <paramref name="required"/>.</summary>

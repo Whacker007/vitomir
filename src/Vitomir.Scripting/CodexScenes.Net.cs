@@ -47,6 +47,8 @@ public sealed partial class CodexScenes
                                                ConsoleColour(CodexHost.Int(a, 4)))
                 ? local() : null;
         });
+        // A floating text for a player's own character is that player's (not built: Net.HostTexts.FloatTextHere).
+        Wrap("Codex.DisplayFloatText", (a, local) => server.Texts.FloatTextHere(CodexHost.Int(a, 0)) ? local() : null);
         // A new quest goes to every player (the name as the script gave it); a
         // change of its flags too, only when the word changed.
         Wrap("CodexQuest.Load", (a, local) =>

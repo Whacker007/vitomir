@@ -93,7 +93,7 @@ public sealed partial class CodexScenes : IScriptObjects
     {
         if (live.FirstOrDefault(l => l.Guid == guid) is { } l) return (l.Name, l.Script);
         if (loose.TryGetValue(guid, out var e) && e.Script is { } s) return (e.Name, s);
-        return null;
+        return ChronicleOf(guid);                                              // a chronicle script's (CodexScenes.ChronicleTimers.cs)
     }
 
     /// <summary>
@@ -102,14 +102,18 @@ public sealed partial class CodexScenes : IScriptObjects
     /// the place wakes before its scripts are started — gets its objects now. Only what is still
     /// missing is made, so a place visited before is left as it was.
     /// </summary>
+    /// <para>Every list is walked as it stood when the entering began (a copy): a script started here may spawn a thing,
+    /// put an effect on or take one off — Age of Redemption's do — and the walk goes on over what it had. An effect put on
+    /// meanwhile has its script made by its own put-on, the place's scripts being there by then. (Until 1.2.0's network
+    /// test the walk was of the live lists, and AoR's effect start ended the host's game at an exit.)</para>
     void MakeMissing(Location place, bool started = true)
     {
-        foreach (var thing in place.Things)
+        foreach (var thing in place.Things.ToArray())
         {
             if (thing.Actor is not { } who) continue;
-            foreach (var d in who.Disciplines.All)
+            foreach (var d in who.Disciplines.All.ToArray())
                 if (d.Script is null && d.Definition.Script.Length > 0) d.Script = Make(d.Definition.Script, thing);
-            foreach (var e in thing.Effects.All)
+            foreach (var e in thing.Effects.All.ToArray())
             {
                 if (e.Script is not null || e.Spent || e.Definition.Script.Length == 0) continue;
                 e.Script = Make(e.Definition.Script, thing);
@@ -137,7 +141,14 @@ public sealed partial class CodexScenes : IScriptObjects
         using var made = EffectMade.By(actor, effect);                                    // ours: what it makes, for a save (World/EffectMade.cs)
         Say(NameOf(script), script, "effectstarted", "(IIII)V",
             [CodexHost.Box(actor.Guid), CodexHost.Box(effect.Guid), CodexHost.Box(effect.CreatorGuid), CodexHost.Box(duration)]);
+        EffectStartedHook?.Invoke(actor, effect);
     }
+
+    /// <summary>
+    /// **A test's**: called after an effect's script has heard <c>effectstarted</c>, so a test can do there what a mod's
+    /// script does (put on another effect, say) without a mod of its own. Nothing in the game sets it.
+    /// </summary>
+    public Action<WorldThing, Effect>? EffectStartedHook { get; set; }
 
     /// <inheritdoc/>
     public void EffectEnded(object script, WorldThing actor, Effect effect, int reason)
@@ -749,14 +760,17 @@ public sealed partial class CodexScenes : IScriptObjects
         Engine.On("CodexThing.Trigger", (self, a) =>
         {
             if (Of(self) is not { } t) return CodexHost.Box(false);
-            var own = OwnScripts(t);
+            // A carried item's script too, made now if it has none yet (`Own`): 1.1 gives every thing its Codex object, in a pack or
+            // not. Until 2026-12-03 only a script on the live list heard it, so after a load an Age of Redemption archer's bow, its
+            // script made again for the pack, never heard the shot that tells it to loose the arrow.
+            var own = Own(t);
             if (own.Length == 0) return CodexHost.Box(true);
             object?[] Args(int capture) =>
                 [CodexHost.Box(t.Guid), CodexHost.Box(CodexHost.Int(a, 0)), CodexHost.Box(CodexHost.Int(a, 1)),
                  CodexHost.Box(CodexHost.Float(a, 2)), CodexHost.Box(CodexHost.Float(a, 3)),
                  CodexHost.Box(CodexHost.Float(a, 4)), CodexHost.Box(CodexHost.Float(a, 5)), CodexHost.Box(capture)];
             const string sig = "(IIIFFFFI)V";
-            foreach (var l in own) Say(l.Name, l.Script, "triggered", sig, Args(0));
+            foreach (var (name, script) in own) Say(name, script, "triggered", sig, Args(0));
             foreach (var hold in t.Captures.ToArray())
                 if (ScriptOf(hold.Script) is { } s) Say(s.Name, s.Script, "triggered", sig, Args(hold.Id));
             return CodexHost.Box(true);
@@ -935,14 +949,17 @@ public sealed partial class CodexScenes : IScriptObjects
     }
 
     /// <summary>
-    /// The timers of the engine-made scripts a party member carries, put aside with what they had
-    /// left when the party leaves; everyone else's go with the place.
+    /// The timers of the engine-made scripts a party member carries, and the chronicle's scripts' (1.1's one list fires a
+    /// timer whose script has no thing wherever the party is), put aside with what they had left when the party
+    /// leaves; everyone else's go with the place.
     /// </summary>
     void CarryTimers()
     {
         foreach (var t in timers.ToArray())
         {
-            if (!loose.TryGetValue(t.Guid, out var e) || e.Owner.Actor is not { } who || !who.Has(Actor.Flag.Party)) continue;
+            bool carried = IsChronicleScript(t.Guid)
+                || (loose.TryGetValue(t.Guid, out var e) && e.Owner.Actor is { } who && who.Has(Actor.Flag.Party));
+            if (!carried) continue;
             carriedTimers.Add((t, t.At - now));
             timers.Remove(t);
         }

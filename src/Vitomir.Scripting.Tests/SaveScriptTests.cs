@@ -31,7 +31,7 @@ public partial class SaveScriptTests(Scripts s)
 
 
     Game Begin(SaveGame? from = null, Action<CodexScenes>? before = null,
-               string level = "P1_OLDT", string scene = "OLDT_7_1", string chronicle = "Prague")
+               string level = "P1_OLDT", string scene = "OLDT_7_1", string chronicle = "Prague", Action<Location>? built = null)
     {
         s.Ready();
         var files = new GameFiles(GameFiles.Locate()!);
@@ -75,6 +75,7 @@ public partial class SaveScriptTests(Scripts s)
             scenes.Arm(place, restore!);
         }
         before?.Invoke(scenes);
+        built?.Invoke(place);
         scenes.Enter(place);
         var sim = new Simulation(place) { Scripts = scenes, Camera = camera, Talk = talk };
         if (from is not null) sim.Resume(from.Header.ClockMs / 1000f);

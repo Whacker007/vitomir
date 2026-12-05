@@ -147,6 +147,8 @@ unsafe sealed partial class ClassicGame : ClassicRun
     int swallowMotion;
     bool rightTurns;
     global::Vitomir.Engine.Ui.SwivelHold swivelHold = null!;
+    // The player modules' code (1.2.0, the module SDK), or null for the base game: the run's events go to it (Mods.ModHost).
+    Mods.ModHost? mods;
     // Whether the swivel lock was on or waiting when the last frame ended: a load starts a new run (a new ClassicGame) in the
     // same process, and the lock goes with it under the QoL `relock` (SwivelHold.Carry).
     static bool lockCarried;
@@ -164,6 +166,27 @@ unsafe sealed partial class ClassicGame : ClassicRun
     (bool WinKey, bool AltTab)? systemKeys;
     int frames;
     int fpsFrames;
+    /// <summary>The console's `framerate 1` line (1.1's, in the message box once a second).</summary>
+    readonly Vitomir.Engine.Ui.FrameRateLine frameRate = new();
+
+    /// <summary>The network game's slide watch (ours, a diagnostic): a player's character moving without walking, in the log.</summary>
+    readonly Vitomir.Engine.Diagnostics.SlideWatch slideWatch = new(Console.WriteLine);
+
+    /// <summary>
+    /// The characters the slide watch looks at: on the host, every player's in this place (the host's own walked by its clicks and
+    /// keys, the others by their orders and pushes); on a player's machine, her own (by her own walk predicted here, or the host's).
+    /// </summary>
+    IEnumerable<(WorldThing, string, string)> Watched()
+    {
+        if (net?.Server is { } server)
+        {
+            foreach (var p in server.Players)
+                if (p.Avatar is { } body && ReferenceEquals(body.Place, location))
+                    yield return (body, p.Name, p.Link is null ? "this machine (the host's own)" : "the host, for that player's orders and keys");
+        }
+        else if (net?.Client is { Avatar: { } mine } client)
+            yield return (mine, client.Me?.Name ?? "this player", client.Own.Owns(mine) ? "this machine (her own walk, predicted)" : "the host's snapshots");
+    }
     global::Vitomir.Platform.Render.Classic.IScriptedInput? scripted;
     float harnessStep;
     global::Vitomir.ConsoleRun? consoleRun;
@@ -213,6 +236,9 @@ unsafe sealed partial class ClassicGame : ClassicRun
         // that is the whole sheet is up), and a film's frames while it holds the screen (FilmScreen).
         Vitomir.Engine.Ui.UiLayout.Seat = Vitomir.Engine.Ui.SheetSeat.Bottom;
         if (StartWorld() is { } startWorldExit) return startWorldExit;
+        // The player modules' code (1.2.0, the module SDK): loaded once for the process, before the interface binds their actions.
+        // Null with none: the base game (Mods.ModHost).
+        mods = Mods.ModHost.Start(files.Modules, Console.WriteLine);
         // The reports a run can be once its place is loaded (vitomir-tools', LevelReports: IRunTools.PlaceLoaded).
         if (tools?.PlaceLoaded(args, location, scenes, files, chronicles, levelName) is { } reportExit) return reportExit;
         StartInterface();
@@ -241,9 +267,13 @@ unsafe sealed partial class ClassicGame : ClassicRun
         newStart = null;
         if (newGame)
         {
-            if (chronicles[NewGameChronicle] is not { Count: > 0 } campaignStart || campaignStart.At(0) is not { } firstPlace)
+            // A player module may start its own (its module.json's `chronicle`: AoR's `aor_sp`); the checks let one module on choose it.
+            var starter = files.Modules.LastOrDefault(m => m.Chronicle is not null);
+            string startChronicle = starter?.Chronicle ?? NewGameChronicle;
+            if (chronicles[startChronicle] is not { Count: > 0 } campaignStart || campaignStart.At(0) is not { } firstPlace)
             {
-                Console.Error.WriteLine($"new game: the install has no {NewGameChronicle} chronicle to start");
+                Console.Error.WriteLine(starter is null ? $"new game: the install has no {NewGameChronicle} chronicle to start"
+                                                        : $"new game: the module {starter.Id} starts the chronicle {startChronicle}, which the game's files do not have");
                 return 2;
             }
             newStart = new ChronicleWhere(campaignStart, 0);
@@ -663,9 +693,18 @@ unsafe sealed partial class ClassicGame : ClassicRun
                     Microsoft.Extensions.Logging.LoggerExtensions.LogInformation(Diag.For("Vitomir.Scripting"), "{Line}", line.TrimStart());
                 }
             }
+            catch (ScriptsRefusedException e)
+            {
+                // A player module's scripts that reach beyond what a script may: the game does not start with that module (1.2.0).
+                Console.Error.WriteLine($"scripts: {e.Message}");
+                return 2;
+            }
             catch (Exception e)
             {
-                Console.WriteLine($"scripts: not running ({e.Message.Split('\n')[0]})");
+                // The first line on the console; the whole of it (a compiler's every error, with its file and line) in the log, where a
+                // player sending it can show what went wrong (Maps of the Ages' sources showed only "did not compile:" until 2026-12-03).
+                Console.WriteLine($"scripts: not running ({e.Message.Split('\n')[0]}; the log has the whole of it)");
+                Microsoft.Extensions.Logging.LoggerExtensions.LogError(Diag.For("Vitomir.Scripting"), "scripts: not running: {Why}", e.Message);
             }
         }
         return null;

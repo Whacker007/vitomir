@@ -22,6 +22,8 @@
     <ProjectReference Include="..\Vitomir.Engine\Vitomir.Engine.csproj" />
     <!-- The engine's tool code moved to vitomir-tools: the glTF export (GltfExportTests) and the level converter (L2LosslessTests, L2ReplayTests). -->
     <ProjectReference Include="..\Vitomir.Tools\Vitomir.Tools.csproj" />
+    <!-- The tests' player module code (1.2.0, the module SDK), built first; its assembly is imported by ModsReplayTests, not referenced. -->
+    <ProjectReference Include="..\Vitomir.Classic.Sdk.TestMod\Vitomir.Classic.Sdk.TestMod.csproj" ReferenceOutputAssembly="false" Private="false" />
   </ItemGroup>
   <ItemGroup>
     <!-- The Classic snapshot's data types: the platform's. -->

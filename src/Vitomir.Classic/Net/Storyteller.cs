@@ -56,6 +56,9 @@ public sealed class Storyteller
         Powers = new StoryPowers(server, place, strings);
         place.SteeredChanged += Steered;                           // one control
         Menus = new FrontEnd(assets.Pane, assets.Font, strings.Find) { State = FrontEnd.StateGame, SinglePlayer = false, Dress = MenuLettering.Dresser(assets), Trail = InputTape.Menu };
+        // The panes' sound hook, as every pane of 1.1's has: a button's press and release, a list's and a scroll bar's press
+        // (`ui.nag`; issue 8: the Storyteller's bar and panes were silent).
+        Menus.Sound = slot => Vitomir.Engine.Audio.Noise.Ui(Powers.Place, slot);
         Menus.OtherClick = Click;
         steps = StoryPowers.Steps(files, chronicle);
         Index.Read(chronicle?.Name ?? "", steps.Count);            // the list read, once a chronicle

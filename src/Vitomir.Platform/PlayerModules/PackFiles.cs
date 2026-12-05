@@ -169,6 +169,20 @@ public static class PackFiles
     public const string RulesFile = "rules.cfg";
 
     /// <summary>
+    /// **A file the packer's own system left in the pack**, not the mod's: anything under a Mac's <c>__MACOSX</c> folder, a Mac's
+    /// <c>.DS_Store</c> and AppleDouble <c>._name</c> files, Windows' <c>Thumbs.db</c> and <c>desktop.ini</c>.
+    /// </summary>
+    public static bool IsSystemLitter(string path)
+    {
+        var segments = path.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries);
+        if (segments.Length == 0) return false;
+        if (segments[..^1].Any(s => s.Equals("__MACOSX", StringComparison.OrdinalIgnoreCase))) return true;
+        string name = segments[^1];
+        return name.Equals(".DS_Store", StringComparison.OrdinalIgnoreCase) || name.StartsWith("._", StringComparison.Ordinal)
+               || name.Equals("Thumbs.db", StringComparison.OrdinalIgnoreCase) || name.Equals("desktop.ini", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
     /// **One file of a pack, by its path from the pack's top** (<c>/</c> separated, the top folder already 1.1's spelling where it is
     /// one of 1.1's): code and program files refused, wherever they are; a <c>.nob</c> at the top an archive; the rules file
     /// (<see cref="RulesFile"/>) at the top data of the world's kind; a file under one of 1.1's top folders data of its kind;
@@ -186,6 +200,11 @@ public static class PackFiles
             if (ProgramFolders.TryGetValue(s, out var folder)) return new(PackFileClass.Program, 0, folder);
         if (CodeExtensions.TryGetValue(ext, out var code)) return new(PackFileClass.Code, 0, code);
         if (ProgramExtensions.TryGetValue(ext, out var program)) return new(PackFileClass.Program, 0, program);
+        // A patch (TextPatch, 2026-12-02, Q159-Q163): of a text file only, its kind the patched file's.
+        if (TextPatch.Patched(path) is { } target)
+            return TextPatch.FormOf(target) == TextPatch.Form.None
+                ? new(PackFileClass.Document, 0, $"a patch of {target}, which cannot be patched: only text files the game reads by their parts are (strings, templates, scenes, camera paths, the tables in misc, player characters, chronicles, AIs, motion sets, materials, foley, stores, voices, interface layouts, journals), the rest replace whole")
+                : new(PackFileClass.Data, Classify(target).Kind, "");
         if (segments.Length == 1 && name.Equals(RulesFile, StringComparison.OrdinalIgnoreCase))
             return new(PackFileClass.Data, PackKinds.World, "");
         if (segments.Length == 1)

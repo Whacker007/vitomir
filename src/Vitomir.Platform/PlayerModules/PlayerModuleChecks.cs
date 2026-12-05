@@ -125,6 +125,17 @@ public static class PlayerModuleChecks
     /// <summary>A file that did not decode at its import (an error at every check), a blanked film apart.</summary>
     public static bool DoesNotRead(ModuleFileRecord f) => f.Problem is not null && !IsBlankedFilm(f);
 
+    /// <summary>
+    /// A texture that does not read (a warning): 1.1 draws nothing of a picture it cannot read and plays on, so the
+    /// parts that use it are drawn with no texture, as they are for a texture found nowhere (Maps of the Ages' CotD_Marble_04.tga
+    /// is 8 KB of no picture at all). Anything else that does not read stops the start (<see cref="Blocks"/>).
+    /// </summary>
+    public static bool IsUnreadTexture(ModuleFileRecord f) =>
+        DoesNotRead(f) && Path.GetExtension(f.Path).ToLowerInvariant() is ".tga" or ".bmp" or ".jpg" or ".jpeg" or ".dds";
+
+    /// <summary>A file that does not read and stops the game's start with its module on (every kind but a texture).</summary>
+    public static bool Blocks(ModuleFileRecord f) => DoesNotRead(f) && !IsUnreadTexture(f);
+
     public static IReadOnlyList<PlayerModuleProblem> Run(GameInstall? install, IReadOnlyList<PlayerModule> order, CancellationToken cancel = default)
     {
         var problems = new List<PlayerModuleProblem>();
@@ -138,10 +149,16 @@ public static class PlayerModuleChecks
             foreach (var f in m.Record.Files.Where(IsBlankedFilm))
                 problems.Add(new(ProblemLevel.Note, m.Id, f.Path,
                     $"{(f.Empty == true ? "it is an empty film" : "it is not a film")}: it takes 1.1's film out, so the game skips it", "") { Kind = "film-out" });
-            var broken = m.Record.Files.Where(DoesNotRead).ToList();
+            var broken = m.Record.Files.Where(Blocks).ToList();
             foreach (var f in broken)
                 problems.Add(new(ProblemLevel.Error, m.Id, f.Path, $"{PackFiles.What(f.Path)} that {f.Problem}",
                     "the pack's file is damaged or not of 1.1's format: get the pack again, or turn the module off") { Kind = "decode" });
+            var pictures = m.Record.Files.Where(IsUnreadTexture).Select(f => f.Path).ToList();
+            if (pictures.Count > 0)
+                problems.Add(new(ProblemLevel.Warning, m.Id, pictures[0],
+                    $"{Count(pictures.Count, "texture")} that cannot be read as {(pictures.Count == 1 ? "a picture" : "pictures")}: the parts that use "
+                    + $"{(pictures.Count == 1 ? "it" : "them")} are drawn with no texture, as 1.1 draws them",
+                    "accept it if the game looks right; the pack may be damaged: get it again") { Kind = "decode-texture", Files = pictures });
             if (m.Manifest.Kind is { } said && (m.Kinds & ~said) != 0)
                 problems.Add(new(ProblemLevel.Warning, m.Id, PlayerModuleManifest.FileName,
                     $"it says it is {PackKindWords.Words(said)}, and its files are {PackKindWords.Words(m.Kinds)}" + (m.Rules ? ": it is taken as a rules module (every player of a network game needs it)" : ""),
@@ -151,16 +168,23 @@ public static class PlayerModuleChecks
         // ---- interface actions: each on the list, on an element of a status bar, and not one of 1.1's own --------------------------------
         problems.AddRange(Actions(layers, order));
 
+        // ---- a game's own saves folder and chronicle: one module of those on may choose each, and its chronicle must be there --------
+        problems.AddRange(SavesAndChronicle(layers, order, install is not null));
+
         // ---- two modules replacing one file ------------------------------------------------------------------------------------------
         for (int b = 1; b < order.Count; b++)
             for (int a = 0; a < b; a++)
             {
-                var both = layers.FilesOf(b).Keys.Where(layers.FilesOf(a).ContainsKey).Order(StringComparer.OrdinalIgnoreCase).ToList();
+                var both = layers.FilesOf(b).Keys.Where(p => TextPatch.Patched(p) is null && layers.FilesOf(a).ContainsKey(p))
+                                 .Order(StringComparer.OrdinalIgnoreCase).ToList();
                 if (both.Count == 0) continue;
                 problems.Add(new(ProblemLevel.Warning, order[b].Id, both[0],
                     $"{order[a].Id} and {order[b].Id} both give {Count(both.Count, "file")}: {order[b].Id}'s {(both.Count == 1 ? "is" : "are")} used, as it loads later",
                     $"to use {order[a].Id}'s, put it after {order[b].Id} (module-order)") { Kind = "overlap", Files = both });
             }
+
+        // ---- patches: two modules changing one entry; a patch a later module's whole file replaces (OverrideReport) -------------------
+        problems.AddRange(Patches(layers, order, cancel));
 
         cancel.ThrowIfCancellationRequested();
         var textures = new TextureFacts(layers);
@@ -198,9 +222,11 @@ public static class PlayerModuleChecks
                 }
             }
             if (missing.Count > 0)
-                problems.Add(new(ProblemLevel.Error, order[i].Id, missing[0],
+                // A warning, not an error (2026-12-02, Q167): a whole pack's own slip (a material named vane10 for its vane010.tga) cannot be
+                // told from a pack missing files, and 1.1 plays both, drawing those parts with no texture.
+                problems.Add(new(ProblemLevel.Warning, order[i].Id, missing[0],
                     $"{Count(missing.Count, "model")} {(missing.Count == 1 ? "uses a material or texture" : "use materials or textures")} found nowhere, in 1.1's files or the enabled modules (named in brackets)",
-                    "the pack is missing files, or needs another module on: get the pack whole, or turn it off") { Kind = "missing", Files = missing });
+                    "those parts are drawn with no texture, as 1.1 draws them: the pack may be missing files, need another module on, or name them wrongly itself") { Kind = "missing", Files = missing });
         }
         foreach (var ((t, i), list) in madeFor.OrderBy(k => k.Key.Texture).ThenBy(k => k.Key.Model))
         {
@@ -259,14 +285,19 @@ public static class PlayerModuleChecks
                 try { foreach (var e in NuiPane.Read(bytes, layout).Elements) barElements.Add(e.Name); }
                 catch (Exception e) when (e is FormatException or InvalidDataException or ArgumentException) { }
         var boundBy = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        // The actions the game's modules' code provides (1.2.0, the module SDK): any module in the game may bind to them.
+        var provided = new Dictionary<string, InterfaceAction>(StringComparer.OrdinalIgnoreCase);
+        foreach (var m in order)
+            foreach (var (name, action) in m.Manifest.Provides) provided.TryAdd(name, action);
         foreach (var m in order)
             foreach (var (element, name) in m.Manifest.Actions)
             {
-                if (InterfaceActions.Find(name) is null)
+                if (InterfaceActions.Find(name, provided) is null)
                 {
                     yield return new(ProblemLevel.Error, m.Id, PlayerModuleManifest.FileName,
-                        $"it binds the element {element} to \"{name}\", which is not one of Vitomir's interface actions ({string.Join(", ", InterfaceActions.All.Select(a => a.Name))})",
-                        "its author can bind it to one of those; else turn the module off") { Kind = "action" };
+                        $"it binds the element {element} to \"{name}\", which is neither one of Vitomir's interface actions ({string.Join(", ", InterfaceActions.All.Select(a => a.Name))}) "
+                        + $"nor one a module of this game provides{(provided.Count > 0 ? $" ({string.Join(", ", provided.Keys)})" : "")}",
+                        "its author can bind it to one of those, or add the module that provides it; else turn the module off") { Kind = "action" };
                     continue;
                 }
                 if (InterfaceActions.OneOneBarElements.Contains(element))
@@ -285,6 +316,43 @@ public static class PlayerModuleChecks
             }
     }
 
+    /// <summary>
+    /// **Patch clashes** (Q164): two modules' patches changing one entry (the same key, or a section or a record one of them takes out) —
+    /// the later one's is used — and a module's patch of a file a later module gives whole, which replaces it with the rest of the file.
+    /// One warning a pair of modules, naming every entry.
+    /// </summary>
+    static IEnumerable<PlayerModuleProblem> Patches(LayeredFiles layers, IReadOnlyList<PlayerModule> order, CancellationToken cancel)
+    {
+        var report = OverrideReport.Of(layers, cancel);
+        var index = order.Select((m, i) => (m.Id, i)).ToDictionary(p => p.Id, p => p.i, StringComparer.Ordinal);
+        var pairs = new SortedDictionary<(int A, int B), List<string>>();
+        var replaced = new SortedDictionary<(int A, int B), SortedSet<string>>();
+        foreach (var line in report.Lines.Where(l => l.Entry is not null))
+        {
+            var used = line.Steps.Where(s => s.Patch && s.Used).Select(s => index[s.Source]).Distinct().Order().ToList();
+            for (int x = 0; x < used.Count; x++)
+                for (int y = x + 1; y < used.Count; y++)
+                {
+                    if (!pairs.TryGetValue((used[x], used[y]), out var list)) pairs[(used[x], used[y])] = list = [];
+                    list.Add($"{line.Path} {line.Entry}");
+                }
+            if (line.Steps.FirstOrDefault(s => !s.Patch && s.Source != OverrideReport.Base) is { } under)
+                foreach (var lost in line.Steps.Where(s => s.Patch && !s.Used).Select(s => index[s.Source]).Distinct())
+                {
+                    if (!replaced.TryGetValue((lost, index[under.Source]), out var files)) replaced[(lost, index[under.Source])] = files = new(StringComparer.OrdinalIgnoreCase);
+                    files.Add(line.Path);
+                }
+        }
+        foreach (var ((a, b), entries) in pairs)
+            yield return new(ProblemLevel.Warning, order[b].Id, entries[0],
+                $"{order[a].Id} and {order[b].Id} both change {(entries.Count == 1 ? "1 entry" : entries.Count.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " entries")} of the same files: {order[b].Id}'s {(entries.Count == 1 ? "is" : "are")} used, as it loads later",
+                $"to use {order[a].Id}'s, put it after {order[b].Id} (module-order; module-overrides lists every one)") { Kind = "patch-clash", Files = entries };
+        foreach (var ((a, b), files) in replaced)
+            yield return new(ProblemLevel.Warning, order[a].Id, files.First(),
+                $"{order[b].Id} gives {(files.Count == 1 ? "a file" : Count(files.Count, "file"))} whole that {order[a].Id} patches, and loads after it: {order[a].Id}'s changes to {(files.Count == 1 ? "it" : "them")} are not used",
+                $"to keep them, put {order[a].Id} after {order[b].Id} (module-order)") { Kind = "patch-replaced", Files = [.. files] };
+    }
+
     static string Count(int n, string what) => n == 1 ? $"1 {what}" : $"{n.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} {what}s";
 
     /// <summary>
@@ -292,6 +360,30 @@ public static class PlayerModuleChecks
     /// 1.1's search path; a material's textures along the search path, then in the material's folder, then by name in any layer.
     /// Names neither is found for are put in <paramref name="notFound"/>.
     /// </summary>
+    /// <summary>
+    /// **The saves folder and the chronicle the modules on choose** (<see cref="PlayerModuleManifest.Saves"/>, <see cref="PlayerModuleManifest.Chronicle"/>):
+    /// a game keeps one saves folder and starts one chronicle, so two modules on choosing either is an error, naming both; and a chronicle
+    /// that neither a module on nor the base game has (looked for when the base game's files are at hand) is an error too.
+    /// </summary>
+    static IEnumerable<PlayerModuleProblem> SavesAndChronicle(LayeredFiles layers, IReadOnlyList<PlayerModule> order, bool baseKnown)
+    {
+        var saving = order.Where(m => m.Manifest.Saves is not null).ToList();
+        if (saving.Count > 1)
+            yield return new(ProblemLevel.Error, saving[1].Id, PlayerModuleManifest.FileName,
+                $"{string.Join(" and ", saving.Select(m => $"{m.Id} (saves in {m.Manifest.Saves})"))} each keep their saves in a folder of their own; a game keeps one",
+                "turn all but one of them off (they are not meant to be played together)") { Kind = "saves" };
+        var starting = order.Where(m => m.Manifest.Chronicle is not null).ToList();
+        if (starting.Count > 1)
+            yield return new(ProblemLevel.Error, starting[1].Id, PlayerModuleManifest.FileName,
+                $"{string.Join(" and ", starting.Select(m => $"{m.Id} (the chronicle {m.Manifest.Chronicle})"))} each start a new game in a chronicle of their own; a game starts one",
+                "turn all but one of them off (they are not meant to be played together)") { Kind = "chronicle" };
+        foreach (var m in starting)
+            if (baseKnown && m.Manifest.ChroniclePath is { } path && !layers.Exists(path))
+                yield return new(ProblemLevel.Error, m.Id, PlayerModuleManifest.FileName,
+                    $"it starts a new game in the chronicle {m.Manifest.Chronicle}, which neither it, a module on nor the base game has ({path})",
+                    "its author names a chronicle it carries in its module.json") { Kind = "chronicle" };
+    }
+
     public static IReadOnlyCollection<string> TexturesOf(LayeredFiles layers, IEnumerable<string> materials, out List<string> notFound)
     {
         var found = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

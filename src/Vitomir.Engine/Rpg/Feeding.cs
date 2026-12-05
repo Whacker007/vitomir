@@ -397,7 +397,9 @@ public static class Feeding
             me.ActionRetryAt = now + Rules.GameRules.Current.Feeding.FeedVictimCheckMs;
             return;
         }
-        Actions.Cancel(victim, force: true, release: true);
+        // The cancel forced and not a release's (1.1's (0, 1)): on a network player's machine the steered victim's cancel tells the
+        // host to stop, as any cancel does (Vitomir passed it as a release's until 1.2.0, which told the host nothing).
+        Actions.Cancel(victim, force: true);
         victim.Animation?.StopAction();
         EffectRuntime.Remove(victim, "ef_restrain");
         if (victim.Mind is { } mind) victim.Place?.Minds?.FedOnReleased(mind);

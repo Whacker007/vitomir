@@ -55,6 +55,9 @@ public sealed partial class VideoClip : IFilm
     /// <summary>The current frame, RGBA, top row first — empty until <see cref="Advance"/> succeeds.</summary>
     public ReadOnlySpan<byte> Pixels => pixels;
 
+    /// <summary>The file it plays.</summary>
+    public string Source => path;
+
     /// <summary>Whether the film has run out.</summary>
     public bool Ended => ended;
 

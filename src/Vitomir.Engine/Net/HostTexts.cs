@@ -66,6 +66,13 @@ public sealed class HostTexts(GameServer server)
         guid == 0 ? null : server.Players.FirstOrDefault(p => !p.Host && p.Avatar?.Guid == guid);
 
     /// <summary>
+    /// `DisplayFloatText(client, …)`'s network arm (the slot walk 1.1 makes): a floating text for a player's own character goes to
+    /// that player's machine (message 0x28 — **not built**: it shows nowhere), the host's and any other GUID's on the
+    /// host. Answers whether the host shows it.
+    /// </summary>
+    public bool FloatTextHere(int client) => Remote(client) is null;
+
+    /// <summary>
     /// The character the host's machine steers: the body the Storyteller has, else the
     /// host's own. A headless host has none.
     /// </summary>

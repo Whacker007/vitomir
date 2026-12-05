@@ -109,7 +109,7 @@ public sealed class OwnStrike(Func<WorldThing?> me, OwnWalk walk, Func<WorldMirr
         int now = place.Milliseconds;
         if (a.BusyUntil > now || a.Dead || a.Has2(Actor.Flag2.Restrained) || a.Has(Actor.Flag.Ethereal)) return false;
         if (a.Action is not (ActionMode.None or ActionMode.Move)) return false;
-        if (anim.Action is { } playing && !Anim.ChatLips.Local(playing)) return false;
+        if (anim.Action is not null) return false;
         if (weapon is null || !ReferenceEquals(weapon, a.Weapon)) return false;
         var swing = weapon.Attacks[attack >= 0 && attack < weapon.AttackCount ? attack : weapon.CurrentAttack];
         if (swing.Is(WeaponFlag.Ranged)) return false;

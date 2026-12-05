@@ -111,8 +111,9 @@ public sealed partial class CodexScenes : ISceneScripts
     void Register()
     {
         // Index 0 is the chronicle's own script; a chronicle may name up to eight (the array
-        // the `script` directives fill). Every shipped one names one.
-        Engine.On("Codex.GetChronicleScript", (_, a) => CodexHost.Int(a, 0) == 0 ? chronicle : null);
+        // the `script` directives fill), and 1.1 hands any of them by its index, null past the
+        // end. Every shipped one names one, or none.
+        Engine.On("Codex.GetChronicleScript", (_, a) => ChronicleScriptAt(CodexHost.Int(a, 0)));
         RegisterSequence();
         Engine.On("Codex.EnableLightStyle", (_, a) => Styles?.Enable(CodexHost.Int(a, 0), true));
         Engine.On("Codex.DisableLightStyle", (_, a) => Styles?.Enable(CodexHost.Int(a, 0), false));
@@ -155,6 +156,7 @@ public sealed partial class CodexScenes : ISceneScripts
         RegisterShops();
         RegisterSaving();
         RegisterNatives();
+        RegisterModNatives();
     }
 
     LightStyles? Styles => location?.Styles;
@@ -260,6 +262,11 @@ public sealed partial class CodexScenes : ISceneScripts
         // so single player gets 0 — which is what the multiplayer scripts
         // that use it as a loop bound want.
         Engine.On("CodexPlayer.GetMaxMPPlayers", (_, _) => CodexHost.Box(0));
+        // Its two neighbours the same way: no players and no player's GUID without a session (a network game's are
+        // NetNatives'). Age of Redemption's single-player scripts ask (Old Town's `OLDT_7_1`, the convent's `CNVT_3_1`),
+        // and with nothing answering they were logged as missing.
+        Engine.On("CodexPlayer.GetNumMPPlayers", (_, _) => CodexHost.Box(0));
+        Engine.On("CodexPlayer.GetMPPlayer", (_, _) => CodexHost.Box(0));
 
         // Moving. A thing travels to a keyframe's pose at a speed, or swings about one over a
         // duration; when it gets there the script that owns it hears `arrived`.
@@ -624,10 +631,20 @@ public sealed partial class CodexScenes : ISceneScripts
         })));
 
         Engine.On("CodexActor.GetActorHealth", (self, _) => CodexHost.Box(ActorOf(self)?.Health ?? 0f));
-        Engine.On("CodexActor.SetActorHealth", (self, a) => CodexHost.Box(SetF(self, ac =>
+        // Below one point is death, the same line a blow's damage draws (the death threshold): 1.1's native sets
+        // the health and, under 1.0, kills the character with nobody to blame (`Kill(0, 0, 0, 0, 0)`: a script's
+        // hit, normal damage), so its `killed` is heard; for a vampire that death is torpor, as a blow's is.
+        // AoR's clinging spider ends this way when its bite wears off; set to nought and left alive, it bit again
+        // and could not be killed.
+        Engine.On("CodexActor.SetActorHealth", (self, a) =>
         {
-            float old = ac.Health; ac.Health = CodexHost.Float(a, 0); return old;
-        })));
+            if (Character(self) is not { Actor: { } ac } t) return CodexHost.Box(-1f);
+            float old = ac.Health, now = CodexHost.Float(a, 0);
+            ac.Health = now;
+            if (now < Vitomir.Engine.Rules.GameRules.Current.Combat.DeathThreshold && !ac.Has(Actor.Flag.Dead))
+                Vitomir.Engine.Rpg.Damage.Kill(t, null, Vitomir.Engine.Rpg.HitKind.Script, DamageType.Normal, Now, motions: location?.Motions);
+            return CodexHost.Box(old);
+        });
         Engine.On("CodexActor.GetActorMaxHealth", (self, _) => CodexHost.Box(ActorOf(self)?.MaxHealth ?? 0f));
         Engine.On("CodexActor.SetActorMaxHealth", (self, a) => CodexHost.Box(SetF(self, ac =>
         {
@@ -873,8 +890,17 @@ public sealed partial class CodexScenes : ISceneScripts
         Engine.On("CodexSequence.SetReviveLocation", (_, a) =>
             CodexHost.Box(Chronicle?.SetRevive(CodexHost.Int(a, 0), CodexHost.Int(a, 1)) ?? false));
 
-        // A thing is in whichever location the game has loaded, which is the one we are in.
-        Engine.On("CodexThing.GetLocationNum", (_, _) => CodexHost.Box(Chronicle?.Current ?? -1));
+        // The number of the location a thing is in: its world's location, or −1 for no thing or a thing in no world (carried,
+        // on the cursor), as 1.1's reads it. Vitomir answered the current location for anything, a GUID nothing answers to
+        // among them, and Age of Redemption's Teutonic base (`TEU4_22_1_Main.beginscene`) asks exactly that — "is the corpse I
+        // made still about?", −1 for no — and so never made its corpse, and went on to use it: a NullPointerException, and the
+        // rest of its scene's start lost.
+        Engine.On("CodexThing.GetLocationNum", (self, _) =>
+        {
+            if (Of(self) is not { InWorld: true } thing) return CodexHost.Box(-1);
+            if (location is null || ReferenceEquals(thing.Place, location) || thing.Place is not { } there) return CodexHost.Box(Chronicle?.Current ?? -1);
+            return CodexHost.Box(Chronicles?.For(there.SceneFile, there.Name, Chronicle) is { } w && ReferenceEquals(w.Chronicle, Chronicle) ? w.Location : -1);
+        });
 
         RegisterCutscenes();
         RegisterTeleports();
@@ -916,9 +942,10 @@ public sealed partial class CodexScenes : ISceneScripts
         // With a player in the world, that is who the scripts are told about; without one the
         // number only has to be stable, and thing 1 is as good as any.
         if (loc.Player is { } who) PlayerGuid = who.Thing.Guid;
-        // Which chronicle owns this place. The scene file names exactly one location; the level
+        // Which chronicle owns this place: the one being played when the place is one of its locations (a mod's chronicle
+        // can reuse 1.1's scenes), else the set's answer. The scene file names exactly one location; the level
         // alone can name several, so the scene is tried first (ChronicleSet.For).
-        if (Chronicles?.For(loc.SceneFile, loc.Name) is { } where)
+        if (Chronicles?.For(loc.SceneFile, loc.Name, loc.Session?.Chronicle) is { } where)
         {
             Chronicle = where.Chronicle;
             Chronicle.Current = where.Location;
@@ -1035,16 +1062,19 @@ public sealed partial class CodexScenes : ISceneScripts
         }
     }
 
+    /// <summary>`GetChronicleScript(index)`: the index-th script the chronicle names, or null.</summary>
+    object? ChronicleScriptAt(int index)
+    {
+        if (index == 0) return chronicle;
+        return Chronicle?.Data.Scripts is { } named && index > 0 && index < named.Count ? ChronicleObject(named[index]) : null;
+    }
+
     /// <summary>The running chronicle's scripts (`gameChronicle` <c>apScripts</c>), made the first time they are asked for.</summary>
     IEnumerable<(string Name, object Script)> ChronicleScripts()
     {
         foreach (var name in Chronicle?.Data.Scripts ?? [])
         {
-            if (!chronicles.TryGetValue(name, out var obj))
-            {
-                if (!runtime.TryInstantiate(name, out var made, out _) || made is null) continue;
-                chronicles[name] = obj = made;
-            }
+            if (ChronicleObject(name) is not { } obj) continue;                       // with its GUID (CodexScenes.ChronicleTimers.cs)
             yield return (name, obj);
         }
     }
@@ -1103,25 +1133,30 @@ public sealed partial class CodexScenes : ISceneScripts
     /// <summary>
     /// Instantiates a scene script under its chronicle's script class. A scene script casts the
     /// object <c>GetChronicleScript</c> hands it, so the wrong class throws ClassCastException;
-    /// the chronicle file's <c>script</c> directive says which is right. Without the chronicle
-    /// files we fall back to trying each known class in turn, which is what we did before they
-    /// were decoded.
+    /// the chronicle file's <c>script</c> directive says which is right, and 1.1 hands the
+    /// **first** one named, whatever the scene expected. A chronicle that names none —
+    /// the multiplayer Storyteller ones, and the mods' chronicles that reuse 1.1's chapter scenes
+    /// under them — hands **null**: the cast of null succeeds, and a script only fails if it
+    /// reaches through it. Without the chronicle files we fall back to trying each known class
+    /// in turn, which is what we did before they were decoded.
     /// </summary>
     object? Create(string name, int guid, object?[] args)
     {
         var named = Chronicle?.Data.Scripts;
-        var order = named is { Count: > 0 } ? named.AsEnumerable()
+        if (Chronicle is not null && named is not { Count: > 0 })
+        {
+            chronicle = null;
+            try { return runtime.NewScript(name, guid, args); }
+            catch (ScriptException e) { Engine.Log($"could not create the script {name}: {e.JavaType}"); return null; }
+        }
+        var order = named is { Count: > 0 } ? named.Take(1)
             : ChronicleName is { } known
                 ? new[] { known }.Concat(FallbackChronicles.Where(c => c != known))
                 : FallbackChronicles;
         string? why = null;
         foreach (var c in order)
         {
-            if (!chronicles.TryGetValue(c, out var obj))
-            {
-                if (!runtime.TryInstantiate(c, out var made, out _) || made is null) continue;
-                chronicles[c] = obj = made;
-            }
+            if (ChronicleObject(c) is not { } obj) continue;                          // with its GUID (CodexScenes.ChronicleTimers.cs)
             chronicle = obj;
             try
             {

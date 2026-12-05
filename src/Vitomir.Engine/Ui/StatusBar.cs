@@ -373,6 +373,20 @@ public sealed class StatusBar
     public UiControl? this[string name] => byName.GetValueOrDefault(name);
 
     /// <summary>
+    /// **A control of a player module's** (1.2.0, the module SDK's status bar buttons) added after the pane's own, so it draws over the
+    /// bar's artwork and is found under the pointer before what it covers. False, and nothing added, when the bar has a control of that
+    /// name (1.1's own are never replaced).
+    /// </summary>
+    public bool Add(NuiElement element)
+    {
+        if (element.Name.Length == 0 || byName.ContainsKey(element.Name)) return false;
+        var control = new UiControl(element);
+        controls.Add(control);
+        byName[control.Name] = control;
+        return true;
+    }
+
+    /// <summary>
     /// A window pixel in the pane's own space: 640 x 480 with the origin at the bottom left. The
     /// engine's own conversion is the pane's hit test, which subtracts the pane's position and flips y
     /// against **479** rather than 480 — that one-pixel detail is the engine's, not a slip.

@@ -16,6 +16,9 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
     <!-- Detour (zlib), for routes over the levels' navigation meshes. -->
     <PackageReference Include="DotRecast.Detour" Version="2026.3.1" />
+    <!-- SharpCompress (MIT), at import only: a zip compressed with a method .NET's reader does not take (LZMA, BZip2, PPMd…)
+         read once and written again stored. Never at play: the game reads zips with .NET's own reader. -->
+    <PackageReference Include="SharpCompress" Version="1.0.0" />
   </ItemGroup>
   <ItemGroup>
     <!-- The setup's manifest: the files of 1.1 Vitomir reads, by name, size and SHA-256 only (no game content). -->

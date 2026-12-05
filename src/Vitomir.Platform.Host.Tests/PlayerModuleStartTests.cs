@@ -113,7 +113,7 @@ public sealed class PlayerModuleStartTests : IDisposable
         Assert.Contains("  refused (program): DDraw.dll: a graphics wrapper the game's program loads (dgVoodoo's): Vitomir draws with its own renderer", output);
         Assert.Contains("  refused (program): Miles/FontFix.asi: a plug-in folder of the game's sound library (Miles)", output);
         Assert.Contains("  kept aside (a document, never read by the game): Masquerade.ini", output);
-        Assert.Contains("; 3 refused (code and program files: player modules carry data only)", output);
+        Assert.Contains("; 3 refused (program files, and code Vitomir does not take: each is named above)", output);
 
         (code, _, output) = Run("--setup", "module-list");
         Assert.Equal(0, code);
@@ -166,10 +166,10 @@ public sealed class PlayerModuleStartTests : IDisposable
     {
         string game = Game();
         string[] start = ["--game", "classic", "--developer", "--oneone", game, "--level", "P1_HAVN", "--headless", "--frames", "3", "--size", "320x240", "--mute"];
-        Assert.Equal(0, Run("--setup", "module-add", Pack("Broken", ("materials/Prague/broken.tga", [1, 2, 3]))).Code);
+        Assert.Equal(0, Run("--setup", "module-add", Pack("Broken", ("sounds/broken.wav", [1, 2, 3]))).Code);
         var (code, log, output) = Run(start);
         Assert.True(code == SetupCommand.Exit.ModuleErrors, $"exit {code}\n{log}\n{output}");
-        Assert.Contains("game classic: error: module broken: materials/Prague/broken.tga: a texture that cannot be read as a texture", log);
+        Assert.Contains("game classic: error: module broken: sounds/broken.wav: a sound that cannot be read as a sound", log);
         Assert.Contains("game classic: not started: The player modules on have 1 error", log);
         Assert.DoesNotContain("plays in a window", log);
 

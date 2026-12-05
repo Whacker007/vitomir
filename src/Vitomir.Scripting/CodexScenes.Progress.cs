@@ -62,7 +62,15 @@ public sealed partial class CodexScenes
             CodexHost.Box(ItemOf(self, a) is { } i ? Quests!.SetItemStep(i, CodexHost.Int(a, 1)) : -1));
 
         // ---- CodexSequence: moving the story on ------------------------------------------------
-        Engine.On("CodexSequence.Jump", (_, a) => { Chronicle?.Jump(CodexHost.Str(a, 0) ?? "", CodexHost.Int(a, 1)); });
+        // A name the chronicle does not have does nothing, as in 1.1; **ours**, it is said in the log, since what a player
+        // meets is a screen faded to black that never comes back (Age of Redemption's convent, its scripts once given 1.1's Prague).
+        Engine.On("CodexSequence.Jump", (_, a) =>
+        {
+            string to = CodexHost.Str(a, 0) ?? "";
+            int entrance = CodexHost.Int(a, 1);
+            if (Chronicle is { } story && !story.Jump(to, entrance))
+                Engine.Log($"Jump(\"{to}\", {entrance}): the chronicle {story.Name} has no such location and entrance; nothing happens");
+        });
         Engine.On("CodexSequence.ChangeScene", (_, a) =>
         {
             Chronicle?.ChangeScene(CodexHost.Str(a, 0) ?? "", CodexHost.Str(a, 1) ?? "");

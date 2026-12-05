@@ -109,6 +109,8 @@ static class InputTape
     /// </summary>
     public static string[] Launch(string[] args)
     {
+        // A player module's own saves folder, known before a recording keeps the folder as it stands (RunStart says it again).
+        ModuleSaves = SavesOf(args);
         // The tape's own flags, taken off before the launch is put together (a launch of settings alone is the front end).
         if (Array.IndexOf(args, "--replay-fast") >= 0) { fast = true; args = [.. args.Where(a => a != "--replay-fast")]; }
         // And the window's (ours): `--replay-full` and `--replay-slot N`. Left in the launch they read as
@@ -201,6 +203,8 @@ static class InputTape
                 if (i + 1 < launch.Count) Console.WriteLine($"replay: the recording's {launch[i]} {launch[i + 1]} is left alone");
                 launch.RemoveAt(i); if (i < launch.Count) launch.RemoveAt(i); i--;
             }
+        foreach (var folder in OwnModules(launch, [.. args.Where((_, i) => i != at && i != at + 1)]))
+            Console.WriteLine($"replay: the recording's --player-module {folder} is this run's own");
         launch.AddRange(args.Where((_, i) => i != at && i != at + 1));
         // A check is a test: it costs the player none of his kept logs (the log is not the simulation).
         if (chk >= 0 && !launch.Contains("--no-log-file")) launch.Add("--no-log-file");
@@ -214,6 +218,26 @@ static class InputTape
         else digest = new DigestWriter(LogFile.CreateText(LogFile.Beside(tapePath, ".replay.digest")), $"{Path.GetFileName(tapePath)}, replayed on {RuntimeInformation.RuntimeIdentifier}");
         Console.WriteLine($"{(chk >= 0 ? "replay-check" : "replay")}: {Path.GetFullPath(tapePath)}, {reader.FrameCount} frames: {string.Join(' ', launch)}");
         return [.. launch];
+    }
+
+    /// <summary>
+    /// The player modules a replay's own command line names are where they are on this machine (the platform names the ones
+    /// turned on in its own folder): when it names any, they stand for the recording's, whose folders are the recording
+    /// machine's, and the recording's are taken out of <paramref name="launch"/>; answers the folders taken out. Both were kept,
+    /// and a tape recorded on Windows with Age of Redemption on stopped on Linux at its first frame, the Windows folder
+    /// "not an imported player module"; on the machine that made it the same module was opened twice.
+    /// </summary>
+    public static List<string> OwnModules(List<string> launch, IReadOnlyList<string> own)
+    {
+        var taken = new List<string>();
+        if (!own.Contains("--player-module")) return taken;
+        for (int i = 0; i < launch.Count; i++)
+            if (launch[i] == "--player-module")
+            {
+                if (i + 1 < launch.Count) taken.Add(launch[i + 1]);
+                launch.RemoveAt(i); if (i < launch.Count) launch.RemoveAt(i); i--;
+            }
+        return taken;
     }
 
     static string? Value(IReadOnlyList<string> args, string name)
@@ -373,8 +397,26 @@ static class InputTape
         if (scratchSaves is not null) try { Directory.Delete(scratchSaves, recursive: true); } catch (IOException) { }
     }
 
-    /// <summary>The player's save folder: beside their settings and logs, never in the install.</summary>
-    static string PlayersSaves => Path.Combine(Diag.UserDataFolder, "Saves");
+    /// <summary>
+    /// The player's save folder: beside their settings and logs, never in the install. <c>Saves</c>, or the folder a player module on
+    /// keeps its saves in (<see cref="ModuleSaves"/>), beside it.
+    /// </summary>
+    static string PlayersSaves => Path.Combine(Diag.UserDataFolder, ModuleSaves ?? "Saves");
+
+    /// <summary>
+    /// The saves folder a player module on keeps its own (its <c>module.json</c>'s <c>saves</c>, bounded there: a plain name), or null for
+    /// the player's <c>Saves</c>. Set when the run's modules are read.
+    /// </summary>
+    public static string? ModuleSaves { get; set; }
+
+    /// <summary>The saves folder the last <c>--player-module</c> that names one keeps (its <c>module.json</c>'s <c>saves</c>), or null.</summary>
+    public static string? SavesOf(IReadOnlyList<string> args)
+    {
+        string? saves = null;
+        for (int i = 0; i + 1 < args.Count; i++)
+            if (args[i] == "--player-module" && Vitomir.Platform.PlayerModules.PlayerModuleManifest.Read(args[i + 1], []) is { Saves: { } s }) saves = s;
+        return saves;
+    }
 
     /// <summary>
     /// **Where the save folder is** — the one answer every reader and writer of it asks for (the slots the load

@@ -26,6 +26,10 @@ licences\ folder, in the file named on the right.
   BCnEncoder.Net                     MIT (or the Unlicense). Texture     BCnEncoder.NET.txt
                                      compression.
   CommunityToolkit.HighPerformance   MIT.                                CommunityToolkit.HighPerformance.txt
+  SharpCompress 1.0.0                MIT (its RAR code: the unRAR        SharpCompress.txt
+                                     licence). Reads a mod's zip made
+                                     with LZMA, BZip2 or PPMd, once, as
+                                     it is added.
 
 FFmpeg, which plays the game's films, is not in this package: Vitomir uses one
 you install yourself, if you do.

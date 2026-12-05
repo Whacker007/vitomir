@@ -20,6 +20,22 @@ public sealed class SaveGame
     public PartySave Party { get; set; } = new();
     /// <summary>Every place the game has been and still remembers, by location name.</summary>
     public Dictionary<string, LocationSave> World { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>
+    /// The player modules' own blocks (1.2.0, the module SDK's save data), by module id: what each module's code asked to keep. Empty
+    /// with no module of code, and then the file is as it always was.
+    /// </summary>
+    public Dictionary<string, ModuleSave> Modules { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+}
+
+/// <summary>`modules/<id>.jsonc`: one player module's own block in a save, with the version of its own format it was written under.</summary>
+public sealed class ModuleSave
+{
+    /// <summary>The module's own version of its block's format (it reads older ones as it chooses).</summary>
+    public int Version { get; set; }
+    /// <summary>The module's version when the save was written.</summary>
+    public string Module { get; set; } = "";
+    /// <summary>The block, as the module wrote it (text: often JSON of its own).</summary>
+    public string Data { get; set; } = "";
 }
 
 /// <summary>`save.jsonc`: what the load list shows, and what the rest of the file was written under.</summary>
@@ -92,6 +108,12 @@ public sealed class ChronicleSave
     public Dictionary<string, ChronicleLocationSave> Locations { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>The chronicle's own scripts (`PragueChronicle`), by class.</summary>
     public Dictionary<string, ScriptSave> Scripts { get; set; } = new(StringComparer.Ordinal);
+    /// <summary>
+    /// The chronicle's scripts' timers still to fire, each named by its script's class (1.1 writes every pending timer, its
+    /// chronicle's with the rest). Absent: none — no shipped chronicle script sets one; Age of Redemption's does
+    /// (added 2026-12-01, so an older save has none to give back).
+    /// </summary>
+    public List<TimerSave>? Timers { get; set; }
     /// <summary>
     /// The weather a script asked for (`SetWeatherEffect`, the chronicle's 32-byte field at
     /// written and read back with the chronicle) — London's
@@ -333,6 +355,14 @@ public sealed class ThingSave
     /// left. Absent in a save written before it was kept: the template's.
     /// </summary>
     public uint? Collide { get; set; }
+    /// <summary>
+    /// Its body's radius and height (the same block's `+0x04` and `+0x0c`), when a script has changed them (`SetCollideRadius`,
+    /// `SetCollideHeight`: Age of Redemption's `EffectSystemCollision` sets a character's radius from its parameter, for good). Absent: the
+    /// template's, as a fresh build gives them.
+    /// </summary>
+    public float? CollideRadius { get; set; }
+    /// <inheritdoc cref="CollideRadius"/>
+    public float? CollideHeight { get; set; }
     /// <summary>A region's own flag word (tag 0x30; `SetRegionFlags`).</summary>
     public uint? RegionFlags { get; set; }
     /// <summary>A prop's owner, by GUID (tag 0x2f's second word) — a teleporter end's maker.</summary>

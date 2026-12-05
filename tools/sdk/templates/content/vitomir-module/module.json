@@ -1,0 +1,7 @@
+{
+  "id": "my-module",
+  "name": "MyModule",
+  "version": "1.0.0",
+  "game": "classic",
+  "code": { "assembly": "bin/MyModule.dll", "type": "MyModule.Mod", "sdk": "1.0.0" }
+}

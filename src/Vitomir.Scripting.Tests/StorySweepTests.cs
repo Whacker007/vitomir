@@ -86,4 +86,23 @@ public class StorySweepTests(Scripts s)
 
         Assert.Equal(alone, after);
     }
+
+    [Fact]
+    public void The_network_sweep_hosts_the_multiplayer_places_only_and_they_run_clean()
+    {
+        s.Ready();
+        using var files = new GameFiles(GameFiles.Locate()!);
+        var targets = StorySweep.Targets(files, ChronicleSet.Load(files), net: true);
+
+        Assert.NotEmpty(targets);
+        Assert.All(targets, t => Assert.StartsWith("MP_", t.Chronicle, StringComparison.OrdinalIgnoreCase));
+        var temesvar = targets.Single(t => t is { Scene: "NQTR_CTD_1_1", Origin: "chronicle" });
+
+        var result = new StorySweep(files, s.Compiler!) { Net = true }.Run(temesvar, 5f);
+
+        Assert.True(result.Started);
+        Assert.True(result.Finished);
+        Assert.True(result.NativeCalls > 0, "the scripts ran");
+        Assert.Equal(0, result.Count("script-failure"));
+    }
 }

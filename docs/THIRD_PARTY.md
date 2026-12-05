@@ -16,6 +16,7 @@ This page records what Vitomir depends on and under which licence, so the combin
 | NLayer 3.0.0 | decodes the game's MP3 music, ambience and dialogue (fully managed, no native code) | MIT | NuGet |
 | DotRecast.Recast, DotRecast.Detour 2026.3.1 (and DotRecast.Core, which they bring) | navigation meshes: Recast builds a cooked level's mesh, Detour's tile format carries it; a C# port of Recast & Detour, fully managed | zlib | NuGet |
 | BCnEncoder.Net 2.3.0 (and CommunityToolkit.HighPerformance 8.4.0, Microsoft.Bcl.Numerics, which it brings) | a cooked level's material maps, compressed to BC7 and BC5; fully managed | MIT or Unlicense (CommunityToolkit: MIT) | NuGet |
+| SharpCompress 1.0.0 | adding a mod: reads a zip compressed with a method .NET's reader does not take (LZMA, BZip2, PPMd), once, and keeps it stored; never while the game plays; fully managed | MIT (its RAR code, which Vitomir does not use, a port of junrar under the unRAR licence) | NuGet |
 | Microsoft.Extensions.Logging.Abstractions | the logging API (`ILogger`, `LogLevel`, the `LoggerMessage` source generator); the factory, the sinks and the settings are ours | MIT | NuGet |
 | DXC (DirectX Shader Compiler) | build tool: compiles our HLSL to SPIR-V and DXIL; nothing of it ships | MIT and LLVM licences | NuGet `Microsoft.Direct3D.DXC` on Windows; a DXC release elsewhere (`DXC_PATH`) |
 

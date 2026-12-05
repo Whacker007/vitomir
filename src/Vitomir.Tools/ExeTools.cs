@@ -58,7 +58,7 @@ namespace Vitomir
                     storyDir, Arg(args, "--story-sweep-only"), float.TryParse(Arg(args, "--story-seconds"), NumberStyles.Float, CultureInfo.InvariantCulture, out var storySeconds)
                         ? storySeconds : StorySweep.DefaultSeconds, Console.Out,
                     Flag(args, "--story-buff") ? (float.TryParse(Arg(args, "--story-buff"), out var storyBuff) && storyBuff > 0 ? storyBuff : 100f) : 0f,
-                    saveCheck: Flag(args, "--story-save-check"));
+                    saveCheck: Flag(args, "--story-save-check"), net: Flag(args, "--story-sweep-net"));
             return null;
         }
 

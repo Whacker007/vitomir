@@ -149,7 +149,7 @@ public sealed class OwnCast(Func<WorldThing?> me, OwnWalk walk, OwnStrike strike
         if (unanswered.Count > 0) return No("an order of hers unanswered");
         if (a.BusyUntil > now || a.Dead || a.Has2(Actor.Flag2.Restrained)) return No("busy");
         if (a.Action is not (ActionMode.None or ActionMode.Move)) return No($"doing {a.Action}");
-        if (anim.Action is { } playing && !Anim.ChatLips.Local(playing)) return No("an action playing");
+        if (anim.Action is not null) return No("an action playing");
         if (power is null || (power.Flags & Discipline.Temporary) != 0 || !ReferenceEquals(power.Owner ?? her, her)) return No("no discipline of hers");
         if (Cast.Check(her, power, voice: false, blood: Blood(her)) is var gate and not CastWhy.Begun) return No(gate.ToString());
         var def = power.Definition;

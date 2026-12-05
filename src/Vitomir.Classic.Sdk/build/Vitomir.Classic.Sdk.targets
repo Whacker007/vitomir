@@ -1,0 +1,38 @@
+<Project>
+  <!--
+    The module SDK's build step, in every project that references the Vitomir.Classic.Sdk package: after a build, the module folder
+    Vitomir imports is laid out beside the build's output, in $(VitomirModuleFolder) (by default the output folder's "module"):
+
+      module.json        the project's own (beside the project file)
+      Data\...           the project's Data folder, when it has one (its pictures, layouts and the rest, as 1.1's files are laid out)
+      bin\...            the build's assemblies, symbols and documentation, but never Vitomir.Classic.Sdk.dll (the game has its own)
+                         nor 0Harmony.dll (which the import refuses)
+
+    Add that folder in the launcher (Modules, Add from a folder), or with the platform's setup command module-add and its
+    allow-code switch (the guide has the line).
+    Set VitomirModuleFolder to lay it out elsewhere, or VitomirModuleLayout to false to leave it out.
+  -->
+  <PropertyGroup>
+    <VitomirModuleLayout Condition="'$(VitomirModuleLayout)' == ''">true</VitomirModuleLayout>
+    <VitomirModuleFolder Condition="'$(VitomirModuleFolder)' == ''">$(OutDir)module\</VitomirModuleFolder>
+  </PropertyGroup>
+
+  <Target Name="VitomirModuleLayout" AfterTargets="Build" Condition="'$(VitomirModuleLayout)' == 'true'">
+    <Warning Condition="!Exists('$(MSBuildProjectDirectory)\module.json')"
+             Text="Vitomir: no module.json beside $(MSBuildProjectFile), so no module folder is laid out (the SDK's guide shows one)." />
+    <ItemGroup Condition="Exists('$(MSBuildProjectDirectory)\module.json')">
+      <_VitomirModuleData Include="$(MSBuildProjectDirectory)\Data\**\*" />
+      <_VitomirModuleCode Include="$(OutDir)*.dll;$(OutDir)*.pdb;$(OutDir)*.xml"
+                          Exclude="$(OutDir)Vitomir.Classic.Sdk.*;$(OutDir)0Harmony.*" />
+    </ItemGroup>
+    <RemoveDir Condition="Exists('$(MSBuildProjectDirectory)\module.json')" Directories="$(VitomirModuleFolder)" />
+    <Copy Condition="Exists('$(MSBuildProjectDirectory)\module.json')" SourceFiles="$(MSBuildProjectDirectory)\module.json"
+          DestinationFolder="$(VitomirModuleFolder)" />
+    <Copy Condition="Exists('$(MSBuildProjectDirectory)\module.json')" SourceFiles="@(_VitomirModuleData)"
+          DestinationFiles="@(_VitomirModuleData->'$(VitomirModuleFolder)Data\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy Condition="Exists('$(MSBuildProjectDirectory)\module.json')" SourceFiles="@(_VitomirModuleCode)"
+          DestinationFolder="$(VitomirModuleFolder)bin\" />
+    <Message Condition="Exists('$(MSBuildProjectDirectory)\module.json')" Importance="high"
+             Text="Vitomir: the module folder is $(VitomirModuleFolder)" />
+  </Target>
+</Project>

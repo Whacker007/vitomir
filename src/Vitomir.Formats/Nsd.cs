@@ -202,11 +202,17 @@ public sealed class NsdScene
             ConversationStarts = convs,
             Music = r.CStr(32), Ambient = r.CStr(32), SceneFlags2 = r.U32(), Volume = r.U32(), AmbientVolume = r.U32(),
             Eax = r.U32(), FogType = r.U32(), FogColor = r.Vec3(), FogDist1 = r.F32(), FogDist2 = r.F32(), ZClip = r.F32(),
-            AtmosphereEffects = r.U32(), SkyModel = r.CStr(32), SkyAnimation = r.CStr(32),
+            AtmosphereEffects = r.U32(),
+            // The sky's two names, last in the file, may be cut short: Maps of the Ages' Bug2u_EOW_1_1.nsd (its chronicle Bug2u_EotW's)
+            // ends 4 bytes into the sky model's 32, with no sky animation, and ships so for 1.1; what there is is read, the rest empty.
+            SkyModel = Short(r), SkyAnimation = Short(r),
         };
         r.ExpectEof();
         return scene;
     }
+
+    /// <summary>A 32-byte name at the file's end, or what is left of one.</summary>
+    static string Short(BinReader r) => r.Remaining >= 32 ? r.CStr(32) : BinReader.CString(r.Bytes(r.Remaining));
 
     static NsdStart[] ReadStarts(BinReader r)
     {

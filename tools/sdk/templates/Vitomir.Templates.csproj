@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The module SDK's template package: "dotnet new vitomir-module" makes a player module with code (content/vitomir-module).
+       Built by tools/sdk beside the SDK's own package, for the SDK download on the Releases page. -->
+  <PropertyGroup>
+    <PackageType>Template</PackageType>
+    <PackageId>Vitomir.Templates</PackageId>
+    <Version>1.0.0</Version>
+    <Title>Vitomir module templates</Title>
+    <Authors>Whacker007</Authors>
+    <Description>dotnet new vitomir-module: a player module with code for Vitomir's Classic game, built against the module SDK.</Description>
+    <PackageTags>vitomir;modding;template</PackageTags>
+    <PackageProjectUrl>https://github.com/Whacker007/vitomir</PackageProjectUrl>
+    <TargetFramework>net10.0</TargetFramework>
+    <IncludeContentInPack>true</IncludeContentInPack>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <NoDefaultExcludes>true</NoDefaultExcludes>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <NoWarn>$(NoWarn);NU5128</NoWarn>
+    <!-- The template is free to copy (MIT No Attribution, unlike the rest of Vitomir): a module made from it is its maker's own. -->
+    <PackageLicenseFile>LICENSE</PackageLicenseFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="LICENSE" Pack="true" PackagePath="\" />
+    <Content Include="content\**\*" Exclude="content\**\bin\**;content\**\obj\**" Pack="true"
+             PackagePath="content\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

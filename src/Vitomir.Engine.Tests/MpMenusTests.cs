@@ -92,6 +92,30 @@ public class MpMenusTests
         Assert.True(rig.Menus.IsUp(rig.Menus.Pane(MpMenus.SelectFile)));
     }
 
+    /// <summary>
+    /// **A character pack's `.npm`**: after `mpcharacters.txt`'s nineteen, every `misc/*.npm`'s lines the same way, a line
+    /// whose template no file has passed over — the hook CreaturesPack, the movie skins and the Bloodlines skins use.
+    /// </summary>
+    [Fact]
+    public void A_character_pack_s_npm_adds_its_models_after_the_nineteen()
+    {
+        string? dir = GameFiles.Locate();
+        Assert.SkipWhen(dir is null, "game install not found (set VTMR_GAME_DIR to the folder holding Resource.nob)");
+        string data = Path.Combine(Path.GetTempPath(), "vitomir-npm-" + Guid.NewGuid().ToString("N"), "Data");
+        Directory.CreateDirectory(Path.Combine(data, "misc"));
+        File.WriteAllText(Path.Combine(data, "misc", "_pack.npm"), "\t\tMP_Christof_DA\tMy_Own_Christof\r\nMP_NoSuchModel\tNobody\r\n");
+        try
+        {
+            var layer = new Vitomir.Platform.PlayerModules.PlayerModuleLayer("pack", "1.0.0", new string('p', 64), Vitomir.Platform.PlayerModules.PackKinds.World, data, []);
+            using var files = new GameFiles(dir!, modules: [layer]);
+            using var rig = Open(files);
+            var models = rig.Mp.Models();
+            Assert.Equal(20, models.Count);
+            Assert.Equal(("MP_Christof_DA", "My_Own_Christof"), models[^1]);
+        }
+        finally { Directory.Delete(Path.GetDirectoryName(data)!, recursive: true); }
+    }
+
     [Fact]
     public void A_character_is_made_from_the_nineteen_models_and_kept_in_the_crypt()
     {

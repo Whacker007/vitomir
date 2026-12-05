@@ -55,6 +55,12 @@ public sealed class VideoPass(UiCanvas ui) : IUiPass, IDisposable
     /// </summary>
     public float? Top { get; set; }
 
+    /// <summary>
+    /// How many of the picture's pixels make one of 1.1's, each way (ours): a version of the film made larger on the launcher's Films page
+    /// (<c>FilmVersions.TimesOf</c>) is drawn at <see cref="Top"/> at the size 1.1's own film is, its extra pixels sharpening it. 1 for 1.1's.
+    /// </summary>
+    public int Times { get; set; } = 1;
+
     /// <summary>The picture over the black the screen was cleared to: at <see cref="Top"/>, or fitted and centred.</summary>
     public void Emit(int surfaceWidth, int surfaceHeight, FreeCamera camera, Simulation sim)
     {
@@ -62,7 +68,11 @@ public sealed class VideoPass(UiCanvas ui) : IUiPass, IDisposable
         if (surfaceWidth <= 0 || surfaceHeight <= 0) return;
         ui.Begin(surfaceWidth, surfaceHeight);
         // The interface's y runs up from the bottom and 1.1's surface's runs down from the top.
-        if (Top is { } top) ui.Picture(picture, 0f, UiAssets.Height - top - height, width, height);
+        if (Top is { } top)
+        {
+            float w = width / (float)Math.Max(1, Times), h = height / (float)Math.Max(1, Times);
+            ui.Picture(picture, 0f, UiAssets.Height - top - h, w, h);
+        }
         else
         {
             float scale = Math.Min(UiAssets.Width / (float)width, UiAssets.Height / (float)height);

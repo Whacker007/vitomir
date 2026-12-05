@@ -48,14 +48,16 @@ public sealed class Place : IDisposable
 
     /// <summary>
     /// A level with its story scene — the chronicle's entry scene for it when none is named — and
-    /// Christof in it as a party member of the player type.
+    /// Christof in it as a party member of the player type; with <paramref name="chronicleScript"/>, a class of the test's
+    /// own run as one of the chronicle's scripts too.
     /// </summary>
-    public static Place Enter(Scripts s, string level, string? scene = null)
+    public static Place Enter(Scripts s, string level, string? scene = null, string? chronicleScript = null)
     {
         s.Ready();
         var files = new GameFiles(GameFiles.Locate()!);
         var set = ChronicleSet.Load(files);
         var owner = set.ForLevel(level)!.Value;
+        if (chronicleScript is not null) owner.Chronicle.Data.Scripts.Add(chronicleScript);   // a test's own chronicle script beside the chronicle's
         var where = Location.Load(files, level, sky: false, scene: scene ?? owner.Entry!.SceneName, player: "Christof");
         var session = new Session { Here = where, Chronicle = owner.Chronicle };
         session.Quests.Read = name => files.TryRead($"quests/{name}.nqd", out var d) ? d : null;

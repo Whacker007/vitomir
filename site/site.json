@@ -8,6 +8,7 @@
     { "file": "index", "menu": "Home", "description": "Vitomir: a new engine for Vampire: The Masquerade – Redemption, free for anyone who owns the game." },
     { "file": "install", "menu": "Install", "description": "Download Vitomir, unzip it somewhere safe, and import your copy of the game." },
     { "file": "features", "menu": "Features", "description": "What Vitomir keeps of the original game, and what it adds." },
+    { "file": "modding", "menu": "Modding", "description": "Mods and modules for Vitomir: what works now, the SDK, and what carries forward." },
     { "file": "faq", "menu": "FAQ", "description": "Questions players ask about Vitomir." },
     { "file": "roadmap", "menu": "What's next", "description": "Where Vitomir is going after its first release." },
     { "file": "support", "menu": "Support", "description": "How to support Vitomir: buy the game first." },

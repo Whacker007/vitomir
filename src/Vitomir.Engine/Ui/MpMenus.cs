@@ -320,18 +320,33 @@ public sealed class MpMenus
 
     static string ClanName(string clan) => clan.Length == 0 ? "" : char.ToUpperInvariant(clan[0]) + clan[1..];
 
-    /// <summary>The models on offer: `misc/mpcharacters.txt`'s lines, a template and its string key.</summary>
+    /// <summary>
+    /// The models on offer: `misc/mpcharacters.txt`'s lines, a template and its string key, **then every `misc/*.npm`'s
+    /// the same way** (1.1 lists the folder's `.npm` files and reads each as it read the first) — the hook every
+    /// multiplayer character pack uses (CreaturesPack's `_creatures.npm`, the movie and Bloodlines skins), none shipped. A line
+    /// whose template no file has is passed over, as 1.1 passes it; a key with no string shows as itself. The `.npm` files in
+    /// name order (1.1's is the order its folder search meets them).
+    /// </summary>
     public List<(string Template, string Key)> Models()
     {
         var found = new List<(string, string)>();
-        if (!files.TryRead("misc/mpcharacters.txt", out var data)) return found;
-        foreach (var raw in System.Text.Encoding.Latin1.GetString(data).Split('\n'))
+        void Read(byte[] data)
         {
-            var line = raw.Trim();
-            if (line.Length == 0 || line[0] is ';' or '#' || line.StartsWith("//")) continue;
-            var parts = line.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries);
-            if (parts.Length == 2 && TemplatesOnce().Has(parts[0])) found.Add((parts[0], parts[1]));
+            foreach (var raw in System.Text.Encoding.Latin1.GetString(data).Split('\n'))
+            {
+                var line = raw.Trim();
+                if (line.Length == 0 || line[0] is ';' or '#' || line.StartsWith("//")) continue;
+                var parts = line.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length == 2 && TemplatesOnce().Has(parts[0])) found.Add((parts[0], parts[1]));
+            }
         }
+        if (files.TryRead("misc/mpcharacters.txt", out var data)) Read(data);
+        foreach (var npm in files.List("misc/")
+                                 .Select(p => p.Replace('\\', '/'))
+                                 .Where(p => p.IndexOf('/', 5) < 0 && p.EndsWith(".npm", StringComparison.OrdinalIgnoreCase))
+                                 .Distinct(StringComparer.OrdinalIgnoreCase)
+                                 .Order(StringComparer.OrdinalIgnoreCase))
+            if (files.TryRead(npm, out var more)) Read(more);
         return found;
     }
 

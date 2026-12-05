@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
+using SharpCompress.Common;
 using Vitomir.Formats;
 using Vitomir.Platform.Modules;
 using Vitomir.Platform.Setup;
@@ -17,6 +18,11 @@ public sealed record ModuleImportOptions
     public string? Id { get; init; }
     /// <summary>Replace a module of that id that came from another source.</summary>
     public bool Replace { get; init; }
+    /// <summary>
+    /// Take a module that carries code (1.2.0, the module SDK): without it such a pack is refused as <see cref="ModuleRefusal.CarriesCode"/>
+    /// before anything is copied, so the player is asked first (the launcher's question, the command line's <c>--allow-code</c>).
+    /// </summary>
+    public bool AllowCode { get; init; }
     /// <summary>1.1's own spelling of a path (lower case in, 1.1's out), from the base game's files, when they are at hand.</summary>
     public IReadOnlyDictionary<string, string>? BaseSpelling { get; init; }
     /// <summary>The program's version line, for the record.</summary>
@@ -38,6 +44,11 @@ public enum ModuleRefusal
     /// was not asked (<see cref="ModuleImportReport.There"/> is that module).
     /// </summary>
     AlreadyThere,
+    /// <summary>
+    /// The pack carries code (its <c>module.json</c>'s <c>code</c>) and <see cref="ModuleImportOptions.AllowCode"/> was not given: nothing
+    /// written. Code runs with the player's rights, so it is taken only when they say so.
+    /// </summary>
+    CarriesCode,
 }
 
 /// <summary>What an import did: the module (null when refused, with <see cref="Refusal"/>), what was left out and why, what was copied.</summary>
@@ -51,6 +62,9 @@ public sealed record ModuleImportReport(
 
     /// <summary>The module of that id the user folder had before this import (a refusal's, or the one an update or a replace took over), or null.</summary>
     public PlayerModule? There { get; init; }
+
+    /// <summary>The pack's own manifest when it was refused as <see cref="ModuleRefusal.CarriesCode"/> (its name and its code, for the question), or null.</summary>
+    public PlayerModuleManifest? Asking { get; init; }
 
     /// <summary>
     /// The data files the import took out of the module's copy (by their paths under its <c>Data\</c>): an earlier import's that this pack
@@ -81,11 +95,18 @@ public static class PlayerModuleImport
     public static ModuleImportReport Run(string source, string store, ModuleImportOptions options, CancellationToken cancel = default)
     {
         var notes = new List<string>();
+        if (File.Exists(source) && !source.EndsWith(".nob", StringComparison.OrdinalIgnoreCase) && !source.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+        {
+            string? installer = null;
+            try { if (Installers.Readable(source) is null) installer = Installers.Kind(source); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            if (installer is not null) return Refused($"{Path.GetFileName(source)} is {installer}. {Installers.Why}");
+        }
         PackSource pack;
         try { pack = PackSource.From(source); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException
+                                       or SharpCompress.Common.ArchiveException or KeyNotFoundException or IndexOutOfRangeException or ArgumentException)
         {
-            return Refused($"{source} cannot be read as a folder, a zip or a .nob: {e.Message}");
+            return Refused($"{source} cannot be read as a folder, a zip, a .nob or an installer Vitomir reads: {e.Message}");
         }
         using (pack)
         {
@@ -94,9 +115,12 @@ public static class PlayerModuleImport
             var targets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var leftOut = new List<ModuleLeftOut>();
             PlayerModuleManifest? authored = null;
+            string? codeRefused = null;
             byte[]? authoredBytes = null;
             string root, layout = "";
+            HashSet<string>? scriptWords = null;                         // NamedByScripts' words, read once when first asked
             string? rootName;
+            bool aor = false;
             var manifests = pack.Files.Where(f => Path.GetFileName(f.Path).Equals(PlayerModuleManifest.FileName, StringComparison.OrdinalIgnoreCase)
                                                   && f.Path.Count(c => c == '/') <= 1).ToList();
             if (manifests.Count == 1 && (manifests[0].Path.IndexOf('/') is var slash and >= 0
@@ -112,16 +136,72 @@ public static class PlayerModuleImport
                     return Refused($"it is the module {authored.Id} (its {PlayerModuleManifest.FileName} says so); an authored module keeps its own id");
                 rootName = authored.Id;
                 string data = root + PlayerModule.DataFolderName + "/";
+                string bin = root + ModuleCode.Folder + "/";
+                string scripts = root + PlayerModule.ScriptsFolderName + "/", scriptFiles = root + PlayerModule.ScriptFilesFolderName + "/";
                 foreach (var (path, size) in pack.Files)
                 {
                     if (path == manifests[0].Path) continue;
                     if (path.StartsWith(data, StringComparison.OrdinalIgnoreCase)) AddData(path, path[data.Length..], size);
+                    else if (authored.Code is not null && path.StartsWith(bin, StringComparison.OrdinalIgnoreCase)) AddCode(path, path[root.Length..], size);
+                    else if (path.StartsWith(scripts, StringComparison.OrdinalIgnoreCase)) AddScript(path, path[root.Length..], size);
+                    else if (path.StartsWith(scriptFiles, StringComparison.OrdinalIgnoreCase)) AddScriptFile(path, path[root.Length..], size);
                     else Document(path, size, "beside the module's Data folder");
                 }
+                if (authored.Code is { } declared)
+                {
+                    if (codeRefused is { } why) return Refused(why);
+                    if (!plan.Any(p => p.Code && p.Target.Equals(declared.Assembly, StringComparison.OrdinalIgnoreCase)))
+                        return Refused($"its {PlayerModuleManifest.FileName} names the assembly {declared.Assembly}, which it does not have");
+                    notes.Add($"it carries code ({declared.Assembly}, built for the module SDK {declared.Sdk}): code runs with your rights on this PC, "
+                              + "so add only modules from people you trust; everybody in a network game needs the same code");
+                }
+                if (plan.Count(p => p.Script) is > 0 and var scriptCount)
+                    notes.Add($"it carries scripts ({scriptCount} in its {PlayerModule.ScriptsFolderName} folder), which run in Vitomir's script sandbox: "
+                              + $"they may open files only in its own folders (what it ships in its {PlayerModule.ScriptFilesFolderName} folder, and what they write, kept apart); "
+                              + "everybody in a network game needs the same");
             }
             else
             {
-                var roots = Roots(pack.Files.Select(f => f.Path));
+                var packFiles = pack.Files.ToList();
+                // What the packer's own system left (a Mac's __MACOSX folder and .DS_Store, AppleDouble ._ files, Windows' Thumbs.db and
+                // desktop.ini): not the mod's, so passed over, said once (the Bloodlines skins' zip was packed on a Mac).
+                int litter = packFiles.RemoveAll(f => PackFiles.IsSystemLitter(f.Path));
+                if (litter > 0)
+                    notes.Add($"{(litter == 1 ? "1 file" : $"{litter:N0} files")} its packer's own system left (a Mac's __MACOSX and .DS_Store, "
+                              + "Windows' Thumbs.db and desktop.ini) passed over: not the mod's");
+                // A copy of 1.1 a mod was installed into (Q157): only what is not 1.1's own is the mod's.
+                if (pack.Kind == "folder" && packFiles.Any(f => f.Path.Equals("Resource.nob", StringComparison.OrdinalIgnoreCase)))
+                {
+                    var (mods, own, install) = Sift(pack, packFiles, cancel);
+                    if (mods.Count == 0)
+                        return Refused($"it is a copy of 1.1 with nothing in it that is not 1.1's own ({own:N0} of 1.1's files, {install:N0} of the install's own): nothing to import");
+                    notes.Add($"it is a copy of 1.1 with a mod installed into it: {own:N0} of its files are 1.1's own and {install:N0} the install's "
+                              + "(its program, its saves, its store's files), all left as they are; the rest is the mod's");
+                    packFiles = mods;
+                }
+                // 1.1's -user switch (Q158): the folder a start line names holds the mod's own files, over the rest of the pack.
+                string? user = null;
+                var lines = pack.StartLines.Select(l => (Where: "its shortcut", Text: Encoding.Latin1.GetBytes(l))).ToList();
+                foreach (var (path, size) in packFiles.Where(f => Installers.IsStartLine(f.Path) && f.Size < 1 << 20))
+                    using (var s0 = pack.Open(path)) { var m = new MemoryStream(); s0.CopyTo(m); lines.Add((path, m.ToArray())); }
+                foreach (var (path, text) in lines)
+                {
+                    if (Installers.UserFolder(text) is not { } named) continue;
+                    var at = packFiles.Select(f => f.Path.Split('/'))
+                                  .Select(seg => Array.FindIndex(seg, 0, seg.Length - 1, d => d.Equals(named, StringComparison.OrdinalIgnoreCase)) is var k and >= 0
+                                                 ? string.Join('/', seg[..(k + 1)]) + "/" : null)
+                                  .OfType<string>().OrderBy(f => f.Count(c => c == '/')).FirstOrDefault();
+                    if (at is null) continue;
+                    user = at;
+                    notes.Add($"it is started with 1.1's -user {named} ({path}): that folder's files are the mod's own, over the rest of the pack");
+                    break;
+                }
+                if (user is not null)                                             // its files first, so a path in both is the folder's
+                    packFiles = [.. packFiles.Where(f => f.Path.StartsWith(user, StringComparison.OrdinalIgnoreCase)),
+                             .. packFiles.Where(f => !f.Path.StartsWith(user, StringComparison.OrdinalIgnoreCase))];
+                var outside = packFiles.Where(f => user is null || !f.Path.StartsWith(user, StringComparison.OrdinalIgnoreCase)).Select(f => f.Path).ToList();
+                var roots = Roots(outside.Count > 0 ? outside : packFiles.Select(f => f.Path));
+                if (roots.Count == 0 && user is not null) roots = [user];
                 if (roots.Count == 0)
                     return Refused($"no file of it is in one of 1.1's folders ({string.Join(", ", PackFiles.TopFolders.Where(t => t != "Codex"))}) "
                                    + "or a .nob at its top: nothing to import");
@@ -131,11 +211,49 @@ public static class PlayerModuleImport
                 var parts = root.TrimEnd('/').Split('/', StringSplitOptions.RemoveEmptyEntries);
                 if (parts.Length >= 2 && parts[^2].Equals("MODS", StringComparison.OrdinalIgnoreCase)) layout = "jsgme";
                 rootName = parts.Length > 0 ? parts[^1] : null;
-                foreach (var (path, size) in pack.Files)
+                aor = AgeOfRedemption.Is(packFiles.Where(f => f.Path.StartsWith(root, StringComparison.Ordinal)).Select(f => f.Path[root.Length..]))
+                      || user is not null && AgeOfRedemption.Is(packFiles.Where(f => f.Path.StartsWith(user, StringComparison.OrdinalIgnoreCase)).Select(f => f.Path[user.Length..]));
+                if (aor) notes.Add(AgeOfRedemption.Note);
+                foreach (var (path, size) in packFiles)
                 {
-                    if (!path.StartsWith(root, StringComparison.Ordinal)) { Document(path, size, "outside the pack's data"); continue; }
-                    AddData(path, path[root.Length..], size);
+                    string rel;
+                    if (user is not null && path.StartsWith(user, StringComparison.OrdinalIgnoreCase)) rel = path[user.Length..];
+                    else if (!path.StartsWith(root, StringComparison.Ordinal)) { Document(path, size, "outside the pack's data"); continue; }
+                    else rel = path[root.Length..];
+                    if (aor && !rel.Contains('/') && AgeOfRedemption.Programs.TryGetValue(rel, out var program))
+                    {
+                        leftOut.Add(new() { Path = path, Class = "program", Why = program });
+                        continue;
+                    }
+                    if (aor && AgeOfRedemption.DataTarget(rel) is { } line)
+                    {
+                        AddData(path, line, size);
+                        continue;
+                    }
+                    if (aor && AgeOfRedemption.FilesTarget(rel) is { } read)
+                    {
+                        AddScriptFile(path, read, size);
+                        if (!rel.Equals(AgeOfRedemption.Archive, StringComparison.OrdinalIgnoreCase)) continue;   // AoR.nob is its data too
+                    }
+                    // A 1.1 pack's scripts (1.2.0): its Codex folder as 1.1 lays it out, and a Codex.nob of compiled classes at its top.
+                    if (rel.Equals(ScriptArchiveName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (targets.Add(ScriptArchiveName)) plan.Add(new Item(path, ScriptArchiveName, size, Data: false, Archive: false, 0) { Code = true, ScriptArchive = true });
+                        continue;
+                    }
+                    if (rel.IndexOf('/') is var cut and > 0 && PackFiles.TopFolder(rel[..cut]) == PlayerModule.ScriptsFolderName)
+                    {
+                        AddScript(path, PlayerModule.ScriptsFolderName + rel[cut..], size);
+                        continue;
+                    }
+                    AddData(path, rel, size);
                 }
+                if (leftOut.Any(l => l.Why.Contains(Installers.Why, StringComparison.Ordinal)))
+                    notes.Add("it holds an installer, refused (named below): the mod's own files may be inside it, and then this module is not the "
+                              + "whole mod; install it into a copy of 1.1 and add that folder instead");
+                if (plan.Any(p => p.Script || p.ScriptArchive))
+                    notes.Add($"it carries scripts (1.1's, {(plan.Any(p => p.ScriptArchive) ? "its Codex.nob's classes" : "its Codex folder")}), which run in Vitomir's "
+                              + "script sandbox: they may open files only in the module's own folders; everybody in a network game needs the same");
             }
 
             void AddData(string path, string rel, long size)
@@ -144,8 +262,20 @@ public static class PlayerModuleImport
                 switch (c.Class)
                 {
                     case PackFileClass.Code: leftOut.Add(new() { Path = path, Class = "code", Why = c.Why }); return;
-                    case PackFileClass.Program: leftOut.Add(new() { Path = path, Class = "program", Why = c.Why }); return;
-                    case PackFileClass.Document: Document(path, size, c.Why); return;
+                    case PackFileClass.Program:
+                        string? installer = null;
+                        if (path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".msi", StringComparison.OrdinalIgnoreCase)
+                            || path.EndsWith(".cab", StringComparison.OrdinalIgnoreCase))
+                            try { using var f = pack.Open(path); installer = Installers.Kind(f, Path.GetFileName(path)); } catch (IOException) { }
+                        leftOut.Add(new() { Path = path, Class = "program",
+                                            Why = installer is null ? c.Why : $"{installer}. {(Installers.CanRead(installer) ? Installers.AddAlone : Installers.Why)}" });
+                        return;
+                    case PackFileClass.Document:
+                        // A file its scripts name (Maps of the Ages' LastStand\laststand.cfg, which EmodLastStand reads from the game's
+                        // folder): theirs to read, so put where the script sandbox gives them the game's folder, as AoR's rules are.
+                        if (!aor && NamedByScripts(rel)) { AddScriptFile(path, PlayerModule.ScriptFilesFolderName + "/" + rel, size); return; }
+                        Document(path, size, c.Why);
+                        return;
                 }
                 string target = Spell(rel, options.BaseSpelling);
                 if (!targets.Add(target))
@@ -155,18 +285,118 @@ public static class PlayerModuleImport
                 }
                 plan.Add(new Item(path, target, size, Data: true, c.Class == PackFileClass.Archive, c.Kind));
             }
+            // A module's scripts (1.2.0): sources and compiled classes in its Codex folder's root and 1.1's three folders under it.
+            void AddScript(string path, string rel, long size)
+            {
+                if (!IsScript(rel[(rel.IndexOf('/') + 1)..]))
+                {
+                    leftOut.Add(new() { Path = path, Class = "code", Why = NotAScript });
+                    return;
+                }
+                if (!targets.Add(rel)) return;
+                plan.Add(new Item(path, rel, size, Data: false, Archive: false, 0) { Code = true, Script = true });
+            }
+            // What a module's scripts read as the game's folder: anything but programs.
+            void AddScriptFile(string path, string rel, long size)
+            {
+                var c = PackFiles.Classify(rel[(PlayerModule.ScriptFilesFolderName.Length + 1)..]);
+                if (c.Class is PackFileClass.Program or PackFileClass.Code && !rel.EndsWith(".nob", StringComparison.OrdinalIgnoreCase))
+                {
+                    leftOut.Add(new() { Path = path, Class = c.Class == PackFileClass.Code ? "code" : "program", Why = c.Why });
+                    return;
+                }
+                if (!targets.Add(rel)) return;
+                plan.Add(new Item(path, rel, size, Data: false, Archive: false, 0) { Code = true });
+            }
+            // A module's code (1.2.0, the module SDK): its bin\ folder's assemblies, their symbols and documentation, nothing else;
+            // never a copy of Harmony (not part of Vitomir 1.2.0, so no module brings its own), never a program.
+            void AddCode(string path, string rel, long size)
+            {
+                string name = Path.GetFileName(rel);
+                if (name.Equals("0Harmony.dll", StringComparison.OrdinalIgnoreCase))
+                {
+                    codeRefused ??= $"it brings its own copy of Harmony ({rel}): Vitomir does not take runtime patching in modules yet, so no module may carry it";
+                    return;
+                }
+                if (ModuleCode.AssemblyProblem(rel.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) ? rel : rel[..rel.LastIndexOf('.')] + ".dll") is not null
+                    || !(rel.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) || rel.EndsWith(".pdb", StringComparison.OrdinalIgnoreCase) || rel.EndsWith(".xml", StringComparison.OrdinalIgnoreCase)))
+                {
+                    leftOut.Add(new() { Path = path, Class = "program", Why = "not an assembly, its symbols or its documentation (a module's bin folder holds .dll, .pdb and .xml files with plain names)" });
+                    return;
+                }
+                if (!targets.Add(rel)) return;
+                plan.Add(new Item(path, rel, size, Data: false, Archive: false, 0) { Code = true });
+            }
+            // The words of the pack's scripts (its Codex folder's classes and its Codex.nob's), each run of printable bytes, its
+            // path's parts too, in lower case: a file of the pack outside 1.1's folders whose name is one of them is one a script
+            // reads (NamedByScripts).
+            bool NamedByScripts(string rel)
+            {
+                scriptWords ??= ScriptWords();
+                return scriptWords.Count > 0 && scriptWords.Contains(Path.GetFileName(rel).ToLowerInvariant());
+            }
+            HashSet<string> ScriptWords()
+            {
+                var words = new HashSet<string>(StringComparer.Ordinal);
+                void Take(byte[] bytes)
+                {
+                    int start = -1;
+                    for (int i = 0; i <= bytes.Length; i++)
+                    {
+                        bool printable = i < bytes.Length && bytes[i] is >= 0x20 and < 0x7f;
+                        if (printable) { if (start < 0) start = i; continue; }
+                        if (start >= 0 && i - start >= 3)
+                        {
+                            string run = Encoding.Latin1.GetString(bytes, start, i - start).ToLowerInvariant();
+                            words.Add(run);
+                            foreach (var part in run.Split('/', '\\')) if (part.Length > 0) words.Add(part);
+                        }
+                        start = -1;
+                    }
+                }
+                foreach (var (path, size) in pack.Files.Where(f => f.Size < 1 << 22))
+                {
+                    var parts = path.Split('/');
+                    bool cls = parts[..^1].Any(p => p.Equals(PlayerModule.ScriptsFolderName, StringComparison.OrdinalIgnoreCase))
+                               && path.EndsWith(".class", StringComparison.OrdinalIgnoreCase);
+                    bool nob = parts[^1].Equals(ScriptArchiveName, StringComparison.OrdinalIgnoreCase);
+                    if (!cls && !nob) continue;
+                    using var s0 = pack.Open(path);
+                    var m = new MemoryStream();
+                    s0.CopyTo(m);
+                    if (cls) { Take(m.ToArray()); continue; }
+                    try
+                    {
+                        using var zip = new System.IO.Compression.ZipArchive(new MemoryStream(m.ToArray()), System.IO.Compression.ZipArchiveMode.Read);
+                        foreach (var e in zip.Entries.Where(e => e.FullName.EndsWith(".class", StringComparison.OrdinalIgnoreCase) && e.Length < 1 << 22))
+                        {
+                            using var es = e.Open();
+                            var em = new MemoryStream();
+                            es.CopyTo(em);
+                            Take(em.ToArray());
+                        }
+                    }
+                    catch (InvalidDataException) { }
+                }
+                return words;
+            }
+
             void Document(string path, long size, string why)
             {
                 plan.Add(new Item(path, path, size, Data: false, Archive: false, 0));
                 leftOut.Add(new() { Path = path, Class = "document", Why = why });
             }
 
-            if (!plan.Any(p => p.Data)) return Refused("it has no data of 1.1's kinds to import" + (leftOut.Count > 0 ? $" ({leftOut.Count} files left out)" : ""));
+            // A file whole and a patch of it in one module (Q161: never both): the patch would change the module's own file.
+            var whole = plan.Where(p => p.Data && TextPatch.Patched(p.Target) is null).Select(p => p.Target).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            if (plan.FirstOrDefault(p => p.Data && TextPatch.Patched(p.Target) is { } t && whole.Contains(t)) is { } both)
+                return Refused($"it has {TextPatch.Patched(both.Target)} whole and a patch of it ({both.Target}): a module gives a file whole or patches it, never both");
+            if (!plan.Any(p => p.Data || p.Code)) return Refused("it has no data of 1.1's kinds (nor code) to import" + (leftOut.Count > 0 ? $" ({leftOut.Count} files left out)" : ""));
 
             // ---- the module's id and folder ------------------------------------------------------------------------------------------
             var known = authored is null ? KnownPacks.Of(rootName ?? pack.Name) ?? KnownPacks.Of(pack.Name) : null;
             if (known is not null) notes.Add(known.Note);
-            string id = authored?.Id ?? options.Id ?? known?.Id ?? IdFrom(rootName ?? pack.Name);
+            string id = authored?.Id ?? options.Id ?? (aor ? AgeOfRedemption.Id : null) ?? known?.Id ?? IdFrom(rootName ?? pack.Name);
             if (PlayerModuleManifest.IdProblem(id) is { } idProblem) return Refused($"the id {id}: {idProblem} (give another with --id <id>)");
             string folder = Path.Combine(store, id);
             string fullSource = Path.GetFullPath(source);
@@ -174,7 +404,27 @@ public static class PlayerModuleImport
             if (had is not null && !string.Equals(had.Record.Source, fullSource, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal) && !options.Replace)
                 return Refused($"a module {id} is there already (from {had.Record.Source}): remove it first (module-remove {id}), give this one another id (--id <id>), or --replace",
                                ModuleRefusal.AlreadyThere) with { There = had };
+            if (authored?.Code is { } carried && !options.AllowCode)
+                return Refused($"it carries code ({carried.Assembly}, built for the module SDK {carried.Sdk}), which runs with your rights on this PC: "
+                               + "add it with --allow-code if you trust where it came from", ModuleRefusal.CarriesCode) with { There = had, Asking = authored };
+            // A saves folder of its own: no other module of the game's may keep its saves there.
+            if ((authored?.Saves ?? (aor ? AgeOfRedemption.Saves : null)) is { } savesFolder && Directory.Exists(store))
+                foreach (var other in Directory.EnumerateDirectories(store))
+                {
+                    if (string.Equals(Path.GetFileName(other), id, StringComparison.OrdinalIgnoreCase)) continue;
+                    var otherManifest = PlayerModuleManifest.Read(other, []);
+                    if (otherManifest?.Saves is { } theirs && string.Equals(theirs, savesFolder, StringComparison.OrdinalIgnoreCase))
+                        return Refused($"its saves folder {savesFolder} is the module {otherManifest.Id}'s already: each module keeps its saves in a folder of its own");
+                }
             Directory.CreateDirectory(folder);
+            // A pack refused for what is in it once its copy has begun leaves no folder behind, unless it was to replace a module there already.
+            ModuleImportReport RefusedUnmade(string why)
+            {
+                if (had is null)
+                    try { Directory.Delete(folder, recursive: true); }
+                    catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+                return Refused(why);
+            }
             long needed = plan.Sum(p => p.Size);
             try
             {
@@ -214,24 +464,83 @@ public static class PlayerModuleImport
                 }
             }
 
+            // A .nob compressed with a method the game's reader does not take, written again stored (ZipMethods); a locked one refused.
+            string? Readied(Item item, string place)
+            {
+                ZipMethods.Look look;
+                try { look = ZipMethods.Of(place); }
+                catch (Exception e) when (e is InvalidDataException or InvalidOperationException or ArchiveException or IOException) { return null; }   // not a zip: NotAZip says what
+                if (look.Locked) return $"{item.Source} is password-protected, and the game has no password to give: make it again without one";
+                if (look.Foreign is not { } method) return null;
+                string again = place + ".stored";
+                ZipMethods.Rewrite(place, again);
+                File.Move(again, place, overwrite: true);
+                hashes[item.Target] = PlayerModule.HashFile(place);
+                notes.Add($"{item.Source} was compressed with {method}, which the game's reader does not take: it is kept with its files stored, as 1.1's own archives are");
+                return null;
+            }
+
+            // ---- a 1.1 pack's Codex.nob: its scripts taken out into the module's Codex folder, the archive itself not kept (1.2.0) -------
+            var extracted = new List<ModuleArchiveRecord>();
+            ModuleVersion? aorBuild = null;
+            foreach (var item in plan.Where(p => p.ScriptArchive))
+            {
+                string place = Place(folder, item);
+                if (aor) aorBuild = AgeOfRedemption.Build(hashes[item.Target]);
+                if (Readied(item, place) is { } locked) return RefusedUnmade(locked);
+                NobArchive nob;
+                try { nob = new NobArchive(place); }
+                catch (InvalidDataException e) { return RefusedUnmade(NotAZip(item.Source, place, e)); }
+                using (nob)
+                    foreach (var (name, _) in nob.Entries)
+                    {
+                        string rel = name.Replace('\\', '/').TrimStart('/');
+                        if (!IsScript(rel))
+                        {
+                            var c = PackFiles.Classify(rel);
+                            leftOut.Add(new()
+                            {
+                                Path = $"{item.Source}/{rel}", Class = c.Class == PackFileClass.Program ? "program" : "code",
+                                Why = rel.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) || rel.EndsWith(".jar", StringComparison.OrdinalIgnoreCase)
+                                    ? $"an archive inside {ScriptArchiveName}, which 1.1 does not search (only the classes at its top)"
+                                    : c.Class == PackFileClass.Program ? c.Why : NotAScript,
+                            });
+                            continue;
+                        }
+                        string target = PlayerModule.ScriptsFolderName + "/" + rel;
+                        if (!targets.Add(target)) continue;                         // a loose script of the pack's of that name wins
+                        var bytes = nob.Read(name);
+                        string to = Path.Combine(folder, target.Replace('/', Path.DirectorySeparatorChar));
+                        Directory.CreateDirectory(Path.GetDirectoryName(to)!);
+                        File.WriteAllBytes(to, bytes);
+                        extracted.Add(new() { Path = target, Size = bytes.Length, Sha256 = PlayerModule.Hash(bytes) });
+                    }
+                File.Delete(place);
+            }
+
             // ---- archives: kept whole, unless they carry code (then their data is taken out of them, the code refused) ----------------
             var files = new List<ModuleFileRecord>();
             var archives = new List<ModuleArchiveRecord>();
             var dataFolder = Path.Combine(folder, PlayerModule.DataFolderName);
+            Directory.CreateDirectory(dataFolder);                            // there even for a module of code alone (the game layers it)
             foreach (var item in plan.Where(p => p.Data && p.Archive))
             {
                 string place = Place(folder, item);
+                if (Readied(item, place) is { } locked) return RefusedUnmade(locked);
                 NobArchive nob;
                 try { nob = new NobArchive(place); }
-                catch (InvalidDataException e) { return Refused($"{item.Source} is not an archive of 1.1's kind (a zip): {e.Message}"); }
+                catch (InvalidDataException e) { return RefusedUnmade(NotAZip(item.Source, place, e)); }
                 var entries = new List<(string Name, PackFile Class)>();
                 using (nob)
                 {
                     foreach (var (name, _) in nob.Entries) entries.Add((name, PackFiles.Classify(name)));
+                    if (Wrapped(entries.Select(e => e.Name)) is { } outer)
+                        return RefusedUnmade($"{item.Source} has its files inside a folder ({outer}/), not at its top where the game looks for them (1.1's too): "
+                                       + $"make the .nob again from inside {outer}, so that its folders ({string.Join(", ", entries.Select(e => e.Name.Split('/') is { Length: > 2 } p ? p[1] : null).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).Take(4))}) are at its top");
                     var refused = entries.Where(e => e.Class.Class is PackFileClass.Code or PackFileClass.Program).ToList();
                     if (refused.Count == 0)
                     {
-                        archives.Add(new() { Path = item.Target, Size = item.Size, Sha256 = hashes[item.Target] });
+                        archives.Add(new() { Path = item.Target, Size = new FileInfo(place).Length, Sha256 = hashes[item.Target] });
                         foreach (var (name, c) in entries.Where(e => e.Class.Class == PackFileClass.Data))
                         {
                             var bytes = nob.Read(name);
@@ -266,9 +575,11 @@ public static class PlayerModuleImport
             // ---- what the import did not put there goes (the module's folder is the import's own) -----------------------------------
             var wanted = new HashSet<string>(files.Where(f => f.In is null).Select(f => Path.Combine(dataFolder, f.Path.Replace('/', Path.DirectorySeparatorChar))), PathComparer);
             foreach (var a in archives) wanted.Add(Path.Combine(dataFolder, a.Path));
-            foreach (var d in plan.Where(p => !p.Data)) wanted.Add(Place(folder, d));
+            foreach (var d in plan.Where(p => !p.Data && !p.ScriptArchive)) wanted.Add(Place(folder, d));
+            foreach (var e in extracted) wanted.Add(Path.Combine(folder, e.Path.Replace('/', Path.DirectorySeparatorChar)));
             var removed = new List<string>();
-            foreach (var sub in new[] { dataFolder, Path.Combine(folder, PlayerModule.DocumentsFolderName) })
+            foreach (var sub in new[] { dataFolder, Path.Combine(folder, PlayerModule.DocumentsFolderName), Path.Combine(folder, ModuleCode.Folder),
+                                        Path.Combine(folder, PlayerModule.ScriptsFolderName), Path.Combine(folder, PlayerModule.ScriptFilesFolderName) })
                 if (Directory.Exists(sub))
                 {
                     foreach (var file in Directory.EnumerateFiles(sub, "*", SearchOption.AllDirectories).ToList())
@@ -280,6 +591,9 @@ public static class PlayerModuleImport
                     // and the folders that held only those (ours: the copy is left as the import made it)
                     foreach (var dir in Directory.EnumerateDirectories(sub, "*", SearchOption.AllDirectories).OrderByDescending(d => d.Length).ToList())
                         if (!Directory.EnumerateFileSystemEntries(dir).Any()) Directory.Delete(dir);
+                    // A scripts' folder left empty goes too: its being there is what says the module has scripts.
+                    if (Path.GetFileName(sub) is PlayerModule.ScriptsFolderName or PlayerModule.ScriptFilesFolderName && !Directory.EnumerateFileSystemEntries(sub).Any())
+                        Directory.Delete(sub);
                 }
 
             // ---- a bare pack's recognised files: the bindings their buttons were made for -----------------------------------------------
@@ -294,14 +608,21 @@ public static class PlayerModuleImport
                                   + (r.Actions.Values.Any(a => InterfaceActions.Find(a)?.Rules == true) ? "; that makes it a rules module: every player of a network game needs it, and saves name it" : ""));
                     }
 
+            // ---- the code's files, as copied (1.2.0) ---------------------------------------------------------------------------------------
+            var codeFiles = plan.Where(p => p.Code && !p.ScriptArchive).Select(p => new ModuleArchiveRecord { Path = p.Target, Size = p.Size, Sha256 = hashes[p.Target] })
+                                .Concat(extracted).OrderBy(c => c.Path, StringComparer.OrdinalIgnoreCase).ToList();
+
             // ---- the manifest and the record, last -------------------------------------------------------------------------------------
             var kinds = files.Select(f => PackKindWords.Parse(f.Kind) ?? 0).Aggregate((PackKinds)0, (a, k) => a | k);
             var manifest = authored ?? new PlayerModuleManifest
             {
                 Id = id,
-                Name = known?.Name ?? rootName ?? pack.Name,
-                Version = KnownPacks.VersionIn(VersionNames(root, rootName, pack, fullSource)) ?? new ModuleVersion(0, 0, 0),
-                Description = (known is not null ? known.Description + "; " : "") + $"imported from {Path.GetFileName(Path.TrimEndingDirectorySeparator(fullSource))}",
+                Name = aor ? AgeOfRedemption.Name : known?.Name ?? rootName ?? pack.Name,
+                Version = aorBuild ?? KnownPacks.VersionIn(VersionNames(root, rootName, pack, fullSource)) ?? new ModuleVersion(0, 0, 0),
+                Description = (aor ? "a 1.1 mod of data and scripts (Javokis, e-mods.net); " : known is not null ? known.Description + "; " : "")
+                              + $"imported from {Path.GetFileName(Path.TrimEndingDirectorySeparator(fullSource))}",
+                Saves = aor ? AgeOfRedemption.Saves : null,
+                Chronicle = aor ? AgeOfRedemption.Chronicle : null,
                 Game = PlayerModuleManifest.ClassicGame,
                 Kind = kinds,
                 MadeFor = [AssetId.OneOne],
@@ -315,10 +636,10 @@ public static class PlayerModuleImport
             {
                 Id = id, Version = manifest.Version.ToString(), Source = fullSource, SourceKind = pack.Kind, Layout = layout,
                 ImportedUtc = DateTime.UtcNow, ImportedBy = options.By,
-                ContentHash = PlayerModule.ContentHashOf(files, archives), ManifestHash = PlayerModule.Hash(manifestBytes),
+                ContentHash = PlayerModule.ContentHashOf(files, archives, codeFiles), ManifestHash = PlayerModule.Hash(manifestBytes),
                 Kinds = [.. PackKindWords.List(kinds)],
                 Files = [.. files.OrderBy(f => f.In ?? "", StringComparer.Ordinal).ThenBy(f => f.Path, StringComparer.OrdinalIgnoreCase)],
-                Archives = archives, LeftOut = leftOut,
+                Archives = archives, LeftOut = leftOut, Code = codeFiles,
             };
             PlayerModule.WriteRecord(folder, record);
             File.Delete(Path.Combine(folder, PlayerModule.DamagedName));      // added again: a verification's mark goes with what it found
@@ -352,11 +673,129 @@ public static class PlayerModuleImport
         yield return Path.GetFileName(Path.GetDirectoryName(mods));
     }
 
+    /// <summary>
+    /// **Why a <c>.nob</c> is not a zip**, in words that say what to do (issue 9): one made in 7-Zip's own format or as a RAR and named
+    /// <c>.nob</c> is named so by its first bytes. Any zip reads, stored or compressed; 1.1 reads a stored one.
+    /// </summary>
+    internal static string NotAZip(string source, string place, InvalidDataException e)
+    {
+        string? kind = null;
+        try
+        {
+            using var f = File.OpenRead(place);
+            var b = new byte[6];
+            if (f.ReadAtLeast(b, 6, throwOnEndOfStream: false) == 6)
+                kind = b switch
+                {
+                    [0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c] => "a 7-Zip archive in 7-Zip's own format (7z)",
+                    [0x52, 0x61, 0x72, 0x21, 0x1a, 0x07] => "a RAR archive",
+                    [0x1f, 0x8b, ..] => "a gzip file",
+                    _ => null,
+                };
+        }
+        catch (Exception x) when (x is IOException or UnauthorizedAccessException) { }
+        return kind is null
+            ? $"{source} is not an archive of 1.1's kind (a zip): {e.Message}"
+            : $"{source} is {kind} named .nob, and a .nob is a zip: make it again as a zip (in 7-Zip: Archive format zip, Compression level Store, "
+              + "which 1.1 reads too; any zip tool does) and name that .nob";
+    }
+
+    /// <summary>
+    /// The one folder an archive's files are all inside when none of them is in one of 1.1's top folders but they are one level down, as an
+    /// archive made of a pack's folder rather than of its contents is (issue 9); else null. The game would find none of its files.
+    /// </summary>
+    internal static string? Wrapped(IEnumerable<string> names)
+    {
+        var list = names.Select(n => n.Split('/')).ToList();
+        if (list.Count == 0 || list.Any(p => p.Length > 1 && PackFiles.TopFolder(p[0]) is not null)) return null;
+        var outer = list.Where(p => p.Length > 2 && PackFiles.TopFolder(p[1]) is not null).Select(p => p[0]).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        return outer.Count == 1 ? outer[0] : null;
+    }
+
     /// <summary>A planned file: its path in the pack, its target (a 1.1 path under <c>Data\</c>, or a path under <c>Documents\</c>), its size and kind.</summary>
-    sealed record Item(string Source, string Target, long Size, bool Data, bool Archive, PackKinds Kind);
+    sealed record Item(string Source, string Target, long Size, bool Data, bool Archive, PackKinds Kind)
+    {
+        /// <summary>A file of the module's code (1.2.0): its target is its path in the module's folder (<c>bin/…</c>, <c>Codex/…</c>, <c>Files/…</c>).</summary>
+        public bool Code { get; init; }
+
+        /// <summary>One of its scripts (in its <c>Codex</c> folder).</summary>
+        public bool Script { get; init; }
+
+        /// <summary>A 1.1 pack's <c>Codex.nob</c> (1.2.0): copied beside the module's folders, its scripts taken out into its <c>Codex</c> folder, then gone.</summary>
+        public bool ScriptArchive { get; init; }
+    }
+
+    /// <summary>The archive of compiled scripts a 1.1 pack carries at its top, as 1.1's own game folder does.</summary>
+    public const string ScriptArchiveName = "Codex.nob";
+
+    const string NotAScript = $"not a script the {PlayerModule.ScriptsFolderName} folder takes (a .java or a .class, plainly named, in it or its SP, MP or System folder)";
+
+    /// <summary>Whether a path in a scripts' folder (or a <c>Codex.nob</c>) is a script it takes: a plainly named .java or .class at its top or in SP, MP or System.</summary>
+    static bool IsScript(string rel)
+    {
+        var parts = rel.Replace('\\', '/').Split('/');
+        string name = parts[^1];
+        bool kind = name.EndsWith(".java", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".class", StringComparison.OrdinalIgnoreCase);
+        bool place = parts.Length == 1 || (parts.Length == 2 && parts[0] is var sub
+                     && (sub.Equals("SP", StringComparison.OrdinalIgnoreCase) || sub.Equals("MP", StringComparison.OrdinalIgnoreCase) || sub.Equals("System", StringComparison.OrdinalIgnoreCase)));
+        string stem = Path.GetFileNameWithoutExtension(name);
+        bool plain = stem.Length is > 0 and <= 100 && (char.IsAsciiLetter(stem[0]) || stem[0] == '_') && stem.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '$');
+        return kind && place && plain;
+    }
 
     static string Place(string folder, Item item) =>
-        Path.Combine(folder, item.Data ? PlayerModule.DataFolderName : PlayerModule.DocumentsFolderName, item.Target.Replace('/', Path.DirectorySeparatorChar));
+        item.Code ? Path.Combine(folder, item.Target.Replace('/', Path.DirectorySeparatorChar))
+        : Path.Combine(folder, item.Data ? PlayerModule.DataFolderName : PlayerModule.DocumentsFolderName, item.Target.Replace('/', Path.DirectorySeparatorChar));
+
+    /// <summary>The folders of a 1.1 install that are the install's own, not a mod's (lower case): its saves, its sound library's,
+    /// the SDK, the stores' extras.</summary>
+    static readonly string[] InstallFolders = ["savegames", "miles", "nodsdk", "crypt", "extras", "__redist", "directx", "support", "commonappdata"];
+
+    /// <summary>
+    /// **A copy of 1.1 a mod was installed into** (Q157): its files split into the mod's and the rest. A file Setup's manifest names
+    /// (<see cref="DataManifest.Builtin"/>) with the same size and SHA-256 is 1.1's own; a file in one of 1.1's data folders or an
+    /// archive at the top that is not, is the mod's (a changed one of 1.1's too); so is a folder a start line names with <c>-user</c>
+    /// and any other folder that is none of the install's own (<see cref="InstallFolders"/>). The rest — the program, its libraries,
+    /// the saves, the stores' files, the manuals — is the install's.
+    /// </summary>
+    static (List<(string Path, long Size)> Mods, int Own, int Install) Sift(PackSource pack, List<(string Path, long Size)> files, CancellationToken cancel)
+    {
+        var known = DataManifest.Builtin.Files.ToLookup(f => f.Path.ToLowerInvariant());
+        var users = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (path, size) in files.Where(f => Installers.IsStartLine(f.Path) && f.Size < 1 << 20))
+        {
+            using var s = pack.Open(path);
+            var m = new MemoryStream(); s.CopyTo(m);
+            if (Installers.UserFolder(m.ToArray()) is { } named) users.Add(named);
+        }
+        var mods = new List<(string Path, long Size)>();
+        int own = 0, install = 0;
+        foreach (var f in files)
+        {
+            cancel.ThrowIfCancellationRequested();
+            var mine = known[f.Path.ToLowerInvariant()].ToList();
+            if (mine.Count > 0)
+            {
+                if (mine.Any(m => m.Size == f.Size) && Sha(pack, f.Path) is var sha && mine.Any(m => m.Sha256.Equals(sha, StringComparison.OrdinalIgnoreCase)))
+                    own++;
+                else mods.Add(f);
+                continue;
+            }
+            int slash = f.Path.IndexOf('/');
+            string top = slash < 0 ? "" : f.Path[..slash];
+            bool mod = slash < 0
+                ? f.Path.EndsWith(".nob", StringComparison.OrdinalIgnoreCase) || Installers.IsStartLine(f.Path) && users.Count > 0
+                : PackFiles.TopFolder(top) is not null || users.Contains(top) || !InstallFolders.Contains(top.ToLowerInvariant());
+            if (mod) mods.Add(f); else install++;
+        }
+        return (mods, own, install);
+    }
+
+    static string Sha(PackSource pack, string path)
+    {
+        using var s = pack.Open(path);
+        return Convert.ToHexString(SHA256.HashData(s));
+    }
 
     /// <summary>
     /// **Where a pack's data starts**: the shallowest folders (the pack's top among them) holding one of 1.1's top folders or a <c>.nob</c>
@@ -372,6 +811,8 @@ public static class PlayerModuleImport
             for (int i = 0; i < segments.Length; i++)
             {
                 bool top = i < segments.Length - 1 ? PackFiles.TopFolder(segments[i]) is not null
+                                                     || segments[i].Equals(TextPatch.Folder, StringComparison.OrdinalIgnoreCase) && i < segments.Length - 2
+                                                        && PackFiles.TopFolder(segments[i + 1]) is not null
                                                    : segments[i].EndsWith(".nob", StringComparison.OrdinalIgnoreCase);
                 if (!top) continue;
                 found.Add(string.Concat(segments.Take(i).Select(s => s + "/")));
@@ -458,6 +899,16 @@ public static class PlayerModuleImport
         string name = Path.GetFileName(path);
         try
         {
+            // A patch (TextPatch): its own grammar, checked against the patched file's kind; a whole record taken out only where there
+            // are records (a template).
+            if (TextPatch.Patched(path) is { } target)
+            {
+                TextPatch.Check(target, data, name);
+                if (TextPatch.FormOf(target) == TextPatch.Form.Sections && PackFiles.RecookedText(target) is not Recooked.Form.Templates
+                    && TextPatch.ApplySections("", data, name) is null)
+                    return record with { Problem = "a patch that takes out a whole scene or camera path: only a template can be taken out whole" };
+                return record;
+            }
             switch (Path.GetExtension(path).ToLowerInvariant())
             {
                 case ".tga":
@@ -512,12 +963,43 @@ abstract class PackSource : IDisposable
     public abstract Stream Open(string path);
     public virtual void Dispose() { }
 
+    /// <summary>How the pack's mod is started, where the pack says so other than in a file of it (a Windows Installer package's shortcuts).</summary>
+    public virtual IReadOnlyList<string> StartLines => [];
+
     public static PackSource From(string source)
     {
         if (Directory.Exists(source)) return new FolderPack(source);
         if (!File.Exists(source)) throw new FileNotFoundException($"no folder or file {source}");
         if (source.EndsWith(".nob", StringComparison.OrdinalIgnoreCase)) return new NobPack(source);
+        if (Installers.Readable(source) is { } unpack) return new UnpackedPack(source, unpack);
         return new ZipPack(source);
+    }
+
+    /// <summary>
+    /// **An installer or self-extractor Vitomir reads without running** (2026-12-02, Q157): a Windows Installer package, a cabinet,
+    /// a self-extracting zip, 7-Zip or RAR. Its files are unpacked once into a folder of the system's temporary files, laid out as it
+    /// would install them, read from there as a folder's, and the folder is deleted when the import ends.
+    /// </summary>
+    sealed class UnpackedPack : PackSource
+    {
+        readonly string folder = Directory.CreateTempSubdirectory("vitomir-unpack-").FullName;
+        readonly FolderPack files;
+        readonly string source;
+
+        public UnpackedPack(string source, Func<string, string, IReadOnlyList<string>> unpack)
+        {
+            this.source = source;
+            try { StartLines = unpack(source, folder); }
+            catch { Dispose(); throw; }
+            files = new FolderPack(folder);
+        }
+
+        public override string Kind => "installer";
+        public override string Name => Path.GetFileNameWithoutExtension(source);
+        public override IReadOnlyList<(string Path, long Size)> Files => files.Files;
+        public override IReadOnlyList<string> StartLines { get; }
+        public override Stream Open(string path) => files.Open(path);
+        public override void Dispose() { try { Directory.Delete(folder, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
     }
 
     sealed class FolderPack(string root) : PackSource
@@ -548,8 +1030,24 @@ abstract class PackSource : IDisposable
         public override string Kind => "zip";
         public override string Name => Path.GetFileNameWithoutExtension(path);
         public override IReadOnlyList<(string Path, long Size)> Files { get; }
-        public override Stream Open(string p) => entries[p].Open();
-        public override void Dispose() => zip.Dispose();
+        SharpCompress.Archives.Zip.ZipArchive? other;
+
+        /// <summary>A file of the pack; one compressed with a method .NET's reader does not take is read through SharpCompress (<see cref="ZipMethods"/>).</summary>
+        public override Stream Open(string p)
+        {
+            try { return entries[p].Open(); }
+            catch (InvalidDataException) when (!entries[p].IsEncrypted)
+            {
+                other ??= SharpCompress.Archives.Zip.ZipArchive.Open(path);
+                var e = other.Entries.First(x => !x.IsDirectory && x.Key is { } k && k.Replace('\\', '/').TrimStart('/') == p);
+                var copy = new MemoryStream();
+                using (var read = e.OpenEntryStream()) read.CopyTo(copy);
+                copy.Position = 0;
+                return copy;
+            }
+        }
+
+        public override void Dispose() { zip.Dispose(); other?.Dispose(); }
     }
 
     sealed class NobPack(string file) : PackSource

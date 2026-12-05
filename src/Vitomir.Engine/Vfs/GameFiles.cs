@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
+using Microsoft.Extensions.Logging;
 using Vitomir.Formats;
 using Vitomir.Platform.PlayerModules;
 
@@ -103,10 +104,52 @@ public sealed class GameFiles : IDisposable
         }
         Modules = [.. modules ?? []];
         if ((recookedFolder ?? RecookedBeside(root)) is { } rc && Recooked.VersionOf(rc) == Recooked.Version) recooked = new LooseFolder(rc);
+        // The paths the modules' patches change (TextPatch; lower case), so a read of any other path never looks for one.
+        foreach (var (_, l, archived) in moduleLayers)
+            foreach (var rel in l.RelativePaths().Concat(archived.SelectMany(a => a.Names)))
+                if (TextPatch.Patched(rel) is { } target && TextPatch.FormOf(target) != TextPatch.Form.None) patched.TryAdd(target.ToLowerInvariant(), target);
+    }
+
+    /// <summary>The game paths a module's <c>Patches</c> folder changes, by their lower case, as the first module spells them.</summary>
+    readonly Dictionary<string, string> patched = new(StringComparer.Ordinal);
+
+    /// <summary>Whether any module patches anything (<see cref="TextPatch"/>).</summary>
+    public bool HasPatches => patched.Count > 0;
+
+    /// <summary>
+    /// **The patches of one game path**, in the order they apply (the first module in the load order first, so the last module's
+    /// entries win): each module's, from its loose files or its archives (<see cref="TextPatch"/>). **Only the modules after
+    /// <paramref name="over"/>**, the module that gives the file whole under them (null: none does, the base game's is under them all):
+    /// a module that gives a file whole replaces it, earlier modules' patches of it with it, as the later module wins (Q164).
+    /// </summary>
+    public IEnumerable<(string Module, byte[] Patch)> PatchesOf(string path, string? over = null)
+    {
+        if (!patched.ContainsKey(path.Replace('\\', '/').TrimStart('/').ToLowerInvariant())) yield break;
+        string at = TextPatch.PathOf(path);
+        int from = over is null ? 0 : LoadIndex(over) + 1;
+        for (int i = moduleLayers.Count - 1 - from; i >= 0; i--)
+        {
+            var (layer, l, archived) = moduleLayers[i];
+            if (l.TryGet(at, out var full)) { yield return (layer.Id, File.ReadAllBytes(full)); continue; }
+            foreach (var a in archived)
+                if (a.TryRead(at, out var d)) { yield return (layer.Id, d); break; }
+        }
     }
 
     /// <summary>The player's modules on, in load order (the last wins).</summary>
     public IReadOnlyList<PlayerModuleLayer> Modules { get; }
+
+    /// <summary>A source's place in the load order when it is a module's (<see cref="Sources"/>' name of it), else -1: the base game's.</summary>
+    int LoadIndex(string? where)
+    {
+        if (where is null) return -1;
+        for (int i = 0; i < moduleLayers.Count; i++)
+            if (moduleLayers[i].Layer.Id.Equals(where, StringComparison.Ordinal)) return moduleLayers.Count - 1 - i;
+        return -1;
+    }
+
+    /// <summary>The module of <paramref name="where"/> (a source's name) when it is one, else null.</summary>
+    string? ModuleOf(string? where) => LoadIndex(where) >= 0 ? where : null;
 
     /// <summary>
     /// The rules modules on (<see cref="PlayerModuleLayer.Rules"/>: a world file among theirs), in load order, each as
@@ -243,15 +286,48 @@ public sealed class GameFiles : IDisposable
             var made = composed.GetOrAdd(path.ToLowerInvariant(), _ => TryRecooked(path, out var bytes) ? bytes : null);
             if (made is not null) { data = (byte[])made.Clone(); return true; }
         }
+        if (patched.Count > 0 && TextPatch.FormOf(path) is TextPatch.Form.Strings or TextPatch.Form.Records or TextPatch.Form.Lines && patched.ContainsKey(path.ToLowerInvariant()))
+        {
+            var made = composed.GetOrAdd(path.ToLowerInvariant(), _ =>
+            {
+                byte[]? under = TryReadWhole(path, out var whole, out var owner) ? whole : null;
+                var layout = TextRecords.LayoutOf(path);
+                var lines = TextLines.KindOf(path);
+                foreach (var (module, patch) in PatchesOf(path, owner))
+                {
+                    string name = $"{module}: {TextPatch.PathOf(path)}";
+                    if (lines is not null) { under = TextLines.Apply(lines, under, patch, name); continue; }
+                    if (layout is null) { under = TextPatch.ApplyStrings(under, patch, name); continue; }
+                    // A table's patch the import checked can still name a row the layers under it lack, without every column:
+                    // that patch is passed over, said in the log, and the file read as the layers under it give it.
+                    try { under = TextRecords.Apply(layout, under, patch, name); }
+                    catch (InvalidDataException e) { Diagnostics.Diag.For("Vitomir.Modules").LogWarning("a patch passed over: {Why}", e.Message); }
+                }
+                return under;
+            });
+            if (made is not null) { data = (byte[])made.Clone(); return true; }
+        }
+        return TryReadWhole(path, out data, out _);
+    }
+
+    /// <summary>
+    /// A file as the layers give it whole, the first place that has it winning, before any patch; <paramref name="module"/> is the
+    /// module that gave it, or null when another source did.
+    /// </summary>
+    bool TryReadWhole(string path, out byte[] data, out string? module)
+    {
+        module = null;
         int over = DataFolderCount;
         for (int i = 0; i < over; i++)
             if (loose[i].TryGet(path, out var full)) { data = File.ReadAllBytes(full); return true; }
         foreach (var m in moduleLayers)
         {
+            module = m.Layer.Id;
             if (m.Loose.TryGet(path, out var full)) { data = File.ReadAllBytes(full); return true; }
             foreach (var a in m.Archives)
                 if (a.TryRead(path, out data)) return true;
         }
+        module = null;
         for (int i = over; i < loose.Count; i++)
             if (loose[i].TryGet(path, out var full)) { data = File.ReadAllBytes(full); return true; }
         // The recooked folder's text data files, laid out as tables, over the original's (`Recooked`): they read the same.
@@ -311,7 +387,7 @@ public sealed class GameFiles : IDisposable
     readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte[]?> composed = new();
 
     /// <summary>Whether any place can hold recooked text: the recooked folder, a player's module or a developer's folder.</summary>
-    bool MayHaveText => recooked is not null || moduleLayers.Count > 0 || DataFolderCount > 0;
+    bool MayHaveText => recooked is not null || moduleLayers.Count > 0 || DataFolderCount > 0;   // a module's text or its patches
 
     /// <summary>
     /// **A template file, a scene or a camera path from recooked text** (<see cref="Recooked"/>), made into the original's bytes so every
@@ -328,8 +404,13 @@ public sealed class GameFiles : IDisposable
         {
             string folder = Recooked.TemplateFolder(path), orderFile = Recooked.TemplateOrder(path);
             var found = new Dictionary<string, NotTemplate>(StringComparer.OrdinalIgnoreCase);
+            var givenBy = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);   // the module that gave each whole
             List<string>? order = null;
             bool anyText = false;
+            // The templates the modules patch (TextPatch: Patches/misc/Templates/<file>/<template>.txt), by name.
+            var patches = patched.Where(p => p.Key.StartsWith(folder.ToLowerInvariant(), StringComparison.Ordinal) && p.Key.IndexOf('/', folder.Length) < 0
+                                             && p.Key.EndsWith(NotText.Extension, StringComparison.Ordinal))
+                                 .Select(p => p.Value).ToList();
             foreach (var (where, get, under) in Sources())
             {
                 foreach (var n in under(folder))
@@ -338,19 +419,31 @@ public sealed class GameFiles : IDisposable
                     string name = NotText.NameOf(n[folder.Length..]);
                     if (found.ContainsKey(name) || get(n) is not { } text) continue;
                     found[name] = NotText.Read(RecookText.Parse(text, $"{where}: {n}"), name);
+                    givenBy[name] = ModuleOf(where);
                     anyText = true;
                 }
                 if (get(path) is { } whole)
                 {
-                    if (!anyText) return false;                      // the binary is first: read as ever
+                    if (!anyText && patches.Count == 0) return false;     // the binary is first: read as ever
                     var file = NotFile.Read(whole, path);
-                    foreach (var t in file.Templates) found.TryAdd(t.Name, t);
+                    foreach (var t in file.Templates)
+                        if (found.TryAdd(t.Name, t)) givenBy[t.Name] = ModuleOf(where);
                     order = [.. file.Templates.Select(t => t.Name)];
                     break;
                 }
                 if (order is null && get(orderFile) is { } listed) order = NotText.ReadOrder(listed);
             }
-            if (!anyText) return false;
+            if (!anyText && patches.Count == 0) return false;
+            foreach (var p in patches)
+            {
+                string name = NotText.NameOf(p[folder.Length..]);
+                string? text = found.TryGetValue(name, out var t) ? NotText.Write(t) : null;
+                foreach (var (module, patch) in PatchesOf(p, givenBy.GetValueOrDefault(name)))
+                    text = TextPatch.ApplySections(text, patch, $"{module}: {TextPatch.PathOf(p)}");
+                string key = found.Keys.FirstOrDefault(k => k.Equals(name, StringComparison.OrdinalIgnoreCase)) ?? name;
+                if (text is null) found.Remove(key);
+                else found[key] = NotText.Read(RecookText.Parse(text, $"{TextPatch.PathOf(p)} applied"), key);
+            }
             var ordered = new List<NotTemplate>(found.Count);
             var placed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var n in order ?? []) if (found.TryGetValue(n, out var t) && placed.Add(n)) ordered.Add(t);
@@ -359,17 +452,34 @@ public sealed class GameFiles : IDisposable
             return true;
         }
         string textPath = Recooked.TextOf(path);
+        List<(string Module, byte[] Patch)> own = [];
+        string? baseText = null;
+        byte[]? geometry = null;
         foreach (var (where, get, _) in Sources())
         {
-            if (get(path) is not null) return false;                 // the original's binary is first: read as ever
+            if (get(path) is { } binary)
+            {
+                own = [.. PatchesOf(textPath, ModuleOf(where))];
+                if (own.Count == 0) return false;                        // the original's binary is first: read as ever
+                if (form == Recooked.Form.Scene) (baseText, geometry) = NsdText.Write(NsdScene.Read(binary, path), path);
+                else baseText = NcpText.Write(NcpCameraPath.Read(binary, path), path);
+                break;
+            }
             if (get(textPath) is not { } text) continue;
-            var parsed = RecookText.Parse(text, $"{where}: {textPath}");
-            data = form == Recooked.Form.Scene
-                ? NsdWrite.Write(NsdText.Read(parsed, get(Recooked.GeometryOf(path))))
-                : NcpText.WriteBinary(NcpText.Read(parsed));
-            return true;
+            own = [.. PatchesOf(textPath, ModuleOf(where))];
+            baseText = System.Text.Encoding.Latin1.GetString(text);
+            geometry = form == Recooked.Form.Scene ? get(Recooked.GeometryOf(path)) : null;
+            break;
         }
-        return false;
+        if (baseText is null) own = [.. PatchesOf(textPath)];                // no layer has it: every patch makes it
+        if (baseText is null && own.Count == 0) return false;
+        foreach (var (module, patch) in own) baseText = TextPatch.ApplySections(baseText, patch, $"{module}: {TextPatch.PathOf(textPath)}");
+        if (baseText is null) return false;                                // taken out by a patch: as if no layer had it
+        var parsed = RecookText.Parse(baseText, textPath);
+        data = form == Recooked.Form.Scene
+            ? NsdWrite.Write(NsdText.Read(parsed, geometry))
+            : NcpText.WriteBinary(NcpText.Read(parsed));
+        return true;
     }
 
     /// <summary>

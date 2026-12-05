@@ -99,7 +99,8 @@ public class ShippedClassesTests
             // IKVM takes major 45 as it is, and the bad local-variable ranges 1.1's javac wrote (ARC3_Erik's start 65535,
             // which HotSpot refuses); the one class it refused, DisciplineEyesOfChaos, is taken once its local is initialised.
             Assert.Empty(refused);
-            Assert.Equal(466, loaded);
+            // 1.1's 464, the host and the bridge, and the script sandbox's eight (VitomirFiles and its file classes, 1.2.0).
+            Assert.Equal(474, loaded);
             // The SDK's own sources in the install's Codex folder are ignored: nothing in the overlay.
             Assert.Empty(rt.Build.Overlay!);
             Assert.Empty(Directory.GetFiles(rt.Build.OutputDir, "*.class"));

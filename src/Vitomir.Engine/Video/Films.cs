@@ -41,7 +41,7 @@ public static class Films
     /// takes the film out) answers null, so the film is skipped. Then the player's improved version of the film, when they chose one
     /// on the launcher's Films page and it is made (<see cref="global::Vitomir.Platform.Films.FilmVersions.Playing"/>); else 1.1's own.
     /// </summary>
-    public static string? Find(GameFiles files, string name)
+    public static string? Find(GameFiles files, string name, bool versions = true)
     {
         if (string.IsNullOrWhiteSpace(name)) return null;
         // A player module's film comes first (the top module's); one that is not a Bink film takes the film out, and it is skipped.
@@ -50,13 +50,20 @@ public static class Films
         if ((files.ModuleFile(Folder + "/" + bare) ?? files.ModuleFile(bare)) is { } modules)
             return global::Vitomir.Platform.PlayerModules.PackFiles.IsBinkFilm(modules) ? modules : null;
         // The player's improved version of 1.1's film, when they chose one and it is made (ours): each machine's own, never compared.
-        if (global::Vitomir.Platform.Films.FilmVersions.Active?.Playing(bare) is { } better) return better;
+        // Not for a material (versions false): its picture is copied into the texture's at the texture's size, so a larger one is only cut off.
+        if (versions && global::Vitomir.Platform.Films.FilmVersions.Active?.Playing(bare) is { } better) return better;
         if (!files.IsLayout) return Find(files.Root, name);
         name = bare;
         return files.FullPathOf(Folder + "/" + name) ?? files.FullPathOf(name);   // Vitomir's game folder: video\
     }
 
-    /// <summary>As <see cref="Find(GameFiles, string)"/>, against an install folder.</summary>
+    /// <summary>
+    /// How many of a found film's pixels make one of 1.1's, each way: 4 or 2 for a version made larger on the launcher's Films page, else 1
+    /// (<see cref="global::Vitomir.Platform.Films.FilmVersions.TimesOf"/>). A film drawn at 1.1's place on the screen is drawn at 1.1's size.
+    /// </summary>
+    public static int TimesOf(string path) => global::Vitomir.Platform.Films.FilmVersions.Active?.TimesOf(path) ?? 1;
+
+    /// <summary>As <see cref="Find(GameFiles, string, bool)"/>, against an install folder.</summary>
     public static string? Find(string root, string name)
     {
         if (string.IsNullOrWhiteSpace(root) || string.IsNullOrWhiteSpace(name)) return null;

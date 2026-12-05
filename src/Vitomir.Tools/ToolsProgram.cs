@@ -44,7 +44,7 @@ static class ToolsProgram
         ("--ui-art-cut", "<pane> --ui-art-from <picture> [--ui-art-out <folder>]  a painted picture cut into the pane's files"),
         ("--ui-art-one", "<texture> --ui-art-from <picture> [--ui-art-out <folder>]  one texture from a painted picture"),
         ("--sweep", "<folder> [--compare <earlier>] [--size WxH]  every level rendered, no window, with sweep.csv"),
-        ("--story-sweep", "<folder> [--story-sweep-only <names>] [--story-seconds s] [--story-buff [n]]  every place run a minute with its scripts"),
+        ("--story-sweep", "<folder> [--story-sweep-only <names>] [--story-seconds s] [--story-buff [n]] [--story-save-check] [--story-sweep-net]  every place run a minute with its scripts (the multiplayer chronicles', hosted, with --story-sweep-net)"),
         ("--list-saves", " the saves in the player's save folder"),
         ("--chronicles", "[--verbose]  the campaign's chronicles and exits"),
         ("--saves", "[dir] [--verbose]  1.1's save games read and reported"),

@@ -62,12 +62,25 @@ time, the storage space and the processing.
 
 ## Will Vitomir play mods made for the original game?
 
-Roughly, yes: texture packs, models, sounds, interface art and fan chronicles are added as player modules from the
-launcher's **Modules** page. Changes a mod makes to the original game's program are not run. In short, *Neural
-Redemption* works fully, *Crimson Edition*'s asset files work (and what its program changes were for, Vitomir does itself), and
-*Age of Redemption* isn't supported right now, because it depends on its own patched program and scripts; possibly in
-the future. The [Features](features.md#mods-for-the-original-game)
-page has the details.
+Yes, for the most part: texture packs, models, sounds, interface art, fan chronicles and mods' scripts are added as
+player modules from the launcher's **Modules** page, straight from a zip or the mod's own installer. Changes a mod makes
+to the original game's program are not run. In short, *Neural Redemption* and *Age of Redemption* work fully, and
+*Crimson Edition*'s files work (and what its program changes were for, Vitomir does itself). The
+[Features](features.md#mods-for-the-original-game) page has the details.
+
+## Why won't Vitomir allow a 7z or RAR archive as a .nob?
+
+Because a game reads its archives differently from the way you unpack a download. The game reads many small files, in
+no set order, all the time it runs. A zip compresses each file on its own, so any one of them can be read straight away.
+7-Zip and RAR usually pack their files into one compressed stream (a "solid" archive), and to reach a file in the middle
+the whole stream has to be unpacked from the start. That suits a download you unpack once, and makes a poor archive to
+play from. The original game's own `.nob` files are zips too.
+
+So Vitomir takes any valid zip, however it is compressed, and says plainly when a `.nob` is really a 7z or a RAR. To make
+one again in 7-Zip, choose *Archive format* **zip** (and, if you like, *Compression level* **Store**, which the original
+game reads too). A mod that comes as a 7z or RAR download is fine: unpack it with 7-Zip and add the folder on the
+Modules page. (A self-extracting `.exe` made by 7-Zip or WinRAR can be added as it is: Vitomir reads the files out of it
+without running it.)
 
 ## My character is stuck on a corner or a step. What do I do?
 

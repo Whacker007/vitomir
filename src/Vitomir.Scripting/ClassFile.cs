@@ -114,6 +114,17 @@ public sealed class ClassFile
     public string SuperName => Super == 0 ? "" : ClassName(Super);
     public int PoolCount => pool.Count;
 
+    /// <summary>An entry's tag (JVMS §4.4: 1 Utf8, 7 Class, 9 Fieldref, 10 Methodref, 11 InterfaceMethodref …), or 0 for an unused slot.</summary>
+    public byte Tag(int i) => pool[i] is { } e ? e[0] : (byte)0;
+
+    /// <summary>A Fieldref's, a Methodref's or an InterfaceMethodref's owner (internal name), name and descriptor.</summary>
+    public (string Owner, string Name, string Descriptor) MemberRef(int i)
+    {
+        var e = pool[i] is { } x && x[0] is 9 or 10 or 11 ? x : throw new InvalidDataException($"#{i} is not a member reference");
+        var nt = pool[U2(e, 3)]!;
+        return (ClassName(U2(e, 1)), Utf8(U2(nt, 1)), Utf8(U2(nt, 3)));
+    }
+
     /// <summary>The entry equal to <paramref name="entry"/>, or a new one at the end.</summary>
     ushort Find(byte[] entry)
     {

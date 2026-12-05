@@ -102,7 +102,8 @@ public static class FoleyEvent
 
     /// <summary>The interface events `ui.nag` fills (the same slots, counted from 0 again).</summary>
     public const int ButtonDepress = 0, ButtonRelease = 1, ButtonRollover = 2, Negative = 5, CharacterChange = 12,
-                     NewDiscipline = 13, DisciplineSelect = 14, StMessage1 = 17, NewRank = 19;
+                     NewDiscipline = 13, DisciplineSelect = 14, StMessage1 = 17, NewRank = 19,
+                     StPossess = 20, StCreateObject = 21;
 
     /// <summary>
     /// The shop's four interface sounds (`ui.nag` slots 7–11). **Which one plays when is

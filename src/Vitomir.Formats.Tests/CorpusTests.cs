@@ -79,6 +79,23 @@ public class CorpusTests
         Assert.Equal((1_211_615L, 3_837_567L, 35_146_846L), (verts, sverts, litPixels));
     }
 
+    /// <summary>
+    /// A scene cut short in its sky's names, as a mod shipped one for 1.1: what there is of the sky model is read, the rest is empty.
+    /// </summary>
+    [Fact]
+    public void Nsd_cut_short_in_its_sky_reads_what_is_there()
+    {
+        using var nob = GameData.Open("Resource.nob");
+        string name = nob.Entries.Select(e => e.Name).First(n => n.EndsWith(".nsd", StringComparison.OrdinalIgnoreCase));
+        byte[] whole = nob.Read(name);
+        byte[] cut = whole[..(whole.Length - 64 + 4)];
+        Array.Copy("sky1"u8.ToArray(), 0, cut, cut.Length - 4, 4);
+        var a = NsdScene.Read(whole, name);
+        var b = NsdScene.Read(cut, name);
+        Assert.Equal(("sky1", ""), (b.SkyModel, b.SkyAnimation));
+        Assert.Equal(a.Things.Length, b.Things.Length);
+    }
+
     [Fact]
     public void Nsd_all_scenes()
     {

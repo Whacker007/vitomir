@@ -13,9 +13,24 @@ public sealed class ScriptRuntime
 {
     readonly java.net.URLClassLoader loader;
     readonly java.lang.Class hostClass;
-    readonly java.lang.reflect.Method instantiate, callIntInt, callTimer, callEndscene, callArrived, callClicked, callKilled, setGuid, getGuid, isScene;
-    readonly java.lang.reflect.Method callIII, callIIIII, callConvEnded, callPathEnded, invoke, declares, resolves;
+    readonly Func<string, object> instantiate;
+    readonly Func<string, bool> isScene;
+    readonly Func<object, string, int, int, bool> callIntInt;
+    readonly Func<object, int, float, float, float, float, bool> callTimer;
+    readonly Func<object, int, int, int, bool> callEndscene, callArrived, callClicked, callKilled;
+    readonly Func<object, string, int, int, int, bool> callIII;
+    readonly Func<object, string, int, int, int, int, int, bool> callIIIII;
+    readonly Func<object, int, bool, int, bool> callConvEnded;
+    readonly Func<object, int, bool> callPathEnded;
+    readonly Func<object, string, java.lang.Class[], java.lang.Class, object?[], object[]?> invoke;
+    readonly Func<object, string, java.lang.Class[], java.lang.Class, bool> declares;
+    readonly Func<java.lang.Class, string, java.lang.Class[], java.lang.Class, bool> resolves;
     readonly CodexCompiler compiler;
+    // ScriptHost's entry points as .NET delegates on its compiled class, not java.lang.reflect.Method: from C#, Method.invoke
+    // walks the .NET stack, file and line included, to find its caller (a caller-sensitive check), some milliseconds a call,
+    // and Age of Redemption's AI asks hundreds of natives a second, each naming its script object.
+    readonly Func<object, int> guidOf;
+    readonly Action<object, int> giveGuid;
 
     public CodexHost Engine { get; }
     /// <summary>The chronicle script the scenes belong to (Prague, Vienna, London, New York…).</summary>
@@ -36,29 +51,39 @@ public sealed class ScriptRuntime
         hostClass = java.lang.Class.forName("ScriptHost", true, loader);
         var bridge = java.lang.Class.forName("EngineBridge", true, loader);
         bridge.getField("host").set(null, engine);              // every script call now lands in C#
-        var str = java.lang.Class.forName("java.lang.String");
-        instantiate = hostClass.getMethod("instantiate", [str]);
-        isScene = hostClass.getMethod("isScene", [str]);
-        var obj = java.lang.Class.forName("java.lang.Object");
-        var i32 = java.lang.Integer.TYPE; var f32 = java.lang.Float.TYPE;
-        callIntInt = hostClass.getMethod("callIntInt", [obj, str, i32, i32]);
-        callTimer = hostClass.getMethod("callTimer", [obj, i32, f32, f32, f32, f32]);
-        callEndscene = hostClass.getMethod("callEndscene", [obj, i32, i32, i32]);
-        callArrived = hostClass.getMethod("callArrived", [obj, i32, i32, i32]);
-        callClicked = hostClass.getMethod("callClicked", [obj, i32, i32, i32]);
-        callKilled = hostClass.getMethod("callKilled", [obj, i32, i32, i32]);
-        callIII = hostClass.getMethod("callIII", [obj, str, i32, i32, i32]);
-        callIIIII = hostClass.getMethod("callIIIII", [obj, str, i32, i32, i32, i32, i32]);
-        callConvEnded = hostClass.getMethod("callConvEnded", [obj, i32, java.lang.Boolean.TYPE, i32]);
-        callPathEnded = hostClass.getMethod("callPathEnded", [obj, i32]);
-        var classArray = java.lang.Class.forName("[Ljava.lang.Class;");
-        var objArray = java.lang.Class.forName("[Ljava.lang.Object;");
-        var cls = java.lang.Class.forName("java.lang.Class");
-        invoke = hostClass.getMethod("invoke", [obj, str, classArray, cls, objArray]);
-        declares = hostClass.getMethod("declares", [obj, str, classArray, cls]);
-        resolves = hostClass.getMethod("resolves", [cls, str, classArray, cls]);
-        setGuid = hostClass.getMethod("setGuid", [obj, i32]);
-        getGuid = hostClass.getMethod("getGuid", [obj]);
+        if (compiler.Modules.Count > 0)
+        {
+            // The player modules' scripts' files (1.2.0): their Files and data folders, the last module in the load order first,
+            // where the host's VitomirFiles answers every file their scripts name (ScriptSandbox redirected them to it).
+            var ordered = compiler.Modules.Reverse().ToList();
+            var strings = java.lang.Class.forName("[Ljava.lang.String;");
+            java.lang.Class.forName("VitomirFiles", true, loader).getMethod("configure", [strings, strings])
+                .invoke(null, [ordered.Select(m => m.Files).ToArray(), ordered.Select(m => m.Data).ToArray()]);
+        }
+        var host = ikvm.runtime.Util.getInstanceTypeFromClass(hostClass);
+        T Entry<T>(string name) where T : Delegate
+        {
+            var types = typeof(T).GetMethod("Invoke")!.GetParameters().Select(p => p.ParameterType).ToArray();
+            return host.GetMethod(name, System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static, types)!
+                       .CreateDelegate<T>();
+        }
+        instantiate = Entry<Func<string, object>>("instantiate");
+        isScene = Entry<Func<string, bool>>("isScene");
+        callIntInt = Entry<Func<object, string, int, int, bool>>("callIntInt");
+        callTimer = Entry<Func<object, int, float, float, float, float, bool>>("callTimer");
+        callEndscene = Entry<Func<object, int, int, int, bool>>("callEndscene");
+        callArrived = Entry<Func<object, int, int, int, bool>>("callArrived");
+        callClicked = Entry<Func<object, int, int, int, bool>>("callClicked");
+        callKilled = Entry<Func<object, int, int, int, bool>>("callKilled");
+        callIII = Entry<Func<object, string, int, int, int, bool>>("callIII");
+        callIIIII = Entry<Func<object, string, int, int, int, int, int, bool>>("callIIIII");
+        callConvEnded = Entry<Func<object, int, bool, int, bool>>("callConvEnded");
+        callPathEnded = Entry<Func<object, int, bool>>("callPathEnded");
+        invoke = Entry<Func<object, string, java.lang.Class[], java.lang.Class, object?[], object[]?>>("invoke");
+        declares = Entry<Func<object, string, java.lang.Class[], java.lang.Class, bool>>("declares");
+        resolves = Entry<Func<java.lang.Class, string, java.lang.Class[], java.lang.Class, bool>>("resolves");
+        guidOf = Entry<Func<object, int>>("getGuid");
+        giveGuid = Entry<Action<object, int>>("setGuid");
         LoadMs = sw.ElapsedMilliseconds;
     }
 
@@ -73,7 +98,7 @@ public sealed class ScriptRuntime
     /// </summary>
     public object Instantiate(string className)
     {
-        try { return instantiate.invoke(null, [className]); }
+        try { return instantiate(className); }
         catch (Exception e) { throw ScriptException.From(className, e); }
     }
 
@@ -89,15 +114,14 @@ public sealed class ScriptRuntime
 
     /// <summary>Whether a class is a scene script: a public no-arg constructor and beginscene(int,int).</summary>
     public bool IsScene(string className) =>
-        isScene.invoke(null, [className]) is java.lang.Boolean b && b.booleanValue();
+        isScene(className);
 
     /// <summary>
     /// Calls one of the engine's script callbacks — <c>beginscene</c>, <c>endscene</c> — returning
     /// false when the script doesn't define it. Exceptions inside the script are the caller's.
     /// </summary>
     public bool Call(object script, string name, int a, int b) =>
-        callIntInt.invoke(null, [script, name, java.lang.Integer.valueOf(a), java.lang.Integer.valueOf(b)])
-            is java.lang.Boolean r && r.booleanValue();
+        callIntInt(script, name, a, b);
 
     /// <summary>
     /// Loads a scene script by name, recompiling its source first if the player has edited it since
@@ -115,14 +139,14 @@ public sealed class ScriptRuntime
     /// Gives a script its GUID — the number it passes to natives like SetTimer to name itself.
     /// The original does this when it creates the script; nothing works without it.
     /// </summary>
-    public void SetGuid(object script, int guid) => setGuid.invoke(null, [script, java.lang.Integer.valueOf(guid)]);
+    public void SetGuid(object script, int guid) => giveGuid(script, guid);
 
     /// <summary>
     /// The GUID a Codex object carries. The CodexThing natives are instance methods with no GUID
     /// parameter — the object itself says which thing it is — so this is how a handler knows.
     /// </summary>
     public int GuidOf(object? self) =>
-        self is null ? 0 : getGuid.invoke(null, [self]) is java.lang.Integer i ? i.intValue() : 0;
+        self is null ? 0 : guidOf(self);
 
     /// <summary>
     /// The parameter types of a script's first public constructor, as Java names (<c>int</c>,
@@ -181,66 +205,51 @@ public sealed class ScriptRuntime
 
     /// <summary>The engine's timer callback: <c>timer(id, a, b, c, d)</c>.</summary>
     public bool CallTimer(object script, int id, float a, float b, float c, float d) =>
-        callTimer.invoke(null, [script, java.lang.Integer.valueOf(id), java.lang.Float.valueOf(a),
-                                java.lang.Float.valueOf(b), java.lang.Float.valueOf(c), java.lang.Float.valueOf(d)])
-            is java.lang.Boolean r && r.booleanValue();
+        callTimer(script, id, a, b, c, d);
 
     /// <summary>The engine's arrival callback: <c>arrived(thingGuid, frameNum, captureId)</c>.</summary>
     public bool CallArrived(object script, int thingGuid, int frame, int captureId) =>
-        callArrived.invoke(null, [script, java.lang.Integer.valueOf(thingGuid),
-                                  java.lang.Integer.valueOf(frame), java.lang.Integer.valueOf(captureId)])
-            is java.lang.Boolean r && r.booleanValue();
+        callArrived(script, thingGuid, frame, captureId);
 
     /// <summary>
     /// The engine's use callback: <c>clicked(thingGuid, clickerGuid, captureId)</c>. False means
     /// the script has no such method, which is not a failure — most of them do not.
     /// </summary>
     public bool CallClicked(object script, int thingGuid, int clickerGuid, int captureId) =>
-        callClicked.invoke(null, [script, java.lang.Integer.valueOf(thingGuid),
-                                  java.lang.Integer.valueOf(clickerGuid), java.lang.Integer.valueOf(captureId)])
-            is java.lang.Boolean r && r.booleanValue();
+        callClicked(script, thingGuid, clickerGuid, captureId);
 
     /// <summary>
     /// The engine's destroy callback: <c>killed(thingGuid, killerGuid, captureId)</c>. **Opening a
     /// container is one of these** — see `Rpg.Container`.
     /// </summary>
     public bool CallKilled(object script, int thingGuid, int killerGuid, int captureId) =>
-        callKilled.invoke(null, [script, java.lang.Integer.valueOf(thingGuid),
-                                 java.lang.Integer.valueOf(killerGuid), java.lang.Integer.valueOf(captureId)])
-            is java.lang.Boolean r && r.booleanValue();
+        callKilled(script, thingGuid, killerGuid, captureId);
 
     /// <summary>
     /// Any <c>(int, int, int)</c> callback by name — <c>entered(regionGuid, moverGuid, captureId)</c>
     /// and <c>exited</c> are the ones that need this; the older ones have their own.
     /// </summary>
     public bool CallIII(object script, string name, int a, int b, int c) =>
-        callIII.invoke(null, [script, name, java.lang.Integer.valueOf(a), java.lang.Integer.valueOf(b),
-                              java.lang.Integer.valueOf(c)]) is java.lang.Boolean r && r.booleanValue();
+        callIII(script, name, a, b, c);
 
     /// <summary>
     /// <c>convreached(id, event, line, ms, speakerGuid)</c> or <c>convchosen(id, event, answer, ms,
     /// who)</c>.
     /// </summary>
     public bool CallIIIII(object script, string name, int a, int b, int c, int d, int e) =>
-        callIIIII.invoke(null, [script, name, java.lang.Integer.valueOf(a), java.lang.Integer.valueOf(b),
-                                java.lang.Integer.valueOf(c), java.lang.Integer.valueOf(d), java.lang.Integer.valueOf(e)])
-            is java.lang.Boolean r && r.booleanValue();
+        callIIIII(script, name, a, b, c, d, e);
 
     /// <summary><c>convended(id, aborted, returnValue)</c>.</summary>
     public bool CallConvEnded(object script, int id, bool aborted, int code) =>
-        callConvEnded.invoke(null, [script, java.lang.Integer.valueOf(id), java.lang.Boolean.valueOf(aborted),
-                                    java.lang.Integer.valueOf(code)]) is java.lang.Boolean r && r.booleanValue();
+        callConvEnded(script, id, aborted, code);
 
     /// <summary><c>pathended(clientGuid)</c>.</summary>
     public bool CallPathEnded(object script, int clientGuid) =>
-        callPathEnded.invoke(null, [script, java.lang.Integer.valueOf(clientGuid)])
-            is java.lang.Boolean r && r.booleanValue();
+        callPathEnded(script, clientGuid);
 
     /// <summary>The engine's leave-the-scene callback: <c>endscene(clientGuid, captureID, exitNum)</c>.</summary>
     public bool CallEndscene(object script, int clientGuid, int captureId, int exitNum) =>
-        callEndscene.invoke(null, [script, java.lang.Integer.valueOf(clientGuid),
-                                   java.lang.Integer.valueOf(captureId), java.lang.Integer.valueOf(exitNum)])
-            is java.lang.Boolean r && r.booleanValue();
+        callEndscene(script, clientGuid, captureId, exitNum);
 
     /// <summary>
     /// Any callback by name and JNI signature — <c>created(I)V</c>, <c>used(III)Z</c>,
@@ -258,7 +267,7 @@ public sealed class ScriptRuntime
     public bool TryInvoke(object script, string name, string signature, object?[] args, out object? result, bool offTable = false)
     {
         Check(name, signature, offTable);
-        var answer = invoke.invoke(null, [script, name, TypesOf(signature), ReturnOf(signature), args]) as object[];
+        var answer = invoke(script, name, TypesOf(signature), ReturnOf(signature), args);
         result = answer is { Length: > 0 } ? answer[0] : null;
         return answer is not null;
     }
@@ -271,7 +280,7 @@ public sealed class ScriptRuntime
     public bool Declares(object script, string name, string signature, bool offTable = false)
     {
         Check(name, signature, offTable);
-        return declares.invoke(null, [script, name, TypesOf(signature), ReturnOf(signature)]) is java.lang.Boolean b && b.booleanValue();
+        return declares(script, name, TypesOf(signature), ReturnOf(signature));
     }
 
     /// <summary>
@@ -281,7 +290,7 @@ public sealed class ScriptRuntime
     /// </summary>
     public bool Resolves(string className, string name, string signature) =>
         ClassOf(className) is { } c
-        && resolves.invoke(null, [c, name, TypesOf(signature), ReturnOf(signature)]) is java.lang.Boolean b && b.booleanValue();
+        && resolves(c, name, TypesOf(signature), ReturnOf(signature));
 
     /// <summary>A class of the build, loaded but not initialised, or null when there is none.</summary>
     public java.lang.Class? ClassOf(string className)

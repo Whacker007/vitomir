@@ -408,6 +408,7 @@ unsafe sealed class ClassicFrontEnd : ClassicRun
         // At its own size, its top edge on line 25 — or on line 0 for the logo, which 1.1
         // opens with the flag clear (`StoryFilm`).
         films.Top = name.Equals(Films.Startup[0], StringComparison.OrdinalIgnoreCase) ? StoryFilm.UnflaggedTop : StoryFilm.FlaggedTop;
+        films.Times = Films.TimesOf(path);                           // a version made larger is drawn at 1.1's size (ours)
         filmBegin = filmPrevious = now;                            // the frame's time (the clock read as it opened until then)
         filmSkipped = false;
         filmShowing = true;

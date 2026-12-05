@@ -104,6 +104,22 @@ public sealed class FilmVersions
         return v != FilmVersion.Original && Ready(v, film) ? PathOf(v, film) : null;
     }
 
+    /// <summary>How many times larger than 1.1's film a version's picture is, each way: Best 4, Fast 2, 1.1's own 1 (<see cref="FilmMaker"/>).</summary>
+    public static int Times(FilmVersion v) => v switch { FilmVersion.Best => 4, FilmVersion.Fast => 2, _ => 1 };
+
+    /// <summary>
+    /// **How many of a film file's pixels make one of 1.1's**, each way: the version's <see cref="Times"/> when <paramref name="path"/> is one
+    /// of this machine's made versions, else 1 (1.1's own film, or a player module's). A story film is drawn at 1.1's size wherever its
+    /// picture came from (issue 7: a Best film drawn at its own size filled the screen four times over).
+    /// </summary>
+    public int TimesOf(string path)
+    {
+        string full = Path.GetFullPath(path);
+        foreach (var v in new[] { FilmVersion.Best, FilmVersion.Fast })
+            if (string.Equals(Path.GetFullPath(PathOf(v, full)), full, StringComparison.OrdinalIgnoreCase)) return Times(v);
+        return 1;
+    }
+
     /// <summary>Whether a made version was found too heavy for this machine to play smoothly when it was made.</summary>
     public bool Heavy(FilmVersion v, string film) => IniText.On(Read("heavy", Word(v) + "." + StemOf(film)));
 

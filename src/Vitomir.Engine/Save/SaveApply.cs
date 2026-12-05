@@ -251,7 +251,11 @@ public static class SaveApply
         place.Effects ??= effects;
         place.Powers ??= powers;
         var byId = new Dictionary<string, WorldThing>(StringComparer.Ordinal);
-        var context = new Context(place, byId, restore);
+        // A member's links can name a thing of the place (the place is put back first): a hopper clinging to Christof is
+        // the place's thing on the party's bone. 1.1 keeps the party in the place's own list, where such a link is one
+        // like any other; the party saved apart lost it (a load in Age of Redemption's Teutonic base, found by the story
+        // sweep's save check, 2026-12-01).
+        var context = new Context(place, byId, restore) { Elsewhere = id => Find(place, id) };
         // The party's saved numbers made free first, the leader's body keeping its own (SaveGuids.cs).
         var partyRecords = new Dictionary<string, ThingSave>(StringComparer.Ordinal);
         for (int i = 0; i < save.Members.Count; i++) Records($"{i}", save.Members[i], partyRecords);
@@ -321,6 +325,11 @@ public static class SaveApply
     /// </summary>
     sealed class Context(Location place, Dictionary<string, WorldThing> byId, ScriptRestore restore)
     {
+        /// <summary>A thing a link names that is not among these: the place's, for the party's links (<see cref="Party"/>).</summary>
+        public Func<string, WorldThing?>? Elsewhere { get; init; }
+
+        WorldThing? Find(string id) => byId.GetValueOrDefault(id) ?? Elsewhere?.Invoke(id);
+
         readonly Dictionary<object, ScriptSave> looseSaves = new(ReferenceEqualityComparer.Instance);
         readonly Dictionary<string, (WorldThing Owner, Func<object?> Script)> looseByKey = new(StringComparer.Ordinal);
         readonly List<(Effect Effect, string SourceId)> sources = [];
@@ -380,6 +389,8 @@ public static class SaveApply
             foreach (var c in s.Captures ?? []) restore.Captures.Add((t.Guid, c));
             if (s.Pose is { } pose) Poses.Put(place, t, pose);                   // a body lies where it fell
             if (s.Collide is { } collide && collide < 4) t.Collide = (CollideShape)collide;
+            if (s.CollideRadius is { } radius) { t.Radius = radius; t.BodySizeSet = true; }
+            if (s.CollideHeight is { } height) { t.Height = height; t.BodySizeSet = true; }
             if (s.RegionFlags is { } regionFlags && t.Type == ThingType.Region) t.RegionFlags = regionFlags;
             if (s.PropOwner is { } propOwner && t.Type == ThingType.Prop) t.PropOwner = propOwner;
             if (s.Track is { } track)                                             // the mover's 0x90 bytes
@@ -527,11 +538,11 @@ public static class SaveApply
             foreach (var (id, s) in saves)
             {
                 if (!byId.TryGetValue(id, out var t)) continue;
-                if (s.Owner is { } o && byId.GetValueOrDefault(o) is { } owner) t.Owner = owner;
-                if (s.Holder is { } h && byId.GetValueOrDefault(h) is { } holder) t.Holder = holder;
+                if (s.Owner is { } o && Find(o) is { } owner) t.Owner = owner;
+                if (s.Holder is { } h && Find(h) is { } holder) t.Holder = holder;
                 foreach (var a in s.Attachments ?? [])
                 {
-                    if (!byId.TryGetValue(a.Child, out var child) || a.Relative.Length != 12) continue;
+                    if (Find(a.Child) is not { } child || a.Relative.Length != 12) continue;
                     if (child.AttachedTo is not null) continue;       // the attach refuses a rider: the torch the re-equip hung on the hand (Rpg.Utility)
                     var r = a.Relative;
                     var m = new Matrix4x4(r[0], r[1], r[2], 0, r[3], r[4], r[5], 0, r[6], r[7], r[8], 0, r[9], r[10], r[11], 1);

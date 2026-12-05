@@ -141,6 +141,27 @@ public class ModCallbackTests(Scripts s)
     }
 
     [Fact]
+    public void A_thing_being_deleted_is_still_found_by_its_GUID_while_its_scripts_hear_destroyed()
+    {
+        var (m, _, _) = Enter();
+        using var _ = m;
+        var dagger = m.Where.Spawn("Dagger", m.Christof)!;      // on the floor, with no script of its own
+        ModProbe.Give(dagger);
+        m.Scenes.Created(dagger);
+        int it = dagger.Guid;
+        Assert.Contains($" created {it}", string.Join(";", ModProbe.Heard()));
+        ModProbe.Clear();
+
+        m.Where.Remove(dagger);
+        Assert.Null(m.Where.Thing(it));                       // destroyed: out of the world's list
+        m.Sim.Step(1f / 30f);
+        // Deleted at its tick, and its own script, asking about it, still finds it: 1.1 lets the
+        // GUID go after the teardown. Age of Redemption's arrows ask their projectile its owner here.
+        Assert.Contains($" destroyed {it} 0 type {(int)ThingType.Weapon}", string.Join(";", ModProbe.Heard()));
+        Assert.Null(m.Where.Thing(it));                       // and gone once it has been told
+    }
+
+    [Fact]
     public void An_animation_s_Codex_tags_send_keytag_numbered_from_0_and_the_other_tags_do_not()
     {
         var (m, own, holder) = Enter();
@@ -157,6 +178,20 @@ public class ModCallbackTests(Scripts s)
         Assert.False(CodexTags.Crossed(m.Christof, new NadTag(0f, 12)));               // `Idle2`
         Assert.False(CodexTags.Crossed(m.Christof, new NadTag(0f, 16)));               // `Repeat`
         Assert.Empty(ModProbe.Heard());
+    }
+
+    [Fact]
+    public void A_carried_item_s_script_hears_triggered_made_for_it_if_it_has_none_yet()
+    {
+        using var m = Place.Enter(s, "P1_MON1");
+        ModProbe.Ready(s);
+        var dagger = Carried(m, "Dagger");
+        ModProbe.Give(dagger);                                                         // a pack item's script, on no live list
+        ModProbe.Clear();
+        // 1.1 gives every thing its Codex object, so a script's Trigger reaches a carried item's: Age of Redemption's arrow
+        // tells the archer's bow to loose the arrow so, and after a load the bow's script is one made for the pack.
+        Assert.True(Place.Bln(Place.Call(s, "CodexThing.Trigger", s.Runtime!.NewThingRef("CodexThing", dagger.Guid), 5, 4, 0f, 0f, 0f, 0f)));
+        Assert.Contains(ModProbe.Heard(), h => h.EndsWith($" triggered {dagger.Guid} 5 4 0", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -218,7 +253,7 @@ public class ModCallbackTests(Scripts s)
 
 /// <summary>
 /// The test-only script class the mod-callback tests compile into the scripts' build (never shipped,
-/// never in the game's tree, and its class file deleted again the moment it is loaded): it declares every one of the five, plus `created` and `timer`, writes
+/// never in the game's tree, and its class file deleted again the moment it is loaded): it declares every one of the five, plus `created`, `timer`, `triggered` and `destroyed`, writes
 /// each call into a static log as "guid callback args…", and answers the two boolean questions no
 /// when its GUID is in <c>refusers</c>.
 /// </summary>
@@ -238,7 +273,9 @@ static class ModProbe
             boolean answer() { return refusers.indexOf(" " + GetGUID() + " ") < 0; }
 
             public void created(int thing) { hear("created " + thing); }
+            public void destroyed(int thing, int captureID) { hear("destroyed " + thing + " " + captureID + " type " + new CodexThing(thing).GetThingType()); }
             public void timer(int id, float a, float b, float c, float d) { hear("timer " + id); }
+            public void triggered(int thing, int by, int id, float a, float b, float c, float d, int captureID) { hear("triggered " + thing + " " + by + " " + id + " " + captureID); }
             public void keytag(int thing, int n, int captureID) { hear("keytag " + thing + " " + n + " " + captureID); }
             public void beginswing(int actor, int target, int ms, int captureID) { hear("beginswing " + actor + " " + target + " " + ms + " " + captureID); }
             public void actorworn(int actor, int item, int captureID) { hear("actorworn " + actor + " " + item + " " + captureID); }

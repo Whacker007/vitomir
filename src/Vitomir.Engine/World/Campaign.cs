@@ -351,6 +351,10 @@ public sealed partial class Campaign
         // jumps to the next day, and the model is in the thing's saved record.
         if (!string.Equals(was.Model, now.Model, StringComparison.OrdinalIgnoreCase)) into.SetModel(now, was.Model);
         Rpg.ShapeShift.Carried(was, now, into);  // and a shape change's motion set (the record is the actor's)
+        // And a pose it holds: in 1.1 the thing itself crosses with its model and what that is holding, so a fallen
+        // companion carried through a door still lies where it arrives. Vitomir's new body stood up, a member in
+        // torpor upright and out of reach (seen on a chapter skip with two fallen). Played again from its end, as a load does.
+        if (Save.Poses.Of(was) is { } pose) Save.Poses.Put(into, now, pose);
 
         int carried = 0;
         foreach (var item in who.Inventory.Items.Concat(who.Held is { } hand ? [hand] : []).Distinct())

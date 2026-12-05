@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A player module's code as a modder builds it (1.2.0, the module SDK), for the tests: it references the SDK and nothing else
+       of ours, and the SDK is not copied beside it (Private=false), since the game's own copy is the one it runs against. It
+       listens to every event, provides one action and one command, and changes nothing in the game, so a replay with it loaded
+       must match the replay without it (ModHostTests, ReplayBaselineTests). Never packaged. -->
+  <PropertyGroup>
+    <RootNamespace>Vitomir.Classic.Sdk.TestMod</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Vitomir.Classic.Sdk\Vitomir.Classic.Sdk.csproj" Private="false" />
+  </ItemGroup>
+</Project>

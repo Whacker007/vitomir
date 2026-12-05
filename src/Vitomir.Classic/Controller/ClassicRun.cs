@@ -126,10 +126,28 @@ unsafe abstract class ClassicRun
     static void WindowLog(string line) =>
         Microsoft.Extensions.Logging.LoggerExtensions.LogInformation(Diag.For("Vitomir.Window"), "{Line}", line);
 
-    // `--gpu` names a driver (ours: GpuDrivers); `--gpu-debug` its validation, `--no-vsync` no wait for the screen.
+    // `--gpu` names a driver (ours: GpuDrivers); `--gpu-debug` its validation, `--no-vsync` no wait for the screen, and so does the
+    // player's VSync off (the window's `vsync`, the launcher's Play page: ours, FrameKeys).
     // The validation only with the log on (the host asked Diag.Enabled itself until then).
-    protected IClassicRenderer OpenGpu() => host.OpenGpu(new GpuAsk(Arg("--gpu"), Flag("--gpu-debug") && Diag.Enabled, Flag("--no-vsync"),
+    protected IClassicRenderer OpenGpu() => host.OpenGpu(new GpuAsk(Arg("--gpu"), Flag("--gpu-debug") && Diag.Enabled,
+        Flag("--no-vsync") || !Vitomir.Platform.Windowing.FrameKeys.VSyncOn(WindowKept().Read()),
         Unwatched: InputTape.Unwatched ? (InputTape.Checking ? "replay-check" : "replay") : null));   // a check runs on its tape's steps
+
+    ulong? paceNs;
+
+    /// <summary>Whether this run opens no window (multiplayer's headless host and its bot): no frame pacing of the player's.</summary>
+    protected virtual bool Windowless => false;
+
+    /// <summary>
+    /// **The shortest a frame may be** (ours), in nanoseconds, which the host waits out from a frame's start before the next: the
+    /// player's frame limit (the window's <c>framelimit</c>, FrameKeys), and never less than a millisecond, as 1.1's clock waits
+    /// a millisecond out before a frame (Vitomir took a shorter frame as a millisecond of play, so with VSync off and no limit a
+    /// machine drawing more than a thousand frames a second ran the game fast). None for a run that is not played in a window
+    /// as it comes: a replay (its tape's steps), a headless run, a harness's fixed step (<c>--frame-ms</c>), a network game's
+    /// windowless runs (<see cref="Windowless"/>: their own waits).
+    /// </summary>
+    internal ulong PaceNs => paceNs ??= Windowless || InputTape.Replaying || headless is not null || Arg("--frame-ms") is not null ? 0
+        : Math.Max(Vitomir.Platform.Windowing.FrameKeys.FrameNs(Vitomir.Platform.Windowing.FrameKeys.Limit(WindowKept().Read())), 1_000_000UL);
 
 
     // ---- the menus -----------------------------------------------------------------------------

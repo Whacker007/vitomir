@@ -1,6 +1,7 @@
 # Makes a release when a version tag is pushed (v1.0.0, say): builds the package from the tagged commit on GitHub's Windows
-# machines, as the Build workflow does, and opens a DRAFT release with the zip, its checksum and the notes of that
-# version from the site's Changes page. Nothing is public until the draft is published by hand on the Releases page.
+# machines, as the Build workflow does, and the module SDK's download (checked by building its samples and a module from
+# its template, as a modder would), and opens a DRAFT release with both zips, their checksums and the notes of that
+# version from the site's Changes page. The site's Modding page links to the SDK's zip in the latest release. Nothing is public until the draft is published by hand on the Releases page.
 # The tag must be the release version (src/Directory.Build.props), or the run stops before building.
 name: Release
 
@@ -30,6 +31,14 @@ jobs:
       - name: Package
         shell: pwsh
         run: tools\package.ps1
+      - name: The module SDK's download, checked, and its checksum
+        shell: pwsh
+        run: |
+          dotnet run tools\sdk\sdk.cs -- --out out\sdk --check
+          if ($LASTEXITCODE -ne 0) { throw "tools\sdk\sdk.cs failed ($LASTEXITCODE)" }
+          $zip = Get-Item out\sdk\Vitomir-Classic-SDK-*.zip
+          $sha = (Get-FileHash $zip.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          [IO.File]::AppendAllText("out\package\SHA256SUMS.txt", "$sha  $($zip.Name)`n")
       - name: The notes, from the Changes page
         shell: pwsh
         run: |
@@ -41,8 +50,8 @@ jobs:
           $text = ($notes -join "`n").Trim() -replace '\(([a-z0-9-]+)\.md(#[^)]*)?\)', '(https://whacker007.github.io/vitomir/$1.html$2)'
           $text += "`n`nUnzip it somewhere like C:\Games\Vitomir and start vitomir-launcher.exe; [the install guide](https://whacker007.github.io/vitomir/install.html) has the rest. You need your own copy of the game (GOG or Steam)."
           [IO.File]::WriteAllText("notes.md", $text + "`n")
-      - name: A draft release with the zip and its checksum
+      - name: A draft release with the zips and their checksums
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${{ github.ref_name }}" (Get-Item out\package\*.zip).FullName out\package\SHA256SUMS.txt --draft --verify-tag --title "Vitomir $env:VERSION" --notes-file notes.md
+        run: gh release create "${{ github.ref_name }}" (Get-Item out\package\*.zip).FullName (Get-Item out\sdk\*.zip).FullName out\package\SHA256SUMS.txt --draft --verify-tag --title "Vitomir $env:VERSION" --notes-file notes.md

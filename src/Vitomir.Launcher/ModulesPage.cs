@@ -20,6 +20,13 @@ public sealed record ModuleView(string Id, bool On, PlayerModule? Module, string
 public sealed record ReplaceQuestion(string Source, string Id, string Name, string From);
 
 /// <summary>
+/// **A pack that carries code** (1.2.0, the module SDK; the import refused it as <see cref="ModuleRefusal.CarriesCode"/>, nothing written): the
+/// pack, how it was being added (its id, whether over another, the verb), its name and its assembly. The launcher asks *Add X?* and answers
+/// with <see cref="ModulesPage.StartWithCode"/> or <see cref="ModulesPage.ForgetCode"/>.
+/// </summary>
+public sealed record CodeQuestion(string Source, string? Id, bool Replace, string? Verb, string Name, string Assembly);
+
+/// <summary>
 /// **The Modules page's working half**: the player's modules of the Classic game **through <see cref="PlayerModuleStore"/>** (the same calls
 /// <c>vitomir-platform --setup module-…</c> makes): the game's list in the player's order, each on or off (<see cref="Toggle"/>), moved a
 /// place (<see cref="Move"/>), sorted by dependencies (<see cref="Sort"/>), removed (<see cref="Remove"/>), a pack added from a folder, a zip
@@ -56,11 +63,30 @@ public sealed class ModulesPage
     /// <summary>The game's list in the player's order, then any module imported and not listed (off).</summary>
     public IReadOnlyList<ModuleView> Rows { get; private set; } = [];
 
+    /// <summary>
+    /// The module on that keeps the game's saves in a folder of its own (its <c>module.json</c>'s <c>saves</c>; the last in the order,
+    /// as the game takes it), or null: the Folders page's "Your saves" opens that folder while it is on.
+    /// </summary>
+    public PlayerModule? SavesOn => Rows.LastOrDefault(r => r.On && r.Module?.Manifest.Saves is not null)?.Module;
+
     /// <summary>What the list's file got wrong (it does not read), or null.</summary>
     public string? ListProblem { get; private set; }
 
     /// <summary>The last check of the modules on (null before the first, or while none is on and nothing is wrong).</summary>
     public ModuleStart? Start { get; private set; }
+
+    /// <summary>
+    /// **Which module wins** (1.2.0, Q164; <see cref="OverrideReport"/>): made with each check, of the modules on in their order; null
+    /// before the first, while none is on, or when the base game's files are not at hand.
+    /// </summary>
+    public OverrideReport? Overrides { get; private set; }
+
+    /// <summary>Whether the page shows the report (closed at first), and every line of it rather than the clashes alone.</summary>
+    public bool OverridesOpen { get; set; }
+    public bool OverridesAll { get; set; }
+
+    /// <summary>Whether the report's lines are grouped by the module whose file or value is used (else in the order of their files).</summary>
+    public bool OverridesByModule { get; set; }
 
     /// <summary>Whether the check of the modules on runs now (its result is not yet the combination's).</summary>
     public bool Checking { get { lock (gate) return checking is { IsCompleted: false } || checkDone is not null || stale; } }
@@ -87,6 +113,9 @@ public sealed class ModulesPage
 
     /// <summary>The pack the last add found a module of its id in the list for, waiting for the player's answer (Replace or Cancel), or null.</summary>
     public ReplaceQuestion? ReplaceAsked { get; private set; }
+
+    /// <summary>The pack the last add found to carry code, waiting for the player's answer (Add or Cancel), or null.</summary>
+    public CodeQuestion? CodeAsked { get; private set; }
 
     /// <summary>
     /// The modules whose details are open under their rows (one or several; none when the page first shows): a row's chevron or its name
@@ -258,6 +287,24 @@ public sealed class ModulesPage
     /// </summary>
     public bool StartAdd(string source) => StartAdd(source, null, false, null);
 
+    /// <summary>**Add** (the answer to <see cref="CodeAsked"/>): the pack imported with its code (<see cref="ModuleImportOptions.AllowCode"/>).</summary>
+    public bool StartWithCode()
+    {
+        if (CodeAsked is not { } q) return false;
+        CodeAsked = null;
+        say($"modules page: taking {q.Name}'s code ({q.Assembly}) as the player answered");
+        return StartAdd(q.Source, q.Id, q.Replace, q.Verb, allowCode: true);
+    }
+
+    /// <summary>The code question answered Cancel: nothing changes.</summary>
+    public void ForgetCode()
+    {
+        if (CodeAsked is not { } q) return;
+        CodeAsked = null;
+        say($"modules page: {q.Name} not added (it carries code; cancelled)");
+        Ends++;
+    }
+
     /// <summary>
     /// **Replace** (the answer to <see cref="ReplaceAsked"/>): the pack imported over the module of its id (<see cref="ModuleImportOptions.Replace"/>),
     /// which keeps its place in the list and whether it is on; the files of the old copy the pack does not have are taken out.
@@ -300,7 +347,7 @@ public sealed class ModulesPage
                       : $"Its file, {source}, is not there any more: use Add a module\u2026 with the file where it is now.";
     }
 
-    bool StartAdd(string source, string? id, bool replace, string? verb)
+    bool StartAdd(string source, string? id, bool replace, string? verb, bool allowCode = false)
     {
         lock (gate)
         {
@@ -312,6 +359,7 @@ public sealed class ModulesPage
             AddingName = Path.GetFileName(Path.TrimEndingDirectorySeparator(source));
             Result = [];
             ReplaceAsked = null;
+            CodeAsked = null;
             cancelCheck?.Cancel();
             say($"modules page: {(verb == "updated" ? "updating " + id + " from" : "adding")} {source}");
             var reports = new Reports(this);
@@ -322,8 +370,8 @@ public sealed class ModulesPage
                 {
                     string? folder = baseFolder();
                     using var install = folder is null ? null : GameInstall.TryOpen(folder);
-                    var report = store.Add(source, new ModuleImportOptions { Id = id, Replace = replace, By = Platform.Host.PlatformVersion.Text, Progress = reports }, install, token);
-                    end = () => Added(source, report, verb);
+                    var report = store.Add(source, new ModuleImportOptions { Id = id, Replace = replace, AllowCode = allowCode, By = Platform.Host.PlatformVersion.Text, Progress = reports }, install, token);
+                    end = () => Added(source, report, verb, id, replace);
                 }
                 catch (OperationCanceledException)
                 {
@@ -339,8 +387,17 @@ public sealed class ModulesPage
         return true;
     }
 
-    void Added(string source, ModuleImportReport report, string? verb)
+    void Added(string source, ModuleImportReport report, string? verb, string? id, bool replace)
     {
+        if (report.Reason == ModuleRefusal.CarriesCode && report.Asking is { Code: { } code } asking)
+        {
+            // Not the command line's refusal: the launcher asks (the import ran up to reading its module.json; nothing written).
+            CodeAsked = new(source, id, replace, verb, asking.Name, code.Assembly);
+            Result = [];
+            say($"modules page: {asking.Id} carries code ({code.Assembly}): asking whether to add it");
+            Changed();
+            return;
+        }
         if (report.Reason == ModuleRefusal.AlreadyThere && report.There is { } there)
         {
             // Not the command line's refusal: the launcher asks whether to replace it (the import ran up to finding the id; nothing written).
@@ -369,8 +426,10 @@ public sealed class ModulesPage
         {
             lines.Add(new($"    {Cap(KindWords(m))}: {N(m.Record.Files.Count)} {(m.Record.Files.Count == 1 ? "file" : "files")}, {Size(m.Record.Files.Sum(f => f.Size))}", false, true));
             if (m.Rules && report.There is null) lines.Add(new("It is a rules module: every player of a network game needs it, and saves name it."));
-            int broken = m.Record.Files.Count(PlayerModuleChecks.DoesNotRead);
+            int broken = m.Record.Files.Count(PlayerModuleChecks.Blocks);
             if (broken > 0) lines.Add(new($"{N(broken)} of its files cannot be read: they are listed with the problems below, and the game does not start with it on until they are fixed.", true));
+            int pictures = m.Record.Files.Count(PlayerModuleChecks.IsUnreadTexture);
+            if (pictures > 0) lines.Add(new($"{N(pictures)} of its textures cannot be read as pictures: the parts that use them are drawn with no texture, as 1.1 draws them.", false, false, true));
         }
         else lines.Add(new($"{AddingName} was not added: {SetupWords.Plain(report.Refusal ?? "it was refused")}.", true));
         if (refused.Count > 0)
@@ -425,6 +484,7 @@ public sealed class ModulesPage
                 checkDone = null;
                 stale = false;
                 Start = null;
+                Overrides = null;
                 Ends++;
                 return;
             }
@@ -440,9 +500,16 @@ public sealed class ModulesPage
                     string? folder = baseFolder();
                     using var install = folder is null ? null : GameInstall.TryOpen(folder);
                     var start = store.Prepare(install, cancel: token);
+                    OverrideReport? report = null;
+                    if (install is not null && start.Order.Count > 0)
+                    {
+                        using var layers = new LayeredFiles(install, start.Order);
+                        report = OverrideReport.Of(layers, token);
+                    }
                     end = () =>
                     {
                         Start = start;
+                        Overrides = report;
                         say($"modules page: checked {start.Order.Count} modules on: {start.Errors.Count()} errors, {start.Warnings.Count()} warnings"
                             + (start.Warnings.Any() ? start.Accepted ? " (accepted)" : " (not accepted)" : "") + (start.Cached ? ", the checks kept from the last" : ""));
                     };
@@ -616,12 +683,30 @@ public sealed class ModulesPage
             lines.Add(new("Made for: " + string.Join(", ", bases.Select(b => b == Platform.Modules.AssetId.OneOne ? "1.1's models" : $"{b}'s models")) + "."));
         if (man.Fits.Count > 0)
             lines.Add(new("Fits, by its author: " + string.Join("; ", man.Fits.Select(f => f.Value is null ? $"every file with {f.Key}'s models" : $"{N(f.Value.Count)} files with {f.Key}'s models")) + "."));
+        // Its code (1.2.0, the module SDK): said plainly, as the import said it.
+        if (man.Code is { } code)
+            lines.Add(new($"Code: {code.Assembly}, built for the module SDK {code.Sdk}. It runs with your rights on this PC: keep only modules from people you trust."));
+        // Its scripts (1.2.0): how many, and the sandbox they run in.
+        if (m.Scripts)
+        {
+            int scripts = m.Record.Code.Count(c => c.Path.StartsWith(Platform.PlayerModules.PlayerModule.ScriptsFolderName + "/", StringComparison.OrdinalIgnoreCase));
+            lines.Add(new($"Scripts: {N(scripts)} in its {Platform.PlayerModules.PlayerModule.ScriptsFolderName} folder. They run in Vitomir's script sandbox: "
+                          + "they may open files only in the module's own folders, and never the network, other programs or the rest of this PC."));
+        }
+        foreach (var provided in man.Provides.Values)
+            lines.Add(new($"Its code provides the action {provided.Name}: {provided.Words}{(provided.Rules ? " (it changes the rules)" : "")}."));
+        // Its own saves folder and the chronicle a new game starts.
+        if (man.Saves is { } savesFolder)
+            lines.Add(new($"Its games are saved in a folder of their own, {savesFolder}, beside your Saves: the base game's saves are not listed while it is on."));
+        if (man.Chronicle is { } story)
+            lines.Add(new($"A new game starts its own chronicle, {story}."));
         foreach (var (element, action) in man.Actions)
-            lines.Add(InterfaceActions.Find(action) is { } a
+            lines.Add(InterfaceActions.Find(action, man.Provides) is { } a
                 ? InterfaceActions.OneOneBarElements.Contains(element)
                     ? new($"Button {element}: bound to {a.Name}, not used (1.1's own element keeps what it does).")
                     : new($"Button {element}: {a.Words}.")
-                : new($"Button {element}: bound to \"{action}\", which is not one of Vitomir's interface actions.", true));
+                : new($"Button {element}: bound to \"{action}\", which is not one of Vitomir's interface actions nor one this module provides "
+                      + "(another module's code may provide it: the checks say).", true));
         var docs = m.Record.LeftOut.Where(o => o.Class == "document").ToList();
         if (docs.Count > 0)
             lines.Add(new($"Documents kept aside (in {Path.Combine(m.Folder, PlayerModule.DocumentsFolderName)}): "
@@ -656,6 +741,68 @@ public sealed class ModulesPage
     /// **One problem as the page says it**: its level's word and the module, what is wrong, the files it is about (the first three and how
     /// many more), and what to do in the page's words (the command line's hints left out).
     /// </summary>
+    /// <summary>One line of the page's override report: a module's count, a file's or an entry's sequence (in the caution style when two
+    /// modules meet on it), or the heading of a module's group (<see cref="Head"/>).</summary>
+    public readonly record struct OverrideRow(string Text, bool Caution = false, bool Head = false);
+
+    /// <summary>
+    /// **The override report's lines in the page's words** (by the names the list shows): each module's count first, then the lines,
+    /// the clashes alone unless <paramref name="all"/>: <c>misc/effects.ned [effect ef_spider2] v1: 1.1, then Age of Redemption's
+    /// whole file, then Spider Tweak sets -3. Used: Spider Tweak's.</c> In the order of their files, or <paramref name="byModule"/>
+    /// grouped under the module used, in the load order (the lowest, which wins most, last), each group headed with its count.
+    /// </summary>
+    public static IReadOnlyList<OverrideRow> OverrideLines(OverrideReport report, IReadOnlyList<PlayerModule> order, bool all,
+                                                         IReadOnlyDictionary<string, string>? names = null, bool byModule = false)
+    {
+        string Name(string id) => id == OverrideReport.Base ? "1.1" : names?.GetValueOrDefault(id, id) ?? id;
+        var rows = new List<OverrideRow>();
+        foreach (var m in order)
+        {
+            int files = report.Lines.Count(l => l.Entry is null && l.Steps.Any(s => s.Source == m.Id));
+            int entries = report.Lines.Count(l => l.Entry is not null && l.Patchers.Contains(m.Id));
+            if (files == 0 && entries == 0) continue;
+            int lostFiles = report.Lines.Count(l => l.Entry is null && l.Steps.Any(s => s.Source == m.Id) && l.Winner != m.Id);
+            int lostEntries = report.Lines.Count(l => l.Entry is not null && l.Patchers.Contains(m.Id) && l.Winner != m.Id);
+            var said = new List<string>();
+            if (files > 0) said.Add($"{N(files)} {(files == 1 ? "file" : "files")} that 1.1 or another module gives too"
+                                    + (lostFiles > 0 ? $" ({N(lostFiles)} of them a later module's instead)" : ""));
+            if (entries > 0) said.Add($"{N(entries)} {(entries == 1 ? "entry" : "entries")} of files changed"
+                                      + (lostEntries > 0 ? $" ({N(lostEntries)} of them a later module's instead)" : ""));
+            rows.Add(new($"{Name(m.Id)}: {string.Join("; ", said)}."));
+        }
+        var shown = report.Lines.Where(l => all || l.Clash || l.Steps.Any(s => !s.Used)).ToList();
+        OverrideRow Row(OverrideLine l)
+        {
+            string steps = string.Join(", then ", l.Steps.Select(s =>
+                s.Source == OverrideReport.Base ? "1.1"
+                : !s.Patch ? $"{Name(s.Source)}'s {(l.Entry is null ? "file" : "whole file")}"
+                : $"{Name(s.Source)} {s.Does}{(s.Used ? "" : " (not used)")}"));
+            return new($"{SetupWords.Plain(l.Path)}{(l.Entry is null ? "" : " " + l.Entry)}: {steps}. Used: {Name(l.Winner)}'s.",
+                       Caution: l.Clash || l.Steps.Any(s => !s.Used));
+        }
+        if (!byModule)
+        {
+            rows.AddRange(shown.Select(Row));
+            return rows;
+        }
+        var place = order.Select((m, i) => (m.Id, i)).ToDictionary(p => p.Id, p => p.i, StringComparer.Ordinal);
+        foreach (var group in shown.GroupBy(l => l.Winner).OrderBy(g => place.GetValueOrDefault(g.Key, -1)))
+        {
+            int n = group.Count();
+            rows.Add(new($"Used: {Name(group.Key)}'s ({N(n)})", Head: true));
+            rows.AddRange(group.Select(Row));
+        }
+        return rows;
+    }
+
+    /// <summary>The report's one line, above it: how many clashes, or none.</summary>
+    public static string OverridesLine(OverrideReport report)
+    {
+        int clashes = report.Lines.Count(l => l.Clash || l.Steps.Any(s => !s.Used));
+        return clashes == 0 ? "No two modules change the same file or entry."
+             : $"{N(clashes)} {(clashes == 1 ? "file or entry" : "files or entries")} more than one module changes: the lower module's is used.";
+    }
+
     public static (string Head, string Files, string ToDo) Words(PlayerModuleProblem p, IReadOnlyDictionary<string, string>? names = null)
     {
         // The modules by the names the list shows them by (one term per idea); a module not added keeps its id.

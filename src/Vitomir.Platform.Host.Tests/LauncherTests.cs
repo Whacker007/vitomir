@@ -993,7 +993,7 @@ public sealed class LauncherTests : IDisposable
 
         // Add a module…: where the pack is asked first; each answer the window's picker; the picker's answer added.
         launcher.Act("addmodule");
-        Assert.Equal(["Folder\u2026", "Zip or .nob\u2026", "Cancel"], launcher.Notice!.Buttons.Select(b => b.Label));
+        Assert.Equal(["Folder\u2026", "A file\u2026", "Cancel"], launcher.Notice!.Buttons.Select(b => b.Label));
         launcher.Act("notice", "b");
         Assert.Equal(PickFor.ModuleFile, launcher.TakePick());
         Assert.Null(launcher.TakePick());
@@ -1048,6 +1048,52 @@ public sealed class LauncherTests : IDisposable
         Assert.Empty(launcher.Modules.Open);
         Assert.Equal("The only module cannot move up or down.", ((Button)launcher.Screen.Find("moduleUp")!).WhyNot);
         Assert.False(Seen(launcher.Screen.Find("sortModules")!));
+    }
+
+    /// <summary>
+    /// **Which module wins** (Q164): under the checks, closed at first, one line saying how many files or entries more than one module
+    /// changes; opened, each module's count and the clashes, every step named, and every line on asking.
+    /// </summary>
+    [Fact]
+    public void Which_module_wins_shows_each_module_s_count_and_the_clashes_and_every_line_on_asking()
+    {
+        var (launcher, _, _, _) = MakeModules();
+        launcher.Act("addfrom", MakePack("early", ("Patches/strings/game.nls", Encoding.Latin1.GetBytes("ONE one\r\nTWO two\r\n"))));
+        Settle(launcher);
+        launcher.Act("addfrom", MakePack("late", ("Patches/strings/game.nls", Encoding.Latin1.GetBytes("TWO deux\r\n"))));
+        Settle(launcher);
+        Assert.NotNull(launcher.Modules.Overrides);
+        var words = Said(launcher);
+        Assert.Contains("Which module wins", words);
+        Assert.Contains("1 file or entry more than one module changes: the lower module's is used.", words);
+        Assert.Equal("closed", launcher.Data.Text("overridesChevron"));
+        Assert.DoesNotContain(words, w => w.StartsWith("strings/game.nls TWO", StringComparison.Ordinal));
+
+        launcher.Act("overridesopen", "on");
+        words = Said(launcher);
+        Assert.Contains("late: 1 entry of files changed.", words);
+        Assert.Contains("early: 1 entry of files changed (1 of them a later module's instead).", words);
+        Assert.Contains("strings/game.nls TWO: early sets two, then late sets deux. Used: late's.", words);
+        var clash = launcher.Screen.Find("overrideLines")!.Walk().OfType<TextPiece>().Single(t => Seen(t) && t.Words.StartsWith("strings/game.nls TWO", StringComparison.Ordinal));
+        Assert.Equal(CourtKit.Court.Styles["caution"], clash.Style);
+
+        Assert.Equal("Show every file and entry more than one source gives (1)", launcher.Data.Text("overridesAllLine"));
+        Assert.True(Seen(launcher.Screen.Find("overridesAll")!));
+        launcher.Act("overridesall", "on");
+        Assert.True(launcher.Modules.OverridesAll);
+        Assert.Contains("strings/game.nls TWO: early sets two, then late sets deux. Used: late's.", Said(launcher));
+        // Grouped under the module used, each group headed with its count; the order chosen by a radio of two.
+        Assert.Equal("file", launcher.Data.Text("overridesOrder"));
+        launcher.Act("overridesorder", "module");
+        words = Said(launcher);
+        Assert.Equal("module", launcher.Data.Text("overridesOrder"));
+        int head = words.IndexOf("Used: late's (1)");
+        Assert.True(head >= 0 && words[head + 1].StartsWith("strings/game.nls TWO", StringComparison.Ordinal));
+        Assert.Equal("Hide", launcher.Data.Text("overridesHint"));
+        launcher.Act("overridesopen", "off");
+        words = Said(launcher);
+        Assert.DoesNotContain(words, w => w.StartsWith("strings/game.nls TWO", StringComparison.Ordinal));
+        Assert.Contains("Show", words);                                            // the band says what a click does
     }
 
     [Fact]
@@ -1310,6 +1356,59 @@ public sealed class LauncherTests : IDisposable
         Assert.False(again.SkipOpening);
     }
 
+    /// <summary>
+    /// **VSync and the frame limit** (GitHub #2) are the game's window keys (<c>Games\classic\window.json</c>), written in place with
+    /// the window's own keys kept: VSync on and no limit until set; an offered limit at once; another typed into Other's box (digits
+    /// only, at most 1,000), Enter writing it; the line under them saying what they come to.
+    /// </summary>
+    [Fact]
+    public void VSync_and_the_frame_limit_are_the_game_s_window_keys_written_in_place()
+    {
+        string base1 = MakeBase();
+        var (launcher, _, _, _, _, _) = Make(() => base1);
+        launcher.Start([]);
+        launcher.Act("page", "play");
+        launcher.Fill();
+        Assert.True(launcher.Data.Flag("vsync"));                                  // on by default, nothing written
+        Assert.Equal("0", launcher.Data.Text("frameLimit"));
+        Assert.Equal(Vitomir.Launcher.Launcher.FrameNote(true, 0), launcher.Data.Text("frameNote"));
+        Assert.False(File.Exists(launcher.WindowSettingsPath));
+
+        Write(launcher.WindowSettingsPath, "{\n  \"width\": \"1280\"\n}\n");            // the window's own key, kept
+        launcher.Data.Set("vsync", false);
+        launcher.Act("vsync");
+        launcher.Act("framelimit", "60");
+        launcher.Fill();
+        Assert.False(launcher.VSync);
+        Assert.Equal(60, launcher.FrameLimit);
+        Assert.Equal("60", launcher.Data.Text("frameLimit"));
+        Assert.Equal("{\n  \"width\": \"1280\",\n  \"vsync\": \"off\",\n  \"framelimit\": \"60\"\n}\n",   // the file's lines end as the system's do
+                     File.ReadAllText(launcher.WindowSettingsPath).ReplaceLineEndings("\n"));
+        Assert.Contains("at most 60 pictures a second, without waiting", launcher.Data.Text("frameNote"), StringComparison.Ordinal);
+
+        // Other: typed (letters passed over), Enter writes it; past 1,000 it is 1,000.
+        launcher.Act("edit", Vitomir.Launcher.Launcher.FrameLimitBox);
+        launcher.Type("9x0");
+        launcher.Fill();
+        Assert.Equal("other", launcher.Data.Text("frameLimit"));
+        launcher.EndEdit(commit: true);
+        Assert.Equal(90, launcher.FrameLimit);
+        launcher.Act("edit", Vitomir.Launcher.Launcher.FrameLimitBox);
+        launcher.Backspace(word: true);
+        launcher.Type("5000");
+        launcher.EndEdit(commit: true);
+        Assert.Equal(1000, launcher.FrameLimit);
+        launcher.Fill();
+        Assert.Equal("1000", launcher.Data.Text("frameLimitText"));
+
+        // None again, and VSync back on.
+        launcher.Act("framelimit", "0");
+        launcher.Act("vsync", "on");
+        launcher.Fill();
+        Assert.Equal("0", launcher.Data.Text("frameLimit"));
+        Assert.Equal(Vitomir.Launcher.Launcher.FrameNote(true, 0), launcher.Data.Text("frameNote"));
+    }
+
     [Fact]
     public void Another_folder_is_a_radio_of_the_copies_group_selected_by_typing_and_cleared_by_selecting_a_copy_found()
     {
@@ -1550,6 +1649,51 @@ public sealed class LauncherTests : IDisposable
         Assert.Contains("Note: Blank Films: it is not a film: it takes 1.1's film out, so the game skips it.", words);   // by its name
         Assert.Contains("Files: Video/Logo.bik", words);
         Assert.DoesNotContain(words, w => w.Contains("do not read", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// **A pack that carries code is asked about first** (1.2.0, the module SDK): *Add X?*, saying that code runs with the player's rights
+    /// (Cancel the default, which writes nothing); Add takes it, its code said in its details, with its own saves folder and chronicle.
+    /// </summary>
+    [Fact]
+    public void A_pack_that_carries_code_asks_first_and_cancel_writes_nothing_and_add_takes_it()
+    {
+        var (launcher, _, _, _) = MakeModules();
+        string pack = MakePack("Coded", ("bin/MyMod.dll", Encoding.ASCII.GetBytes("MZ")), ("Data/ui/sb.tga", Tga(8, 8)));
+        File.WriteAllText(Path.Combine(pack, "module.json"), """
+            { "id": "coded", "name": "Coded", "version": "1.0.0", "game": "classic",
+              "code": { "assembly": "bin/MyMod.dll", "type": "MyMod.Mod", "sdk": "1.0.0" }, "saves": "Coded_Saves", "chronicle": "coded_sp" }
+            """);
+        launcher.Act("addfrom", pack);
+        Settle(launcher);
+        var notice = launcher.Notice!;
+        Assert.Equal("Add Coded?", notice.Title);
+        Assert.Equal("Coded carries code (bin/MyMod.dll). Code runs with your rights on this PC, as any program you start does: "
+                     + "add it only if you trust where it came from. Everybody in a network game needs the same code.", Assert.Single(notice.Lines).Text);
+        Assert.Equal(["Add", "Cancel"], notice.Buttons.Select(b => b.Label));
+        Assert.Equal((1, 1), (notice.Default, notice.CancelAt));
+
+        launcher.Act("escape");
+        Settle(launcher);
+        Assert.Null(launcher.Notice);
+        Assert.Null(launcher.Modules.CodeAsked);
+        Assert.DoesNotContain(launcher.Modules.Rows, r => r.Id == "coded");
+        Assert.False(Directory.Exists(Path.Combine(User, "PlayerModules", "coded")));
+
+        launcher.Act("addfrom", pack);
+        Settle(launcher);
+        Assert.Equal("Add Coded?", launcher.Notice!.Title);
+        launcher.Act("notice", "a");
+        Settle(launcher);
+        Assert.Null(launcher.Notice);
+        var row = Assert.Single(launcher.Modules.Rows, r => r.Id == "coded");
+        Assert.True(row.On);
+        Assert.Equal("Added Coded 1.0.0: on, at the end of the list.", launcher.Modules.Result[0].Text);
+        launcher.Act("moduleopen", "coded");
+        var words = Said(launcher);
+        Assert.Contains(words, w => w.StartsWith("Code: bin/MyMod.dll, built for the module SDK 1.0.0.", StringComparison.Ordinal));
+        Assert.Contains("Its games are saved in a folder of their own, Coded_Saves, beside your Saves: the base game's saves are not listed while it is on.", words);
+        Assert.Contains("A new game starts its own chronicle, coded_sp.", words);
     }
 
     [Fact]

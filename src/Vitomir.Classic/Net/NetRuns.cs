@@ -88,6 +88,8 @@ public static class NetRuns
     /// </summary>
     sealed class ServerRun : ClassicRun
     {
+        protected override bool Windowless => true;
+
         readonly ChronicleSet chronicles;
         GameSettings settings = null!;
         Location place = null!;
@@ -186,7 +188,7 @@ public static class NetRuns
             };
             campaign?.Host();                                     // the host's eleven, each place filed (CampaignFiles.cs)
             // Players in different places: a player goes somewhere alone, the campaign loads it (NetPlaces).
-            if (campaign is not null) NetPlaces.Wire(server, campaign, session, scenes, () => sim.Talk);
+            if (campaign is not null) NetPlaces.Wire(server, campaign, session, scenes);
             Console.WriteLine($"net: listening on UDP {peer.Port}. Join with:  vitomir --join 127.0.0.1:{peer.Port}   " +
                               $"(or a bot: vitomir --net-bot --join 127.0.0.1:{peer.Port})");
             Console.WriteLine("net: type a line to chat; /players, /pause, /loadscreen [off], /kick <slot>, /talk <slot> <file> [conversation], " +
@@ -378,6 +380,8 @@ public static class NetRuns
     /// </summary>
     sealed class BotRun : ClassicRun
     {
+        protected override bool Windowless => true;
+
         GameClient client = null!;
         Location? place;
         Simulation? sim;

@@ -263,7 +263,7 @@ public sealed partial class CodexScenes
             foreach (var l in InListOrder().Where(l => l.Thing > 0))                        // the world's list, newest first
                 Say(l.Name, l.Script, "exitstatechanged", "()V", []);
         foreach (var (place, k) in kept.ToArray())
-            if (Chronicles?.For(place.SceneFile, place.Name) is { } at && ReferenceEquals(at.Chronicle, chronicle) && at.Location == index)
+            if (Chronicles?.For(place.SceneFile, place.Name, chronicle) is { } at && ReferenceEquals(at.Chronicle, chronicle) && at.Location == index)
                 foreach (var l in k.Live.Where(l => l.Thing > 0))
                     Say(l.Name, l.Script, "exitstatechanged", "()V", []);
     }

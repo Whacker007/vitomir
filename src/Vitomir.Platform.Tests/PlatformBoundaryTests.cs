@@ -213,7 +213,8 @@ public sealed partial class PlatformBoundaryTests
         }
         var tools = Closure("Vitomir.Tools").Projects;
         var allowed = new[] { "Vitomir.Engine", "Vitomir.Scripting", "Vitomir.Formats", "Vitomir.Render", "Vitomir.Classic",
-                              "Vitomir.Platform.Render", "Vitomir.Platform", "Vitomir.Platform.Interface" };
+                              "Vitomir.Platform.Render", "Vitomir.Platform", "Vitomir.Platform.Interface",
+                              "Vitomir.Classic.Sdk" };   // the controller's library hosts the module SDK (1.2.0): interfaces only
         var extra = tools.Where(p => !allowed.Contains(p)).ToList();
         Assert.True(extra.Count == 0, "vitomir-tools references " + string.Join(", ", extra));
         var users = projects.Where(p => p != "Vitomir.Tools" && !IsPrivate(p) && Closure(p).Projects.Contains("Vitomir.Tools")).Order(StringComparer.Ordinal).ToList();

@@ -111,6 +111,39 @@ public class FeedingTests
         Assert.True(victim.Actor.BusyUntil > now, "the release keeps her busy for its length");
     }
 
+    /// <summary>
+    /// **A feeder killed at the neck lets go at once** (GitHub #10): the kill's cancel finds it still feeding (the death effects touch
+    /// no action, as in 1.1), so its victim is let go there and then and plays its release, busy for the release's length, which
+    /// keeps playing. Vitomir cleared the dead feeder's action before the cancel, so the victim's own tick let it go half a second
+    /// later with its release stopped: the steered character stood still, unable to act, for the release's length.
+    /// </summary>
+    [Fact]
+    public void A_feeder_killed_at_the_neck_lets_go_at_once_and_the_victim_plays_its_release_through()
+    {
+        using var files = Install.Open();
+        var (place, christof, feeder) = Open(files);
+        feeder.Actor!.Type = ActorType.Vampire;
+        Feeding.Bite(feeder, christof, forced: true);
+        var sim = new Simulation(place);
+        sim.Advance(2.5f, 1f / 30f);
+        var me = christof.Actor!;
+        Assert.Equal(ActionMode.FedOn, me.Action);
+        Assert.True(me.Has2(Actor.Flag2.Restrained));
+
+        Damage.Kill(feeder, christof, HitKind.Melee, DamageType.Normal, place.Milliseconds, motions: place.Motions);
+        Assert.Equal(ActionMode.None, me.Action);                   // let go by the kill itself
+        Assert.False(me.Has2(Actor.Flag2.Restrained));
+        Assert.Equal("feedreleased", christof.Animation!.Action?.Mode.Name, ignoreCase: true);
+        int until = me.BusyUntil;
+        Assert.True(until > place.Milliseconds, "the release keeps him busy for its length");
+
+        sim.Advance(1f, 1f / 30f);                                  // the victim's tick has come and gone: the release plays on
+        Assert.Equal("feedreleased", christof.Animation!.Action?.Mode.Name, ignoreCase: true);
+        Assert.Equal(until, me.BusyUntil);
+        sim.Advance((until - place.Milliseconds) / 1000f + 0.1f, 1f / 30f);
+        Assert.True(me.BusyUntil <= place.Milliseconds, "free to act once the release has played");
+    }
+
     /// <summary>The feeder gains three times its Blood Rating a drain, the victim loses three, and the next drain is a second away.</summary>
     [Fact]
     public void Each_drain_moves_blood_from_the_victim_to_the_feeder()

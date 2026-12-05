@@ -176,4 +176,22 @@ public class NativeRemainderTests(Scripts s)
         Assert.False(Place.Bln(Place.Call(s, "CodexConsole.Execute", null, "xyzzy 1 2")));
         Assert.Equal("Unrecognized command", m.Scenes.Lines[^1]);
     }
+
+    /// <summary>
+    /// A game's scripts' console lines go through that game's console, never an earlier game's: the console was one for the whole
+    /// program, and a second new game from the menus ran Age of Redemption's `cash 1000` through the first game's, whose things
+    /// were gone (an ObjectDisposedException, and the convent's opening lost).
+    /// </summary>
+    [Fact]
+    public void A_scripts_console_line_goes_through_its_own_games_console_and_not_an_earlier_ones()
+    {
+        bool earlier = false;
+        using (var first = Place.Enter(s, "P1_MON1"))
+            first.Scenes.ConsoleLine = _ => earlier = true;
+        using var m = Place.Enter(s, "P1_MON1");
+        m.Session.Gold = 7;
+        Assert.True(Place.Bln(Place.Call(s, "CodexConsole.Execute", null, "cash 1000")));
+        Assert.False(earlier);
+        Assert.Equal(1000, m.Session.Gold);
+    }
 }

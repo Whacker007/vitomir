@@ -85,13 +85,16 @@ public class NetRemainderTests
         Assert.Equal("talk", NmsMotionSet.BodyModes[ChatLips.TalkMode]);                     // 0x75
         int now = place.Milliseconds;
         ChatLips.Start(christof, now, place.Motions);
-        Assert.Equal(ChatLips.TalkMode, christof.Animation!.Action!.Mode.Index);
+        // On the motion channel, the walk's and the stand's (as 1.1 plays it), nothing on the action channel.
+        Assert.Equal(ChatLips.TalkMode, christof.Animation!.Motion!.Mode.Index);
+        Assert.Null(christof.Animation.Action);
         Assert.Equal(now + 3000, christof.MouthBusyUntil);
         Assert.True(christof.Actor!.Has2(Actor.Flag2.Speaking));
         Assert.Equal(ChatLips.Shell, christof.Fx!.Shell);                              // the white shell
         Assert.False(ChatLips.Tick(christof, now + 3000));                             // the line's end before now, strictly
         Assert.True(ChatLips.Tick(christof, now + 3001));
         Assert.False(christof.Actor.Has2(Actor.Flag2.Speaking));
+        Assert.Equal("stand", christof.Animation.Motion!.Mode.Name);                    // the locomotion's choice over it
         Assert.Equal(0, christof.MouthBusyUntil);
         Assert.False(ChatLips.Tick(christof, now + 9000));
 
@@ -102,9 +105,81 @@ public class NetRemainderTests
         ChatLips.Start(monk, now, place.Motions);
         Assert.True(monk.Actor!.Has2(Actor.Flag2.Speaking));
         Assert.Equal(0, monk.MouthBusyUntil);
-        Assert.NotEqual(ChatLips.TalkMode, monk.Animation!.Action?.Mode.Index ?? -1);
+        Assert.NotEqual(ChatLips.TalkMode, monk.Animation!.Motion?.Mode.Index ?? -1);
         Assert.Equal("shellSprite_red", monk.Fx!.Shell);
         Assert.True(ChatLips.Tick(monk, now + 1));                                     // ends on the next frame
+    }
+
+    [Fact]
+    public void A_speaker_who_walks_off_while_talking_walks_and_does_not_slide_in_the_talk()
+    {
+        // 1.2.0's network test: a line said standing, then a walk, and the character slid along in its talk on her machine
+        // and the host's. The talk is on the walk's own channel, so the walk takes over as it starts.
+        using var files = Install.Open();
+        var place = Location.Load(files, "P1_MON1", sky: false, scene: "MON1_8_2", player: "Christof");
+        var sim = new Simulation(place);
+        var me = place.Player!;
+        var christof = me.Thing;
+        for (int i = 0; i < 10; i++) sim.Step(1f / 60);
+        ChatLips.Start(christof, place.Milliseconds, place.Motions);
+        Assert.Equal(ChatLips.TalkMode, christof.Animation!.Motion!.Mode.Index);
+        var there = christof.Position + new System.Numerics.Vector3(120f, 0f, 0f);
+        int node = place.Walk!.Find(there, 256f);
+        Assert.True(node >= 0, "no ground there");
+        there.Z = place.Walk.Nodes[node].Height(there.X, there.Y);
+        Assert.True(me.WalkTo(there, node), "no walk to make");
+        for (int i = 0; i < 20; i++)
+        {
+            sim.Step(1f / 60);
+            if (!me.Moving) break;
+            Assert.Null(christof.Animation.Action);
+            Assert.True(Diagnostics.SlideWatch.Gait(christof.Animation.Motion!.Mode.Index),
+                        $"walking in {christof.Animation.Motion.Mode.Name}");
+        }
+    }
+
+    [Fact]
+    public void A_speaker_walking_by_the_keys_keeps_her_walk_and_gets_no_talk()
+    {
+        // Ours: the keys' walk (which 1.1 has not got) counts as a walk under way, as a click's route does.
+        using var files = Install.Open();
+        var place = Location.Load(files, "P1_MON1", sky: false, scene: "MON1_8_2", player: "Christof");
+        var sim = new Simulation(place);
+        var me = place.Player!;
+        var christof = me.Thing;
+        for (int i = 0; i < 10; i++) sim.Step(1f / 60);
+        me.Move(new System.Numerics.Vector2(1f, 0f), 1f / 60);
+        sim.Step(1f / 60);
+        Assert.True(me.Moving && !me.Walking);
+        ChatLips.Start(christof, place.Milliseconds, place.Motions);
+        Assert.True(christof.Actor!.Has2(Actor.Flag2.Speaking));                       // the bit, as for a click's walk
+        Assert.Equal(0, christof.MouthBusyUntil);
+        Assert.True(Diagnostics.SlideWatch.Gait(christof.Animation!.Motion!.Mode.Index), christof.Animation.Motion.Mode.Name);
+    }
+
+    [Fact]
+    public void A_wave_plays_on_a_standing_speaker_and_not_on_a_moving_one()
+    {
+        // 1.1 seen (two machines, 2026-12-04): a wave is cut the moment the character moves, and she moves at once.
+        using var files = Install.Open();
+        var place = Location.Load(files, "P1_MON1", sky: false, scene: "MON1_8_2", player: "Christof");
+        var sim = new Simulation(place);
+        var me = place.Player!;
+        var christof = me.Thing;
+        var strings = new Ui.Strings(files);
+        string wave = strings["MP_EMOTE_WAVE"];                                        // an emote line's text, the colon gone
+        for (int i = 0; i < 10; i++) sim.Step(1f / 60);
+
+        me.Move(new System.Numerics.Vector2(1f, 0f), 1f / 60);
+        sim.Step(1f / 60);
+        Assert.True(Net.ChatGesture.Play(christof, Net.ChatKind.Emote, wave, strings.Find, place.Motions));   // a gesture all the same
+        Assert.True(Diagnostics.SlideWatch.Gait(christof.Animation!.Motion!.Mode.Index), christof.Animation.Motion.Mode.Name);
+
+        me.Move(System.Numerics.Vector2.Zero, 1f / 60);
+        for (int i = 0; i < 5; i++) sim.Step(1f / 60);
+        Assert.False(me.Moving);
+        Assert.True(Net.ChatGesture.Play(christof, Net.ChatKind.Emote, wave, strings.Find, place.Motions));
+        Assert.Equal(0xc2, christof.Animation.Motion!.Mode.Index);
     }
 
     [Fact]

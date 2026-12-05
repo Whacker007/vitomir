@@ -24,7 +24,7 @@ public static partial class SetupCommand
     /// <summary>The steps, as the command line names them.</summary>
     public static readonly string[] Steps = ["all", "find", "check", "import", "verify", "repair", "saves", "import-saves", "ffmpeg", "status",
         "module-add", "module-remove", "module-list", "module-order", "module-enable", "module-disable", "module-check", "module-accept",
-        "move-user-folder", "shortcut"];
+        "module-overrides", "move-user-folder", "shortcut"];
 
     /// <summary>The exit codes.</summary>
     public static class Exit

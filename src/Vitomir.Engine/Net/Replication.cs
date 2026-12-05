@@ -191,7 +191,7 @@ public sealed class WorldWatch
         var anim = t.Animation;
         var motion = anim?.Motion;
         var action = anim?.Action;
-        if (Anim.ChatLips.Local(action)) action = null;             // a chat line's talk is each machine's own
+        if (Anim.ChatLips.Playing(motion)) motion = null;            // a chat line's talk or gesture is each machine's own
         byte serial = 0;
         if (action is not null)
         {
@@ -423,13 +423,16 @@ public sealed class WorldMirror
             // `listen` and `talk` (on this machine), not what the host has it doing.
             if (t.Animation is { } anim && place.Motions is { } motions && !Rpg.Conversation.Talking(t))
             {
-                if (!own && s.MotionMode >= 0 && anim.Motion?.Mode.Index != s.MotionMode)
+                // A chat line's talk or gesture played here is left alone by the host's word that the body stands, and
+                // replaced by its word that it walks (the speaker set off, as her own walk replaces it on her machine).
+                if (!own && s.MotionMode >= 0 && anim.Motion?.Mode.Index != s.MotionMode
+                    && (!Anim.ChatLips.Playing(anim.Motion) || Player.Gait(s.MotionMode)))
                     anim.Play(s.MotionMode, motions, onMotion: true, rate: s.MotionRate > 0 ? s.MotionRate : Anim.ThingAnimation.Rate);
                 if (s.ActionMode < 0)
                 {
                     // A snapshot older than a strike replayed here, overtaken by it, does not stop it.
                     if (replayed.TryGetValue(t, out var mark) && (long)hostMs - mark.AtMs < ReplayedStaleMs) continue;
-                    if (anim.Action is not null && !Anim.ChatLips.Local(anim.Action)) anim.StopAction();
+                    if (anim.Action is not null) anim.StopAction();
                     serials.Remove(t);
                 }
                 else if (!serials.TryGetValue(t, out var seen) || seen != s.ActionSerial)

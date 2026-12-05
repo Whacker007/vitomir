@@ -140,6 +140,28 @@ public class ActorNativeTests(Scripts s)
         files.Dispose();
     }
 
+    /// <summary>
+    /// **Health set below one point is a death** (1.1's native kills under 1.0, with nobody to blame), which is how AoR's
+    /// clinging spider ends when its bite wears off; left alive at nought it could neither die nor be killed.
+    /// </summary>
+    [Fact]
+    public void Health_set_below_one_point_kills()
+    {
+        s.Ready();
+        var (scenes, where, files) = Enter(s, "P1_OTDY");
+        var thing = where.Things.First(t => t.Type == ThingType.Actor && t.Actor is { Health: > 1 } a && !a.Has(Actor.Flag.Invulnerable));
+        var actor = s.Runtime!.NewThingRef("CodexActor", thing.Guid);
+        float health = thing.Actor!.Health;
+
+        Assert.Equal(health, Flt(Call(s, "CodexActor.SetActorHealth", actor, 1f)));
+        Assert.False(thing.Actor.Dead, "one point is still alive");
+        Assert.Equal(1f, Flt(Call(s, "CodexActor.SetActorHealth", actor, 0.5f)));
+        Assert.True(thing.Actor.Dead);
+        Assert.Equal(0f, thing.Actor.Health);
+        scenes.Leave();
+        files.Dispose();
+    }
+
     [Fact]
     public void A_character_s_own_numbers_read_and_write()
     {

@@ -51,4 +51,38 @@ public sealed class ImprovedFilmTests : IDisposable
         FilmVersions.Active = null;                                               // a run without the user folder's films: tools, tests
         Assert.Equal(original, Films.Find(files, Films.NewGame));
     }
+
+    /// <summary>
+    /// **A version made larger is drawn at 1.1's size** (issue 7): the screen is told how many of its pixels make one of 1.1's, 4 for Best and
+    /// 2 for Fast, 1 for 1.1's own; and a film on a material is always 1.1's own, since a larger picture would only be cut off at the texture's.
+    /// </summary>
+    [Fact]
+    public void A_larger_version_is_drawn_at_the_originals_size_and_a_material_keeps_the_original()
+    {
+        string game = Path.Combine(root, "game", "Video");
+        Directory.CreateDirectory(game);
+        File.WriteAllText(Path.Combine(game, "Sunset.bik"), "BIKi the original");
+        using (var nob = System.IO.Compression.ZipFile.Open(Path.Combine(root, "game", "Resource.nob"), System.IO.Compression.ZipArchiveMode.Create))
+            using (var w = new StreamWriter(nob.CreateEntry("misc/x.txt").Open())) w.Write("an archive, as an install has");
+        var versions = new FilmVersions(Path.Combine(root, "user"));
+        FilmVersions.Active = versions;
+        using var files = new GameFiles(Path.Combine(root, "game"));
+        string original = Path.Combine(game, "Sunset.bik");
+        foreach (var v in new[] { FilmVersion.Best, FilmVersion.Fast })
+        {
+            string made = versions.PathOf(v, "Sunset.bik");
+            Directory.CreateDirectory(Path.GetDirectoryName(made)!);
+            File.WriteAllText(made, "an MP4");
+        }
+
+        Assert.Equal(1, Films.TimesOf(original));
+        versions.Choose("Sunset.bik", FilmVersion.Best);
+        Assert.Equal(4, Films.TimesOf(Films.Find(files, "Sunset")!));
+        Assert.Equal(original, Films.Find(files, "Sunset", versions: false));      // a material's film
+        versions.Choose("Sunset.bik", FilmVersion.Fast);
+        Assert.Equal(2, Films.TimesOf(Films.Find(files, "Sunset")!));
+
+        FilmVersions.Active = null;
+        Assert.Equal(1, Films.TimesOf(versions.PathOf(FilmVersion.Best, "Sunset.bik")));
+    }
 }

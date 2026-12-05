@@ -73,6 +73,22 @@ public sealed class FrontEndSwitchesTests
     }
 
     [Fact]
+    public void A_replays_own_player_modules_stand_for_the_recordings()
+    {
+        // Recorded on one machine with a module on, replayed on another through the platform, which names the module where
+        // this machine keeps it: the recording's folder is taken out, and the rest of its launch kept.
+        List<string> launch = ["--game", "recording-machine/vtmr-1.1", "--new-game", "--player-module", "recording-machine/PlayerModules/age-of-redemption", "--seed", "1"];
+        Assert.Equal(["recording-machine/PlayerModules/age-of-redemption"],
+                     Vitomir.InputTape.OwnModules(launch, ["--game", "/here/vtmr", "--player-module", "/here/PlayerModules/age-of-redemption"]));
+        Assert.Equal(["--game", "recording-machine/vtmr-1.1", "--new-game", "--seed", "1"], launch);
+
+        // Named by nobody here: the recording's stand.
+        List<string> kept = ["--new-game", "--player-module", "A"];
+        Assert.Empty(Vitomir.InputTape.OwnModules(kept, ["--game", "/here/vtmr"]));
+        Assert.Equal(["--new-game", "--player-module", "A"], kept);
+    }
+
+    [Fact]
     public void A_start_is_still_a_start()
     {
         Assert.False(RunSettings.FrontEndWanted(["--streamer", "--new-game"]));

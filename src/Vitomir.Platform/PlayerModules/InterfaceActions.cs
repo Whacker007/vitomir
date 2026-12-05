@@ -8,7 +8,11 @@ namespace Vitomir.Platform.PlayerModules;
 /// not: a rules module), and, when it is what one of 1.1's status bar elements already does, that element (and whether as the
 /// right button's: disperse is the regroup button's right click).
 /// </summary>
-public sealed record InterfaceAction(string Name, string Words, bool Rules = false, string? BarElement = null, bool Right = false);
+public sealed record InterfaceAction(string Name, string Words, bool Rules = false, string? BarElement = null, bool Right = false)
+{
+    /// <summary>The module whose code provides it (1.2.0, the module SDK), or null for one of Vitomir's own.</summary>
+    public string? Provider { get; init; }
+}
 
 /// <summary>
 /// **The fixed list of the interface actions** a module's element may be bound to (the players' documents list the same; more only
@@ -50,6 +54,24 @@ public static class InterfaceActions
         name is null ? null : All.FirstOrDefault(a => a.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
+    /// The action of that name among Vitomir's own and those <paramref name="provided"/> by the game's modules' code (1.2.0, the module
+    /// SDK; a module's <c>provides</c>), or null.
+    /// </summary>
+    public static InterfaceAction? Find(string? name, IReadOnlyDictionary<string, InterfaceAction>? provided) =>
+        Find(name) ?? (name is not null && provided is not null && provided.TryGetValue(name, out var a) ? a : null);
+
+    /// <summary>
+    /// What is wrong with the name of an action a module provides, or null: 3 to 40 characters, lower-case letters, digits and
+    /// <c>-</c>, starting with a letter, and not one of Vitomir's own.
+    /// </summary>
+    public static string? NameProblem(string name)
+    {
+        if (name.Length is < 3 or > 40 || !char.IsAsciiLetterLower(name[0]) || name.Any(c => !(char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c == '-')))
+            return "an action's name is 3 to 40 characters: lower-case letters, digits and '-', starting with a letter";
+        return Find(name) is not null ? $"'{name}' is one of Vitomir's own actions" : null;
+    }
+
+    /// <summary>
     /// **The elements 1.1's own status bars have** (<c>statusBarSP</c>, <c>statusBarMP</c>, <c>statusBarST</c>, <c>statusBarADV</c>; their
     /// names only, lower case, as 1.1 reads them). An element of these keeps 1.1's behaviour whatever a module binds it to.
     /// </summary>
@@ -75,16 +97,18 @@ public static class InterfaceActions
     /// **The bindings a module's <c>actions</c> come to**: each element's action, leaving out an element 1.1's status bars have (it keeps
     /// 1.1's behaviour) and an action that is not one of the list (the checker refuses the module for it).
     /// </summary>
-    public static IReadOnlyDictionary<string, InterfaceAction> Effective(IReadOnlyDictionary<string, string> actions)
+    public static IReadOnlyDictionary<string, InterfaceAction> Effective(IReadOnlyDictionary<string, string> actions,
+                                                                         IReadOnlyDictionary<string, InterfaceAction>? provided = null)
     {
         var bound = new Dictionary<string, InterfaceAction>(StringComparer.OrdinalIgnoreCase);
         foreach (var (element, name) in actions)
-            if (!OneOneBarElements.Contains(element) && Find(name) is { } action) bound[element] = action;
+            if (!OneOneBarElements.Contains(element) && Find(name, provided) is { } action) bound[element] = action;
         return bound;
     }
 
     /// <summary>Whether bindings open something where 1.1 would not (the advancement screen, the vault): they make a module a rules module.</summary>
-    public static bool ChangeRules(IReadOnlyDictionary<string, string> actions) => Effective(actions).Values.Any(a => a.Rules);
+    public static bool ChangeRules(IReadOnlyDictionary<string, string> actions, IReadOnlyDictionary<string, InterfaceAction>? provided = null) =>
+        Effective(actions, provided).Values.Any(a => a.Rules);
 }
 
 /// <summary>A file of a pack made for a patched 1.1 program that Vitomir recognises by its SHA-256, and the bindings it writes for it on import.</summary>

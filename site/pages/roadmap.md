@@ -1,6 +1,6 @@
 # What's next
 
-Vitomir 1.0 is the original game, faithfully. It is also the first thing built on a larger platform, and the rest is
+Vitomir is the original game, faithfully, with its mods since 1.2. It is also the first thing built on a larger platform, and the rest is
 already under way. None of what follows has a date: it comes when it is ready.
 
 Full disclosure: I decided to get this out the door now because the whole original game is implemented and supported,
@@ -18,8 +18,8 @@ best.
 
 ## The original game, kept faithful
 
-The 1.0 release keeps being looked after: fixes for what players find, and, soon, the original game's own mods, so
-that a mod which changes the game's archives plays on Vitomir as it did on 1.1.
+The original game keeps being looked after: fixes for what players find, and its mods, Age of Redemption among them,
+since 1.2.
 
 ## A platform for games
 
@@ -47,9 +47,31 @@ New items and people, as rendered while they are made (none of them is in 1.0):
 <figure class="shot"><img src="assets/media/roadmap-prague-gate.webp" alt="Prague's east gate from outside the walls: two tall stone towers with timber hoardings, the curtain wall and a wooden bridge over the ditch" width="1600" height="903" loading="lazy"><figcaption>Prague's east gate, a work in progress, in Vitomir's modern renderer. The red figures stand in for people.</figcaption></figure>
 
 <figure class="shot"><img src="assets/media/roadmap-prague-gate-inside.webp" alt="The east gate's towers seen from inside the walls, with the wall walk, its stairs and the gate passage" width="1452" height="820" loading="lazy"><figcaption>The same gate from inside the walls.</figcaption></figure>
-## Later
 
-- A **turn-based**, point-and-click way to play, closer to the tabletop rules, on the same shared art.
-- **Modding** for everyone, once the platform is mature and the game modules above are complete.
+## Modding, now and later
+
+Vitomir 1.2 is the modding release for the original game, and an interim step: the platform underneath will be rebuilt
+over the next versions, toward the reimagined campaign above. So that nobody is surprised later, this is what carries
+forward and what does not.
+
+**Carries forward**
+
+- **Mods made the original game's way** (textures, models, levels, templates, strings, and scripts in a `Codex` folder
+  or a `Codex.nob`) use the original's own formats, and keep working with the original game in later versions of
+  Vitomir. So do **patches**.
+- **Modules with code, built on the Vitomir Classic SDK 1.x**, keep working while the SDK's major version is 1. Anything
+  that would break them waits for a new major version, announced one major version ahead. The original game stays a
+  module of its own while the platform is rebuilt, so that work is not expected to touch this SDK; that is an
+  expectation, not a promise.
+
+**Does not carry forward**
+
+- **Nothing made for the original game runs in the reimagined campaign.** It is a new game in all but its story, with
+  new levels, models, animations and rules, and it will have a modding interface of its own, designed later.
+
+So modding the original game now is a safe investment; modding the new game is not possible yet.
+
+- A **turn-based**, point-and-click way to play, closer to the tabletop rules, on the same shared art, is still planned
+  for later.
 
 Follow along on [GitHub](https://github.com/Whacker007/vitomir).

@@ -62,10 +62,17 @@ public sealed partial class HostPlaces
     /// <see cref="Simulate"/>, or a bare one). 1.1 has one clock for every world; a
     /// simulation started at nought put its place's clock back to nought on its first step, and a
     /// deadline a thing there carried — an effect's end, a recast — ran from the wrong time.
+    /// <para>**It ticks no conversation**: the game's one running conversation is the host's own place's, ticked by the
+    /// run's own simulation. The place the whole game journeyed from kept the conversations it had while it was the
+    /// host's, and stepped here with them it ticked the host's conversation a second time each frame — so the
+    /// conversation's end reached its script while the scripts were pointed at that place, and a timer the script set
+    /// went on that place's list and was dropped (Age of Redemption's co-op convent: the archbishop's follow-up never
+    /// came and the host stayed in the cutscene).</para>
     /// </summary>
     Simulation Started(Location place)
     {
         var sim = Simulate?.Invoke(place) ?? new Simulation(place);
+        sim.Talk = null;
         if (Home?.Place is { } home && !ReferenceEquals(home, place)) sim.Resume(home.Milliseconds / 1000f);
         return sim;
     }

@@ -237,12 +237,14 @@ public sealed partial class Simulation
     /// sets off, and as it stops <c>stopmove</c> and a <c>scuff_&lt;floor&gt;</c> — the scrape of a
     /// foot planted. The engine says these from inside the walker, on the bit it keeps for "moving"
     /// (the physics word's bit 1); here that is <see cref="WorldThing.Walking"/>, compared frame to
-    /// frame, right after the thing's walker.
+    /// frame, right after the thing's walker — the steered player's, its mind's, or one of its own for a thing with no mind.
     /// </summary>
     void Footfall(WorldThing thing)
     {
         if (Location.Audio is null) return;
-        bool now = Location.Player is { } p && ReferenceEquals(p.Thing, thing) ? p.Walking : thing.Mind?.Moving ?? false;
+        // Its mind's walker, else a walker of its own: a mindless walker steps too — the Storyteller's head, steered from the seat,
+        // scuffs once as it stops (issue 8; its foley has scuffs and no stopmove, and the head no walk tags), as 1.1's walker says it for any.
+        bool now = Location.Player is { } p && ReferenceEquals(p.Thing, thing) ? p.Walking : (thing.Mind?.Walker ?? thing.Walker)?.Walking ?? false;
         bool held = HeldUp.Heard(Location, thing) && now && thing.Walking;
         if (now == thing.Walking && !held) return;
         thing.Walking = now;

@@ -92,6 +92,32 @@ public sealed class Captions
         ];
     }
 
+    /// <summary>
+    /// **The engine's six fonts by number** (its font table, loaded at start-up): 0 `DefaultFont`, 1 `DefaultFont10`,
+    /// 2 `DefaultFont15`, 3 `DefaultFont20`, 4 `morpheus15`, 5 `morpheus20`.
+    /// </summary>
+    public static readonly string[] Fonts = ["DefaultFont", "DefaultFont10", "DefaultFont15", "DefaultFont20", "morpheus15", "morpheus20"];
+
+    /// <summary>
+    /// **A script's floating text** (`Codex.DisplayFloatText`), as 1.1 puts it up. The font is by the size asked for:
+    /// 10, 15 or 20 is <c>DefaultFont10</c>, <c>15</c> or <c>20</c>, anything else <c>DefaultFont</c>. Then **the native hands the
+    /// floating text one number short**: the text's maker takes its life, its two fades, the pane's
+    /// <see cref="Caption.Lines"/>, x, y and a rising speed, and the native passes the life, the two fades, then the script's
+    /// x, y and scroll speed and a 0. So the script's <paramref name="x"/> is the pane's lines, its <paramref name="y"/> is
+    /// where the pane stands across, its <paramref name="scrollSpeed"/> where it stands up from the bottom, and nothing a
+    /// script asks for ever rises. 1.1's mods were written against that: Age of Redemption's lines pass x 0, y 10 and the
+    /// "scroll speed" 200, 180 and 170 for three lines stacked at the left. The two positions are read as unsigned numbers
+    /// (a negative one is off the screen). Nothing goes up for an empty text. The pane is as wide as the text, at most 640.
+    /// </summary>
+    public static Caption? Scripted(string text, int fontSize, int x, int y, int expireMs, int fadeInMs, int fadeOutMs, int scrollSpeed,
+                                    Func<string, string, int> measure, int nowMs)
+    {
+        if (string.IsNullOrEmpty(text)) return null;
+        string font = Fonts[fontSize switch { 10 => 1, 15 => 2, 20 => 3, _ => 0 }];
+        float width = Math.Min(measure(font, text), 640);
+        return new Caption(text, font, (uint)y, (uint)scrollSpeed, nowMs, expireMs, fadeInMs, fadeOutMs, Lines: x, Width: width);
+    }
+
     /// <summary>The font the chapter title is in: the engine's font 5, `morpheus20`.</summary>
     public const string TitleFont = "morpheus20";
 

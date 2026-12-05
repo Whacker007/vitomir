@@ -135,6 +135,11 @@ public sealed partial class CodexScenes : IScriptPersistence
 
         foreach (var l in scripts)
             if (l.Thing > 0 && SaveOf(l.Script, l.Name, 0) is { } s) result.ByThing[l.Thing] = s;
+        // And the scripts of this place's pack items that Vitomir made on demand (CodexScenes.Callbacks.cs, `itemScripts`):
+        // 1.1 writes every thing's Codex object, a pack's item's with the rest.
+        foreach (var (thing, obj) in itemScripts)
+            if (!result.ByThing.ContainsKey(thing.Guid) && ReferenceEquals(place.Thing(thing.Guid), thing) && SaveOf(obj, thing.Script, 0) is { } s)
+                result.ByThing[thing.Guid] = s;
 
         // A script is named by what it belongs to: its thing, or its character's effect or discipline.
         string? KeyOf(int scriptGuid)
@@ -174,6 +179,7 @@ public sealed partial class CodexScenes : IScriptPersistence
         kept.Clear();
         armed.Clear();
         armedChronicle = null;
+        armedChronicleTimers = null;
         loose.Clear();
         looseByObject.Clear();
         carriedTimers.Clear();
@@ -194,6 +200,22 @@ public sealed partial class CodexScenes : IScriptPersistence
         {
             if (restore.ByThing.TryGetValue(thing.Guid, out var saved)) RestoreOf(l.Script, l.Name, saved, flags);
             if (l.Name == PendulumClass) PendulumHome(thing);                   // the repair `pendulumhome`
+        }
+
+        // The pack items whose scripts kept something: 1.1 makes every thing's Codex object as its load reads the thing,
+        // a pack's item's too, and gives it back its words; Vitomir makes a pack item's script on demand (`Own`), so it is
+        // made here. Until 2026-12-01 a pack item's words were lost by a load — an Age of Redemption archer's bow, whose
+        // `AoRAmmoOverhaulWeapon` keeps the arrows it shoots and how many, came back with none (the story sweep's save check).
+        var inWorld = new HashSet<WorldThing>(loc.Things, ReferenceEqualityComparer.Instance);
+        var packMade = new List<(string Name, object Script)>();
+        foreach (var (guid, saved) in restore.ByThing)
+        {
+            if (loc.Thing(guid) is not { Item: not null, Script.Length: > 0 } item || inWorld.Contains(item) || OwnScripts(item).Length > 0) continue;
+            foreach (var (name, obj) in Own(item))
+            {
+                RestoreOf(obj, name, saved, flags);
+                packMade.Add((name, obj));
+            }
         }
 
         // The engine-made objects the load made for its characters' effects and disciplines.
@@ -233,11 +255,13 @@ public sealed partial class CodexScenes : IScriptPersistence
 
         foreach (var (l, _) in made) Restored(l.Script, l.Name, flags);
         foreach (var e in looseMade) if (e.Script is { } obj) Restored(obj, e.Name, flags);
+        foreach (var (name, obj) in packMade) Restored(obj, name, flags);
     }
 
     /// <summary>The chronicle scripts' saved states, restored once, the first time a place is entered after a load.</summary>
     void RestoreChronicle()
     {
+        RestoreChronicleTimers();                                                   // CodexScenes.ChronicleTimers.cs
         if (armedChronicle is not { } saved) return;
         armedChronicle = null;
         var restoredNow = new List<(string, object)>();

@@ -116,6 +116,7 @@ unsafe sealed partial class ClassicGame
                 if (loaded.Chronicle is { } keptStory)
                 {
                     scenes.ArmChronicle(keptStory.Scripts);
+                    scenes.ArmChronicleTimers(keptStory.Timers ?? []);
                     scenes.WeatherEffect = keptStory.Weather ?? "";                    // the load reads it back
                 }
                 scenes.Arm(location, loadRestore);
@@ -139,7 +140,7 @@ unsafe sealed partial class ClassicGame
         // The network session tied to the world now that it is built and its scripts are running.
         net?.Attach(location, session, location.Player?.Thing, strings, hud, netPass, menus, scenes, ui, files, owner?.Chronicle, () => hovering);
         if (net?.Server is { } viewing) net.View = new StoryView(gpu, () => frame, worldCam, viewing.Places) { Story = () => net.Story, BeforeDraw = HeadsBeforeDraw };        // the camera's subject across places
-        if (net?.Server is { } hosting && campaign is not null) NetPlaces.Wire(hosting, campaign, session, scenes, () => talk);   // players in different places
+        if (net?.Server is { } hosting && campaign is not null) NetPlaces.Wire(hosting, campaign, session, scenes);   // players in different places
         if (net is not null) net.Busy = () => talk.Current is { Running: true } || !Vitomir.Engine.Net.ChatKeys.Read(worldCam.Mode == CameraMode.Game,   // the key handler's gates
             dialog: readPass.Enabled, vault: vaultPass.Enabled, advancement: advancement is not null, shop: buyPass.Enabled, typing: false);
         net?.Scenes(talk, worldCam, talkPass.Pane!, id => words[id]);
@@ -354,6 +355,7 @@ unsafe sealed partial class ClassicGame
                           $"{arrival.Party} carried across with {arrival.Carried} items" +
                           (!arrival.Returned ? "" : campaign.Unentered(campaign.Chronicle.Current)
                               ? " -- into a place loaded at the chronicle's start" : " -- back to a place still as it was left"));
+        mods?.Arrived();                                 // the modules' code told of the new level (1.2.0; nothing with none)
     }
 
 

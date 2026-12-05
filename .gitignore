@@ -46,6 +46,8 @@
 Codex/
 NodSDK/
 out/
+# The module SDK's samples carry pictures of their own (drawn by each sample's own script, never the game's): those are kept.
+!samples/*/Data/**/*.tga
 
 # --- what a run leaves behind -----------------------------------------------------------------
 # `--headless shot.png` writes its still wherever the run started, which is usually the repo root,

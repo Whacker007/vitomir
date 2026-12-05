@@ -17,9 +17,9 @@ public static class NetPlaces
     /// (<see cref="Campaign.Visit"/>) and its scripts opened beside the host's own
     /// (`CodexScenes.Open`); a place a player is in is never let go, and one let go is
     /// forgotten; each other place a player is in is stepped with its own simulation, sharing the
-    /// host's scripts and conversations.
+    /// host's scripts (the running conversation is the host's own place's alone, `HostPlaces.Started`).
     /// </summary>
-    public static void Wire(GameServer server, Campaign campaign, Session session, Scripting.CodexScenes? scenes, Func<Conversations?> talk)
+    public static void Wire(GameServer server, Campaign campaign, Session session, Scripting.CodexScenes? scenes)
     {
         var places = server.Places;
         places.Chronicle = campaign.Chronicle;
@@ -37,7 +37,7 @@ public static class NetPlaces
         // The teleporters' network parts (TeleportsNetwork.cs), and a campaign to load the portal's place with.
         session.Teleports.Campaign ??= campaign;
         session.Teleports.Network = places;
-        places.Simulate = there => new Simulation(there) { Scripts = scenes ?? (ISceneScripts)NoScripts.Instance, Talk = talk() };
+        places.Simulate = there => new Simulation(there) { Scripts = scenes ?? (ISceneScripts)NoScripts.Instance };
     }
 
     /// <summary>

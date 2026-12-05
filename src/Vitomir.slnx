@@ -1,6 +1,8 @@
 <Solution>
   <Folder Name="/engine/">
     <Project Path="Vitomir.Classic/Vitomir.Classic.csproj" />
+    <Project Path="Vitomir.Classic.Sdk/Vitomir.Classic.Sdk.csproj" />
+    <Project Path="Vitomir.Classic.Sdk.TestMod/Vitomir.Classic.Sdk.TestMod.csproj" />
     <Project Path="Vitomir.Engine/Vitomir.Engine.csproj" />
     <Project Path="Vitomir.Formats/Vitomir.Formats.csproj" />
     <Project Path="Vitomir.Render/Vitomir.Render.csproj" />

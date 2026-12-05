@@ -8,6 +8,7 @@
 //   session.jsonc           the purse, the quests, the shops
 //   party.jsonc             who travels with the player
 //   world/<location>.jsonc  every place the game still remembers, one each
+//   modules/<id>.jsonc      a player module's own block (1.2.0, the module SDK), when its code keeps one
 //
 // `WritePlain` writes the same parts as a loose folder, for development and for anyone who would
 // rather edit files than an archive; `Read` takes either.
@@ -32,7 +33,7 @@ public static class SaveArchive
     public const string Extension = ".vsave";
 
     public const string HeaderPart = "save.jsonc", ChroniclePart = "chronicle.jsonc", SessionPart = "session.jsonc",
-                        PartyPart = "party.jsonc", WorldFolder = "world/";
+                        PartyPart = "party.jsonc", WorldFolder = "world/", ModulesFolder = "modules/";
 
     // ---- writing -------------------------------------------------------------------------------
 
@@ -66,6 +67,10 @@ public static class SaveArchive
                 "A thing is filed under the scene and index that placed it (SCENE#12) or, if it was made while the game ran,\n" +
                 "the place and the count (PLACE~3). A placed thing that is neither here nor in anybody's pack is gone.",
                 ThingNote, strict)));
+        foreach (var (id, block) in game.Modules.OrderBy(kv => kv.Key, StringComparer.Ordinal))
+            parts.Add((ModulesFolder + id + ".jsonc", Jsonc.Write(block,
+                $"The player module {id}'s own block: what its code keeps in a save ('version' is its own format's, 'module' its version then).\n" +
+                "The game keeps it as the module wrote it, and gives it back to the module's code when this save is loaded.", strict: strict)));
         return parts;
     }
 
@@ -163,6 +168,12 @@ public static class SaveArchive
             if (!name.StartsWith(WorldFolder, StringComparison.OrdinalIgnoreCase) || !name.EndsWith(".jsonc", StringComparison.OrdinalIgnoreCase)) continue;
             string location = name[WorldFolder.Length..^".jsonc".Length];
             if (part(name) is { } w) game.World[location] = Jsonc.Read<LocationSave>(w);
+        }
+        foreach (var name in names)
+        {
+            if (!name.StartsWith(ModulesFolder, StringComparison.OrdinalIgnoreCase) || !name.EndsWith(".jsonc", StringComparison.OrdinalIgnoreCase)) continue;
+            string id = name[ModulesFolder.Length..^".jsonc".Length];
+            if (part(name) is { } m) game.Modules[id] = Jsonc.Read<ModuleSave>(m);
         }
         SaveGuids.Convert(game);                                        // a format-1 save's per-place GUIDs
         return game;

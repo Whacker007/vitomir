@@ -17,7 +17,8 @@ namespace Vitomir.Classic;
 /// (state 1: no world, no interface). Escape or Space closes the film; the window's close
 /// ends the run. The picture is drawn on black at its own size, its top edge 25 lines down the
 /// 640×480 screen, through a <see cref="ScreenFrame"/> — the same black-and-a-pass
-/// frame the front end draws with.
+/// frame the front end draws with. A version of the film made larger on the launcher's Films page is drawn
+/// at the size 1.1's own is (<see cref="VideoPass.Times"/>).
 /// </summary>
 sealed unsafe class FilmScreen : IDisposable
 {
@@ -103,6 +104,7 @@ sealed unsafe class FilmScreen : IDisposable
         Film.Show(waitingName, film);
         pass.Release();
         pass.Top = Film.Top;
+        pass.Times = film is VideoClip clip ? Films.TimesOf(clip.Source) : 1;   // a version made larger is drawn at 1.1's size (ours)
         pass.Enabled = true;
         // The film is the whole frame, no world behind it: a sheet shorter than the picture is centred (ours).
         UiLayout.Seat = SheetSeat.Centre;

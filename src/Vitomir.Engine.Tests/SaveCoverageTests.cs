@@ -39,7 +39,7 @@ public class SaveCoverageTests
         ["Guid", "Sector", "Flags", "DescriptionId", "Position", "Orientation", "Keyframes", "RenderFlags", "MoveType",
          "PhysicsFlags", "Velocity", "RotVelocity", "Foley", "Model", "Collide", "ContainerHealth", "Owner", "PropOwner",
          "Holder", "Item", "SpawnedBy", "RegionFlags", "SaveId", "Actor", "ModelAlpha", "ModelScale", "ExpireAt",
-         "TrackerAngles", "Frame", "State", "AttachedTo", "MadeByEffect"],
+         "TrackerAngles", "Frame", "State", "AttachedTo", "MadeByEffect", "Radius", "Height", "BodySizeSet"],
         [("Index", "its placement, which is its save id"),
          ("Place", "the place it is loaded into"),
          ("ModelFlags", "the template's; nothing changes it at run time"),

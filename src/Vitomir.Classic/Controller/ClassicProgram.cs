@@ -94,7 +94,9 @@ sealed class ClassicProgram
         }
         var step = run.Step((ulong)frame.TimeNs);
         if (step.Ended is { } exit) return End(exit);
-        return step.NextFrameNs > 0 ? LoopResult.ContinueAt((long)step.NextFrameNs) : LoopResult.Continue;
+        // The player's frame limit and the millisecond a frame is never shorter than (ClassicRun.PaceNs), from this frame's start.
+        ulong next = run.PaceNs is > 0 and var pace ? Math.Max(step.NextFrameNs, (ulong)frame.TimeNs + pace) : step.NextFrameNs;
+        return next > 0 ? LoopResult.ContinueAt((long)next) : LoopResult.Continue;
     }
 
     /// <summary>

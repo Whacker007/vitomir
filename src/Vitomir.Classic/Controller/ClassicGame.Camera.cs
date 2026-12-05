@@ -121,6 +121,14 @@ unsafe sealed partial class ClassicGame
             scenes.VoiceWords = id => words[id] ?? id;
             // The string tables, for a thing's name and the discipline messages (`FormatNLS`).
             scenes.Nls = strings.Find;
+            // A script's floating text (`DisplayFloatText`) as 1.1 puts it up, and all of them taken down (`ClearAllFloatTexts`).
+            scenes.FloatText = f =>
+            {
+                if (Vitomir.Engine.Ui.Captions.Scripted(f.Text, f.FontSize, f.X, f.Y, f.ExpireMs, f.FadeInMs, f.FadeOutMs, f.ScrollSpeed,
+                        (font, text) => Vitomir.Engine.Ui.UiCanvas.Measure(ui.Assets.Font(font), text), captionPass.NowMs) is { } c)
+                    captions.Add(c);
+            };
+            scenes.ClearFloatTexts = () => endText.AllDown();
             // `ExecuteText`: the read pane, unless it is already up or there is no such document.
             scenes.ReadText = name =>
             {

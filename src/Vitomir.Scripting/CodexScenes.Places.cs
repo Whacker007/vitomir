@@ -134,7 +134,8 @@ public sealed partial class CodexScenes
     /// shipped script calls it;</item>
     /// <item>`TeleportPartyToConversation(guid, n)` for a remote player's character moves that character
     /// alone to its conversation start;</item>
-    /// <item>`CodexThing.GetLocationNum` answers the location of the place the scripts are working in.</item>
+    /// <item>`CodexThing.GetLocationNum` answers, for a thing in the place the scripts are working in, that place's location;
+    /// for anything else, as in single player (−1 for no thing).</item>
     /// </list>
     /// </summary>
     void HostMoves(GameServer server)
@@ -167,7 +168,11 @@ public sealed partial class CodexScenes
                 return CodexHost.Box(!refused);
             return local();
         });
-        Wrap("CodexThing.GetLocationNum", (a, local) =>
-            location is { } here && places.IndexOf(here) is var at and >= 0 ? CodexHost.Box(at) : local());
+        // A thing in the place the scripts are working in answers that place's location (the host's several live ones), as one
+        // does in single player; anything else — no thing, a GUID nothing answers to, a carried thing — answers as there, −1
+        // for none: Age of Redemption's Teutonic base asks "is the corpse I made still about?" of the GUID 0 it starts with,
+        // and was told yes on a host, so never made it and failed on it.
+        Wrap("CodexThing.GetLocationNum", (a, local, self) =>
+            Of(self) is { InWorld: true } && location is { } here && places.IndexOf(here) is var at and >= 0 ? CodexHost.Box(at) : local());
     }
 }

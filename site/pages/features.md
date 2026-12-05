@@ -109,8 +109,10 @@ each blow is rolled once.
 ## <img class="icon" src="assets/art/icons/feature-launcher.svg" alt=""> The launcher
 
 - **Setup** finds your Steam or GOG copy, checks its files and imports them once, and brings across your old saves.
-- **Modules** adds texture packs, new models and sounds, and fan chronicles as player modules, laid over the game in the
-  order you choose, each one switchable and checked. Your copy of the game is never changed.
+- **Modules** adds texture packs, new models and sounds, fan chronicles and mods' scripts as player modules, laid over the
+  game in the order you choose, each one switchable and checked. Installers are read without being run, and the page
+  shows which module wins where two change the same thing. Your copy of the game is never changed.
+- **Play** starts the game, with VSync and a frame limit to choose.
 - **Movies** makes and manages the upscaled movies.
 - **Folders** shows and moves your user folder, or makes Vitomir portable.
 
@@ -120,14 +122,14 @@ each blow is rolled once.
 
 Mods made for the original game come in two parts: their files (textures, models, sounds, interface art, fan chronicles),
 and, for some, changes to the original game's program, `Vampire.exe`. Vitomir takes the files as player modules from the
-launcher's **Modules** page. It never runs another program's changes, because Vitomir is a program of its own. The three
-best known:
+launcher's **Modules** page, and since 1.2 a mod's own scripts run too, each checked first. It never runs another
+program's changes, because Vitomir is a program of its own. The three best known:
 
 | Mod | Supported | What that means |
 |---|---|---|
 | **Neural Redemption** | Fully | It is textures only. Add it on the Modules page and every one of them is used. |
 | **Crimson Edition** | Its files, not its program changes | Its textures, interface and other files are used. Its patched program is left out, and what it was for is Vitomir's own anyway: widescreen, and the vault and level-up buttons on its status bar, which open Vitomir's own vault and advancement screens. |
-| **Age of Redemption** | Not right now | It is an overhaul that depends on its own patched program and its own scripts, and Vitomir runs neither: it never runs another program's changes, and this release runs only the original game's own scripts. We can't support it right now; possibly in the future. |
+| **Age of Redemption** | Yes | Its scripts, rules, strings and dialogue run, single player and its cooperative chronicle. Add it on the Modules page straight from its installer. Its own program is not needed: nothing the mod uses is in it. |
 
 Smaller packs work too: new characters and creatures, character skins, and fan-made levels.
 

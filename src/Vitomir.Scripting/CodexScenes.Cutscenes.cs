@@ -245,6 +245,11 @@ public sealed partial class CodexScenes
         if (started)
             Diag.For("Vitomir.Scripting").LogInformation("{Who} started the conversation {Name} from {File}",
                                                           who, conversation, file);
+        else if (NetOrders.Mode(location) == NetMode.Server && location.Files is { } files
+                 && files.TryRead("conversations/" + (file.EndsWith(".nco", StringComparison.OrdinalIgnoreCase) ? file : file + ".nco"), out _))
+            // On a host the file being there is not enough: a conversation starts for a player's character only (HostScenes.Converse).
+            Engine.Log($"{who} asked for the conversation {conversation} from {file}, which the host started for nobody: "
+                       + $"{starter} is no player's character, the one talked to is already talking, or the file has no such conversation");
         else Engine.Log($"{who} asked for the conversation {conversation} from {file}, which is not there");
         return started;
     }

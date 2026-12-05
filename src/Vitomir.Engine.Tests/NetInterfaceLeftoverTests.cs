@@ -254,7 +254,7 @@ public class NetInterfaceLeftoverTests
         Assert.True(Until(() => bob.Client.Mirror!.Find(annaOnHost.Guid) is { InWorld: true }, All), "Bob never saw Anna");
         var annaOnBobs = bob.Client.Mirror!.Find(annaOnHost.Guid)!;
         string wave = new Strings(files)["MP_EMOTE_WAVE"];
-        static bool Waving(WorldThing t) => t.Animation?.Action is { } a && a.Mode.Index == 0xc2 && ChatLips.Local(a);
+        static bool Waving(WorldThing t) => t.Animation?.Motion is { } a && a.Mode.Index == 0xc2 && ChatLips.Local(a);
 
         anna.Client.Say(":" + wave);
         // Each machine that shows the line plays it itself, marked its own (so no snapshot carries or stops it).

@@ -69,7 +69,10 @@ public sealed record CodexBuild(string OutputDir, int Classes, int Sources, int 
                                          : $"  overlay: none ({sdk}, the shipped classes run as they are)";
         else
         {
-            yield return $"  overlay: {over.Count} {(over.Count == 1 ? "class" : "classes")} from the Codex folder over the shipped ones: "
+            string from = over.Any(o => o.From.Contains(": ", StringComparison.Ordinal))
+                ? over.All(o => o.From.Contains(": ", StringComparison.Ordinal)) ? "the player modules' scripts" : "the player modules' scripts and the Codex folder"
+                : "the Codex folder";
+            yield return $"  overlay: {over.Count} {(over.Count == 1 ? "class" : "classes")} from {from} over the shipped ones: "
                          + string.Join(", ", over.Select(o => $"{o.Name} ({o.From})"));
             if (SdkIgnored > 0) yield return $"  {sdk}";
         }
@@ -78,6 +81,29 @@ public sealed record CodexBuild(string OutputDir, int Classes, int Sources, int 
 
 /// <summary>One class of the overlay: its name, and the file of the Codex folder it came from (a source compiled, or a loose class).</summary>
 public sealed record OverlayClass(string Name, string From);
+
+/// <summary>
+/// **A player module's scripts** (1.2.0): its <c>Codex</c> folder (laid out as 1.1's, sources and loose classes in its root,
+/// <c>SP</c>, <c>MP</c> and <c>System</c>), its <c>Files</c> folder (what its scripts read as the game's folder) and its data folder in the
+/// player's user data (what they write). Its classes go over the shipped ones and the player's own Codex folder, held to what a
+/// script may do (<see cref="ScriptSandbox"/>).
+/// </summary>
+public sealed record ModuleScripts(string Id, string Codex, string Files, string Data)
+{
+    /// <summary>A module's scripts' folder in its module folder.</summary>
+    public const string CodexFolder = Vitomir.Platform.PlayerModules.PlayerModule.ScriptsFolderName;
+    /// <summary>A module's files its scripts read, in its module folder.</summary>
+    public const string FilesFolder = Vitomir.Platform.PlayerModules.PlayerModule.ScriptFilesFolderName;
+
+    /// <summary>The scripts of each of a game's modules that has a <see cref="CodexFolder"/>, in load order; their data under <paramref name="dataRoot"/>.</summary>
+    public static IReadOnlyList<ModuleScripts> Of(IEnumerable<Vitomir.Platform.PlayerModules.PlayerModuleLayer> modules, string dataRoot) =>
+        [.. modules.Where(m => Directory.Exists(Path.Combine(m.ModuleFolder, CodexFolder)))
+                   .Select(m => new ModuleScripts(m.Id, Path.Combine(m.ModuleFolder, CodexFolder), Path.Combine(m.ModuleFolder, FilesFolder),
+                                                  Path.Combine(dataRoot, m.Id)))];
+}
+
+/// <summary>A player module's scripts refused (<see cref="ScriptSandbox.Check"/>): each module's and what each class reaches.</summary>
+public sealed class ScriptsRefusedException(string message) : Exception(message);
 
 /// <summary>
 /// Gathers, compiles and caches the player's Codex scripts. One of these per install; the engine
@@ -103,9 +129,23 @@ public sealed class CodexCompiler
     /// (`GameFiles.CodexFolder`) — what 1.1 runs. <paramref name="sources"/> (<see cref="SourcesSwitch"/>, a developer's) or
     /// <see cref="SourcesVariable"/> (the suites' seam) takes the source path instead: the whole Codex folder compiled.
     /// </summary>
-    public static CodexCompiler For(Vitomir.Engine.Vfs.GameFiles files, string cacheRoot, bool sources = false, JavaLevel level = JavaLevel.Modern) =>
-        sources || SourcesBySeam ? new(files.CodexFolder, files.ClassesZip, cacheRoot, level)
-                                 : FromClasses(files.CompiledScripts, files.CodexFolder, files.ClassesZip, cacheRoot, level);
+    public static CodexCompiler For(Vitomir.Engine.Vfs.GameFiles files, string cacheRoot, bool sources = false, JavaLevel level = JavaLevel.Modern)
+    {
+        var compiler = sources || SourcesBySeam ? new CodexCompiler(files.CodexFolder, files.ClassesZip, cacheRoot, level)
+                                                : FromClasses(files.CompiledScripts, files.CodexFolder, files.ClassesZip, cacheRoot, level);
+        compiler.Modules = ModuleScripts.Of(files.Modules, ModuleDataRoot);
+        return compiler;
+    }
+
+    /// <summary>Where the player modules' scripts write (each module's own folder under it): the game's folder in the user data.</summary>
+    public static string ModuleDataRoot => Path.Combine(Vitomir.Engine.Diagnostics.Diag.UserDataFolder, "ModuleData");
+
+    /// <summary>
+    /// **The player modules' scripts** (1.2.0), in load order: over the shipped classes and the player's own Codex folder, the later
+    /// module's class over an earlier one's, each held to what a script may do (<see cref="ScriptSandbox"/>). Only the shipped classes'
+    /// path takes them (the source path is a developer's comparison of 1.1's own).
+    /// </summary>
+    public IReadOnlyList<ModuleScripts> Modules { get; set; } = [];
 
     /// <summary>The same for a 1.1 install's folder (its <c>Codex.nob</c> and <c>Codex</c>), as the tests name one.</summary>
     public static CodexCompiler ForInstall(string gameDir, string cacheRoot, bool sources = false, JavaLevel level = JavaLevel.Modern) =>
@@ -326,7 +366,7 @@ public sealed class CodexCompiler
     // ---- the overlay ------------------------------------------------------------------------------------------
 
     /// <summary>A file of the Codex folder that is not the SDK's own: its path in the folder (forward slashes) and on the disk.</summary>
-    sealed record ModFile(string Rel, string Full)
+    sealed record ModFile(string Rel, string Full, string? Module = null)
     {
         public string Class => Path.GetFileNameWithoutExtension(Full);
         public bool IsSource => Full.EndsWith(".java", StringComparison.OrdinalIgnoreCase);
@@ -356,7 +396,8 @@ public sealed class CodexCompiler
 
     /// <summary>
     /// What the Codex folder holds that is not the SDK's own: each <c>.java</c> and <c>.class</c> of its four folders, in 1.1's search
-    /// order, the first of a name taken (a source and a loose class of one name: the source, as a compile on load would make it);
+    /// order, the first of a name taken (a source and a loose class of one name: the source, as a compile on load would make it; but
+    /// in one player module, its class);
     /// the copy-protection hook never. <paramref name="sdkIgnored"/> counts the SDK's own sources passed over.
     /// </summary>
     List<ModFile> ModFiles(out int sdkIgnored, out List<string> passedOver)
@@ -365,21 +406,40 @@ public sealed class CodexCompiler
         passedOver = [];
         var mods = new List<ModFile>();
         var taken = new Dictionary<string, ModFile>(StringComparer.OrdinalIgnoreCase);
+        // The player modules' scripts first, the last in the load order first (so a later module's class is taken over an earlier
+        // one's, and any module's over the player's own Codex folder's), then the player's own Codex folder as 1.1 searched it.
+        var folders = Modules.Reverse().Select(m => (Module: (string?)m.Id, Dir: m.Codex)).Append((Module: null, Dir: codexDir));
+        foreach (var (module, root) in folders)
         foreach (var sub in SearchFolders)
         {
-            var dir = sub.Length == 0 ? codexDir : Path.Combine(codexDir, sub);
+            var dir = sub.Length == 0 ? root : Path.Combine(root, sub);
             if (!Directory.Exists(dir)) continue;
             foreach (var full in Directory.GetFiles(dir).Order(StringComparer.OrdinalIgnoreCase))
             {
                 bool source = full.EndsWith(".java", StringComparison.OrdinalIgnoreCase);
                 if (!source && !full.EndsWith(".class", StringComparison.OrdinalIgnoreCase)) continue;
-                string rel = (sub.Length == 0 ? "" : sub + "/") + Path.GetFileName(full);
-                if (source && IsSdkOwn(rel, full)) { sdkIgnored++; continue; }
-                var file = new ModFile(rel, Path.GetFullPath(full));
+                string inCodex = (sub.Length == 0 ? "" : sub + "/") + Path.GetFileName(full);
+                string rel = (module is null ? "" : module + ": ") + inCodex;
+                if (source && IsSdkOwn(inCodex, full))
+                {
+                    // One of the SDK's own sources, unchanged: the shipped class runs (a 1.1 pack may carry the whole Codex folder).
+                    if (module is null) sdkIgnored++;
+                    else passedOver.Add($"{rel}: the SDK's own source, unchanged (the shipped class runs)");
+                    continue;
+                }
+                var file = new ModFile(rel, Path.GetFullPath(full), module);
                 if (file.Class.Equals(Path.GetFileNameWithoutExtension(CodexBridge.Excluded), StringComparison.OrdinalIgnoreCase)) { passedOver.Add($"{rel}: the copy-protection hook, never run"); continue; }
                 if (taken.TryGetValue(file.Class, out var had))
                 {
                     if (had.IsSource || !file.IsSource) { passedOver.Add($"{rel}: {had.Rel} comes first"); continue; }
+                    // A player module's class and its source side by side: the class runs, as 1.1 runs it (1.1 never compiles a pack's
+                    // sources); the source is what it was made from, and may not compile at all (Maps of the Ages' ClubAbla_SlimeBall.java
+                    // calls NetIsNoAutoConversation, the native being NetIsNoAutoConversations; its class calls the right one).
+                    if (module is not null && had.Module == module)
+                    {
+                        passedOver.Add($"{rel}: its compiled class runs, as 1.1 runs it (a pack's source beside its class is not compiled)");
+                        continue;
+                    }
                     mods.Remove(had);
                     passedOver.Add($"{had.Rel}: {rel} is its source");
                 }
@@ -407,6 +467,8 @@ public sealed class CodexCompiler
         string key;
         using (var sha = SHA256.Create())
         {
+            var rules = Encoding.UTF8.GetBytes($"sandbox {ScriptSandbox.Version}\0");      // a change to the sandbox's rules makes it again
+            if (mods.Any(m => m.Module is not null)) sha.TransformBlock(rules, 0, rules.Length, null, 0);
             foreach (var m in mods)
             {
                 var n = Encoding.UTF8.GetBytes(m.Rel.ToLowerInvariant() + "\0");
@@ -432,9 +494,15 @@ public sealed class CodexCompiler
         Directory.CreateDirectory(dir);
         var made = new List<OverlayClass>();
         var mine = new List<string>();
+        var refused = new List<(string Module, string Problem)>();
         foreach (var m in mods.Where(m => !m.IsSource))
         {
-            File.WriteAllBytes(Path.Combine(dir, m.Class + ".class"), CodexClasses.Rewrite(m.Class, File.ReadAllBytes(m.Full), mine, out _));
+            var bytes = File.ReadAllBytes(m.Full);
+            if (m.Module is not null)                   // a module's class: checked as it came, before anything of ours is in it
+                refused.AddRange(ScriptSandbox.Check(ClassFile.Read(bytes)).Select(p => (m.Module, p)));
+            bytes = CodexClasses.Rewrite(m.Class, bytes, mine, out _);
+            if (m.Module is not null) bytes = Sandboxed(bytes);
+            File.WriteAllBytes(Path.Combine(dir, m.Class + ".class"), bytes);
             made.Add(new(m.Class, m.Rel));
         }
         var sources = new List<string>();
@@ -464,6 +532,21 @@ public sealed class CodexCompiler
                 mine.AddRange(fixes);
             }
             if (!ok) throw new CodexCompileException("the Codex folder's sources over the shipped classes: " + errors);
+            // A module's sources, compiled: each class they made (the class and its inner ones) checked, then made its module's.
+            foreach (var m in mods.Where(m => m.IsSource && m.Module is not null))
+                foreach (var file in Directory.GetFiles(dir, m.Class + "*.class")
+                                              .Where(f => Path.GetFileNameWithoutExtension(f) is var n && (n == m.Class || n.StartsWith(m.Class + "$", StringComparison.Ordinal))))
+                {
+                    var compiled = File.ReadAllBytes(file);
+                    refused.AddRange(ScriptSandbox.Check(ClassFile.Read(compiled), CodexClasses.Bridged(m.Class)).Select(p => (m.Module!, p)));
+                    File.WriteAllBytes(file, Sandboxed(compiled));
+                }
+        }
+        if (refused.Count > 0)
+        {
+            Directory.Delete(dir, true);                // nothing of a refused module's is ever searched
+            throw new ScriptsRefusedException("a player module's scripts reach beyond what a script may, so they are not run: "
+                + string.Join("; ", refused.GroupBy(r => r.Module).Select(g => $"{g.Key}: {string.Join(", ", g.Select(r => r.Problem).Distinct())}")));
         }
         notes.AddRange(mine);
         made.Sort((a, b) => StringComparer.Ordinal.Compare(a.Name, b.Name));
@@ -476,6 +559,13 @@ public sealed class CodexCompiler
         ]);
         ms = sw.ElapsedMilliseconds;
         return (dir, made, sdkIgnored);
+    }
+
+    /// <summary>A module's checked class with its files made its module's (<see cref="ScriptSandbox.Redirect"/>), or as it was.</summary>
+    static byte[] Sandboxed(byte[] bytes)
+    {
+        var c = ClassFile.Read(bytes);
+        return ScriptSandbox.Redirect(c) > 0 ? c.Write() : bytes;
     }
 
     /// <summary>The overlay's classes when its folder holds exactly what its marker lists (each by its SHA-256), else null.</summary>

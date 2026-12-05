@@ -222,6 +222,34 @@ public sealed class PlayerModuleTests : IDisposable
         Assert.Equal("world", model.Record.Files.Single(f => f.Path == "3d/models/hero.nod").Kind);
     }
 
+    /// <summary>What a Mac or Windows left in a pack (`__MACOSX`, `.DS_Store`, `._` files, `Thumbs.db`) is passed over with a note, not refused as code.</summary>
+    [Fact]
+    public void What_the_packers_own_system_left_is_passed_over_with_a_note()
+    {
+        string pack = Pack("Skins", ("materials/Prague/Wall.TGA", Tga(64, 128)), (".DS_Store", [0, 0, 0, 1, 66, 117, 100, 49]),
+            ("__MACOSX/materials/Prague/._Wall.TGA", [0, 5, 22, 7]), ("materials/Prague/._Wall.TGA", [0, 5, 22, 7]), ("materials/Thumbs.db", [1, 2]));
+        var report = Store().Add(pack, new ModuleImportOptions { By = "tests" }, Base(), TestContext.Current.CancellationToken);
+        Assert.True(report.Accepted, report.Refusal);
+        Assert.Equal(["materials/Prague/Wall.TGA"], report.Module!.Record.Files.Select(f => f.Path));
+        Assert.Contains(report.Notes, n => n.StartsWith("4 files its packer's own system left", StringComparison.Ordinal));
+        Assert.True(PackFiles.IsSystemLitter("desktop.ini"));
+        Assert.False(PackFiles.IsSystemLitter("materials/Prague/_Wall.TGA"));
+    }
+
+    /// <summary>A file outside 1.1's folders that the pack's scripts name is theirs to read: it goes to the module's script files, not its documents.</summary>
+    [Fact]
+    public void A_file_the_pack_s_scripts_name_is_kept_for_them_to_read()
+    {
+        byte[] cls = [0xCA, 0xFE, 0xBA, 0xBE, 0, 3, 0, 45, 1, 0, 23, .. "LastStand/laststand.cfg"u8, 1, 0, 6, .. "Reader"u8];
+        string pack = Pack("Stand", ("Codex/Reader.class", cls), ("LastStand/laststand.cfg", "waves=3\r\n"u8.ToArray()),
+            ("LastStand/readme.txt", "how to play\r\n"u8.ToArray()));
+        var report = Store().Add(pack, new ModuleImportOptions { By = "tests" }, Base(), TestContext.Current.CancellationToken);
+        Assert.True(report.Accepted, report.Refusal);
+        string folder = report.Module!.Folder;
+        Assert.Equal("waves=3\r\n", File.ReadAllText(Path.Combine(folder, PlayerModule.ScriptFilesFolderName, "LastStand", "laststand.cfg")));
+        Assert.False(File.Exists(Path.Combine(folder, PlayerModule.ScriptFilesFolderName, "LastStand", "readme.txt")));    // not named: a document
+    }
+
     [Fact]
     public void A_pack_the_import_knows_gets_its_plain_id_name_and_version_and_a_note()
     {
@@ -245,13 +273,14 @@ public sealed class PlayerModuleTests : IDisposable
             ("UI/sbLvlUp.tga", Tga(16, 16)), ("Strings/Game.nls", Encoding.ASCII.GetBytes("[strings]\n")), ("Video/Logo.bik", []));
         var m = Add(pack);
         var refused = m.Record.LeftOut.Where(o => o.Class is "code" or "program").ToDictionary(o => o.Path, o => o.Why);
-        Assert.Equal(7, refused.Count);
+        Assert.Equal(6, refused.Count);
         Assert.Contains("the game's program, patched", refused["Vampire.exe"], StringComparison.Ordinal);
         Assert.Contains("graphics wrapper", refused["D3D9.dll"], StringComparison.Ordinal);
         Assert.Contains("film player", refused["Binkw32.dll"], StringComparison.Ordinal);
         Assert.Contains("Miles", refused["Miles/FontFix.asi"], StringComparison.Ordinal);
         Assert.Contains("ReShade", refused["reshade-shaders/Shaders/x.fx"], StringComparison.Ordinal);
-        Assert.Contains("script code", refused["Codex/Door.java"], StringComparison.Ordinal);
+        // A 1.1 pack's Codex folder is its scripts now (1.2.0): taken, and run in the script sandbox.
+        Assert.Contains(m.Record.Code, c => c.Path == "Codex/Door.java");
         Assert.Contains("compiled Java class", refused["misc/x.class"], StringComparison.Ordinal);
         Assert.Contains(m.Record.LeftOut, o => o is { Class: "document", Path: "Masquerade.ini" });
         Assert.Equal(["Video/Logo.bik", "strings/Game.nls", "ui/sbLvlUp.tga"], m.Record.Files.Select(f => f.Path).Order(StringComparer.Ordinal));
@@ -303,6 +332,70 @@ public sealed class PlayerModuleTests : IDisposable
         Assert.False(File.Exists(Path.Combine(c.DataFolder, "Coded.nob")));
     }
 
+    /// <summary>
+    /// **A .nob that will not do says what to do** (issue 9): any zip reads, compressed as well as stored; one made in 7-Zip's own format and
+    /// named .nob is named for what it is; and one made of a pack's folder rather than of its contents, its files all one folder down where
+    /// the game would find none of them, is refused with the folder named. Neither leaves a folder behind.
+    /// </summary>
+    [Fact]
+    public void A_compressed_nob_reads_and_a_7z_or_a_wrapped_nob_is_refused_saying_what_to_do()
+    {
+        string deflated = Path.Combine(root, "packs", "Deflated.nob");
+        Directory.CreateDirectory(Path.GetDirectoryName(deflated)!);
+        using (var zip = ZipFile.Open(deflated, ZipArchiveMode.Create))
+            using (var s = zip.CreateEntry("3d/materials/deflated.tga", CompressionLevel.SmallestSize).Open()) s.Write(Tga(16, 16));
+        Assert.Single(Add(deflated).Record.Files);
+
+        string sevenZ = Path.Combine(root, "packs", "Seven.nob");
+        File.WriteAllBytes(sevenZ, [0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c, 0, 4, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]);
+        var refused = Store().Add(sevenZ, new ModuleImportOptions(), Base(), TestContext.Current.CancellationToken);
+        Assert.Contains("Seven.nob is a 7-Zip archive in 7-Zip's own format (7z) named .nob", refused.Refusal, StringComparison.Ordinal);
+        Assert.Contains("Archive format zip", refused.Refusal, StringComparison.Ordinal);
+        Assert.False(Directory.Exists(Path.Combine(Store().Folder, "seven")));                    // nothing left behind
+
+        string wrapped = Path.Combine(root, "packs", "Wrapped.nob");
+        Nob(wrapped, ("MyMod/3d/materials/wrapped.tga", Tga(16, 16)), ("MyMod/paths/wrapped.ncp", [1, 2, 3]));
+        refused = Store().Add(wrapped, new ModuleImportOptions(), Base(), TestContext.Current.CancellationToken);
+        Assert.Contains("Wrapped.nob has its files inside a folder (MyMod/)", refused.Refusal, StringComparison.Ordinal);
+        Assert.Contains("(3d, paths)", refused.Refusal, StringComparison.Ordinal);
+        Assert.Null(PlayerModuleImport.Wrapped(["3d/materials/a.tga", "MyMod/3d/materials/b.tga"]));     // some at its top: as 1.1 reads it
+    }
+
+    /// <summary>
+    /// **Any valid zip will do** (issue 9): a .nob a zip tool compressed with LZMA (7-Zip's choice), or a pack zipped with BZip2,
+    /// reads at import (SharpCompress) though .NET's reader, the game's, does not take those methods; the .nob is kept with its
+    /// files stored, as 1.1's own are, so the game and 1.1 read it, and its record is the file as kept.
+    /// </summary>
+    [Fact]
+    public void A_nob_or_a_pack_compressed_with_LZMA_or_BZip2_is_imported_and_the_nob_kept_stored()
+    {
+        static void Zip(string path, SharpCompress.Common.CompressionType method, params (string Name, byte[] Data)[] files)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            using var file = File.Create(path);
+            using var zip = new SharpCompress.Writers.Zip.ZipWriter(file, new SharpCompress.Writers.Zip.ZipWriterOptions(method));
+            foreach (var (name, data) in files) zip.Write(name, new MemoryStream(data), DateTime.Now);
+        }
+        string lzma = Path.Combine(root, "packs", "Squeezed.nob");
+        Zip(lzma, SharpCompress.Common.CompressionType.LZMA, ("3d/materials/squeezed.tga", Tga(16, 16)), ("paths/squeezed.ncp", [1, 2, 3]));
+        Assert.ThrowsAny<InvalidDataException>(() => new NobArchive(lzma).Read("paths/squeezed.ncp"));      // the game's reader alone
+
+        var report = Store().Add(lzma, new ModuleImportOptions { By = "tests" }, Base(), TestContext.Current.CancellationToken);
+        Assert.True(report.Accepted, report.Refusal);
+        Assert.Contains(report.Notes, n => n.StartsWith("Squeezed.nob was compressed with LZMA, which the game's reader does not take", StringComparison.Ordinal));
+        string kept = Path.Combine(report.Module!.Folder, PlayerModule.DataFolderName, "Squeezed.nob");
+        using (var nob = ZipFile.OpenRead(kept))
+            Assert.All(nob.Entries, e => Assert.Equal(e.Length, e.CompressedLength));                     // stored
+        Assert.Equal([1, 2, 3], new NobArchive(kept).Read("paths/squeezed.ncp"));
+        var archive = Assert.Single(report.Module.Record.Archives);
+        Assert.Equal(new FileInfo(kept).Length, archive.Size);
+        Assert.Equal(PlayerModule.HashFile(kept), archive.Sha256);
+
+        string pack = Path.Combine(root, "packs", "Bzipped.zip");
+        Zip(pack, SharpCompress.Common.CompressionType.BZip2, ("materials/bzipped.tga", Tga(16, 16)));
+        Assert.Single(Add(pack).Record.Files);
+    }
+
     [Fact]
     public void An_authored_module_keeps_its_id_and_manifest()
     {
@@ -315,6 +408,112 @@ public sealed class PlayerModuleTests : IDisposable
         Assert.Contains(m.Record.LeftOut, o => o is { Class: "document", Path: "FineWalls/notes.txt" });
         var refused = Store().Add(Path.Combine(root, "authored.zip"), new ModuleImportOptions { Id = "other" }, Base(), TestContext.Current.CancellationToken);
         Assert.Contains("an authored module keeps its own id", refused.Refusal, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_pack_s_patches_are_taken_as_data_and_a_patch_of_a_file_it_also_gives_whole_is_refused()
+    {
+        var module = Add(Pack("patching", ("Patches/strings/game.nls", Encoding.Latin1.GetBytes("UI_HELLO Hello\r\nremove UI_OLD\r\n")),
+                                          ("Patches/misc/Templates/darkAges/broadSword.txt", Encoding.Latin1.GetBytes("WEAPON_DAMAGE1 = 40\r\n"))));
+        Assert.True(File.Exists(Path.Combine(module.DataFolder, "Patches", "strings", "game.nls")));
+        Assert.True(File.Exists(Path.Combine(module.DataFolder, "Patches", "misc", "Templates", "darkAges", "broadSword.txt")));
+
+        var both = Store().Add(Pack("both", ("strings/game.nls", Encoding.Latin1.GetBytes("UI_A A\r\n")),
+                                            ("Patches/strings/game.nls", Encoding.Latin1.GetBytes("UI_B B\r\n"))), new ModuleImportOptions(), Base(),
+                               TestContext.Current.CancellationToken);
+        Assert.False(both.Accepted);
+        Assert.Contains("never both", both.Refusal);
+
+        var binary = Store().Add(Pack("binary", ("Patches/3d/models/hero.nod", Nod("hero_skin")), ("materials/Prague/Wall.TGA", Tga(64, 128, red: 5))),
+                                 new ModuleImportOptions(), Base(), TestContext.Current.CancellationToken);
+        Assert.True(binary.Accepted, binary.Refusal);
+        Assert.Contains(binary.LeftOut, l => l.Path.EndsWith("hero.nod", StringComparison.Ordinal) && l.Why.Contains("cannot be patched", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_patch_that_is_not_well_made_is_the_module_s_error()
+    {
+        var report = Store().Add(Pack("bad", ("Patches/strings/game.nls", Encoding.Latin1.GetBytes("UI_EMPTY\r\n"))), new ModuleImportOptions(), Base(),
+                                 TestContext.Current.CancellationToken);
+        Assert.True(report.Accepted, report.Refusal);
+        Assert.Contains(report.Module!.Record.Files, f => f.Path.EndsWith("game.nls", StringComparison.Ordinal) && f.Problem is { } p && p.Contains("has no text", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_table_s_patch_is_checked_against_the_table_s_columns()
+    {
+        var report = Store().Add(Pack("tables", ("Patches/misc/game.ndd", Encoding.Latin1.GetBytes("[discipline Feed]\r\ncast = 2\r\n")),
+                                                ("Patches/misc/game.ndg", Encoding.Latin1.GetBytes("[group DGRP_Common]\r\npower = 2\r\n")),
+                                                ("Patches/Chronicles/Prague.nsc", Encoding.Latin1.GetBytes("[location Haven]\r\nscene = HAVN_7_1.nsd\r\n"))),
+                                 new ModuleImportOptions(), Base(), TestContext.Current.CancellationToken);
+        Assert.True(report.Accepted, report.Refusal);
+        var files = report.Module!.Record.Files;
+        Assert.Contains(files, f => f.Path.EndsWith("game.ndd", StringComparison.Ordinal) && f.Problem is null);
+        Assert.Contains(files, f => f.Path.EndsWith("Prague.nsc", StringComparison.Ordinal) && f.Problem is null);
+        Assert.Contains(files, f => f.Path.EndsWith("game.ndg", StringComparison.Ordinal) && f.Problem is { } p && p.Contains("no column power", StringComparison.Ordinal));
+    }
+
+    /// <summary>A program's first bytes and an installer maker's mark (Inno Setup's), as an installer is made.</summary>
+    static byte[] InnoInstaller() => [.. "MZ"u8, .. new byte[200], .. "Inno Setup Setup Data (2.0.18)"u8, .. new byte[200]];
+
+    [Fact]
+    public void An_installer_added_is_refused_saying_what_it_is_and_how_to_get_at_its_files()
+    {
+        string exe = Path.Combine(root, "packs", "Mod Install.exe");
+        Put(exe, InnoInstaller());
+        var report = Store().Add(exe, new ModuleImportOptions(), Base(), TestContext.Current.CancellationToken);
+        Assert.False(report.Accepted);
+        Assert.Contains("is an Inno Setup installer", report.Refusal);
+        Assert.Contains("Install it into a copy of 1.1", report.Refusal);
+    }
+
+    [Fact]
+    public void An_installer_in_a_pack_is_refused_by_its_kind_and_the_module_is_said_not_to_be_the_whole_mod()
+    {
+        var pack = Pack("half", ("Setup.exe", InnoInstaller()), ("materials/Prague/Wall.TGA", Tga(64, 128, red: 10)));
+        var report = Store().Add(pack, new ModuleImportOptions(), Base(), TestContext.Current.CancellationToken);
+        Assert.True(report.Accepted, report.Refusal);
+        Assert.Contains(report.LeftOut, l => l.Path == "Setup.exe" && l.Why.StartsWith("an Inno Setup installer", StringComparison.Ordinal));
+        Assert.Contains(report.Notes, n => n.Contains("not the whole mod", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_folder_a_start_line_names_with_user_is_the_mods_own_data_and_scripts()
+    {
+        string dir = Path.Combine(root, "packs", "damned");
+        Put(Path.Combine(dir, "Damned", "run.bat"), "@echo off\r\ncd ..\r\nvampire -user Damned -console -nofog\r\n");
+        Nob(Path.Combine(dir, "Damned", "Damned.nob"), ("materials/damned/stone.tga", Tga(32, 32)));
+        Nob(Path.Combine(dir, "Textures.nob"), ("materials/damned/brick.tga", Tga(32, 32)));
+        var report = Store().Add(dir, new ModuleImportOptions(), Base(), TestContext.Current.CancellationToken);
+        Assert.True(report.Accepted, report.Refusal);
+        Assert.True(File.Exists(Path.Combine(report.Module!.DataFolder, "Damned.nob")), "the -user folder's archive is the module's");
+        Assert.True(File.Exists(Path.Combine(report.Module.DataFolder, "Textures.nob")));
+        Assert.Contains(report.Notes, n => n.Contains("-user Damned", StringComparison.Ordinal));
+        Assert.DoesNotContain(report.LeftOut, l => l.Class == "document" && l.Path.EndsWith(".nob", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_copy_of_1_1_a_mod_was_installed_into_gives_the_mod_and_leaves_the_install_its_saves_and_its_program()
+    {
+        string dir = Path.Combine(root, "packs", "copy");
+        Nob(Path.Combine(dir, "Resource.nob"), ("misc/x.txt", [1]));                    // not 1.1's own bytes: a changed archive, the mod's
+        Put(Path.Combine(dir, "Vampire.exe"), [.. "MZ"u8, 0, 0]);
+        Put(Path.Combine(dir, "SaveGames", "SP1", "save.dat"), [1, 2, 3]);
+        Put(Path.Combine(dir, "Readme.rtf"), "1.1's");
+        Put(Path.Combine(dir, "materials", "Prague", "Wall.TGA"), Tga(64, 128, red: 20));
+        var report = Store().Add(dir, new ModuleImportOptions { Id = "copy" }, Base(), TestContext.Current.CancellationToken);
+        Assert.True(report.Accepted, report.Refusal);
+        Assert.Contains(report.Notes, n => n.Contains("a copy of 1.1 with a mod installed into it", StringComparison.Ordinal));
+        Assert.True(File.Exists(Path.Combine(report.Module!.DataFolder, "materials", "Prague", "Wall.TGA")));
+        Assert.DoesNotContain(report.LeftOut, l => l.Path.Contains("SaveGames", StringComparison.Ordinal) || l.Path == "Vampire.exe" || l.Path == "Readme.rtf");
+    }
+
+    [Fact]
+    public void A_folder_that_is_not_there_is_said_to_be_not_there_not_an_unfinished_import()
+    {
+        var problems = new List<string>();
+        Assert.Null(PlayerModule.Open(Path.Combine(Store().Folder, "nowhere"), problems));
+        Assert.Contains("there is no such folder", Assert.Single(problems));
     }
 
     [Fact]
@@ -391,17 +590,69 @@ public sealed class PlayerModuleTests : IDisposable
 
     // ---- the checks ----------------------------------------------------------------------------------------------------------------
 
+    /// <summary>
+    /// **Patch clashes** (Q164): two modules' patches changing one entry warn which wins, entry by entry (and are not taken for two files
+    /// given whole); the override report shows every entry's sequence.
+    /// </summary>
+    [Fact]
+    public void Two_modules_patching_one_entry_warn_which_wins_and_the_report_shows_the_sequence()
+    {
+        Add(Pack("early", ("Patches/strings/game.nls", Encoding.Latin1.GetBytes("ONE one\r\nTWO two\r\n"))));
+        Add(Pack("late", ("Patches/strings/game.nls", Encoding.Latin1.GetBytes("TWO deux\r\nremove THREE\r\n"))));
+        var start = Prepare();
+        Assert.DoesNotContain(start.Warnings, w => w.Kind == "overlap");
+        var clash = Assert.Single(start.Warnings, w => w.Kind == "patch-clash");
+        Assert.Equal("warning: module late: strings/game.nls TWO: early and late both change 1 entry of the same files: late's is used, as it loads later; "
+                     + "to use early's, put it after late (module-order; module-overrides lists every one)", clash.Line);
+
+        using var layers = new LayeredFiles(Base(), start.Order);
+        var report = OverrideReport.Of(layers, TestContext.Current.CancellationToken);
+        var two = Assert.Single(report.Lines, l => l.Entry == "TWO");
+        Assert.True(two.Clash);
+        Assert.Equal("strings/game.nls TWO: early sets two, then late sets deux -> late's", two.Text);
+        Assert.DoesNotContain(report.Lines, l => l.Entry == "ONE");                     // one source alone (the stand-in base has no game.nls)
+        Assert.Empty(report.Unread);
+    }
+
+    /// <summary>
+    /// **A file a later module gives whole replaces the earlier patches of it** (as the game reads it): each patching module is warned its
+    /// changes are not used, and the report marks them so.
+    /// </summary>
+    [Fact]
+    public void A_file_a_later_module_gives_whole_warns_that_the_earlier_patches_of_it_are_not_used()
+    {
+        Add(Pack("early", ("Patches/strings/game.nls", Encoding.Latin1.GetBytes("ONE one\r\n"))));
+        Add(Pack("whole", ("strings/game.nls", Encoding.Latin1.GetBytes("ONE uno\r\n"))));
+        Add(Pack("late", ("Patches/strings/game.nls", Encoding.Latin1.GetBytes("ONE eins\r\n"))));
+        var start = Prepare();
+        var lost = Assert.Single(start.Warnings, w => w.Kind == "patch-replaced");
+        Assert.Equal("warning: module early: strings/game.nls: whole gives a file whole that early patches, and loads after it: early's changes to it are not used; "
+                     + "to keep them, put early after whole (module-order)", lost.Line);
+        Assert.DoesNotContain(start.Warnings, w => w.Kind == "patch-clash");             // early's is not used: nothing clashes
+
+        using var layers = new LayeredFiles(Base(), start.Order);
+        var one = Assert.Single(OverrideReport.Of(layers, TestContext.Current.CancellationToken).Lines, l => l.Entry == "ONE");
+        Assert.Equal("strings/game.nls ONE: whole gives the file whole, then early sets one (not used), then late sets eins -> late's", one.Text);
+    }
+
+    /// <summary>
+    /// A file that does not decode stops the start — **except a texture**, which is a warning: 1.1 draws the parts that use a
+    /// picture it cannot read with no texture and plays on (Maps of the Ages ships one).
+    /// </summary>
     [Fact]
     public void Two_modules_replacing_one_file_warn_which_wins_and_a_file_that_does_not_decode_is_an_error()
     {
         Add(Pack("first", ("materials/Prague/Wall.TGA", Tga(64, 128)), ("materials/Prague/extra.tga", Tga(8, 8))));
-        Add(Pack("second", ("materials/Prague/Wall.TGA", Tga(64, 128, red: 50)), ("materials/Prague/broken.tga", [1, 2, 3])));
+        Add(Pack("second", ("materials/Prague/Wall.TGA", Tga(64, 128, red: 50)), ("materials/Prague/broken.tga", [1, 2, 3]),
+                 ("sounds/broken.wav", [1, 2, 3])));
         var start = Prepare();
         var overlap = Assert.Single(start.Warnings, w => w.Kind == "overlap");
         Assert.Equal("warning: module second: materials/Prague/Wall.TGA: first and second both give 1 file: second's is used, as it loads later; to use first's, put it after second (module-order)", overlap.Line);
+        var picture = Assert.Single(start.Warnings, w => w.Kind == "decode-texture");
+        Assert.Equal("warning: module second: materials/Prague/broken.tga: 1 texture that cannot be read as a picture: the parts that use it are drawn with no texture, as 1.1 draws them; accept it if the game looks right; the pack may be damaged: get it again", picture.Line);
         var broken = Assert.Single(start.Errors);
         Assert.Equal("decode", broken.Kind);
-        Assert.StartsWith("error: module second: materials/Prague/broken.tga: a texture that cannot be read as a texture", broken.Line, StringComparison.Ordinal);
+        Assert.StartsWith("error: module second: sounds/broken.wav: a sound that cannot be read as a sound", broken.Line, StringComparison.Ordinal);
         Assert.False(start.CanStart);
         Assert.NotNull(Store().Accept(start));                                            // errors are never accepted
     }
@@ -426,15 +677,17 @@ public sealed class PlayerModuleTests : IDisposable
     }
 
     [Fact]
-    public void A_model_whose_texture_is_found_nowhere_is_an_error()
+    public void A_model_whose_texture_is_found_nowhere_is_a_warning_accepted_once()
     {
         Add(Pack("lost", ("3d/models/ghoul.nod", Nod("ghoul_skin", "hero_skin"))));
-        var error = Assert.Single(Prepare().Errors);
-        Assert.Equal("missing", error.Kind);
-        Assert.Equal("error: module lost: 3d/models/ghoul.nod (ghoul_skin): 1 model uses a material or texture found nowhere, in 1.1's files or the enabled modules "
-            + "(named in brackets); the pack is missing files, or needs another module on: get the pack whole, or turn it off", error.Line);
+        var start = Prepare();
+        Assert.DoesNotContain(start.Problems, p => p.IsError);
+        var warning = Assert.Single(start.Warnings, w => w.Kind == "missing");
+        Assert.Equal("warning: module lost: 3d/models/ghoul.nod (ghoul_skin): 1 model uses a material or texture found nowhere, in 1.1's files or the enabled modules "
+            + "(named in brackets); those parts are drawn with no texture, as 1.1 draws them: the pack may be missing files, need another module on, "
+            + "or name them wrongly itself", warning.Line);
         Add(Pack("found", ("3d/materials/ghoul_skin.tga", Tga(16, 16))));
-        Assert.DoesNotContain(Prepare().Problems, p => p.IsError);
+        Assert.DoesNotContain(Prepare().Warnings, w => w.Kind == "missing");
     }
 
     [Fact]
@@ -555,7 +808,7 @@ public sealed class PlayerModuleTests : IDisposable
         var start = Prepare();
         var refused = Assert.Single(start.Errors);
         Assert.Equal("action", refused.Kind);
-        Assert.StartsWith("error: module vault-button: module.json: it binds the element sbOdd to \"open-the-gates\", which is not one of Vitomir's interface actions (open-advancement, open-vault,",
+        Assert.StartsWith("error: module vault-button: module.json: it binds the element sbOdd to \"open-the-gates\", which is neither one of Vitomir's interface actions (open-advancement, open-vault,",
                           refused.Line, StringComparison.Ordinal);
         Assert.Contains(start.Problems, p => p is { Level: ProblemLevel.Note, Kind: "action" } && p.Text == "sbMapButton is one of 1.1's own status bar elements: it keeps 1.1's behaviour, and its binding to open-vault is not used");
         Assert.Contains(start.Problems, p => p is { Level: ProblemLevel.Note, Kind: "action" } && p.Text == "no status bar layout of the game with these modules has an element sbNowhere: its binding to regroup does nothing");

@@ -188,9 +188,12 @@ public sealed partial class CodexScenes
     /// <summary>
     /// The game's own developer console (`Engine.Ui.DevConsole` with `ConsoleCommands`), which a
     /// script's line runs through when there is one — the same line, history and table as a typed
-    /// one. Without one, <see cref="Execute"/> runs the two a script can reach.
+    /// one. Without one, <see cref="Execute"/> runs the two a script can reach. **The game's own, one a game**: it was one for
+    /// the whole program, so a game started from the menus after another ran its scripts' lines through the last game's console,
+    /// whose things were gone — Age of Redemption's convent asks `cash 1000` as its scene begins, and the second new game's
+    /// threw (an ObjectDisposedException), lost the rest of that `beginscene` and started with no opening.
     /// </summary>
-    public static Func<string, bool>? ConsoleLine { get; set; }
+    public Func<string, bool>? ConsoleLine { get; set; }
 
     /// <summary>The item after or before this one in its owner's pack, or 0.</summary>
     int Neighbour(object? self, int step)

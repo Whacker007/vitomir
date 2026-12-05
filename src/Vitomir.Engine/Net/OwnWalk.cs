@@ -480,7 +480,7 @@ public sealed class OwnWalk(Func<WorldThing?> me)
         if (her.Actor is not { } a) return true;
         if (now < a.BusyUntil || a.Dead || a.Has2(Actor.Flag2.Restrained)) return false;
         if (a.Action is not (Rpg.ActionMode.None or Rpg.ActionMode.Move)) return false;
-        return her.Animation?.Action is not { } playing || Anim.ChatLips.Local(playing);
+        return her.Animation?.Action is null;
     }
 
     /// <summary>Her place after this frame's step, in the history at the step's end (her keyboard walk's own, as the host's snapshot is after its turn's).</summary>

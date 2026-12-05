@@ -1290,6 +1290,12 @@ public sealed class Player
     /// </summary>
     public void Reanimate() => Animate(force: true);
 
+    /// <summary>Whether <paramref name="mode"/> is one of the locomotion's moving modes: the walk, run and limp families, sixteen each (their weapons' and the utility stances).</summary>
+    public static bool Gait(int mode) =>
+        mode is >= ModeWalk and < ModeWalk + 16
+             or >= ModeRun and < ModeRun + 16
+             or >= ModeLimp and < ModeLimp + 16;
+
     /// <summary>
     /// The idle flourish: the character's <c>idle</c> — or its weapon's own,
     /// <c>idle_onehand</c> and the rest, sixteen modes on from <see cref="ModeIdle"/> by the same

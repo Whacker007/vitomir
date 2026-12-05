@@ -196,6 +196,7 @@ public sealed partial class Launcher
         Films.Shutdown();
         Films = NewFilms(folder);
         skipOpening = null;
+        windowKeys = null;
         Settings = LauncherSettings.Read(folder);
         options.LogTo?.Invoke(folder);
         ends = 0;
@@ -467,7 +468,7 @@ public sealed partial class Launcher
                 Page = a.Argument;
                 focus = "tab" + char.ToUpperInvariant(Page[0]) + Page[1..];
                 openWhy = "";
-                if (Page == "play") { Recheck(); skipOpening = null; }
+                if (Page == "play") { Recheck(); skipOpening = null; windowKeys = null; }
                 if (Page == "films") Films.Opened();
                 break;
             case "quit":
@@ -515,6 +516,12 @@ public sealed partial class Launcher
             case "skipopening":
                 SetSkipOpening(a.Argument switch { "on" => true, "off" => false, _ => a.Scope.Flag("skipOpening") });
                 break;
+            case "vsync":
+                SetVSync(a.Argument switch { "on" => true, "off" => false, _ => a.Scope.Flag("vsync") });
+                break;
+            case "framelimit":
+                ChooseFrameLimit(a.Argument);
+                break;
             case "verify":
                 Setup.StartVerify();
                 break;
@@ -542,6 +549,18 @@ public sealed partial class Launcher
                 // A row's chevron or name (its mark-less checkbox wrote its own "open"), or a developer's step (turned over): its details
                 // opened or closed under it; several may be open.
                 Turn(Modules.Open, a.Argument, a.Source is not null ? a.Scope.Flag("open") : !Modules.Open.Contains(a.Argument));
+                break;
+            case "overridesopen":
+                // The Checks' "Which module wins", opened or closed (its mark-less checkbox wrote its own "overridesOpen"), or a developer's step.
+                Modules.OverridesOpen = a.Source is not null ? a.Scope.Flag("overridesOpen") : a.Argument switch { "on" => true, "off" => false, _ => !Modules.OverridesOpen };
+                break;
+            case "overridesall":
+                // Every file and entry more than one source gives, or the clashes alone.
+                Modules.OverridesAll = a.Source is not null ? a.Scope.Flag("overridesAll") : a.Argument switch { "on" => true, "off" => false, _ => !Modules.OverridesAll };
+                break;
+            case "overridesorder" when a.Argument is "file" or "module":
+                // The report's lines in the order of their files, or grouped under the module used.
+                Modules.OverridesByModule = a.Argument == "module";
                 break;
             case "notusedopen" when Modules.Rows.Any(r => r.Id == a.Argument):
                 // A module's folded line of files not used, opened or closed (as moduleopen).
@@ -686,16 +705,17 @@ public sealed partial class Launcher
     }
 
     /// <summary>
-    /// **Add a module…**: a notice asking where the pack is (a folder, or a zip or <c>.nob</c> file), each answer the window's picker; the
+    /// **Add a module…**: a notice asking where the pack is (a folder, or a file: a zip, a <c>.nob</c> or an installer the import reads
+    /// without running it), each answer the window's picker; the
     /// import itself runs on the Modules page (<see cref="ModulesPage.StartAdd"/>).
     /// </summary>
     void AskAdd()
     {
         if (Modules.Importing || FolderBlock is not null) return;
         Notice = new("add", "Add a module",
-            [new("Add it from the folder you unpacked it into, or from its zip or .nob.")],
+            [new("Add it from the folder you unpacked it into, or from its file: a zip, a .nob or its installer (.msi, .cab or .exe).")],
             [("Folder…", () => { Notice = null; pick = PickFor.ModuleFolder; }),
-             ("Zip or .nob…", () => { Notice = null; pick = PickFor.ModuleFile; }),
+             ("A file…", () => { Notice = null; pick = PickFor.ModuleFile; }),
              ("Cancel", () => Notice = null)], Default: 0, Cancel: 2);
     }
 
@@ -728,6 +748,19 @@ public sealed partial class Launcher
                  + $"Replacing it takes {these} and keeps its place in the load order and whether it is enabled.")],
             [("Replace", () => { Notice = null; Modules.StartReplace(); }),
              ("Cancel", () => { Notice = null; Modules.ForgetReplace(); })], Default: 1, Cancel: 1);
+    }
+
+    /// <summary>
+    /// **Add X?**: a pack that carries code (1.2.0, the module SDK). Code runs with the player's rights, so it is taken only when they say
+    /// so: **Add**, or **Cancel** (the default), which changes nothing.
+    /// </summary>
+    void AskCodeModule(CodeQuestion q)
+    {
+        Notice = new("codemodule", $"Add {q.Name}?",
+            [new($"{q.Name} carries code ({SetupWords.Plain(q.Assembly)}). Code runs with your rights on this PC, as any program you start does: "
+                 + "add it only if you trust where it came from. Everybody in a network game needs the same code.")],
+            [("Add", () => { Notice = null; Modules.StartWithCode(); }),
+             ("Cancel", () => { Notice = null; Modules.ForgetCode(); })], Default: 1, Cancel: 1);
     }
 
     /// <summary>Why a first start's choices cannot be made now (a move runs), or null.</summary>
@@ -848,18 +881,117 @@ public sealed partial class Launcher
         Play();
     }
 
+    // ---- the game's frames ------------------------------------------------------------------------------------------------------
+
+    /// <summary>The frame limit's box (its Other choice), as the screen names it.</summary>
+    public const string FrameLimitBox = "frameLimitText";
+
+    /// <summary>
+    /// The game's window settings (the platform's <c>Games\&lt;game&gt;\window.json</c> in the user folder), where the Play page's
+    /// VSync and frame limit are kept (FrameKeys): the same keys the game reads as it starts and a player may write by hand.
+    /// </summary>
+    public string WindowSettingsPath => Vitomir.Platform.Windowing.GameWindowSettings.PathFor(options.UserData, Game);
+
+    Vitomir.Platform.Windowing.WindowKeys? windowKeys;
+
+    /// <summary>The window's keys, read once and kept (read again when the Play page is opened, as <see cref="SkipOpening"/>).</summary>
+    Vitomir.Platform.Windowing.WindowKeys WindowKeysNow => windowKeys ??= new Vitomir.Platform.Windowing.GameWindowSettings(WindowSettingsPath).Read();
+
+    /// <summary>Whether the game waits for the screen's refresh (the window's <c>vsync</c>; on unless set off).</summary>
+    public bool VSync => Vitomir.Platform.Windowing.FrameKeys.VSyncOn(WindowKeysNow);
+
+    /// <summary>The game's frame limit, frames a second (the window's <c>framelimit</c>; 0 for none).</summary>
+    public int FrameLimit => Vitomir.Platform.Windowing.FrameKeys.Limit(WindowKeysNow);
+
+    // The Other choice's box: what is typed (digits only), and whether Other is chosen while a number is typed in it.
+    string frameLimitText = "";
+    bool frameOther;
+
+    /// <summary>The frame-limit choice the page shows: one of the offered limits, or <c>other</c>.</summary>
+    public string FrameLimitChoice =>
+        !frameOther && Vitomir.Platform.Windowing.FrameKeys.Offered.Contains(FrameLimit) ? FrameLimit.ToString(CultureInfo.InvariantCulture) : "other";
+
+    void FillFrames(ScreenData d)
+    {
+        int limit = FrameLimit;
+        if (Editing != FrameLimitBox && FrameLimitChoice == "other" && !frameOther) frameLimitText = limit.ToString(CultureInfo.InvariantCulture);
+        d.Set("vsync", VSync);
+        d.Set("frameLimit", FrameLimitChoice);
+        d.Set("frameLimitText", frameLimitText);
+        d.Set("frameNote", FrameNote(VSync, limit));
+    }
+
+    /// <summary>The line under the frame settings: what they come to, and when they take effect.</summary>
+    public static string FrameNote(bool vsync, int limit) => (vsync, limit) switch
+    {
+        (true, 0) => "The game draws a picture for each refresh of your screen. Changes take effect the next time the game starts.",
+        (true, _) => $"The game draws at most {limit} pictures a second, and waits for your screen's refresh. Changes take effect the next time the game starts.",
+        (false, 0) => "The game draws as many pictures as it can (at most 1,000 a second); pictures may tear. Changes take effect the next time the game starts.",
+        _ => $"The game draws at most {limit} pictures a second, without waiting for your screen; pictures may tear. Changes take effect the next time the game starts.",
+    };
+
+    /// <summary>The window's keys given, written in place (every other key kept), and read again.</summary>
+    void WriteWindowKeys(string what, params KeyValuePair<string, string>[] values)
+    {
+        if (FolderBlock is { } blocked) { playResult = blocked; return; }
+        try { new Vitomir.Platform.Windowing.GameWindowSettings(WindowSettingsPath).Write(values); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            playResult = $"The setting could not be saved: {SetupWords.Plain(e.Message)}.";
+        }
+        windowKeys = null;
+        say($"launcher: {what}");
+    }
+
+    void SetVSync(bool on) =>
+        WriteWindowKeys($"VSync: {Vitomir.Platform.Windowing.FrameKeys.Word(on)}",
+            new KeyValuePair<string, string>(Vitomir.Platform.Windowing.FrameKeys.VSync, Vitomir.Platform.Windowing.FrameKeys.Word(on)));
+
+    void SetFrameLimit(int limit) =>
+        WriteWindowKeys(limit == 0 ? "frame limit: none" : $"frame limit: {limit} a second",
+            new KeyValuePair<string, string>(Vitomir.Platform.Windowing.FrameKeys.FrameLimit, limit.ToString(CultureInfo.InvariantCulture)));
+
+    /// <summary>A frame-limit radio: an offered limit (written at once), or <c>other</c> (the box's number, when it holds one).</summary>
+    void ChooseFrameLimit(string choice)
+    {
+        if (choice == "other") { frameOther = true; UseFrameLimitText(); return; }
+        if (!int.TryParse(choice, NumberStyles.Integer, CultureInfo.InvariantCulture, out int limit)) return;
+        frameOther = false;
+        SetFrameLimit(Vitomir.Platform.Windowing.FrameKeys.Parse(limit.ToString(CultureInfo.InvariantCulture)));
+    }
+
+    /// <summary>Digits typed into the frame limit's box (anything else is passed over; four at most), which chooses Other.</summary>
+    void TypeFrameLimit(string text)
+    {
+        foreach (char c in text)
+            if (c is >= '0' and <= '9' && frameLimitText.Length < 4) frameLimitText += c;
+        frameOther = true;
+    }
+
+    /// <summary>The box's number written as the limit (Enter, or Other chosen): none when it is empty or 0, at most 1,000.</summary>
+    void UseFrameLimitText()
+    {
+        if (frameLimitText.Length == 0) return;
+        int limit = Vitomir.Platform.Windowing.FrameKeys.Parse(frameLimitText);
+        frameLimitText = limit.ToString(CultureInfo.InvariantCulture);
+        SetFrameLimit(limit);
+        frameOther = !Vitomir.Platform.Windowing.FrameKeys.Offered.Contains(limit);
+    }
+
     // ---- typing ---------------------------------------------------------------------------------------------------------------
 
     void BeginEdit(string field)
     {
+        if (field == FrameLimitBox) { Editing = field; editWas = frameLimitText; return; }
         if (field != "path") return;
         Editing = field;
         editWas = Setup.Path;
     }
 
-    /// <summary>Text typed into the box being typed in (which selects the Another folder radio).</summary>
+    /// <summary>Text typed into the box being typed in (which selects the Another folder radio, or the frame limit's Other).</summary>
     public void Type(string text)
     {
+        if (Editing == FrameLimitBox) { TypeFrameLimit(text); return; }
         if (Editing != "path" || text.Length == 0) return;
         Setup.Typed(Setup.Path + text.Replace("\r", "", StringComparison.Ordinal).Replace("\n", "", StringComparison.Ordinal));
     }
@@ -867,6 +999,7 @@ public sealed partial class Launcher
     /// <summary>Backspace in the box (a word at a time with <paramref name="word"/>).</summary>
     public void Backspace(bool word = false)
     {
+        if (Editing == FrameLimitBox) { frameLimitText = word || frameLimitText.Length == 0 ? "" : frameLimitText[..^1]; return; }
         if (Editing != "path" || Setup.Path.Length == 0) return;
         if (!word) { Setup.Typed(Setup.Path[..^1]); return; }
         int cut = Setup.Path.TrimEnd('\\', '/', ' ').LastIndexOfAny(['\\', '/', ' ']);
@@ -877,6 +1010,14 @@ public sealed partial class Launcher
     public void EndEdit(bool commit, bool putBack = false)
     {
         if (Editing is null) return;
+        if (Editing == FrameLimitBox)
+        {
+            Editing = null;
+            if (putBack && editWas is not null) frameLimitText = editWas;
+            editWas = null;
+            if (commit) UseFrameLimitText();
+            return;
+        }
         Editing = null;
         if (putBack && editWas is not null && editWas != Setup.Path) Setup.Typed(editWas);
         editWas = null;
@@ -955,6 +1096,11 @@ public sealed partial class Launcher
         if (Modules.ReplaceAsked is { } replacing && Notice is null && !Modules.Importing)
         {
             AskReplaceModule(replacing);
+            changed = true;
+        }
+        if (Modules.CodeAsked is { } carrying && Notice is null && !Modules.Importing)
+        {
+            AskCodeModule(carrying);
             changed = true;
         }
         if (Running is { Ended.IsCompleted: true } game)
@@ -1056,7 +1202,9 @@ public sealed partial class Launcher
     [
         ("user", "Your user folder", options.UserData, "Settings, logs, saves and the original game's files (imported)."),
         ("logs", "The logs", Path.Combine(options.UserData, "Logs"), "launcher.log and each game's log."),
-        ("saves", "Your saves", Setup.Service.SavesFolder, "SP0 is the autosave."),
+        Modules.SavesOn is { Manifest.Saves: { } own } keeper
+            ? ("saves", "Your saves", Path.Combine(Setup.Service.ClassicFolder, own), $"{keeper.Manifest.Name}'s own, while it is on. SP0 is the autosave.")
+            : ("saves", "Your saves", Setup.Service.SavesFolder, "SP0 is the autosave."),
         ("imported", "The original game's files (imported)", Setup.Service.DataFolder, "Setup's copy of them, from your copy of the game."),
         ("program", "Vitomir's own folder", TopFolder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar), "vitomir-launcher.exe, vitomir.ini when there is one, and its programs in bin."),
     ];
@@ -1112,6 +1260,7 @@ public sealed partial class Launcher
         d.Set("playNote", Settings.CloseOnStart ? "" : "The launcher hides while the game is running.");
         d.Set("canCloseOnStart", FolderBlock is null);
         d.Set("skipOpening", SkipOpening);
+        FillFrames(d);
         d.Set("closeOnStartWhy", FolderBlock is null ? "" : folderItem.Fix == "choices" ? "Choose your user folder first (above)." : FolderBlock);
         FillReady(modulesNote);
 
@@ -1477,6 +1626,21 @@ public sealed partial class Launcher
                 add().Set("head", head).Set("files", files).Set("todo", todo).Set("hasFiles", files.Length > 0).Set("hasTodo", todo.Length > 0)
                      .Set("error", p.Level == ProblemLevel.Error).Set("warning", p.Level == ProblemLevel.Warning).Set("note", p.Level == ProblemLevel.Note);
             }
+        });
+        // Which module wins (Q164, as MechWarrior 5: Mercenaries' mod loader shows it): closed at first, under the checks; each module's
+        // count, then the clashes, or every file and entry more than one source gives.
+        var report = checking ? null : m.Overrides;
+        d.Set("hasOverrides", report is not null && report.Lines.Count > 0);
+        d.Set("overridesOpen", m.OverridesOpen).Set("overridesChevron", m.OverridesOpen ? "open" : "closed")
+         .Set("overridesHint", m.OverridesOpen ? "Hide" : "Show").Set("overridesOrder", m.OverridesByModule ? "module" : "file");
+        d.Set("overridesAll", m.OverridesAll);
+        d.Set("overridesLine", report is null ? "" : ModulesPage.OverridesLine(report));
+        d.Set("overridesAllLine", report is null ? "" : $"Show every file and entry more than one source gives ({N(report.Lines.Count)})");
+        var overrideLines = report is null || !m.OverridesOpen ? [] : ModulesPage.OverrideLines(report, start?.Order ?? [], m.OverridesAll, names, m.OverridesByModule);
+        Rows("overrides", string.Join("\n", overrideLines.Select(l => (l.Head ? "h" : l.Caution ? "c" : " ") + l.Text)), add =>
+        {
+            foreach (var l in overrideLines)
+                add().Set("line", l.Text).Set("head", l.Head).Set("caution", l.Caution && !l.Head).Set("plain", !l.Caution && !l.Head);
         });
         d.Set("canAccept", m.CanAccept && !setupBusy);
         d.Set("acceptNote", "Asked again when the modules change.");

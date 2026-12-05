@@ -259,7 +259,7 @@ public static class UnassignedLocals
     static int U2(byte[] c, int o) => BinaryPrimitives.ReadUInt16BigEndian(c.AsSpan(o));
 
     /// <summary>An instruction's length in bytes (JVMS §6.5).</summary>
-    static int Length(byte[] c, int pc)
+    internal static int Length(byte[] c, int pc)
     {
         int op = c[pc];
         switch (op)

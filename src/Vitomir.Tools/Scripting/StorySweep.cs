@@ -12,6 +12,7 @@ using Vitomir.Engine;
 using Vitomir.Engine.Ai;
 using Vitomir.Engine.Audio;
 using Vitomir.Engine.Diagnostics;
+using Vitomir.Engine.Net;
 using Vitomir.Engine.Rpg;
 using Vitomir.Engine.Vfs;
 using Vitomir.Engine.World;
@@ -59,6 +60,14 @@ public sealed class StorySweep(GameFiles files, CodexCompiler compiler)
     /// anything that throws is a finding.
     /// </summary>
     public bool SaveCheck { get; init; }
+
+    /// <summary>
+    /// <c>--story-sweep-net</c> (ours): the multiplayer chronicles' places instead of the single-player ones, each started as a
+    /// host starts it — a game server hosting it, the network's natives in place (`Codex.NetIsConnected` true, the host's
+    /// places), the host playing the sweep's player and nobody joined — so a script's network branches run, as Age of Redemption's cooperative chronicle (`newaor`)
+    /// and 1.1's own multiplayer stories take them. The save check is a single player's and is not run with it.
+    /// </summary>
+    public bool Net { get; init; }
 
     /// <summary>One place to start: a chronicle's location with one of its scenes.</summary>
     /// <param name="Origin"><c>chronicle</c> for the scene the location line names; <c>advance</c> for
@@ -129,11 +138,11 @@ public sealed class StorySweep(GameFiles files, CodexCompiler compiler)
     /// same chapter — or the latest chapter before it, or the first. A scene is a level's when its
     /// name starts with the level's name after its prefix (<c>P1_CNVT</c> → <c>CNVT_3_3</c>).
     /// </summary>
-    public static List<Target> Targets(GameFiles files, ChronicleSet set)
+    public static List<Target> Targets(GameFiles files, ChronicleSet set, bool net = false)
     {
         var list = new List<Target>();
         var named = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var single = set.All.Where(c => !c.Data.Kind.HasFlag(NscChronicleFlags.Multiplayer)).ToList();
+        var single = set.All.Where(c => c.Data.Kind.HasFlag(NscChronicleFlags.Multiplayer) == net).ToList();
         foreach (var c in single)
             for (int i = 0; i < c.Count; i++)
             {
@@ -194,6 +203,7 @@ public sealed class StorySweep(GameFiles files, CodexCompiler compiler)
         ScriptException.Made = (w, root) => { lock (failures) failures.Add((w, root)); };
         CodexScenes? scenes = null;
         CodexHost? host = null;
+        GameServer? server = null;
         var streamsBefore = Chance.Game;
         try
         {
@@ -291,7 +301,23 @@ public sealed class StorySweep(GameFiles files, CodexCompiler compiler)
                 PlayFilm = name => { films.Add(name); return false; },
             };
             audio.Enter(place);                                                   // the place's sound starts before its scripts
+            if (Net)
+            {
+                // Hosted, as a network game's host starts the place: the server and the network's natives first. The host
+                // plays the sweep's player (slot 0), so a conversation it starts runs here as on a playing host's machine.
+                var hostActor = place.Player?.Thing.Actor;
+                server = new GameServer(GameSettings.For(chronicle, "Story sweep", GameFlags.AutoStoryteller), new NetPeer(0),
+                                        hostActor is null ? null : new NetCharacter { Type = hostActor.Type, Clan = hostActor.Clan ?? "" })
+                         { Qol = new Qol(), Fixes = new Fixes() };
+                NetNatives.Register(scenes, server);
+            }
             scenes.Enter(place);
+            if (server is not null)
+            {
+                server.Places.Chronicle = scenes.Chronicle;
+                server.Start();
+                server.Enter(place, place.Player?.Thing);
+            }
             result.Started = true;
             result.Scripts = scenes.Running.Count();
             var sim = new Simulation(place) { Scripts = scenes, Camera = camera, Talk = talk };
@@ -305,6 +331,7 @@ public sealed class StorySweep(GameFiles files, CodexCompiler compiler)
                 try
                 {
                     sim.Step(Step);
+                    server?.Places.Step(Step);                                      // a host's other live places
                     inRow = 0;
                 }
                 catch (Exception e)
@@ -338,7 +365,7 @@ public sealed class StorySweep(GameFiles files, CodexCompiler compiler)
             result.NativeCalls = host.Calls;
             result.PartyAlive = party.Any(t => !t.Actor!.Dead);
             foreach (var film in films) result.Findings.Add(new("film", $"a script asked for the film {film}", film));
-            if (SaveCheck)
+            if (SaveCheck && !Net)
             {
                 Engine.Save.SaveGame? first = null;
                 try { first = Engine.Save.SaveCapture.Take(place, session, campaign); }
@@ -357,6 +384,7 @@ public sealed class StorySweep(GameFiles files, CodexCompiler compiler)
         finally
         {
             try { scenes?.Leave(); } catch (Exception e) { result.Findings.Add(new("exception", $"leaving: {e.GetType().Name}: {First(e.Message)}", "")); }
+            server?.Dispose();
             ScriptException.Made = null;
             if (streamsBefore is null) Chance.Stop(); else Chance.Start(streamsBefore);
         }
@@ -365,6 +393,7 @@ public sealed class StorySweep(GameFiles files, CodexCompiler compiler)
         if (host is not null)
             foreach (var (key, n) in host.Missing.OrderBy(k => k.Key, StringComparer.Ordinal))
                 result.Findings.Add(new("native-missing", key, $"{n} call{(n == 1 ? "" : "s")}"));
+        host?.Forget();                                                             // so the next target does not keep this one's game
         // The script failures with what the script threw; their one-line log messages are left out below.
         var failed = new HashSet<string>(StringComparer.Ordinal);
         foreach (var (wrapped, root) in failures)
@@ -448,7 +477,7 @@ public sealed class StorySweep(GameFiles files, CodexCompiler compiler)
             };
             made(scenes);
             scenes.Reset();
-            if (read.Chronicle is { } story) { scenes.ArmChronicle(story.Scripts); scenes.WeatherEffect = story.Weather ?? ""; }
+            if (read.Chronicle is { } story) { scenes.ArmChronicle(story.Scripts); scenes.ArmChronicleTimers(story.Timers ?? []); scenes.WeatherEffect = story.Weather ?? ""; }
             scenes.Arm(into, restore);
             audio.Enter(into);
             // The second save is taken where the load is whole and nothing has begun: every script made
@@ -512,7 +541,7 @@ public sealed class StorySweep(GameFiles files, CodexCompiler compiler)
     /// a place's thing list comes back turned round (the load links each record at
     /// the head); and a character with a mind — not player-type — has its discipline list turned round
     /// by the load and its AI file's disciplines learnt again as its mind is made,
-    /// which renumbers its quick slots and selects the first.
+    /// which renumbers its quick slots and selects the first. And a thing's own (<see cref="Thing"/>).
     /// </summary>
     static void Expected(System.Text.Json.Nodes.JsonNode? x, System.Text.Json.Nodes.JsonNode? y)
     {
@@ -524,6 +553,9 @@ public sealed class StorySweep(GameFiles files, CodexCompiler compiler)
             // Anything made after the load goes in at the head; the rest is the saved order turned round.
             if (after.Where(reversed.Contains).SequenceEqual(reversed.Where(after.Contains))) { ox.Remove("listOrder"); oy.Remove("listOrder"); }
         }
+        if (ox["things"] is System.Text.Json.Nodes.JsonObject sx && oy["things"] is System.Text.Json.Nodes.JsonObject sy)
+            foreach (var (id, node) in sx.ToList())
+                if (node is System.Text.Json.Nodes.JsonObject a && sy[id] is System.Text.Json.Nodes.JsonObject b) Thing(id, a, b);
         // Every character's discipline list is compared by name, since the load turns it round;
         // a character with a mind has its AI file's learnt again and its quick slots and
         // selection made afresh, so those are left out for one that is not player-type.
@@ -550,6 +582,41 @@ public sealed class StorySweep(GameFiles files, CodexCompiler compiler)
                 actor["disciplines"] = byName;
                 if (ai) actor.Remove("discipline");
             }
+        }
+    }
+
+    /// <summary>
+    /// A thing's own differences a load makes on purpose (2026-12-02, the whole game's sweep read thing by thing):
+    /// <list type="bullet">
+    /// <item>**a character on a `WalkCycle` beat faces its next point** — its `restored` sends it on, as 1.1's does, a
+    /// walk being unsaved: its heading is set aside;</item>
+    /// <item>**a capture list comes back in another order** (each script made again newest first, and 1.1's `CaptureThing` keeps a
+    /// hold where it is): compared as a set;</item>
+    /// <item>**Stephansdom's weight goes home** (the repair `pendulumhome`, `CodexScenes.Pendulum.cs`): where it is and its swing
+    /// are set aside;</item>
+    /// <item>**a thing made while the game ran, saved standing on nothing, is put on the floor** as its mind is made (ours: 1.1 reads
+    /// it back onto no surface and its first step finds one): the lift and the home it gets are set aside.</item>
+    /// </list>
+    /// </summary>
+    static void Thing(string id, System.Text.Json.Nodes.JsonObject x, System.Text.Json.Nodes.JsonObject y)
+    {
+        string script = x["script"]?["class"]?.ToString() ?? "";
+        if (script.StartsWith("WalkCycle", StringComparison.Ordinal)
+            && x["orientation"] is System.Text.Json.Nodes.JsonArray { Count: 3 } ox && y["orientation"] is System.Text.Json.Nodes.JsonArray { Count: 3 } oy)
+            oy[2] = ox[2]?.DeepClone();
+        if (x["captures"] is System.Text.Json.Nodes.JsonArray cx && y["captures"] is System.Text.Json.Nodes.JsonArray cy && cx.Count == cy.Count
+            && cx.Select(n => n?.ToJsonString()).Order(StringComparer.Ordinal).SequenceEqual(cy.Select(n => n?.ToJsonString()).Order(StringComparer.Ordinal)))
+            y["captures"] = cx.DeepClone();
+        if (script == "STE1_Pendulum")
+            foreach (var key in new[] { "position", "orientation", "home", "homeOrientation", "track" }) { x.Remove(key); y.Remove(key); }
+        if (id.Contains('~') && x["home"] is null && y["home"] is not null
+            && x["position"] is System.Text.Json.Nodes.JsonArray { Count: 3 } px && y["position"] is System.Text.Json.Nodes.JsonArray { Count: 3 } py
+            && px[0]?.GetValue<double>() == py[0]?.GetValue<double>() && px[1]?.GetValue<double>() == py[1]?.GetValue<double>()
+            && py[2]?.GetValue<double>() >= px[2]?.GetValue<double>())
+        {
+            y["position"] = px.DeepClone();
+            y.Remove("home");
+            y.Remove("homeOrientation");
         }
     }
 
@@ -649,10 +716,11 @@ public sealed class StorySweep(GameFiles files, CodexCompiler compiler)
     /// hangs (<see cref="HangMs"/>) is written as such and ends the sweep, since its thread cannot be
     /// stopped; the rest can be run with <c>--story-sweep-only</c>. Answers 0, or 3 after a hang.
     /// </summary>
-    public static int Sweep(GameFiles files, CodexCompiler compiler, string dir, string? only, float seconds, TextWriter log, float buff = 0f, bool saveCheck = false)
+    public static int Sweep(GameFiles files, CodexCompiler compiler, string dir, string? only, float seconds, TextWriter log, float buff = 0f,
+                            bool saveCheck = false, bool net = false)
     {
         Directory.CreateDirectory(dir);
-        var targets = Targets(files, ChronicleSet.Load(files));
+        var targets = Targets(files, ChronicleSet.Load(files), net);
         if (only is { Length: > 0 })
         {
             var wanted = only.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -667,7 +735,7 @@ public sealed class StorySweep(GameFiles files, CodexCompiler compiler)
                       + (buff > 0 ? $", the player buffed to {buff:0}" : ", the player as the sheet makes them")
                       + (saveCheck ? ", each saved, loaded and saved again at the end" : "");
         log.WriteLine($"story sweep: {targets.Count} scenes, {seconds:0.#} s each, into {dir}");
-        var sweep = new StorySweep(files, compiler) { Buff = buff, SaveCheck = saveCheck };
+        var sweep = new StorySweep(files, compiler) { Buff = buff, SaveCheck = saveCheck && !net, Net = net };
         var results = new List<Result>();
         var all = Stopwatch.StartNew();
         int n = 0;

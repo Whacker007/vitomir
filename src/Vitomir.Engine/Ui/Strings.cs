@@ -2,7 +2,8 @@
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 // The game's string table, as the engine holds it: several `.nls` files stacked into one lookup.
 //
-// The string tables' loader reads **system, game, effects, chronicles** at start-up and keeps a
+// The string tables' loader reads **system, game, effects, chronicles** at start-up (then any table whose name
+// begins with an underscore, a mod's: `Strings.Underscored`) and keeps a
 // register of which files are in, so a chronicle's own table can be added later without reloading
 // the rest. The important property: **the first file to state a key
 // wins**, because the hash map refuses a key it already holds rather than replacing it.
@@ -27,12 +28,30 @@ public sealed class Strings
 
     public int Count => entries.Count;
 
-    /// <summary>Loads the four the engine loads at start-up, in its order.</summary>
+    /// <summary>
+    /// Loads the four the engine loads at start-up, in its order, then **every table in `strings\` whose name begins with an
+    /// underscore** (<see cref="Underscored"/>).
+    /// </summary>
     public Strings(GameFiles files)
     {
         this.files = files;
         foreach (var name in NlsFile.Startup) Add(name);
+        foreach (var name in Underscored(files)) Add(name);
     }
+
+    /// <summary>
+    /// **A mod's own string table, by its name alone**: as the game starts, after the four, 1.1 lists the `strings` folder's
+    /// `.nls` files and loads each whose name begins with `_`, a hook no shipped file uses and mods do — Age of Redemption's
+    /// `_aorMod.nls` (its disciplines' messages, `RPG_DISC_NOBLOODHEALINGSLOW` among them, which showed as the bare key until
+    /// 2026-12-02). Loaded after the four, so a key the game states keeps the game's text, as for any later table. In name order.
+    /// </summary>
+    public static IEnumerable<string> Underscored(GameFiles files) =>
+        files.List(NlsFile.Folder)
+             .Select(path => path.Replace('\\', '/')[NlsFile.Folder.Length..])
+             .Where(name => !name.Contains('/') && name.StartsWith('_') && name.EndsWith(NlsFile.Extension, StringComparison.OrdinalIgnoreCase))
+             .Select(name => name[..^NlsFile.Extension.Length])
+             .Distinct(StringComparer.OrdinalIgnoreCase)
+             .Order(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// Adds one more table — a chronicle's own, or a mod's. It cannot overwrite what is already

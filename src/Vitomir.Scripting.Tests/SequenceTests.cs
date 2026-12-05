@@ -56,6 +56,30 @@ public class SequenceTests(Scripts s)
     }
 
     [Fact]
+    public void A_chronicle_that_names_no_script_hands_its_scenes_null_and_they_are_still_made()
+    {
+        s.Ready();
+        // The Storyteller chronicles name no `script`, and a mod's chronicle can reuse 1.1's chapter
+        // scenes under one: `GetChronicleScript(0)` is then null, the scripts' cast of it succeeds,
+        // and every one of them is made — none is refused for the wrong chronicle class.
+        var (london, _, _) = Enter(s, "l1_tol2");
+        var made = london.Running.Order(StringComparer.Ordinal).ToList();
+        london.Leave();
+
+        using var files = new GameFiles(GameFiles.Locate()!);
+        var full = ChronicleSet.Load(files);
+        var storyteller = full["MP_London_Null"]!;
+        Assert.Empty(storyteller.Data.Scripts);
+        var location = Location.Load(files, "l1_tol2", sky: false, scene: "TOL2_30_1");
+        var scenes = new CodexScenes(s.Runtime!) { Chronicles = ChronicleSet.Of(storyteller) };
+        scenes.Enter(location);
+        Assert.Same(storyteller, scenes.Chronicle);
+        Assert.Null(scenes.ChronicleName);
+        Assert.Equal(made, scenes.Running.Order(StringComparer.Ordinal).ToList());
+        scenes.Leave();
+    }
+
+    [Fact]
     public void Locked_exits_get_the_locked_description_and_open_ones_do_not()
     {
         s.Ready();

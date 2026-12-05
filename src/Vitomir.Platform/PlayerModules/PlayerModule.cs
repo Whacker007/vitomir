@@ -87,6 +87,9 @@ public sealed record ModuleRecord
     public List<string> Kinds { get; init; } = [];
     public List<ModuleFileRecord> Files { get; init; } = [];
     public List<ModuleArchiveRecord> Archives { get; init; } = [];
+
+    /// <summary>Its code's files (1.2.0, the module SDK): each under its <c>bin\</c>, with its size and SHA-256. Empty for data only.</summary>
+    public List<ModuleArchiveRecord> Code { get; init; } = [];
     public List<ModuleLeftOut> LeftOut { get; init; } = [];
 }
 
@@ -100,11 +103,30 @@ public sealed record PlayerModuleLayer(string Id, string Version, string Content
     /// <summary>Its interface elements bound to Vitomir's own actions, as its manifest writes them (<see cref="InterfaceActions"/>).</summary>
     public IReadOnlyDictionary<string, string> Actions { get; init; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Its code (1.2.0, the module SDK), or null for a module of data only.</summary>
+    public ModuleCode? Code { get; init; }
+
+    /// <summary>The interface actions its code provides (its manifest's <c>provides</c>).</summary>
+    public IReadOnlyDictionary<string, InterfaceAction> Provides { get; init; } = new Dictionary<string, InterfaceAction>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The saves folder of its own (its manifest's <c>saves</c>), or null.</summary>
+    public string? Saves { get; init; }
+
+    /// <summary>The chronicle a new game starts (its manifest's <c>chronicle</c>), or null.</summary>
+    public string? Chronicle { get; init; }
+
+    /// <summary>The module's own folder (its <c>module.json</c>, <c>bin\</c> and <c>Data\</c>).</summary>
+    public string ModuleFolder => Path.GetDirectoryName(DataFolder.TrimEnd('\\', '/')) ?? DataFolder;
+
     /// <summary>
-    /// Whether it changes the rules or the world: a world file among its files (<see cref="PackKindWords.IsRules"/>), or a binding that
-    /// opens the advancement screen or the vault where 1.1 would not (<see cref="InterfaceActions.ChangeRules"/>).
+    /// Whether it changes the rules or the world: a world file among its files (<see cref="PackKindWords.IsRules"/>), a binding that
+    /// opens the advancement screen or the vault where 1.1 would not (<see cref="InterfaceActions.ChangeRules"/>), or code (which can
+    /// change anything: everybody in a network game must have the same).
     /// </summary>
-    public bool Rules => PackKindWords.IsRules(Kinds) || InterfaceActions.ChangeRules(Actions);
+    public bool Rules => PackKindWords.IsRules(Kinds) || Code is not null || Scripts || InterfaceActions.ChangeRules(Actions, Provides);
+
+    /// <summary>Whether it has scripts (1.2.0: a <c>Codex</c> folder in its module folder, <see cref="PlayerModule.ScriptsFolderName"/>), which change the rules too.</summary>
+    public bool Scripts => Directory.Exists(Path.Combine(ModuleFolder, PlayerModule.ScriptsFolderName));
 
     /// <summary>Its name in a network game's identity and a save: <c>id version hash</c>, the rules hash's first sixteen hex digits (<see cref="RulesHash"/>).</summary>
     public string Stamp => $"{Id} {Version} {RulesHash[..Math.Min(16, RulesHash.Length)]}";
@@ -164,6 +186,15 @@ public sealed class PlayerModule
     public const string DocumentsFolderName = "Documents";
 
     /// <summary>
+    /// A module's scripts (1.2.0): Java sources and compiled classes laid out as 1.1's Codex folder (its root, <c>SP</c>, <c>MP</c>,
+    /// <c>System</c>), run over the shipped ones in the game's script sandbox.
+    /// </summary>
+    public const string ScriptsFolderName = "Codex";
+
+    /// <summary>What a module's scripts read as the game's folder (1.2.0): its settings and archives of its own, as 1.1's mods kept them.</summary>
+    public const string ScriptFilesFolderName = "Files";
+
+    /// <summary>
     /// The mark <see cref="VerifyAndMark"/> leaves in a module's folder when its files are not as imported (a line a file): the module is an
     /// error at every check (<see cref="CheckWhole"/>) until it is removed and added again (an import of it takes the mark away).
     /// </summary>
@@ -195,10 +226,13 @@ public sealed class PlayerModule
     /// Whether it changes the rules or the world (a network game's machines must agree on it; a save names it): a world file, or an
     /// interface binding that opens the advancement screen or the vault where 1.1 would not.
     /// </summary>
-    public bool Rules => PackKindWords.IsRules(Kinds) || RulesByActions;
+    public bool Rules => PackKindWords.IsRules(Kinds) || Manifest.Code is not null || Scripts || RulesByActions;
+
+    /// <summary>Whether it has scripts (its <see cref="ScriptsFolderName"/> folder): Java the game runs in its script sandbox.</summary>
+    public bool Scripts => Directory.Exists(Path.Combine(Folder, ScriptsFolderName));
 
     /// <summary>Whether its interface bindings alone make it a rules module (<see cref="InterfaceActions.ChangeRules"/>).</summary>
-    public bool RulesByActions => InterfaceActions.ChangeRules(Manifest.Actions);
+    public bool RulesByActions => InterfaceActions.ChangeRules(Manifest.Actions, Manifest.Provides);
 
     public string DataFolder => Path.Combine(Folder, DataFolderName);
 
@@ -206,7 +240,10 @@ public sealed class PlayerModule
     public IReadOnlyList<string> Archives => [.. Record.Archives.Select(a => Path.Combine(DataFolder, a.Path))];
 
     /// <summary>Its layer of the game's files.</summary>
-    public PlayerModuleLayer Layer => new(Id, Manifest.Version.ToString(), Record.ContentHash, Kinds, DataFolder, Archives) { Actions = Manifest.Actions };
+    public PlayerModuleLayer Layer => new(Id, Manifest.Version.ToString(), Record.ContentHash, Kinds, DataFolder, Archives)
+    {
+        Actions = Manifest.Actions, Code = Manifest.Code, Provides = Manifest.Provides, Saves = Manifest.Saves, Chronicle = Manifest.Chronicle,
+    };
 
     /// <summary>The module, its version and its rules hash's first sixteen hex digits: <c>id version hash</c> (<see cref="PlayerModuleLayer.Stamp"/>).</summary>
     public string Stamp => Layer.Stamp;
@@ -218,6 +255,7 @@ public sealed class PlayerModule
     {
         folder = Path.GetFullPath(folder);
         string recordPath = Path.Combine(folder, RecordName);
+        if (!Directory.Exists(folder)) { problems.Add($"{folder}: there is no such folder (Vitomir keeps the modules it added in the user folder's PlayerModules)"); return null; }
         if (!File.Exists(recordPath)) { problems.Add($"{folder}: its import did not finish (no {RecordName}): add it again"); return null; }
         var manifest = PlayerModuleManifest.Read(folder, problems);
         if (manifest is null) return null;
@@ -261,7 +299,7 @@ public sealed class PlayerModule
         {
             var c = PackFiles.Classify(rel);
             problems.Add(c.Class is PackFileClass.Code or PackFileClass.Program
-                ? $"{rel}: put there after the import, and refused: {c.Why} (player modules carry data only)"
+                ? $"{rel}: put there after the import, and refused: {c.Why} (a module's Data folder carries data only)"
                 : $"{rel}: {AddedByHand}");
         }
         string damaged = Path.Combine(Folder, DamagedName);
@@ -326,10 +364,14 @@ public sealed class PlayerModule
     /// The content hash: SHA-256, hex, over each loose data file's 1.1 path (lower case) and SHA-256 and each archive's name and SHA-256,
     /// a line each, sorted. Two imports of the same files give the same, wherever they came from.
     /// </summary>
-    public static string ContentHashOf(IEnumerable<ModuleFileRecord> files, IEnumerable<ModuleArchiveRecord> archives)
+    public static string ContentHashOf(IEnumerable<ModuleFileRecord> files, IEnumerable<ModuleArchiveRecord> archives,
+                                       IEnumerable<ModuleArchiveRecord>? code = null)
     {
+        // A module's code is part of what it is (1.2.0): each of its files a line, so two machines with other code differ. With none,
+        // the hash is as it always was.
         var lines = files.Where(f => f.In is null).Select(f => $"{f.Path.ToLowerInvariant()}\t{f.Sha256}")
             .Concat(archives.Select(a => $"archive {a.Path.ToLowerInvariant()}\t{a.Sha256}"))
+            .Concat((code ?? []).Select(c => $"code {c.Path.ToLowerInvariant()}\t{c.Sha256}"))
             .Order(StringComparer.Ordinal);
         return Hash(Encoding.UTF8.GetBytes(string.Join('\n', lines)));
     }

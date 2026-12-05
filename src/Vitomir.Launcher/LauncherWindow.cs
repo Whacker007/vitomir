@@ -255,10 +255,15 @@ public static unsafe class LauncherWindow
     static string? pickedFolder;
     static bool picking;
 
-    // The file dialog's filters, kept for the dialog's life (SDL reads them while it is up): zips and .nobs, and every file.
-    static readonly IntPtr filterNames = Marshal.StringToCoTaskMemUTF8("A module's pack (zip, nob)"), filterPatterns = Marshal.StringToCoTaskMemUTF8("zip;nob"),
+    // The file dialog's filters, kept for the dialog's life (SDL reads them while it is up): every kind the import reads — a zip, a
+    // .nob, and the installers it unpacks without running them (a Windows Installer package, a cabinet, a self-extracting .exe;
+    // one it cannot read is refused with the way round) — and every file.
+    static readonly IntPtr filterNames = Marshal.StringToCoTaskMemUTF8(ModuleFilterName), filterPatterns = Marshal.StringToCoTaskMemUTF8(ModuleFilterPatterns),
                            allName = Marshal.StringToCoTaskMemUTF8("Every file"), allPattern = Marshal.StringToCoTaskMemUTF8("*");
     static readonly SDL_DialogFileFilter* filters = MakeFilters();
+
+    /// <summary>The Add a module dialog's first filter: its name, and its patterns (SDL's, semicolons between).</summary>
+    internal const string ModuleFilterName = "A module or its installer (zip, nob, msi, cab, exe)", ModuleFilterPatterns = "zip;nob;msi;cab;exe";
 
     static SDL_DialogFileFilter* MakeFilters()
     {

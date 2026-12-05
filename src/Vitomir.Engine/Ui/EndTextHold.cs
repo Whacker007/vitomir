@@ -42,6 +42,16 @@ public sealed class EndTextHold(Captions captions)
     public IReadOnlyList<Caption>? Text => up;
 
     /// <summary>
+    /// **Every floating text taken down** by a script (`Codex.ClearAllFloatTexts`): the end text goes with
+    /// the rest. 1.1 frees its pane and keeps the pointer; Vitomir lets the pointer go too.
+    /// </summary>
+    public void AllDown()
+    {
+        up = null;
+        captions.Clear();
+    }
+
+    /// <summary>
     /// Puts the end text up (every floating text first taken down, then the pane).
     /// An empty set puts nothing up.
     /// </summary>

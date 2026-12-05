@@ -119,6 +119,18 @@
                         { "type": "checkbox", "id": "closeOnStart", "bind": "closeOnStart", "text": "Close the launcher when the game starts", "action": "closeonstart", "wrap": true, "width": "fill", "enabled": "canCloseOnStart", "why": "{closeOnStartWhy}" },
                         { "type": "text", "id": "playNote", "text": "{playNote}", "style": "note", "wrap": true, "visible": "playNote" },
                         { "type": "checkbox", "id": "skipOpening", "bind": "skipOpening", "text": "Skip the opening movies (the logo and the trailer)", "action": "skipopening", "wrap": true, "width": "fill", "enabled": "canCloseOnStart", "why": "{closeOnStartWhy}" },
+                        { "type": "checkbox", "id": "vsync", "bind": "vsync", "text": "Wait for the screen's refresh (VSync)", "action": "vsync", "wrap": true, "width": "fill", "enabled": "canCloseOnStart", "why": "{closeOnStartWhy}" },
+                        { "type": "row", "id": "frameLimitRow", "gap": 18, "children": [
+                          { "type": "text", "text": "Frame limit", "style": "label" },
+                          { "type": "radio", "id": "frameNone", "bind": "frameLimit", "value": "0", "group": "frameLimit", "action": "framelimit", "arg": "0", "text": "None", "enabled": "canCloseOnStart", "why": "{closeOnStartWhy}" },
+                          { "type": "radio", "id": "frame30", "bind": "frameLimit", "value": "30", "group": "frameLimit", "action": "framelimit", "arg": "30", "text": "30", "enabled": "canCloseOnStart", "why": "{closeOnStartWhy}" },
+                          { "type": "radio", "id": "frame60", "bind": "frameLimit", "value": "60", "group": "frameLimit", "action": "framelimit", "arg": "60", "text": "60", "enabled": "canCloseOnStart", "why": "{closeOnStartWhy}" },
+                          { "type": "radio", "id": "frame120", "bind": "frameLimit", "value": "120", "group": "frameLimit", "action": "framelimit", "arg": "120", "text": "120", "enabled": "canCloseOnStart", "why": "{closeOnStartWhy}" },
+                          { "type": "radio", "id": "frame144", "bind": "frameLimit", "value": "144", "group": "frameLimit", "action": "framelimit", "arg": "144", "text": "144", "enabled": "canCloseOnStart", "why": "{closeOnStartWhy}" },
+                          { "type": "radio", "id": "frameOther", "bind": "frameLimit", "value": "other", "group": "frameLimit", "action": "framelimit", "arg": "other", "text": "Other:", "enabled": "canCloseOnStart", "why": "{closeOnStartWhy}" },
+                          { "type": "textbox", "id": "frameLimitText", "bind": "frameLimitText", "placeholder": "90", "width": 100, "enabled": "canCloseOnStart", "why": "{closeOnStartWhy}" }
+                        ] },
+                        { "type": "text", "id": "frameNote", "text": "{frameNote}", "style": "note", "wrap": true },
                         { "type": "text", "id": "closeOnStartWhy", "text": "{closeOnStartWhy}", "style": "note", "wrap": true, "visible": "closeOnStartWhy" }
                       ] },
 
@@ -335,7 +347,7 @@
                             { "type": "row", "gap": 16, "width": "fill", "padding": [14, 0, 0, 0], "children": [
                               { "type": "text", "text": "Name", "style": "note", "width": "fill" },
                               { "type": "text", "text": "Version", "style": "note", "width": 110 },
-                              { "type": "text", "text": "Kind", "style": "note", "width": 260 },
+                              { "type": "text", "text": "Kind", "style": "note", "width": 350 },
                               { "type": "space", "width": 32 }
                             ] }
                           ] },
@@ -349,7 +361,7 @@
                                   { "type": "text", "id": "classicGameLine", "text": "{gameLine}", "style": "note", "wrap": true },
                                   { "type": "text", "id": "classicWhy", "text": "{classicLine}", "style": "note", "wrap": true }
                                 ] },
-                                { "type": "space", "width": 110 }, { "type": "space", "width": 260 }, { "type": "space", "width": 32 }
+                                { "type": "space", "width": 110 }, { "type": "space", "width": 350 }, { "type": "space", "width": 32 }
                               ] }
                             ] } },
                           { "type": "list", "id": "moduleRows", "items": "modules", "gap": 4, "reorder": "modulemove",
@@ -371,7 +383,7 @@
                                         { "type": "text", "text": "{needs}", "style": "warn", "wrap": true, "visible": "needsWarn" }
                                       ] },
                                       { "type": "text", "text": "{version}", "style": "note", "width": 110 },
-                                      { "type": "list", "items": "tags", "across": true, "gap": 8, "width": 260,
+                                      { "type": "list", "items": "tags", "across": true, "gap": 8, "width": 350,
                                         "template": { "type": "panel", "fill": "bandAlt", "edge": "rule", "padding": [8, 0, 8, 0], "child": { "type": "column", "children": [
                                           { "type": "text", "text": "{tag}", "style": "note", "visible": "plainTag" },
                                           { "type": "text", "text": "{tag}", "style": "rules", "visible": "rulesTag" } ] } } },
@@ -423,7 +435,34 @@
                         { "type": "row", "gap": 16, "visible": "canAccept", "children": [
                           { "type": "button", "id": "playAnyway", "text": "Play anyway", "action": "playanyway", "minWidth": 320 }
                         ] },
-                        { "type": "text", "id": "acceptNote", "text": "{acceptNote}", "style": "note", "wrap": true, "visible": "canAccept" }
+                        { "type": "text", "id": "acceptNote", "text": "{acceptNote}", "style": "note", "wrap": true, "visible": "canAccept" },
+                        { "type": "column", "id": "overridesPanel", "gap": 8, "visible": "hasOverrides", "children": [
+                          { "type": "space", "height": 8 },
+                          { "type": "panel", "id": "overridesBand", "fill": "band", "edge": "rule", "padding": [8, 6, 14, 6],
+                            "child": { "type": "checkbox", "id": "overridesToggle", "bind": "overridesOpen", "action": "overridesopen", "mark": 0, "width": "fill",
+                              "child": { "type": "row", "gap": 8, "width": "fill", "children": [
+                                { "type": "mark", "id": "overridesChevron", "bind": "overridesChevron", "width": 32 },
+                                { "type": "column", "gap": 2, "width": "fill", "children": [
+                                  { "type": "text", "text": "Which module wins", "style": "group" },
+                                  { "type": "text", "id": "overridesLine", "text": "{overridesLine}", "style": "body", "wrap": true }
+                                ] },
+                                { "type": "text", "text": "{overridesHint}", "style": "note" }
+                              ] } } },
+                          { "type": "column", "gap": 8, "visible": "overridesOpen", "padding": [14, 0, 0, 0], "children": [
+                            { "type": "checkbox", "id": "overridesAll", "bind": "overridesAll", "action": "overridesall", "text": "{overridesAllLine}", "wrap": true, "width": "fill" },
+                            { "type": "row", "gap": 24, "children": [
+                              { "type": "text", "text": "In order of", "style": "note" },
+                              { "type": "radio", "id": "overridesByFile", "bind": "overridesOrder", "value": "file", "group": "overridesOrder", "action": "overridesorder", "arg": "file", "text": "File" },
+                              { "type": "radio", "id": "overridesByModule", "bind": "overridesOrder", "value": "module", "group": "overridesOrder", "action": "overridesorder", "arg": "module", "text": "The module used" }
+                            ] },
+                            { "type": "list", "id": "overrideLines", "items": "overrides", "gap": 4,
+                              "template": { "type": "column", "children": [
+                                { "type": "space", "height": 8, "visible": "head" },
+                                { "type": "text", "text": "{line}", "style": "label", "wrap": true, "visible": "head" },
+                                { "type": "text", "text": "{line}", "style": "body", "wrap": true, "visible": "plain" },
+                                { "type": "text", "text": "{line}", "style": "caution", "wrap": true, "visible": "caution" } ] } }
+                          ] }
+                        ] }
                       ] },
 
                       { "type": "column", "id": "folders", "visible": "onFolders", "gap": 8, "children": [

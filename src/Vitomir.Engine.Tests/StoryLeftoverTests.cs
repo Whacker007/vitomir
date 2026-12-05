@@ -212,19 +212,19 @@ public class StoryLeftoverTests
         Assert.True(Until(() => Speaking(annaOnBobs) && Speaking(annaOwn), All), "the two ends never moved her lips");
         Assert.Contains(anna.Heard, h => h == "Anna whispers to Bob, 'psst'");                   // her copy (whisperecho)
         Assert.False(Speaking(annaOnHost));
-        // The talk on Bob's machine is his own, which the host's snapshots (saying she does nothing) leave alone.
-        if (Walkless(annaOnBobs)) Assert.True(ChatLips.Local(annaOnBobs.Animation!.Action));
+        // The talk on Bob's machine is his own, which the host's snapshots (saying she stands) leave alone.
+        if (Walkless(annaOnBobs)) Assert.True(ChatLips.Local(annaOnBobs.Animation!.Motion));
         Assert.True(Until(() => !Speaking(annaOnBobs) && !Speaking(annaOwn), All), "her lips never stopped");
 
         // To the host (slot 0): the host's copy talks, and Bob, who is not told, never sees her mouth move.
         anna.Client.Say(".a word, Hank");
         Assert.True(Until(() => Speaking(annaOnHost), All), "the host never moved her lips");
-        if (Walkless(annaOnHost)) Assert.True(ChatLips.Local(annaOnHost.Animation!.Action));
+        if (Walkless(annaOnHost)) Assert.True(ChatLips.Local(annaOnHost.Animation!.Motion));
         for (int i = 0; i < 30; i++)
         {
             All();
             Assert.False(Speaking(annaOnBobs));
-            Assert.NotEqual(ChatLips.TalkMode, annaOnBobs.Animation?.Action?.Mode.Index ?? -1);
+            Assert.NotEqual(ChatLips.TalkMode, annaOnBobs.Animation?.Motion?.Mode.Index ?? -1);
         }
 
         // Bob has the echo off: he is shown nothing of his own whisper and his mouth stays still at home.
@@ -251,6 +251,35 @@ public class StoryLeftoverTests
             Thread.Sleep(1);
         }
         return done();
+    }
+
+    [Fact]
+    public void A_copy_talking_for_a_line_takes_up_the_walk_when_the_speaker_sets_off()
+    {
+        // 1.2.0's network test: the talk a machine plays on its copy of the speaker held out against the host's word that
+        // she had set off, and the copy slid along in it. The host's walk replaces it, as her own walk does at home.
+        using var files = Install.Open();
+        using var game = Host(files, GameFlags.AutoStoryteller, hostBody: true);
+        using var anna = Join(files, game, "Anna", "MP_Serena");
+        using var bob = Join(files, game, "Bob", "MP_Erik");
+        void All() { game.Step(); anna.Step(); bob.Step(); }
+        Assert.True(Until(() => anna.Client.Avatar is not null && bob.Client.Avatar is not null, All));
+        var annaOnHost = game.Server.Players.Single(p => p.Name == "Anna").Avatar!;
+        Assert.True(Until(() => bob.Client.Mirror!.Find(annaOnHost.Guid) is { InWorld: true }, All), "Bob never saw Anna");
+        var annaOnBobs = bob.Client.Mirror!.Find(annaOnHost.Guid)!;
+        for (int i = 0; i < 20; i++) All();
+
+        anna.Client.Say("off we go");
+        Assert.True(Until(() => annaOnBobs.Animation?.Motion?.Mode.Index == ChatLips.TalkMode, All), "Bob's copy never talked");
+        bool walked = false;
+        for (int i = 0; i < 40 && !walked; i++)
+        {
+            anna.Client.Drive(new System.Numerics.Vector2(1f, 0f), run: false);
+            All();
+            walked = World.Player.Gait(annaOnBobs.Animation!.Motion!.Mode.Index);
+        }
+        Assert.True(walked, $"Bob's copy of Anna went on in `{annaOnBobs.Animation!.Motion!.Mode.Name}`");
+        Assert.True(annaOnBobs.Actor!.Has2(Actor.Flag2.Speaking));                     // the line's time runs on; only the body walks
     }
 
     sealed class Game : IDisposable

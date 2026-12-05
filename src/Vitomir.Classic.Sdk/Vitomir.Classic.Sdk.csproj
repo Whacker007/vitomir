@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The module SDK (1.2.0): the stable surface a player module's code is built against, interfaces and plain data only.
+       It references nothing of ours: Classic implements it (Vitomir.Classic's ModHost), and a mod references this assembly
+       and nothing else, so the engine behind it can change while the promise does not. Its version is its own
+       (SdkVersion.Current, which a test holds equal to the one below); a module names the version it was built for in its
+       module.json's "code".
+
+       It is also a NuGet package (tools/sdk builds it for the Releases page, beside a sample and a template): a modder's
+       project references it, and its build/ targets lay out the module folder the game imports (module.json, Data\, bin\)
+       after each build, leaving this assembly out of it (the game has its own). -->
+  <PropertyGroup>
+    <RootNamespace>Vitomir.Classic.Sdk</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Version>1.0.0</Version>
+    <PackageId>Vitomir.Classic.Sdk</PackageId>
+    <Authors>Whacker007</Authors>
+    <Description>The module SDK for Vitomir's Classic game: what a player module's code is built against (its events, its registries, the game read through stable views), and the build step that lays out the module folder Vitomir imports.</Description>
+    <PackageTags>vitomir;modding;sdk</PackageTags>
+    <PackageProjectUrl>https://github.com/Whacker007/vitomir</PackageProjectUrl>
+    <PackageLicenseFile>LICENSE</PackageLicenseFile>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="..\..\LICENSE" Pack="true" PackagePath="\" Visible="false" />
+    <None Include="build\README.md" Pack="true" PackagePath="\" />
+    <None Include="build\Vitomir.Classic.Sdk.targets" Pack="true" PackagePath="build\" />
+  </ItemGroup>
+</Project>

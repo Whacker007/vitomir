@@ -67,6 +67,8 @@ public sealed partial class CodexScenes
     void Deleted(WorldThing thing)
     {
         var own = live.Where(l => l.Thing == thing.Guid).ToArray();
+        // Still found by its GUID while they hear of it: 1.1 lets the GUID go after the teardown.
+        using var still = location?.Deleting(thing);
         // The thing's own script first, with capture id 0...
         foreach (var l in own) SayDestroyed(l.Name, l.Script, thing.Guid, 0);
         // ...then every capture, down the thing's list, each with its id.

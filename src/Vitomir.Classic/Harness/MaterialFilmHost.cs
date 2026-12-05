@@ -12,9 +12,9 @@ static class MaterialFilmHost
     /// <summary>
     /// What `CodexScenes.OpenMaterialFilm` is: the player's FFmpeg, looked for the first time a script
     /// asks (a mod's call; no shipped script makes one), and the film found as a story film is found
-    /// (<see cref="Films.Find(GameFiles, string)"/>). 1.1 hands the script's name to <c>BinkOpen</c>
+    /// (<see cref="Films.Find(GameFiles, string, bool)"/>). 1.1 hands the script's name to <c>BinkOpen</c>
     /// as it is, so it is found from the game's folder; ours looks in <c>Video\</c> first,
-    /// as for every film. Null — no FFmpeg, <paramref name="off"/>, no file — is a film that will not
+    /// as for every film; 1.1's own film, never a version the launcher's Films page made larger (its picture would only be cut off). Null — no FFmpeg, <paramref name="off"/>, no file — is a film that will not
     /// open, and the call does nothing.
     /// </summary>
     public static Func<string, IFilmPicture?> Opener(GameFiles files, bool off, string? ffmpegArg)
@@ -25,7 +25,7 @@ static class MaterialFilmHost
         {
             if (!looked) { looked = true; tool = FFmpegTool.Find(ffmpegArg); }
             if (tool is null) return null;
-            if (Films.Find(files, name) is not { } path)
+            if (Films.Find(files, name, versions: false) is not { } path)
             {
                 Console.WriteLine($"video: no {name} in the install for a material");
                 return null;

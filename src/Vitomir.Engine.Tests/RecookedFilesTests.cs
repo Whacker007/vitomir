@@ -95,6 +95,172 @@ public sealed class RecookedFilesTests : IDisposable
         Assert.Equal("MyNewSword", Templates(added).Templates[^1].Name);
     }
 
+    /// <summary>
+    /// **Patches** (TextPatch, Q159 to Q166): a module's <c>Patches</c> folder changes one template's fields, field by field, over the
+    /// recooked base and over the original's binary alike; a later module's patch goes over an earlier one's; a template is taken out.
+    /// </summary>
+    [Fact]
+    public void A_module_s_patch_changes_a_template_field_by_field_and_a_later_module_s_wins()
+    {
+        string rc = Made();
+        var first = Module("first", ("Patches/misc/Templates/darkAges/NosferatuBoss.txt", Encoding.Latin1.GetBytes("ACTOR_HEALTH = 300\r\nTREASURECLASS = 12\r\n")));
+        var later = Module("later", ("Patches/misc/Templates/darkAges/NosferatuBoss.txt", Encoding.Latin1.GetBytes("ACTOR_HEALTH = 450\r\n")),
+                                    ("Patches/misc/Templates/darkAges/broadSword.txt", Encoding.Latin1.GetBytes("remove\r\n")));
+        using var plain = Original();
+        var p = Templates(plain);
+        foreach (var files in new[] { new GameFiles(Game!, modules: [first, later], recookedFolder: rc), Original([first, later]) })
+            using (files)
+            {
+                Assert.True(files.HasPatches);
+                var m = Templates(files);
+                var boss = m.ByName["NosferatuBoss"];
+                Assert.Equal(450u, boss.Tag(TagTable.Of("ACTOR_HEALTH")!.Id)!.Value.AsUInt());
+                Assert.Equal(12u, boss.Tag(TagTable.Of("TREASURECLASS")!.Id)!.Value.AsUInt());
+                Assert.Equal(p.ByName["NosferatuBoss"].Tags.Length + 1, boss.Tags.Length);
+                Assert.False(m.ByName.ContainsKey("broadSword"));
+                Assert.Equal(p.Templates.Length - 1, m.Templates.Length);
+            }
+    }
+
+    /// <summary>
+    /// **The text tables patched** (Q168): a discipline's column, an emitter's key, a player character's own key and a chronicle's
+    /// location, each read back by the game's own reader changed, every other row as the original's; a later module's column wins.
+    /// </summary>
+    [Fact]
+    public void A_module_s_patch_changes_a_table_s_row_an_emitter_a_player_and_a_chronicle_and_leaves_the_rest()
+    {
+        Assert.SkipWhen(Game is null, "game install not found (set VTMR_GAME_DIR to the folder holding Resource.nob)");
+        var first = Module("first",
+            ("Patches/misc/game.ndd", Encoding.Latin1.GetBytes("[discipline Feed]\r\nxpc = 1234\r\ncast = 9\r\n")),
+            ("Patches/misc/game.npd", Encoding.Latin1.GetBytes("[gas coldMist]\r\nlifespan = 4321\r\n")),
+            ("Patches/misc/Christof.NPC", Encoding.Latin1.GetBytes("cash = 777\r\n")),
+            ("Patches/Chronicles/Prague.nsc", Encoding.Latin1.GetBytes("[location Haven]\r\nscene = HAVN_7_1.nsd\r\n")));
+        var later = Module("later", ("Patches/misc/game.ndd", Encoding.Latin1.GetBytes("[discipline Feed]\r\nxpc = 2000\r\n")));
+        using var plain = Original();
+        using var files = Original([first, later]);
+        Assert.True(files.HasPatches);
+
+        var (a, b) = (NddFile.Read(plain.Read("misc/game.ndd")), NddFile.Read(files.Read("misc/game.ndd")));
+        Assert.Equal(a.All.Count, b.All.Count);
+        var feed = b.All.Single(d => d.Name == "Feed");
+        Assert.Equal((2000, 9), (feed.Experience, feed.CastAnimation));
+        Assert.Equal(a.All.Single(d => d.Name == "Feed") with { Experience = 2000, CastAnimation = 9, BloodCost = feed.BloodCost, RecastMs = feed.RecastMs, Checks = feed.Checks },
+                     feed);
+        foreach (var (x, y) in a.All.Zip(b.All).Where(p => p.First.Name != "Feed"))
+            Assert.Equal((x.Name, x.Group, x.Experience, x.CastAnimation, string.Join(",", x.BloodCost)), (y.Name, y.Group, y.Experience, y.CastAnimation, string.Join(",", y.BloodCost)));
+
+        var (pe, pa) = (NpdFile.Read(plain.Read("misc/game.npd")), NpdFile.Read(files.Read("misc/game.npd")));
+        Assert.Equal(pe.Emitters.Count, pa.Emitters.Count);
+        Assert.Contains(pa.Emitters.Single(e => e.Name == "coldMist").Lines, l => l.Value == "4321");
+
+        Assert.Equal(777, NpcFile.Read(files.Read("misc/Christof.NPC"), "Christof.NPC").Cash);
+        Assert.Equal(NpcFile.Read(plain.Read("misc/Christof.NPC"), "Christof.NPC").Name, NpcFile.Read(files.Read("misc/Christof.NPC"), "Christof.NPC").Name);
+
+        var (ca, cb) = (NscChronicle.Read(plain.Read("Chronicles/Prague.nsc"), "Prague.nsc"), NscChronicle.Read(files.Read("Chronicles/Prague.nsc"), "Prague.nsc"));
+        Assert.Equal(ca.Locations.Count, cb.Locations.Count);
+        Assert.Equal("HAVN_7_1.nsd", cb.Locations.Single(l => l.Name == "Haven").Scene);
+        Assert.Equal(ca.Locations.Single(l => l.Name == "Convent").Scene, cb.Locations.Single(l => l.Name == "Convent").Scene);
+    }
+
+    [Fact]
+    public void A_module_s_patch_changes_a_scene_s_thing_and_a_string()
+    {
+        string rc = Made();
+        var mod = Module("mod",
+            ("Patches/scenes/P1_HAVN.txt", Encoding.Latin1.GetBytes("[thing 0]\r\nDESCRIPTIONID = MY_EXIT\r\n")),
+            ("Patches/strings/game.nls", Encoding.Latin1.GetBytes("MY_EXIT A door of mine\r\n")));
+        using var plain = Original();
+        using var files = new GameFiles(Game!, modules: [mod], recookedFolder: rc);
+        var before = NsdScene.Read(plain.Read("scenes/P1_HAVN.nsd"));
+        var after = NsdScene.Read(files.Read("scenes/P1_HAVN.nsd"));
+        Assert.Equal(before.Things.Length, after.Things.Length);
+        var tag = TagTable.Of("DESCRIPTIONID")!.Id;
+        Assert.Equal("MY_EXIT", after.Things[0].Tags.Single(t => t.Id == tag).AsString());
+        var strings = NlsFile.Parse(Encoding.Latin1.GetString(files.Read("strings/game.nls")));
+        var original = NlsFile.Parse(Encoding.Latin1.GetString(plain.Read("strings/game.nls")));
+        Assert.Equal("A door of mine", strings.Entries["MY_EXIT"]);
+        Assert.Equal(original.Entries.Count + 1, strings.Entries.Count);
+    }
+
+    /// <summary>
+    /// **1.1's keyed-line files patched** (TextLines): an AI's rate and one discipline by its name, a material's blend, a journal's
+    /// block by its id; each read by its own reader as the game reads it, the rest as 1.1 has it.
+    /// </summary>
+    [Fact]
+    public void A_module_s_patch_changes_an_AI_a_material_and_a_journal_and_leaves_the_rest()
+    {
+        Assert.SkipWhen(Game is null, "game install not found (set VTMR_GAME_DIR to the folder holding Resource.nob)");
+        var mod = Module("lines",
+            ("Patches/misc/AI/bossAl.nai", Encoding.Latin1.GetBytes("attackRate 0.25\r\ndiscipline Potence 4\r\n")),
+            ("Patches/materials/General/ankhs.nam", Encoding.Latin1.GetBytes("remove addblend\r\nmasked\r\n")),
+            ("Patches/strings/london.ntx", Encoding.Latin1.GetBytes("<TEXT SocietyJournal1 Society1_27_2_946.mp3 0>\r\n<TITLE Mine>\r\n<P 0xFFFFFFFF>\r\nMy own words.\r\n</TEXT>\r\n")));
+        using var plain = Original();
+        using var files = Original([mod]);
+        var (a, b) = (NaiFile.Read(plain.Read("misc/AI/bossAl.nai")), NaiFile.Read(files.Read("misc/AI/bossAl.nai")));
+        Assert.NotEqual(a.AttackRate, b.AttackRate);
+        Assert.Equal(a.MoveDist, b.MoveDist);
+        Assert.Equal(a.Disciplines.Length, b.Disciplines.Length);
+        Assert.Equal(4, b.Disciplines.Single(d => d.Name == "Potence").Level);
+        Assert.Equal(a.Disciplines.Single(d => d.Name == "Feed"), b.Disciplines.Single(d => d.Name == "Feed"));
+
+        var (m0, m1) = (NamMaterial.Read(plain.Read("materials/General/ankhs.nam")), NamMaterial.Read(files.Read("materials/General/ankhs.nam")));
+        Assert.True(m0.AddBlend && !m0.Masked);
+        Assert.True(!m1.AddBlend && m1.Masked);
+        Assert.Equal(m0.Textures, m1.Textures);
+
+        var (n0, n1) = (NtxFile.Read(plain.Read("strings/london.ntx"), "london.ntx"), NtxFile.Read(files.Read("strings/london.ntx"), "london.ntx"));
+        Assert.Equal(n0.Entries.Count, n1.Entries.Count);
+        Assert.Equal(("Mine", "My own words."), (n1.Find("SocietyJournal1")!.Title, n1.Find("SocietyJournal1")!.Text.Trim()));
+        Assert.Equal(n0.Entries[1].Text, n1.Entries[1].Text);
+        Assert.Empty(n1.Warnings);
+    }
+
+    /// <summary>
+    /// Every shipped file of the keyed-line kinds comes back the same through a patch that names nothing, and every line of it gets
+    /// the key the patch grammar would give it: the reader of the patches takes 1.1's own files as they are.
+    /// </summary>
+    [Fact]
+    public void Every_shipped_keyed_line_file_comes_back_the_same_through_an_empty_patch()
+    {
+        Assert.SkipWhen(Game is null, "game install not found (set VTMR_GAME_DIR to the folder holding Resource.nob)");
+        int seen = 0;
+        foreach (var archive in Directory.GetFiles(Game!, "*.nob"))
+        foreach (var path in new NobArchive(archive) is var nob ? nob.Names.Where(p => TextLines.KindOf(p) is not null).ToList() : [])
+        {
+            var kind = TextLines.KindOf(path)!;
+            Assert.True(nob.TryRead(path, out var data), path);
+            var back = TextLines.Apply(kind, data, Encoding.Latin1.GetBytes("; nothing\r\n"), path);
+            static string Norm(byte[] b) => Encoding.Latin1.GetString(b).Replace("\r\n", "\n", StringComparison.Ordinal).TrimEnd('\n');
+            Assert.True(Norm(data) == Norm(back), path);
+            seen++;
+        }
+        Assert.Equal(2881, seen);                                               // 136 AIs, 214 motion sets, 2,221 materials, 222 foley sets, 15 stores, 63 layouts, 7 journals, 3 voice tables
+    }
+
+    /// <summary>
+    /// **A module that gives a file whole replaces earlier modules' patches of it** (Q164: the later module wins): only the patches of
+    /// the modules after it apply, over its file.
+    /// </summary>
+    [Fact]
+    public void A_file_given_whole_by_a_later_module_replaces_the_earlier_patches_and_the_patches_after_it_apply()
+    {
+        Assert.SkipWhen(Game is null, "game install not found (set VTMR_GAME_DIR to the folder holding Resource.nob)");
+        using var plain = Original();
+        var whole = Encoding.Latin1.GetBytes(Encoding.Latin1.GetString(plain.Read("strings/game.nls")) + "WHOLE_ONE From the whole file\r\n");
+        var first = Module("first", ("Patches/strings/game.nls", Encoding.Latin1.GetBytes("EARLY_ONE An early patch\r\n")));
+        var middle = Module("middle", ("strings/game.nls", whole));
+        var last = Module("last", ("Patches/strings/game.nls", Encoding.Latin1.GetBytes("LATE_ONE A later patch\r\n")));
+        using var files = Original([first, middle, last]);
+        var strings = NlsFile.Parse(Encoding.Latin1.GetString(files.Read("strings/game.nls")));
+        Assert.False(strings.Entries.ContainsKey("EARLY_ONE"));
+        Assert.Equal("From the whole file", strings.Entries["WHOLE_ONE"]);
+        Assert.Equal("A later patch", strings.Entries["LATE_ONE"]);
+
+        using var before = Original([middle, first]);                        // the patch after the whole file: applied over it
+        var both = NlsFile.Parse(Encoding.Latin1.GetString(before.Read("strings/game.nls")));
+        Assert.Equal(("An early patch", "From the whole file"), (both.Entries["EARLY_ONE"], both.Entries["WHOLE_ONE"]));
+    }
+
     /// <summary>The text data files are in it laid out as tables, and read from it: as the original reads, a change to one read, a module's over it.</summary>
     [Fact]
     public void The_text_data_files_are_laid_out_in_it_and_read_from_it()

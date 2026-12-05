@@ -1,0 +1,21 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Whacker007",
+  "classifications": [ "Vitomir", "Mod" ],
+  "identity": "Vitomir.Module",
+  "name": "Vitomir module",
+  "shortName": "vitomir-module",
+  "description": "A player module with code for Vitomir's Classic game, built against the module SDK.",
+  "sourceName": "MyModule",
+  "preferNameDirectory": true,
+  "tags": { "language": "C#", "type": "project" },
+  "symbols": {
+    "id": {
+      "type": "parameter",
+      "datatype": "text",
+      "defaultValue": "my-module",
+      "replaces": "my-module",
+      "description": "The module's id: lower-case letters, digits and '-', starting with a letter."
+    }
+  }
+}

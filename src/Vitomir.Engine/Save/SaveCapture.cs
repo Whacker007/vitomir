@@ -155,6 +155,7 @@ public static class SaveCapture
         if (scripts is not null)
         {
             save.Scripts = scripts.SaveChronicle();
+            if (scripts.SaveChronicleTimers() is { Count: > 0 } pending) save.Timers = pending;
             if (scripts.WeatherEffect.Length > 0) save.Weather = scripts.WeatherEffect;
         }
         return save;
@@ -370,6 +371,7 @@ public static class SaveCapture
             if (fx.ScaleHeading != 1f) s.Scale = fx.ScaleHeading;
         }
         s.Collide = (uint)t.Collide;
+        if (t.BodySizeSet) { s.CollideRadius = t.Radius; s.CollideHeight = t.Height; }   // a script's (WorldThing.BodySizeSet)
         if (t.Type == ThingType.Region) s.RegionFlags = t.RegionFlags;                    // tag 0x30 (a template may give some)
         if (t.Type == ThingType.Prop && t.PropOwner != 0) s.PropOwner = t.PropOwner;           // tag 0x2f
         if (!t.Finalized) s.Unfinalized = true;                                        // thing flag 0x10000000

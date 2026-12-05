@@ -216,10 +216,15 @@ public sealed class WorldThing
 
     /// <summary>What rides this thing, most recently attached first.</summary>
     public List<Attachment> Attachments { get; } = [];
-    /// <summary>How wide it is (tag 13), which is what keeps a walker clear of it.</summary>
-    public float Radius { get; init; }
-    /// <summary>How tall its body is (tag 14) — what a <see cref="CollideShape.Cylinder"/> rises by.</summary>
-    public float Height { get; init; }
+    /// <summary>How wide it is (tag 13, `thing+0x100`), which is what keeps a walker clear of it. A script may change it (`SetCollideRadius`).</summary>
+    public float Radius { get; set; }
+    /// <summary>How tall its body is (tag 14, `thing+0x108`) — what a <see cref="CollideShape.Cylinder"/> rises by. A script may change it (`SetCollideHeight`).</summary>
+    public float Height { get; set; }
+    /// <summary>
+    /// **Ours**: whether a script has changed <see cref="Radius"/> or <see cref="Height"/> (`SetCollideRadius`,
+    /// `SetCollideHeight`), so a save keeps them — 1.1's thing record keeps the whole collision block they are in.
+    /// </summary>
+    public bool BodySizeSet { get; set; }
     /// <summary>
     /// How near a character must come to touch it (tag 234, `PROXRADIUS`, the tag setter's case
     /// 0xea, a negative value taken as 0) — what a `THING_FLAG_PROXIMITYTRIGGER` asks with

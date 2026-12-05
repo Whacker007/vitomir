@@ -52,7 +52,7 @@ public sealed class StoryPowers(GameServer server, Location place, Ui.Strings? s
     /// and the camera go with it, and its player hears `UI_NET_POSSESSED` if they try to move it;
     /// when it **is** — Possess asked again on the body held — the control goes back to **the host's own
     /// character** (`*`, the local player), not the ghost. Either
-    /// way `UI_STSBPOSSESS` "Possessing %s.". A null <paramref name="who"/> lets go of whatever is held —
+    /// way `UI_STSBPOSSESS` "Possessing %s.", with `ui.nag`'s `STPOSSESS`. A null <paramref name="who"/> lets go of whatever is held —
     /// the callers' own (ours: leaving the seat, a player's body jumped away); 1.1's button does nothing then.
     /// </summary>
     public string Possess(WorldThing? who)
@@ -63,17 +63,24 @@ public sealed class StoryPowers(GameServer server, Location place, Ui.Strings? s
             Server.Possessed = null;
             var back = Own is { InWorld: true } mine ? mine : Before;
             if (back is not null) Place.SetSteered(back);
-            return Say("UI_STSBPOSSESS", back is null ? "" : NameOf(back));
+            return Possessing(back is null ? "" : NameOf(back));
         }
         if (who is null) return "";
         // One control for the whole game: a body in another of the host's places (one carried there and let
         // go) is steered in its own place, as the carried body is (`StoryHand.Take`; ours in the way of it).
         if (who.Place is { } there && !ReferenceEquals(there, Place))
-            return StoryHand.Take(Server, who) ? Say("UI_STSBPOSSESS", NameOf(who)) : "";
+            return StoryHand.Take(Server, who) ? Possessing(NameOf(who)) : "";
         Before ??= Place.Steered;
         Server.Possessed = who;
         Place.SetSteered(who);
-        return Say("UI_STSBPOSSESS", NameOf(who));
+        return Possessing(NameOf(who));
+    }
+
+    /// <summary>A possession made: `STPOSSESS` (`ui.nag` slot 20), then the line.</summary>
+    string Possessing(string name)
+    {
+        Audio.Noise.Ui(Place, Audio.FoleyEvent.StPossess);
+        return Say("UI_STSBPOSSESS", name);
     }
 
     /// <summary>
@@ -528,7 +535,7 @@ public sealed class StoryPowers(GameServer server, Location place, Ui.Strings? s
 
     /// <summary>
     /// Create: the template made where the Storyteller stands, with
-    /// `UI_STOPCREATEDOBJECT` or `UI_STOPCOULDNTCREATEOBJECT`.
+    /// `UI_STOPCREATEDOBJECT` or `UI_STOPCOULDNTCREATEOBJECT`, and `ui.nag`'s `STCREATEOBJ` either way.
     /// </summary>
     public string Create(string template)
     {
@@ -536,6 +543,7 @@ public sealed class StoryPowers(GameServer server, Location place, Ui.Strings? s
         WorldThing? made = null;
         if (at is not null) made = Place.Spawn(template, at);
         if (made is not null) Target = made;
+        Audio.Noise.Ui(Place, Audio.FoleyEvent.StCreateObject);
         return Say(made is null ? "UI_STOPCOULDNTCREATEOBJECT" : "UI_STOPCREATEDOBJECT", template);
     }
 

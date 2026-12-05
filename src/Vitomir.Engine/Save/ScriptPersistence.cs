@@ -35,6 +35,15 @@ public interface IScriptPersistence
     void ArmChronicle(IReadOnlyDictionary<string, ScriptSave> saved);
 
     /// <summary>
+    /// The chronicle's scripts' timers still to fire, each named by its script's class (<see cref="ChronicleSave.Timers"/>).
+    /// None by default: a layer whose chronicle scripts set no timers keeps none.
+    /// </summary>
+    List<TimerSave> SaveChronicleTimers() => [];
+
+    /// <summary>The chronicle timers a save kept, put back on the clock the next time a place is entered.</summary>
+    void ArmChronicleTimers(IReadOnlyList<TimerSave> saved) { }
+
+    /// <summary>
     /// The weather a script asked for (`SetWeatherEffect`) — the chronicle's field, which a save keeps
     /// and a load puts back before the scene begins (<see cref="ChronicleSave.Weather"/>).
     /// </summary>

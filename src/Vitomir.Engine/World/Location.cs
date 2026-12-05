@@ -326,7 +326,8 @@ public sealed partial class Location
     public WorldThing? Steered => Minds?.Steered ?? Player?.Thing;
 
     /// <summary>A thing by the GUID scripts use, or null. The engine's own GUID hashtable.</summary>
-    public WorldThing? Thing(int guid) => byGuid.GetValueOrDefault(guid);
+    public WorldThing? Thing(int guid) =>
+        byGuid.GetValueOrDefault(guid) ?? (deleting is { } d && d.Guid == guid ? d : null);   // one being deleted, while its scripts hear of it
 
     /// <summary>
     /// **The thing list as it was when the walk began, in the order of entry** — what the frame's

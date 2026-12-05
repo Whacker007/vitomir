@@ -18,6 +18,8 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Vitomir.Engine\Vitomir.Engine.csproj" />
+    <!-- The module SDK (1.2.0): the player modules' code is built against it, and Mods\ModHost implements it. -->
+    <ProjectReference Include="..\Vitomir.Classic.Sdk\Vitomir.Classic.Sdk.csproj" />
     <ProjectReference Include="..\Vitomir.Scripting\Vitomir.Scripting.csproj" />
     <!-- The platform's renderer: the host contract and what the controller hands the host's renderer (the old glue,
          Vitomir.Render). -->
@@ -28,6 +30,7 @@
     <InternalsVisibleTo Include="vitomir-tools" />
     <InternalsVisibleTo Include="Vitomir.Modules.Classic" />
     <InternalsVisibleTo Include="Vitomir.Render.Tests" />
+    <InternalsVisibleTo Include="Vitomir.Modules.Classic.Tests" />
   </ItemGroup>
   <ItemGroup>
     <!-- The Classic snapshot's data types: the platform's. -->

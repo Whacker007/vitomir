@@ -667,8 +667,10 @@ unsafe sealed partial class ClassicGame
                 Ping = () => net?.Client?.RoundTripMs,                        // `ping` on a player's machine
                 EndTextGone = endText.LetGo,                                    // `revive` of a party character
                 LogWindow = on => host.LogWindow("classic", on),              // `logwindow` (ours): the host's log window
+                FrameRate = on => frameRate.On = on,                            // `framerate`: 1.1's line in the message box once a second
             }, line => { session.Messages.Add(line); Console.WriteLine($"  console: {line}"); });
-        CodexScenes.ConsoleLine = line => menus.DevConsole?.Run(line) == true;
+        if (mods is not null && menus.DevConsole is { } devConsole) mods.AddCommands(devConsole.Commands);   // the modules' commands (1.2.0)
+        if (scenes is not null) scenes.ConsoleLine = line => menus.DevConsole?.Run(line) == true;
     }
 
     // **The player modules' interface bindings** (each module's manifest's `actions`, in load order, a later module's binding over an
@@ -678,9 +680,28 @@ unsafe sealed partial class ClassicGame
     void BindInterfaceActions()
     {
         var bound = new Dictionary<string, Vitomir.Platform.PlayerModules.InterfaceAction>(StringComparer.OrdinalIgnoreCase);
+        var provided = mods?.Provided;                   // the actions the modules' code provides (1.2.0, the module SDK)
         foreach (var layer in files.Modules)
-            foreach (var (element, action) in Vitomir.Platform.PlayerModules.InterfaceActions.Effective(layer.Actions))
+            foreach (var (element, action) in Vitomir.Platform.PlayerModules.InterfaceActions.Effective(layer.Actions, provided))
                 bound[element] = action;
+        // The modules' own buttons on this bar (1.2.0, the module SDK), each bound to its action: never over one of 1.1's.
+        if (mods is not null)
+            foreach (var (module, button, action) in mods.Buttons(net is null ? Vitomir.Classic.Sdk.StatusBarLayout.SinglePlayer : Vitomir.Classic.Sdk.StatusBarLayout.Network))
+            {
+                var attrs = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["name"] = button.Name, ["pos"] = $"{button.X},{button.Y}", ["size"] = $"{button.Width},{button.Height}",
+                    ["bitmap"] = button.Picture, ["depressed"] = button.Pressed ?? button.Picture,
+                };
+                if (button.Hint is { } hint) attrs["hintstring"] = hint;
+                if (!hud.Bar.Add(new Vitomir.Formats.NuiElement("button", attrs, 0)))
+                {
+                    Console.WriteLine($"interface: {module}'s button {button.Name} left off: the bar has a control of that name");
+                    continue;
+                }
+                bound[button.Name] = action;
+                Console.WriteLine($"interface: {module}'s button {button.Name} added to the bar at {button.X}, {button.Y} ({button.Width} x {button.Height}, {button.Picture})");
+            }
         hud.Bar.Bindings = bound;
         foreach (var (element, action) in bound) Console.WriteLine($"interface: {element} bound to {action.Name} ({action.Words})");
         hud.Bar.Perform = action => action.Name switch
@@ -691,7 +712,7 @@ unsafe sealed partial class ClassicGame
             "save" => NetPlay.Active ? "not in a network game" : Asked(MenuRequest.SaveMenu, "the save screen"),
             "load" => NetPlay.Active ? "not in a network game" : Asked(MenuRequest.LoadMenu, "the load screen"),
             "escape-menu" => Opened(menus.OpenEscape, () => menus.Up, "the escape menu"),
-            _ => null,
+            _ => mods?.Perform(action),                  // a module's own action (1.2.0, the module SDK)
         };
 
         static string Opened(Action open, Func<bool> up, string what)

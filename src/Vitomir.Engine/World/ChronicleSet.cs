@@ -123,6 +123,33 @@ public sealed class ChronicleSet
     public ChronicleWhere? For(string sceneName, string levelName) =>
         ForScene(sceneName) ?? ForLevel(levelName);
 
+    /// <summary>
+    /// The location a place is in the chronicle being played (<paramref name="playing"/>): its current location when that is
+    /// this place, else its first location with this scene, else its first with this level; and only when it has none of them,
+    /// the set's own answer (<see cref="For(string, string)"/>). 1.1 has one chronicle loaded, and its scripts' sequence verbs
+    /// work on that one. A mod's chronicle that reuses 1.1's places (Age of Redemption's <c>aor_sp</c> starts in the convent's
+    /// <c>CNVT_3_1</c>, and is flagged chained, so it sorts after <c>prague</c>) was given 1.1's Prague by the set's answer: the
+    /// convent's scripts ran under <c>PragueChronicle</c>, and their <c>Jump("ConventAfter", 0)</c>, a location 1.1's Prague
+    /// does not have, did nothing — the screen faded to black and stayed so.
+    /// </summary>
+    public ChronicleWhere? For(string sceneName, string levelName, Chronicle? playing)
+    {
+        if (playing is not null)
+        {
+            string scene = Strip(sceneName), level = Strip(levelName);
+            bool Scene(NscLocation l) => scene.Length > 0 && string.Equals(l.SceneName, scene, StringComparison.OrdinalIgnoreCase);
+            bool Level(NscLocation l) => level.Length > 0 && string.Equals(l.LevelName, level, StringComparison.OrdinalIgnoreCase);
+            // The scene before the level, the current location first in each: a level holds several locations (the haven's
+            // P1_HAVN is Haven and HavenReturn), and a scene can be two (1.1's Convent after its ChangeScene to CNVT_3_3).
+            var here = playing.At(playing.Current);
+            if (here is not null && Scene(here)) return new ChronicleWhere(playing, playing.Current);
+            for (int i = 0; i < playing.Count; i++) if (Scene(playing.At(i)!)) return new ChronicleWhere(playing, i);
+            if (here is not null && Level(here)) return new ChronicleWhere(playing, playing.Current);
+            for (int i = 0; i < playing.Count; i++) if (Level(playing.At(i)!)) return new ChronicleWhere(playing, i);
+        }
+        return For(sceneName, levelName);
+    }
+
     static string Strip(string s)
     {
         int dot = s.LastIndexOf('.');

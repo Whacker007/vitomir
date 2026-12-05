@@ -268,6 +268,11 @@ namespace Vitomir
             foreach (var d in dataFolders) Console.WriteLine($"data folder: {d}");
             foreach (var m in modules)
                 Console.WriteLine($"player module: {m.Id} {m.Version} ({Vitomir.Platform.PlayerModules.PackKindWords.Words(m.Kinds)}{(m.Rules ? ", a rules module" : "")}): {m.DataFolder}");
+            // A module's own saves folder (its module.json's `saves`, beside the player's Saves): every reader and writer of saves
+            // asks InputTape.SaveFolder, so the whole game keeps them there. The checks let one module on choose it.
+            var keeper = modules.LastOrDefault(m => m.Saves is not null);
+            InputTape.ModuleSaves = keeper?.Saves;                          // as InputTape.Launch read it from the same folders
+            if (keeper is not null) Console.WriteLine($"player module: {keeper.Id} keeps its saves in {InputTape.SaveFolder()}");
 
             // The interface art tool (ours, UiArtCommands): a pane's art as one
             // picture and an outline to paint to, and a painted picture cut into the files the engine reads.

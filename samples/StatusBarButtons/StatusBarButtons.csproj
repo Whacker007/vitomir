@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A player module's code, built against the module SDK's package alone (nuget.config names where it is). After a build the
+       module folder Vitomir imports is in bin\Release\net10.0\module\ (the package's build step lays it out). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>StatusBarButtons</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Vitomir.Classic.Sdk" Version="1.0.0" />
+  </ItemGroup>
+</Project>

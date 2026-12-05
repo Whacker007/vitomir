@@ -1,0 +1,8 @@
+{
+  "id": "statusbar-buttons",
+  "name": "Status bar buttons",
+  "version": "1.0.0",
+  "game": "classic",
+  "description": "Two buttons on the status bar: the advancement screen and the vault. A sample of the module SDK.",
+  "code": { "assembly": "bin/StatusBarButtons.dll", "type": "StatusBarButtons.Mod", "sdk": "1.0.0" }
+}
