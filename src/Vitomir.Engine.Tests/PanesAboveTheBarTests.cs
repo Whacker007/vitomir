@@ -7,7 +7,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The panes above the status bar are centred in the rows above it**, through the program. On a
+/// The panes above the status bar are centered in the rows above it, through the program. On a
 /// picture narrower than 16:9 the 16:9 stretch's status bar stands on the picture's bottom edge and the pack, the
 /// character sheet, the quests, the disciplines, the vault and the shop have a map of their own
 /// (<see cref="UiLayout.Panes(float, float)"/>), so a click is placed by the map of what it lands on: a pane's controls

@@ -6,7 +6,7 @@ using Vitomir.Platform.Windowing;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **What the window came to, said in full, and a full screen checked to be one (ours).** In play,
+/// What the window came to, said in full, and a full screen checked to be one (Vitomir's own). In play,
 /// the Display screen's Full screen row at 2560x1440 on a three-screen desktop
 /// changed the desktop resolution: only the middle monitor was on, the side two shut off; in the
 /// middle one the task bar was visible on the right side, and the game window took up the remaining
@@ -14,7 +14,7 @@ namespace Vitomir.Engine.Tests;
 /// and nothing of what the window was, so the cause could not be read from it. These pin
 /// <see cref="WindowReport"/>: the lines every change of window mode writes afterwards, the check that a
 /// full screen is flagged so and stands on its display's whole bounds, and what is tried when it does
-/// not. The SDL side (<c>Vitomir.Platform.Render/Windowing/WindowReportHost.cs</c>) and the Windows calls in it cannot run in the cloud.
+/// not. The SDL side (<c>Vitomir.Platform.Render/Windowing/WindowReportHost.cs</c>) and the Windows calls in it cannot run elsewhere.
 /// </summary>
 public class WindowReportTests
 {

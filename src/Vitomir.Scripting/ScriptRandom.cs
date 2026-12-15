@@ -5,7 +5,7 @@
 namespace Vitomir.Scripting;
 
 /// <summary>
-/// **The scripts' <c>Math.random()</c>, seeded**. The game's Java scripts roll with the Java
+/// The scripts' <c>Math.random()</c>, seeded. The game's Java scripts roll with the Java
 /// runtime's own generator — 257 calls in the shipped Codex: a discipline's fizzle
 /// (<c>Discipline.Fizzled</c>, <c>(5 − level) / 100</c>), a pedestrian's wander, a stinger's sound, a
 /// torchbearer's pause. No native is involved; in 1.1 it is whatever JVM the game ran the scripts
@@ -15,8 +15,8 @@ namespace Vitomir.Scripting;
 /// from the clock, for the whole process — across every load, since the runtime's class loader is
 /// rebuilt but <c>java.lang.Math</c> is the runtime's own.
 ///
-/// That was already 1.1's behaviour, and a game keeps it: it only carries on. What it was not was
-/// **repeatable** — a test that cast a discipline failed one run in twenty when the cast fizzled
+/// That was already 1.1's behavior, and a game keeps it: it only carries on. What it was not was
+/// <b>repeatable</b> — a test that cast a discipline failed one run in twenty when the cast fizzled
 /// (<c>SaveScriptTests</c>) — nor covered by the launch's seed. So the program seeds it
 /// once, from <see cref="Engine.Ai.Streams.Scripts"/>, and a test seeds it before each game.
 /// </summary>

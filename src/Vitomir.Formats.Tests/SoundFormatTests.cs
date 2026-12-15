@@ -51,7 +51,7 @@ public class SoundFormatTests
     }
 
     /// <summary>
-    /// The walk to `data` skips each chunk by its size and **no pad byte** — so an odd-sized chunk
+    /// The walk to `data` skips each chunk by its size and <b>no pad byte</b> — so an odd-sized chunk
     /// ahead of `data` would throw the walk off by one, where a RIFF reader would not.
     /// </summary>
     [Fact]

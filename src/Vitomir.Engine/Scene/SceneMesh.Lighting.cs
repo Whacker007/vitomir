@@ -11,9 +11,9 @@ public sealed partial class SceneMesh
 {
     /// <summary>
     /// One model's run of the vertex list, as the per-frame lighting needs it: the thing it belongs
-    /// to, where its vertices start, its normals in the frame it was built in, its baked colours when
+    /// to, where its vertices start, its normals in the frame it was built in, its baked colors when
     /// it is prelit (B, G, R, A, as the scene file stores them), its model flags, and — made the first
-    /// time it is lit — a copy of its vertices whose colours the lighting rewrites and a renderer
+    /// time it is lit — a copy of its vertices whose colors the lighting rewrites and a renderer
     /// uploads.
     /// </summary>
     public sealed class LitSlice(int thing, uint first, Vector3[] normals, uint[]? baked, uint modelFlags, int slot)
@@ -21,7 +21,7 @@ public sealed partial class SceneMesh
         public int Thing { get; } = thing;
         public uint First { get; } = first;
         public Vector3[] Normals { get; } = normals;
-        /// <summary>The model's baked colours when it is `PRE LIT` and has them; null otherwise.</summary>
+        /// <summary>The model's baked colors when it is `PRE LIT` and has them; null otherwise.</summary>
         public uint[]? Baked { get; } = baked;
         public uint ModelFlags { get; } = modelFlags;
         /// <summary>Which of the thing's models this is (<see cref="World.NamedShapes.Body"/> or a sub-model slot).</summary>
@@ -62,7 +62,7 @@ public sealed partial class SceneMesh
     }
 
     /// <summary>
-    /// Writes a run's colours back into the mesh, so that a renderer rebuilding its buffer from
+    /// Writes a run's colors back into the mesh, so that a renderer rebuilding its buffer from
     /// <see cref="Vertices"/> after the mesh has grown starts from this frame's light, not the load's.
     /// </summary>
     internal void WriteColors(uint first, ReadOnlySpan<SceneVertex> run)

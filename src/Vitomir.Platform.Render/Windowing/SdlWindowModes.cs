@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 // The window's modes for the Options screen (once in the old program: what OptionsHost asked of SDL directly; the platform's, both programs').
+using Vitomir.Platform.Hosting;
 using Vitomir.Platform.Render.Classic;
 using SDL;
 using Vitomir.Platform.Windowing;
@@ -9,7 +10,7 @@ using static SDL.SDL3;
 namespace Vitomir.Platform.Render.Windowing;
 
 /// <summary>
-/// **The window's modes and sizes, host side** (<see cref="IWindowModes"/>): the Display page's rows and modes are
+/// The window's modes and sizes, host side (<see cref="IWindowModes"/>): the Display page's rows and modes are
 /// <see cref="FullScreenHost"/>'s, a window's size SDL's. The calls are the ones <c>OptionsHost</c> made itself until the
 /// controller moved into the Classic module's library, in the same order, saying the same lines.
 /// </summary>

@@ -75,7 +75,7 @@ public class RolloverFrameTests(Headless h)
     }
 
     /// <summary>
-    /// **The large box waits a second and a half, and only an item ever arms it.** That is the
+    /// The large box waits a second and a half, and only an item ever arms it. That is the
     /// rollover's mode 3 (the status bar's timer is armed 1,500 ms ahead, and mode 3 is picked only
     /// for thing types 1, 5 and 6), and it is the difference between a HUD that answers
     /// every twitch of the mouse and one that waits to see whether you meant it.
@@ -123,7 +123,7 @@ public class RolloverFrameTests(Headless h)
     }
 
     /// <summary>
-    /// A control's own `hintstring` goes in the small box and **nowhere near** the large one —
+    /// A control's own `hintstring` goes in the small box and <b>nowhere near</b> the large one —
     /// a different route into the same pane, and the reason `Toggle Inventory Pane`
     /// looks like a description without being one.
     /// </summary>
@@ -155,7 +155,7 @@ public class RolloverFrameTests(Headless h)
     }
 
     /// <summary>
-    /// **A torch in the pack puts the large box up, empty, over the portraits' rectangle.** Its two
+    /// A torch in the pack puts the large box up, empty, over the portraits' rectangle. Its two
     /// lines are blank rows (`RolloverTests.A_torch_or_a_letter_is_two_blank_rows_in_the_pack_and_on_the_shelf`),
     /// the pack's icon is mode 2 (both panes at once), and nothing asks what the box
     /// holds — so `descLargeSP`'s black backdrop is drawn over its whole rectangle, the one the party

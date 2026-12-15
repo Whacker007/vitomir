@@ -7,7 +7,7 @@ namespace Vitomir.Engine.Tests;
 
 /// <summary>
 /// The finalize's `create` (mode 127 at 30 frames a second): every thing, as it is placed or
-/// made, is sent mode 127 on its **action** channel, which only the ten sets that have the mode take;
+/// made, is sent mode 127 on its <b>action</b> channel, which only the ten sets that have the mode take;
 /// and a thing whose render flags carry `RECREATE` is sent it again when a game is loaded (the
 /// load's own test).
 /// </summary>

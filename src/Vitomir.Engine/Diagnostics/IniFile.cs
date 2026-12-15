@@ -50,7 +50,7 @@ public sealed class IniFile
 
     public string? this[string key] => values.TryGetValue(key, out var v) ? v : null;
 
-    /// <summary>Every key under a section, with the section prefix removed.</summary>
+    /// <summary>Returns every key under a section, with the section prefix removed.</summary>
     public IEnumerable<KeyValuePair<string, string>> Section(string section)
     {
         var prefix = section + ".";

@@ -8,7 +8,7 @@ using System.Text;
 namespace Vitomir.Platform.Render.Windowing;
 
 /// <summary>
-/// **The host's prompt**: <c>&gt; </c> where the host types, after the opening lines and again after every line the host
+/// The host's prompt: <c>&gt; </c> where the host types, after the opening lines and again after every line the host
 /// prints, with whatever the host had typed so far kept and put back after it. The console's own line input is off (the keys
 /// are read one by one), so this keeps the line: a printable key goes on its end and is echoed, Backspace takes the last off,
 /// Escape clears it, Enter hands it in and starts a fresh prompt. A line the host prints while something is half typed goes
@@ -39,7 +39,7 @@ public sealed class ConsolePrompt
     }
 
     /// <summary>
-    /// What to write for a line the host prints: the prompt's line overwritten by it (padded over the prompt and what was typed),
+    /// Returns what to write for a line the host prints: the prompt's line overwritten by it (padded over the prompt and what was typed),
     /// a new line, the prompt and the typed part again.
     /// </summary>
     public string Print(string line)

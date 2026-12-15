@@ -4,13 +4,13 @@
 namespace Vitomir.Engine.Ui;
 
 /// <summary>
-/// **The status bar's show and hide hooks** — what 1.1 does when the bar goes up or down, by F11 or by a
+/// The status bar's show and hide hooks — what 1.1 does when the bar goes up or down, by F11 or by a
 /// cutscene (it is taken down on the way in and put back
 /// on the way out). Each bar's create gives its pane a show
 /// hook and a hide hook: the single-player bar's, the multiplayer bar's and
 /// the Storyteller's (statusBarST) — and the three hides are one body.
 /// <para>
-/// **The hide** (all three alike) runs <b>the panes' close</b> — every pane down: the quest pane
+/// The hide (all three alike) runs <b>the panes' close</b> — every pane down: the quest pane
 /// (vuiQuest), the inventory (vuiInv), the discipline pane
 /// (vuiDiscipline) and the character sheet (vuiChar), and in the
 /// Storyteller's seat the seat's five panes too (actor, object, controls, location, scene) —
@@ -19,10 +19,10 @@ namespace Vitomir.Engine.Ui;
 /// fade"; 0 fades them over 0.3 s). The panes' close is also Backspace's.
 /// </para>
 /// <para>
-/// **The show** resets the world's view and lays the rows out again.
+/// The show resets the world's view and lays the rows out again.
 /// </para>
 /// <para>
-/// **Only on a real change**: the pane's hide runs the hide hook only for a pane that was shown, and
+/// Only on a real change: the pane's hide runs the hide hook only for a pane that was shown, and
 /// the pane's show's whole body — the show hook with it — is under "not shown". So a hidden bar hidden again, or a shown
 /// one shown again, runs nothing; <see cref="Step"/> is that edge.
 /// </para>
@@ -74,7 +74,7 @@ public sealed class StatusBarHooks
     public static IReadOnlyList<Pane> Down(bool seat) => seat ? SeatPanes : PlayerPanes;
 
     /// <summary>
-    /// Whether the hide takes both description boxes down **at once** — the hover clear's argument 1 — rather than
+    /// Whether the hide takes both description boxes down <b>at once</b> — the hover clear's argument 1 — rather than
     /// fading them (0 is a hover that ended, over 0.3 s).
     /// </summary>
     public const bool BoxesAtOnce = true;

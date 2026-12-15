@@ -1,5 +1,6 @@
-# Builds Vitomir's web site from site/ (tools/site/build.cs) and publishes it with GitHub Pages, on each push to the
-# public repository's main branch that changes the site, or by hand from the Actions tab. The build refuses while a page
+# Builds Vitomir's web site from site/ (tools/site/build.cs), with the platform API's reference made from the API's own comments
+# (tools/reference/reference.cs, after a Release build of the API), and publishes it with GitHub Pages, on each push to the
+# public repository's main branch that changes the site or the API, or by hand from the Actions tab. The build refuses while a page
 # still has a place to fill in, so the published site never shows one. Pages must be set to deploy from GitHub Actions
 # (the repository's Settings, Pages, Source).
 name: Site
@@ -7,7 +8,7 @@ name: Site
 on:
   push:
     branches: [main]
-    paths: ["site/**", "tools/site/**", ".github/workflows/pages.yml"]
+    paths: ["site/**", "tools/site/**", "tools/reference/**", "src/Vitomir.Platform.Api/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -29,8 +30,12 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           global-json-file: global.json
+      - name: Build the API and its reference
+        run: |
+          dotnet build src/Vitomir.Platform.Api/Vitomir.Platform.Api.csproj -c Release
+          dotnet run tools/reference/reference.cs -- --check --out out/reference
       - name: Build the site
-        run: dotnet run tools/site/build.cs -- --strict --out _site
+        run: dotnet run tools/site/build.cs -- --strict --out _site --reference out/reference
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site

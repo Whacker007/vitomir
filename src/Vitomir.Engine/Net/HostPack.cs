@@ -3,8 +3,8 @@
 // A player rearranging their own pack, carried out on the host. 1.1's server has one handler for each
 // move a client's pack makes (take, drop, wear, give,
 // use), and each checks the same few things first: the one moving is an actor or a player, the
-// item is an item, a weapon or armour (types 1, 5, 6), it is the mover's, and the mover is not the
-// host's steered body (the Storyteller's possessed one). **Ours**: rather than the moves, the host is sent the gesture and makes it itself, with
+// item is an item, a weapon or armor (types 1, 5, 6), it is the mover's, and the mover is not the
+// host's steered body (the Storyteller's possessed one). **In Vitomir**: rather than the moves, the host is sent the gesture and makes it itself, with
 // the same `InventoryHands` over the same `ui/inventoryPane.nui` the player's machine has — so every
 // rule of the pane (the grid masks, the overlaps, the links, the equip test) is the one single player
 // uses, and nothing the player does not carry can come into their pack.
@@ -18,12 +18,12 @@ public static class HostPack
 {
     /// <summary>
     /// The gesture made on <paramref name="p"/>'s character with the host's own hands for them
-    /// (made on first use). Answers what the hands said, for the host's console.
+    /// (made on first use). Returns what the hands said, for the host's console.
     /// </summary>
     /// <param name="shopping">
     /// Whether the player has a shop open (<see cref="HostShops.OpenFor"/>): the host's hands then shop as
     /// the player's do — a click offers rather than lifts, so it changes nothing here, and only then is a
-    /// shop's drag taken (ours, under <c>quickequip</c>, <paramref name="rules"/> the host's switches).
+    /// shop's drag taken (Vitomir's own, under <c>quickequip</c>, <paramref name="rules"/> the host's switches).
     /// </param>
     public static string Apply(Location place, NetPlayer p, PackGesture g, int nowMs, bool shopping = false, Qol? rules = null)
     {

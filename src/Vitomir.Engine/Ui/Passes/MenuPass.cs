@@ -24,16 +24,16 @@ public sealed class MenuPass(UiCanvas ui, FrontEnd menus) : IUiPass
     public bool Loading { get; set; }
 
     /// <summary>
-    /// **A pane's draw hook**: what is drawn right after that pane, or null. 1.1's pane draw
+    /// A pane's draw hook: what is drawn right after that pane, or null. 1.1's pane draw
     /// calls the hook after the pane's own controls, and the panes are drawn one after another, the top layer then the on-top
-    /// list — so what a hook draws lies over its own pane and **under every pane drawn after it**, a dialog among
+    /// list — so what a hook draws lies over its own pane and <b>under every pane drawn after it</b>, a dialog among
     /// them. The character screens' portrait (the hook of `mpPlayerSelect` and of `mpPlayerCreate`) is one: until
     /// Once it was a pass of its own after every pane, and the model stood over the Internet button's address box.
     /// </summary>
     public Func<MenuPane, IUiPass?>? Hook { get; set; }
 
     /// <summary>
-    /// **Pictures a pane's own controls need that this pass does not draw** — the check boxes and static pictures of the
+    /// Pictures a pane's own controls need that this pass does not draw — the check boxes and static pictures of the
     /// multiplayer screens (`MpMenus.Checkboxes`) and of the Storyteller's panes (`Storyteller.Checkboxes`), in the 640 x 480
     /// space: drawn right after that pane, with its controls (1.1's pane draw draws every control of the pane
     /// before the next pane), so a dialog over the pane covers them. Earlier, they were drawn by a pass of their
@@ -69,7 +69,7 @@ public sealed class MenuPass(UiCanvas ui, FrontEnd menus) : IUiPass
         if (Menus.Tip is { } tip && !Loading) DrawTip(tip.Text, tip.X, tip.Y);
         if (Loading)
         {
-            // In our lettering the plaque's word is ours: the pane drawn whole, its word with it.
+            // In Vitomir's lettering the plaque's word is Vitomir's own: the pane drawn whole, its word with it.
             var plaque = Menus.Pane(FrontEnd.LoadScreenFile);
             if (plaque.Lettered) DrawPane(plaque);
             else Quads(plaque.Nui);
@@ -77,13 +77,13 @@ public sealed class MenuPass(UiCanvas ui, FrontEnd menus) : IUiPass
     }
 
     /// <summary>
-    /// **Wherever a whole-sheet screen leaves picture, the picture is black** (ours; for the bands
-    /// above and below a centred sheet; for every side). While a screen that is the whole sheet is
+    /// Wherever a whole-sheet screen leaves picture, the picture is black (Vitomir's own; for the bands
+    /// above and below a centered sheet; for every side). While a screen that is the whole sheet is
     /// up (<see cref="FrontEnd.WholeSheet"/>: Options and its pages, the save and load screens, the map, the front
-    /// end's own), or the sheet is seated in the centre (<see cref="UiLayout.Seat"/>: the front end's run), whatever a
+    /// end's own), or the sheet is seated in the center (<see cref="UiLayout.Seat"/>: the front end's run), whatever a
     /// game's frame drew outside the sheet is covered before the screen is drawn: above and below a sheet shorter than
-    /// the picture (the 16:9 stretch narrower than 16:9; fitted on a picture taller than 4:3), and **either side of one
-    /// narrower than it** (the 16:9 stretch wider than 16:9; fitted wider than 4:3). The save and load screens leave
+    /// the picture (the 16:9 stretch narrower than 16:9; fitted on a picture taller than 4:3), and <b>either side of one
+    /// narrower than it</b> (the 16:9 stretch wider than 16:9; fitted wider than 4:3). The save and load screens leave
     /// the world drawn behind them (1.1's state 3), and until then it showed either side of them on a wide picture,
     /// where Options and the map (state 4, no world) had black. Each band goes a unit under the sheet's edge, which
     /// the screen's own art then covers. Nothing where the sheet covers the picture (1.1's stretch; the 16:9 stretch
@@ -106,14 +106,14 @@ public sealed class MenuPass(UiCanvas ui, FrontEnd menus) : IUiPass
     }
 
     /// <summary>
-    /// **The rows above a bottom-seated sheet, black while a dialog against its top edge is up** (ours).
+    /// The rows above a bottom-seated sheet, black while a dialog against its top edge is up (Vitomir's own).
     /// The escape menu's ankh is cut flat at the sheet's top in the art itself; on 1.1's
     /// screen, and on the 16:9 stretch at 16:9 and wider, that is the picture's own top edge. On a picture narrower than
     /// 16:9 the sheet sits at the bottom with the world above it, and the cut showed against the world. While
     /// such a dialog is up (<see cref="FrontEnd.DialogAgainstTop"/>) the rows above the sheet are black. It is drawn
-    /// first of the interface (the game puts it ahead of the bar and the panes), so a pane centred above the bar
+    /// first of the interface (the game puts it ahead of the bar and the panes), so a pane centered above the bar
     /// (<see cref="UiLayout.Panes(float, float)"/>) stays drawn over it; the world behind the menu inside the sheet
-    /// still shows. Nothing anywhere else: the sheet seated in the centre has its own bands (<see cref="Bands"/>).
+    /// still shows. Nothing anywhere else: the sheet seated in the center has its own bands (<see cref="Bands"/>).
     /// </summary>
     public IUiPass TopBand => topBand ??= new TopBandPass(this);
 
@@ -144,7 +144,7 @@ public sealed class MenuPass(UiCanvas ui, FrontEnd menus) : IUiPass
     {
         Quads(pane.Nui);
         float px = pane.X, py = pane.Y;
-        // A pane in our lettering has every word in our faces (ours, MenuText); any other, 1.1's bitmap faces.
+        // A pane in Vitomir's lettering has every word in Vitomir's faces (Vitomir's own, MenuText); any other, 1.1's bitmap faces.
         bool lettered = pane.Lettered;
         foreach (var e in pane.Nui.Elements)
         {
@@ -166,7 +166,7 @@ public sealed class MenuPass(UiCanvas ui, FrontEnd menus) : IUiPass
                 case "checkbox" when pane.Checks.TryGetValue(e.Name, out bool on):
                 {
                     // The checked or plain bitmap (the box's set swaps between them); a locked box
-                    // of ours is drawn at half strength, the way the game greys what cannot be used.
+                    // of Vitomir's is drawn at half strength, the way the game grays what cannot be used.
                     string? box = on ? e.Get("checkedbitmap") : e.Get("bitmap");
                     if (box is not null)
                         ui.Draw(box, x, y, e.Size[0], e.Size[1], pane.Locked.Contains(e.Name) ? new Tint(1f, 1f, 1f, 0.5f) : Tint.White);
@@ -231,9 +231,9 @@ public sealed class MenuPass(UiCanvas ui, FrontEnd menus) : IUiPass
 
     /// <summary>
     /// A button of Vitomir's own with no art in any state (the Fixes and Keys buttons, when 1.1's menus
-    /// wear 1.1's own lettering; ours draws its words as a `words` element and skips this): its
-    /// caption centred in the button's own font, white, yellow under the pointer and red while held —
-    /// the text list's three colours, so it lights the way the game's lists do.
+    /// wear 1.1's own lettering; Vitomir's draws its words as a `words` element and skips this): its
+    /// caption centered in the button's own font, white, yellow under the pointer and red while held —
+    /// the text list's three colors, so it lights the way the game's lists do.
     /// </summary>
     void DrawCaption(NuiElement e, string caption, ButtonState state, float x, float y)
     {
@@ -260,11 +260,11 @@ public sealed class MenuPass(UiCanvas ui, FrontEnd menus) : IUiPass
         }
     }
 
-    /// <summary>The tip box's colours: a dark panel with a thin gold rim, its words a warm white (ours).</summary>
+    /// <summary>The tip box's colors: a dark panel with a thin gold rim, its words a warm white (Vitomir's own).</summary>
     static readonly Tint TipPanel = new(0.05f, 0.04f, 0.03f, 0.94f), TipRim = new(0.72f, 0.58f, 0.30f), TipWords = new(0.93f, 0.89f, 0.80f);
 
     /// <summary>
-    /// A control's tip by the pointer (ours, <see cref="MenuTips"/>): its words wrapped to <see cref="MenuTips.Width"/> in
+    /// A control's tip by the pointer (Vitomir's own, <see cref="MenuTips"/>): its words wrapped to <see cref="MenuTips.Width"/> in
     /// <c>defaultFont10</c> on a dark panel with a gold rim, below and right of the pointer, moved to stay on the sheet.
     /// </summary>
     void DrawTip(string text, float px, float py)
@@ -291,10 +291,10 @@ public sealed class MenuPass(UiCanvas ui, FrontEnd menus) : IUiPass
         var font = ui.Assets.Font(MenuPane.FontOf(box));
         var flags = NuiPane.TextBox(box);
         // Streamer mode: an address, the user's folder or a secret in a text box is hidden as it is drawn.
-        text = Vitomir.Platform.Presentation.StreamerMode.Shown(text);
+        text = Streamer.Shown(text);
         var lines = TextBoxText.Lines(text, flags.HasFlag(NuiPane.TextBoxFlags.WordWrap), box.Size[0], c => font[c].Advance);
         var tint = CharacterPass.TextColour(box);
-        // Our pages' hint boxes leave room between lines (`spacing`, ours); 1.1's own boxes have none.
+        // Vitomir's pages' hint boxes leave room between lines (`spacing`, Vitomir's own); 1.1's own boxes have none.
         int spacing = int.TryParse(box.Get("spacing"), out int sp) ? sp : 0;
         for (int k = 0; k < lines.Count; k++)
         {
@@ -303,10 +303,10 @@ public sealed class MenuPass(UiCanvas ui, FrontEnd menus) : IUiPass
         }
     }
 
-    // ---- our lettering (ours, MenuLettering) ------------------------------------------------------------------
+    // ---- Vitomir's lettering (Vitomir's own, MenuLettering) ------------------------------------------------------------------
 
     /// <summary>
-    /// A control's text in our faces (ours, <see cref="MenuText"/>), its em scaled from <c>defaultFont10</c> by the
+    /// A control's text in Vitomir's faces (Vitomir's own, <see cref="MenuText"/>), its em scaled from <c>defaultFont10</c> by the
     /// line height of the control's own face of 1.1's, so a larger face of 1.1's gives larger letters.
     /// </summary>
     float EmOf(NuiElement e, MenuText.Kind kind)
@@ -317,7 +317,7 @@ public sealed class MenuPass(UiCanvas ui, FrontEnd menus) : IUiPass
     }
 
     /// <summary>
-    /// A one-line text's em, made smaller when the line would not fit its box at its own (our faces are wider than 1.1's
+    /// A one-line text's em, made smaller when the line would not fit its box at its own (Vitomir's faces are wider than 1.1's
     /// bitmap ones), so it is never cut; never below four fifths of it.
     /// </summary>
     static float Fitted(MenuText.Kind kind, string text, float em, float width)
@@ -326,20 +326,20 @@ public sealed class MenuPass(UiCanvas ui, FrontEnd menus) : IUiPass
         return lw > width && lw > 0f ? em * Math.Max(0.8f, width / lw) : em;
     }
 
-    /// <summary>A line of our text from its left end at a baseline, cut at a box.</summary>
+    /// <summary>A line of Vitomir's text from its left end at a baseline, cut at a box.</summary>
     void OurLine(MenuText.Kind kind, string text, float em, float x, float baseline, Tint fill, float left, float bottom, float right, float top)
     {
         foreach (var run in MenuText.Runs(kind, text, em))
             x = ui.LettersClipped(run.Face, x, baseline, run.Em, run.Text, fill, TextLook, left, bottom, right, top);
     }
 
-    /// <summary>Text on a panel in our faces: a thin dark rim and a soft shadow, so it reads on 1.1's dark boxes as its own text did.</summary>
+    /// <summary>Text on a panel in Vitomir's faces: a thin dark rim and a soft shadow, so it reads on 1.1's dark boxes as its own text did.</summary>
     static readonly LetterStyle TextLook = new(Outline: Rgb(14, 10, 6), OutlineWidth: 0.03f,
                                                Shadow: new Tint(0f, 0f, 0f, 0.55f), ShadowX: 0.04f, ShadowY: 0.05f, ShadowSoftness: 0.05f);
 
     /// <summary>
-    /// A text box in our faces: its lines broken as 1.1 breaks them but measured in ours, placed as 1.1 places a box's
-    /// lines (across: left or centred; down: from the top, or the block in the middle), a one-line box's text with its
+    /// A text box in Vitomir's faces: its lines broken as 1.1 breaks them but measured in Vitomir's own, placed as 1.1 places a box's
+    /// lines (across: left or centered; down: from the top, or the block in the middle), a one-line box's text with its
     /// middle on the box's (<see cref="MenuText.NameMiddle"/>).
     /// </summary>
     void DrawOurTextBox(MenuPane pane, NuiElement box, string text, float x, float y)
@@ -370,7 +370,7 @@ public sealed class MenuPass(UiCanvas ui, FrontEnd menus) : IUiPass
     }
 
     /// <summary>
-    /// An edit field in our faces (ours): what is typed, as a name, left in the field and its middle on the
+    /// An edit field in Vitomir's faces (Vitomir's own): what is typed, as a name, left in the field and its middle on the
     /// field's, slid left as 1.1 slides it when it is longer than the field so its end and the caret show, cut at the
     /// field's edges.
     /// </summary>
@@ -386,8 +386,8 @@ public sealed class MenuPass(UiCanvas ui, FrontEnd menus) : IUiPass
     }
 
     /// <summary>
-    /// A caption of the credits in our faces (ours): a heading gold and larger, a name bone with 1.1's dark glow,
-    /// centred across the sheet, rising and fading as 1.1's do.
+    /// A caption of the credits in Vitomir's faces (Vitomir's own): a heading gold and larger, a name bone with 1.1's dark glow,
+    /// centered across the sheet, rising and fading as 1.1's do.
     /// </summary>
     void OurCaption(Caption c, NfdFont font)
     {
@@ -401,7 +401,7 @@ public sealed class MenuPass(UiCanvas ui, FrontEnd menus) : IUiPass
             x = ui.Letters(run.Face, x, baseline, run.Em, run.Text, fill, title ? PanelLook : MenuLook);
     }
 
-    /// <summary>A button's caption of ours in our faces: centred, in the list's colours as <see cref="DrawCaption"/> has them.</summary>
+    /// <summary>A button's caption of Vitomir's in Vitomir's faces: centered, in the list's colors as <see cref="DrawCaption"/> has them.</summary>
     void DrawOurCaption(NuiElement e, string caption, ButtonState state, float x, float y)
     {
         uint colour = state switch
@@ -418,8 +418,8 @@ public sealed class MenuPass(UiCanvas ui, FrontEnd menus) : IUiPass
     }
 
     /// <summary>
-    /// A text list in our faces: 1.1's rows where 1.1 lays them (so a click finds the same row), each line's text set in
-    /// the middle of the line 1.1's face gave it, in the list's colours, cut at the box.
+    /// A text list in Vitomir's faces: 1.1's rows where 1.1 lays them (so a click finds the same row), each line's text set in
+    /// the middle of the line 1.1's face gave it, in the list's colors, cut at the box.
     /// </summary>
     void DrawOurList(NuiElement e, MenuList list, float x, float y)
     {
@@ -437,7 +437,7 @@ public sealed class MenuPass(UiCanvas ui, FrontEnd menus) : IUiPass
         }
     }
 
-    /// <summary>1.1's colours for a menu word, read off its buttons' pictures: at rest, under the pointer, pressed.</summary>
+    /// <summary>1.1's colors for a menu word, read off its buttons' pictures: at rest, under the pointer, pressed.</summary>
     static readonly Tint Beige = Rgb(210, 184, 163), Red = Rgb(168, 0, 1), White = Rgb(250, 250, 250);
     /// <summary>1.1's gold, read off its panels' words.</summary>
     static readonly Tint Gold = Rgb(222, 186, 92);
@@ -452,8 +452,8 @@ public sealed class MenuPass(UiCanvas ui, FrontEnd menus) : IUiPass
                                                 Shadow: new Tint(0f, 0f, 0f, 0.6f), ShadowX: 0.05f, ShadowY: 0.06f, ShadowSoftness: 0.06f);
 
     /// <summary>
-    /// A word of ours (<see cref="MenuLettering.Words"/>): its lower case in Vitomir Uncial, a capital in Vitomir Capitals,
-    /// in its style — and, for a button's word, in the button's colour of the moment (hidden with the button).
+    /// A word of Vitomir's (<see cref="MenuLettering.Words"/>): its lower case in Vitomir Uncial, a capital in Vitomir Capitals,
+    /// in its style — and, for a button's word, in the button's color of the moment (hidden with the button).
     /// </summary>
     void DrawWords(MenuPane pane, Vitomir.Formats.NuiElement e, float x, float y)
     {

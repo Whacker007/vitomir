@@ -9,7 +9,7 @@ namespace Vitomir.Engine.Tests;
 
 /// <summary>
 /// The AI: the <c>.nai</c> file, the seventeen modes, and the two that are written. Everything
-/// asserted here is 1.1's behaviour, checked against all 136 shipped
+/// asserted here is 1.1's behavior, checked against all 136 shipped
 /// files, all 531 templates that name one, and every place the chronicles visit.
 /// </summary>
 public class AiTests
@@ -53,7 +53,7 @@ public class AiTests
             disciplines += ai.Disciplines.Length;
             valueless += ai.ValuelessKeys.Length;
         }
-        // Nothing in any shipped file is a key the engine would not have recognised, which is what
+        // Nothing in any shipped file is a key the engine would not have recognized, which is what
         // says the 39-entry keyword table is complete and in the right order.
         Assert.Empty(unknown);
         Assert.Equal(537, disciplines);
@@ -303,7 +303,7 @@ public class AiTests
     }
 
     /// <summary>
-    /// **`wanderRadius` is measured from where the character came into the world** — the spawn
+    /// `wanderRadius` is measured from where the character came into the world — the spawn
     /// transform the finalize copies, whose translation the mind reads as
     /// the thing's position. Once this test was called "measured from a point the engine
     /// never sets" and asserted every wanderer's home was the origin; London West turned down 294
@@ -456,7 +456,7 @@ public class AiTests
     }
 
     /// <summary>
-    /// **A guard with nobody to fight walks back to its post and faces the way it was placed**
+    /// A guard with nobody to fight walks back to its post and faces the way it was placed
     /// (the tail of the enemy mode). As in 1.1: when they lose contact with the player,
     /// they actively go back to their standing places or patrol routes. The post is the
     /// spawn transform the finalize copies, which the think turns into the mind's home
@@ -517,7 +517,7 @@ public class AiTests
     }
 
     /// <summary>
-    /// **A destroyed target reads back as nothing**. 1.1's mind holds its
+    /// A destroyed target reads back as nothing. 1.1's mind holds its
     /// target as a handle, and a thing destroyed is nobody's handle. Vitomir held the thing itself and
     /// never let go of one destroyed alive: Serena kept a summoned hopper whose time had run out as her
     /// target and cast Feed at it twenty seconds on, and the Feed script complained of an invalid target.

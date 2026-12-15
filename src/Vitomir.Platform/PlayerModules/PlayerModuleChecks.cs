@@ -7,13 +7,13 @@ using Vitomir.Platform.Modules;
 namespace Vitomir.Platform.PlayerModules;
 
 /// <summary>
-/// **The game's files with the player modules layered over the base game's**, read as the engine's files read them (later wins; within a
-/// module its loose files before its archives; then 1.1's), for the checks: who gives each path, what is under it, and a material's or a
-/// texture's path found along 1.1's search path.
+/// The game's files with the player modules layered over the base game's, read as the engine reads its files (the later layer wins;
+/// within a module, its loose files before its archives; then 1.1's), for the checks: which layer supplies each path, what is under it,
+/// and a material's or texture's path found along 1.1's search path.
 /// </summary>
 public sealed class LayeredFiles : IDisposable
 {
-    /// <summary>The base game's layer's index (below every module).</summary>
+    /// <summary>The base game's layer index (below every module).</summary>
     public const int Base = -1;
 
     readonly GameInstall? install;
@@ -21,8 +21,8 @@ public sealed class LayeredFiles : IDisposable
     readonly List<Dictionary<string, ModuleFileRecord>> files = [];
     readonly Dictionary<string, NobArchive> archives = new(StringComparer.Ordinal);
 
-    /// <param name="install">The base game's files (null: none at hand, and nothing is found under the modules).</param>
-    /// <param name="order">The modules on, in load order.</param>
+    /// <param name="install">The base game's files (null when they aren't available, and then nothing is found under the modules).</param>
+    /// <param name="order">The enabled modules, in load order.</param>
     public LayeredFiles(GameInstall? install, IReadOnlyList<PlayerModule> order)
     {
         this.install = install;
@@ -38,13 +38,13 @@ public sealed class LayeredFiles : IDisposable
 
     public IReadOnlyList<PlayerModule> Modules => modules;
 
-    /// <summary>The module's files by their 1.1 paths.</summary>
+    /// <summary>Returns the module's files by their 1.1 paths.</summary>
     public IReadOnlyDictionary<string, ModuleFileRecord> FilesOf(int layer) => files[layer];
 
-    /// <summary>The top layer that has <paramref name="path"/> (a module's index, or <see cref="Base"/>), or null when none has it.</summary>
+    /// <summary>Returns the top layer that has <paramref name="path"/> (a module's index, or <see cref="Base"/>), or null when none has it.</summary>
     public int? Owner(string path) => Below(path, modules.Count);
 
-    /// <summary>The highest layer under <paramref name="above"/> that has <paramref name="path"/>, or null.</summary>
+    /// <summary>Returns the highest layer below <paramref name="above"/> that has <paramref name="path"/>, or null.</summary>
     public int? Below(string path, int above)
     {
         path = Normal(path);
@@ -55,10 +55,10 @@ public sealed class LayeredFiles : IDisposable
 
     public bool Exists(string path) => Owner(path) is not null;
 
-    /// <summary>Who a layer is, for a line: the module's id, or <c>1.1</c>.</summary>
+    /// <summary>Returns who a layer is, for a line: the module's id, or <c>1.1</c>.</summary>
     public string Name(int layer) => layer == Base ? "1.1" : modules[layer].Id;
 
-    /// <summary>The bytes of <paramref name="path"/> as layer <paramref name="layer"/> has it.</summary>
+    /// <summary>Returns the bytes of <paramref name="path"/> as layer <paramref name="layer"/> has it.</summary>
     public byte[]? Read(string path, int layer)
     {
         path = Normal(path);
@@ -71,10 +71,10 @@ public sealed class LayeredFiles : IDisposable
         return nob.TryRead(path, out var bytes) ? bytes : null;
     }
 
-    /// <summary>The bytes of <paramref name="path"/> as the game reads it (its top layer), or null.</summary>
+    /// <summary>Returns the bytes of <paramref name="path"/> as the game reads it (from its top layer), or null.</summary>
     public byte[]? Read(string path) => Owner(path) is { } layer ? Read(path, layer) : null;
 
-    /// <summary>A material's or a texture's path found as 1.1 finds one named without a folder: its search path's folders, then the name alone.</summary>
+    /// <summary>Finds a material's or texture's path as 1.1 finds one named without a folder: its search path's folders, then the name alone.</summary>
     public string? AlongSearchPath(string name)
     {
         name = Normal(name);
@@ -83,7 +83,7 @@ public sealed class LayeredFiles : IDisposable
         return Exists(name) ? name : null;
     }
 
-    /// <summary>A file found by its name alone in any layer, the top first (the engine's last way to find a texture), or null.</summary>
+    /// <summary>Finds a file by its name alone in any layer, the top first (the engine's last way to find a texture), or returns null.</summary>
     public string? ByFileName(string fileName)
     {
         for (int i = modules.Count - 1; i >= 0; i--)
@@ -92,7 +92,7 @@ public sealed class LayeredFiles : IDisposable
         return install?.FindByFileName(fileName);
     }
 
-    /// <summary>The base game's paths under <paramref name="folder"/>.</summary>
+    /// <summary>Returns the base game's paths under <paramref name="folder"/>.</summary>
     public IReadOnlyList<string> BaseList(string folder) => install?.List(folder) ?? [];
 
     static string Normal(string path) => path.Replace('\\', '/').TrimStart('/');
@@ -105,35 +105,35 @@ public sealed class LayeredFiles : IDisposable
 }
 
 /// <summary>
-/// **The checks of the modules on, together** (each problem a line naming the module, the file and what to do;
-/// <see cref="PlayerModuleProblem"/>). Errors, which refuse the start: a file that did not decode at its import; a model of a module's
-/// whose material or texture is found nowhere after layering. Warnings, which the player accepts once for the combination: two modules
-/// replacing the same file (which wins, by order); **made for**: a texture a module gives that a model of another module's uses, when
-/// the texture was made for another base (its <c>madeFor</c>, or inferred: a module that ships no model using a texture of 1.1's it
-/// replaces made it for 1.1's model), unless its author says it fits (<c>fits</c>); a replacement texture of another shape (aspect
-/// ratio) than the one it replaces; a replacement without the alpha the one it replaces uses, where the material needs it (masked or
-/// translucent); a module whose <c>kind</c> says less than its files are. The resolution's problems (<see cref="PlayerModuleResolver"/>)
-/// come first.
+/// Checks the enabled modules together (each problem is a line naming the module, the file and what to do;
+/// <see cref="PlayerModuleProblem"/>). Errors refuse the start: a file that didn't decode at its import, or a module's model whose
+/// material or texture is found nowhere after layering. Warnings are accepted by the player once for the combination: two modules
+/// replacing the same file (which one wins, by order); <b>made for</b>: a texture a module supplies that another module's model uses,
+/// when the texture was made for another base (its <c>madeFor</c>, or inferred: a module that ships no model using a texture of 1.1's
+/// that it replaces made it for 1.1's model), unless its author says it fits (<c>fits</c>); a replacement texture of a different shape
+/// (aspect ratio) from the one it replaces; a replacement without the alpha that the one it replaces uses, where the material needs it
+/// (masked or translucent); and a module whose <c>kind</c> says less than its files are. The resolution's problems
+/// (<see cref="PlayerModuleResolver"/>) come first.
 /// </summary>
 public static class PlayerModuleChecks
 {
-    /// <summary>A module's film that takes 1.1's out: empty, or not a Bink film (and an older import's record of one, as a problem).</summary>
+    /// <summary>Returns whether a module's movie takes 1.1's out: empty, or not a Bink movie (an older import recorded the latter as a problem).</summary>
     public static bool IsBlankedFilm(ModuleFileRecord f) =>
         f.Path.EndsWith(".bik", StringComparison.OrdinalIgnoreCase)
         && (f.Empty == true || f.NotFilm == true || f.Problem?.StartsWith("cannot be read as a Bink film", StringComparison.Ordinal) == true);
 
-    /// <summary>A file that did not decode at its import (an error at every check), a blanked film apart.</summary>
+    /// <summary>Returns whether a file didn't decode at its import (an error at every check), apart from a blanked movie.</summary>
     public static bool DoesNotRead(ModuleFileRecord f) => f.Problem is not null && !IsBlankedFilm(f);
 
     /// <summary>
-    /// A texture that does not read (a warning): 1.1 draws nothing of a picture it cannot read and plays on, so the
-    /// parts that use it are drawn with no texture, as they are for a texture found nowhere (Maps of the Ages' CotD_Marble_04.tga
-    /// is 8 KB of no picture at all). Anything else that does not read stops the start (<see cref="Blocks"/>).
+    /// Returns whether a texture can't be read (a warning): 1.1 draws nothing of a picture it can't read and plays on, so the parts that use
+    /// it are drawn with no texture, as they are for a texture found nowhere (Maps of the Ages' CotD_Marble_04.tga is 8 KB with no picture
+    /// at all). Anything else that can't be read stops the start (<see cref="Blocks"/>).
     /// </summary>
     public static bool IsUnreadTexture(ModuleFileRecord f) =>
         DoesNotRead(f) && Path.GetExtension(f.Path).ToLowerInvariant() is ".tga" or ".bmp" or ".jpg" or ".jpeg" or ".dds";
 
-    /// <summary>A file that does not read and stops the game's start with its module on (every kind but a texture).</summary>
+    /// <summary>Returns whether a file can't be read and stops the game's start while its module is enabled (every kind except a texture).</summary>
     public static bool Blocks(ModuleFileRecord f) => DoesNotRead(f) && !IsUnreadTexture(f);
 
     public static IReadOnlyList<PlayerModuleProblem> Run(GameInstall? install, IReadOnlyList<PlayerModule> order, CancellationToken cancel = default)
@@ -142,10 +142,10 @@ public static class PlayerModuleChecks
         if (order.Count == 0) return problems;
         using var layers = new LayeredFiles(install, order);
 
-        // ---- each module's own: what did not decode; a kind said that is less than its files ---------------------------------------
+        // ---- each module's own: what didn't decode, and a declared kind that is less than its files are -----------------------------
         foreach (var m in order)
         {
-            // A film taken out (empty, or not a Bink film: a blanked one) is a note; an older import's record named the latter a problem.
+            // A movie taken out (empty, or not a Bink movie: a blanked one) is a note; an older import's record called the latter a problem.
             foreach (var f in m.Record.Files.Where(IsBlankedFilm))
                 problems.Add(new(ProblemLevel.Note, m.Id, f.Path,
                     $"{(f.Empty == true ? "it is an empty film" : "it is not a film")}: it takes 1.1's film out, so the game skips it", "") { Kind = "film-out" });
@@ -165,10 +165,10 @@ public static class PlayerModuleChecks
                     "its files decide; its author can say so in its module.json") { Kind = "kind" });
         }
 
-        // ---- interface actions: each on the list, on an element of a status bar, and not one of 1.1's own --------------------------------
+        // ---- interface actions: each on the list, on an element of a status bar, and not one of 1.1's own ------------------------------
         problems.AddRange(Actions(layers, order));
 
-        // ---- a game's own saves folder and chronicle: one module of those on may choose each, and its chronicle must be there --------
+        // ---- a game's own saves folder and chronicle: one enabled module may choose each, and its chronicle must be there ------------
         problems.AddRange(SavesAndChronicle(layers, order, install is not null));
 
         // ---- two modules replacing one file ------------------------------------------------------------------------------------------
@@ -183,13 +183,13 @@ public static class PlayerModuleChecks
                     $"to use {order[a].Id}'s, put it after {order[b].Id} (module-order)") { Kind = "overlap", Files = both });
             }
 
-        // ---- patches: two modules changing one entry; a patch a later module's whole file replaces (OverrideReport) -------------------
+        // ---- patches: two modules changing one entry, and a patch that a later module's whole file replaces (OverrideReport) ----------
         problems.AddRange(Patches(layers, order, cancel));
 
         cancel.ThrowIfCancellationRequested();
         var textures = new TextureFacts(layers);
 
-        // ---- models: their materials and textures found, and the textures made for them ----------------------------------------------
+        // ---- models: their materials and textures found, and the textures made for them --------------------------------------------
         var madeFor = new Dictionary<(int Texture, int Model), List<string>>();
         for (int i = 0; i < order.Count; i++)
         {
@@ -201,7 +201,7 @@ public static class PlayerModuleChecks
                 var uses = TexturesOf(layers, model.Materials ?? [], out var notFound);
                 if (notFound.Count > 0 && install is not null && install.TryRead(model.Path, out var original))
                 {
-                    // 1.1's own model of that path missing the same material is 1.1's gap, not the module's.
+                    // When 1.1's own model at that path is missing the same material, the gap is 1.1's, not the module's.
                     try
                     {
                         using var baseOnly = new LayeredFiles(install, []);
@@ -222,8 +222,8 @@ public static class PlayerModuleChecks
                 }
             }
             if (missing.Count > 0)
-                // A warning, not an error (2026-12-02, Q167): a whole pack's own slip (a material named vane10 for its vane010.tga) cannot be
-                // told from a pack missing files, and 1.1 plays both, drawing those parts with no texture.
+                // A warning, not an error: a whole pack's own slip (a material named vane10 for its vane010.tga) can't be told apart from a pack
+                // missing files, and 1.1 plays both, drawing those parts with no texture. [Q167]
                 problems.Add(new(ProblemLevel.Warning, order[i].Id, missing[0],
                     $"{Count(missing.Count, "model")} {(missing.Count == 1 ? "uses a material or texture" : "use materials or textures")} found nowhere, in 1.1's files or the enabled modules (named in brackets)",
                     "those parts are drawn with no texture, as 1.1 draws them: the pack may be missing files, need another module on, or name them wrongly itself") { Kind = "missing", Files = missing });
@@ -243,7 +243,7 @@ public static class PlayerModuleChecks
                 { Kind = "made-for", Files = list });
         }
 
-        // ---- replacement textures: their shape, and their alpha --------------------------------------------------------------------
+        // ---- replacement textures: their shape and their alpha --------------------------------------------------------------------
         for (int i = 0; i < order.Count; i++)
         {
             var shape = new List<string>();
@@ -271,10 +271,10 @@ public static class PlayerModuleChecks
     }
 
     /// <summary>
-    /// **The interface bindings' checks**: an action not on Vitomir's list (<see cref="InterfaceActions"/>) is an error, the module refused
-    /// until it is mended; a binding of an element 1.1's status bars have is a note (the element keeps 1.1's behaviour); an element no
-    /// status bar layout of the game (after layering) has is a note (the binding does nothing in this release); two modules binding one
-    /// element is a note (the later one's binding is used).
+    /// Checks the interface bindings. An action that isn't on Vitomir's list (<see cref="InterfaceActions"/>) is an error, and the module is
+    /// refused until it is fixed. A binding of an element that 1.1's status bars have is a note (the element keeps 1.1's behavior). An
+    /// element that no status bar layout of the game has (after layering) is a note (the binding does nothing in this release). Two modules
+    /// binding one element is a note (the later one's binding is used).
     /// </summary>
     static IEnumerable<PlayerModuleProblem> Actions(LayeredFiles layers, IReadOnlyList<PlayerModule> order)
     {
@@ -285,7 +285,7 @@ public static class PlayerModuleChecks
                 try { foreach (var e in NuiPane.Read(bytes, layout).Elements) barElements.Add(e.Name); }
                 catch (Exception e) when (e is FormatException or InvalidDataException or ArgumentException) { }
         var boundBy = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        // The actions the game's modules' code provides (1.2.0, the module SDK): any module in the game may bind to them.
+        // The actions the game's modules' code provides (since 1.2.0, the module SDK): any module in the game may bind to them.
         var provided = new Dictionary<string, InterfaceAction>(StringComparer.OrdinalIgnoreCase);
         foreach (var m in order)
             foreach (var (name, action) in m.Manifest.Provides) provided.TryAdd(name, action);
@@ -317,9 +317,9 @@ public static class PlayerModuleChecks
     }
 
     /// <summary>
-    /// **Patch clashes** (Q164): two modules' patches changing one entry (the same key, or a section or a record one of them takes out) —
-    /// the later one's is used — and a module's patch of a file a later module gives whole, which replaces it with the rest of the file.
-    /// One warning a pair of modules, naming every entry.
+    /// Finds patch clashes: two modules' patches changing one entry (the same key, or a section or record one of them takes out), where the
+    /// later one's patch is used; and a module's patch of a file that a later module supplies whole, which replaces it with the rest of the
+    /// file. One warning per pair of modules, naming every entry. [Q164]
     /// </summary>
     static IEnumerable<PlayerModuleProblem> Patches(LayeredFiles layers, IReadOnlyList<PlayerModule> order, CancellationToken cancel)
     {
@@ -356,14 +356,10 @@ public static class PlayerModuleChecks
     static string Count(int n, string what) => n == 1 ? $"1 {what}" : $"{n.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} {what}s";
 
     /// <summary>
-    /// The texture paths a model's materials use, found as the engine finds them: each material's <c>.nam</c>, else its <c>.tga</c>, along
-    /// 1.1's search path; a material's textures along the search path, then in the material's folder, then by name in any layer.
-    /// Names neither is found for are put in <paramref name="notFound"/>.
-    /// </summary>
-    /// <summary>
-    /// **The saves folder and the chronicle the modules on choose** (<see cref="PlayerModuleManifest.Saves"/>, <see cref="PlayerModuleManifest.Chronicle"/>):
-    /// a game keeps one saves folder and starts one chronicle, so two modules on choosing either is an error, naming both; and a chronicle
-    /// that neither a module on nor the base game has (looked for when the base game's files are at hand) is an error too.
+    /// Checks the saves folder and the chronicle the enabled modules choose (<see cref="PlayerModuleManifest.Saves"/>,
+    /// <see cref="PlayerModuleManifest.Chronicle"/>). A game keeps one saves folder and starts one chronicle, so two enabled modules choosing
+    /// either is an error, naming both; a chronicle that neither an enabled module nor the base game has (looked for when the base game's
+    /// files are available) is an error too.
     /// </summary>
     static IEnumerable<PlayerModuleProblem> SavesAndChronicle(LayeredFiles layers, IReadOnlyList<PlayerModule> order, bool baseKnown)
     {
@@ -384,6 +380,11 @@ public static class PlayerModuleChecks
                     "its author names a chronicle it carries in its module.json") { Kind = "chronicle" };
     }
 
+    /// <summary>
+    /// Returns the texture paths a model's materials use, found as the engine finds them: each material's <c>.nam</c>, or else its
+    /// <c>.tga</c>, along 1.1's search path; a material's textures along the search path, then in the material's folder, then by name in
+    /// any layer. Names for which neither is found are put in <paramref name="notFound"/>.
+    /// </summary>
     public static IReadOnlyCollection<string> TexturesOf(LayeredFiles layers, IEnumerable<string> materials, out List<string> notFound)
     {
         var found = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -410,12 +411,12 @@ public static class PlayerModuleChecks
         return found;
     }
 
-    /// <summary>A material's textures: its frames, its passes' (but the light maps), its glow and its detail.</summary>
+    /// <summary>Returns a material's textures: its frames, its passes' textures (except the light maps), its glow and its detail.</summary>
     internal static IEnumerable<string> Named(NamMaterial nam) =>
         nam.Textures.Concat(nam.Passes.Select(p => p.Texture)).Concat(new[] { nam.Glow, nam.Detail }.OfType<string>())
            .Where(t => t.Length > 0 && !t.StartsWith('$')).Distinct(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>What the checks learn of textures under the modules' (their size, their alpha) and of the materials that use them, each once.</summary>
+    /// <summary>What the checks learn about the textures under the modules' (their size and alpha) and the materials that use them, each once.</summary>
     sealed class TextureFacts(LayeredFiles layers)
     {
         readonly Dictionary<(string, int), (int Width, int Height, int Bits)?> headers = [];
@@ -449,9 +450,10 @@ public static class PlayerModuleChecks
         }
 
         /// <summary>
-        /// Whether a material that draws <paramref name="path"/> needs its alpha: one that is masked, or draws it as its first picture
-        /// blended by its alpha (the engine blends a picture with alpha that no <c>.nam</c> makes additive); a texture no material names is
-        /// drawn as a plain material of its own, blended by its alpha. Only every material naming it being additive or subtractive spares it.
+        /// Returns whether a material that draws <paramref name="path"/> needs its alpha: one that is masked, or that draws it as its first
+        /// picture blended by its alpha (the engine blends a picture with alpha that no <c>.nam</c> makes additive). A texture that no material
+        /// names is drawn as a plain material of its own, blended by its alpha. Only when every material naming it is additive or subtractive
+        /// is its alpha not needed.
         /// </summary>
         public bool NeedsAlpha(string path)
         {

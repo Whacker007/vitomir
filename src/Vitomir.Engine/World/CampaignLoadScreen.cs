@@ -6,7 +6,7 @@ namespace Vitomir.Engine.World;
 public sealed partial class Campaign
 {
     /// <summary>
-    /// **A place loaded while players wait** (on a host — network mode 2): a location not in memory
+    /// A place loaded while players wait (on a host — network mode 2): a location not in memory
     /// has the load screen put up on every player's machine before it is built or read back and taken down after (also
     /// when the build fails) —
     /// whichever caller loads it: the party's journey, a player going alone, a teleporter's

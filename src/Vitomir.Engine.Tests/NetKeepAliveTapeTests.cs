@@ -5,21 +5,18 @@ using System.Net.Sockets;
 using Vitomir.Engine.Net;
 using Vitomir.Engine.Rpg;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Tests;
 
-/// <summary>Tests that put a tape in force (<see cref="NetTape.Tape"/>, one for the whole process): run alone.</summary>
-[CollectionDefinition(nameof(NetTapeCollection), DisableParallelization = true)]
-public sealed class NetTapeCollection;
-
 /// <summary>
-/// **A recording player who loads longer than the timeout under the simulator** (the cause of ClassicNetworkTests' dedicated
+/// A recording player who loads longer than the timeout under the simulator (the cause of ClassicNetworkTests' dedicated
 /// host failing now and then under <c>VITOMIR_NET_SIM</c>, the player disconnected right after the load). The keep-alive took the
 /// host's datagrams off the socket into the simulator during the load only when no tape was in, so a recording player read none of
 /// them at its first turn after the load (the simulator held each for its way's delay from then) and gave the host up as silent
-/// since before the load. <see cref="NetInternetTests"/>'s keep-alive test is this one without the tape.
+/// since before the load. <see cref="NetInternetTests"/>'s keep-alive test is this one without the tape. The tape is the player's
+/// transport's own (<see cref="INetTape"/>), so the test no longer runs alone.
 /// </summary>
-[Collection(nameof(NetTapeCollection))]
 public sealed class NetKeepAliveTapeTests
 {
     /// <summary>A tape that records (it reads the socket as a game does) and keeps nothing.</summary>
@@ -57,12 +54,10 @@ public sealed class NetKeepAliveTapeTests
         server.Start();
         server.Enter(place, null);
         var loaded = false;
-        var was = NetTape.Tape;
-        NetTape.Tape = new Recording();
         using var stop = new CancellationTokenSource();
         int ms = 0;
         var hostLoop = new Thread(() => { while (!stop.IsCancellationRequested) { lock (server) server.Poll(ms += 5); Thread.Sleep(5); } });
-        var client = new GameClient(new NetPeer(0, seed: 2) { Sim = new NetSim(spec, 2) }, new IPEndPoint(IPAddress.Loopback, server.Peer.Port),
+        var client = new GameClient(new NetPeer(0, seed: 2, tape: new Recording()) { Sim = new NetSim(spec, 2) }, new IPEndPoint(IPAddress.Loopback, server.Peer.Port),
                                     new NetCharacter { Name = "Anna", Template = "MP_Serena" });
         try
         {
@@ -85,7 +80,6 @@ public sealed class NetKeepAliveTapeTests
             stop.Cancel();
             if (hostLoop.IsAlive) hostLoop.Join();
             client.Dispose();
-            NetTape.Tape = was;
         }
     }
 }

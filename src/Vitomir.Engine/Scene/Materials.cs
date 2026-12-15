@@ -63,7 +63,7 @@ public sealed class LoadedMaterial
     public int DetailImage { get; init; } = -1;
     /// <summary>How many times the detail texture repeats over the surface's own texture.</summary>
     public float DetailScale { get; init; } = 1f;
-    /// <summary>Whether to honour the <c>pass</c> lines; the viewer can turn them off to compare.</summary>
+    /// <summary>Whether to honor the <c>pass</c> lines; the viewer can turn them off to compare.</summary>
     public bool DrawPasses { get; set; } = true;
     /// <summary>This material draws once per <c>pass</c> line rather than as one plain draw.</summary>
     public bool HasPasses => DrawPasses && Passes.Length > 0;
@@ -156,7 +156,7 @@ public static class Materials
     /// say — found the way the original's loader finds one: the name's
     /// <c>.nam</c> along the material search path (resource kind 1); failing that, a
     /// texture of that name, which makes a plain material of it; failing both, the
-    /// default material, <see cref="Default"/>, found the same way. Answers the path to load without
+    /// default material, <see cref="Default"/>, found the same way. Returns the path to load without
     /// its extension, or null when not even the default is there.
     /// </summary>
     public static string? Resolve(GameFiles files, string name)
@@ -180,7 +180,7 @@ public static class Materials
     /// One texture of a material. The original resolves a texture name through a fixed list of
     /// folders (<see cref="GameFiles.MaterialSearchPath"/>) and never relative to the material that
     /// names it, so <c>black.tga</c> in a material under <c>3d/materials/</c> is the one in
-    /// <c>materials/prague/</c>. Two fallbacks of our own follow, the material's own folder and then
+    /// <c>materials/prague/</c>. Two fallbacks of Vitomir's own follow, the material's own folder and then
     /// the archives by file name; no shipped material needs either.
     ///
     /// There used to be a third, the material's own name, which rescued the four <c>waterShell_*</c>
@@ -232,7 +232,7 @@ public sealed class MaterialCache(GameFiles files)
     /// A material by path, loaded once. One that is neither a <c>.nam</c> nor a texture is the default
     /// material, as 1.1's loader answers it (it retries with <c>dflt</c> when the load fails; the
     /// level's own list goes through it): the 81 surfaces in 22 levels that name `notexture`
-    /// draw `dflt`, the grey 64×64 texture, where Vitomir drew a checkerboard.
+    /// draw `dflt`, the gray 64×64 texture, where Vitomir drew a checkerboard.
     /// </summary>
     public int Get(string basePath)
     {
@@ -243,7 +243,7 @@ public sealed class MaterialCache(GameFiles files)
             return index[basePath] = fallback;
         material.NextFlipMs = ClockMs + material.PageFlipMs;
         Items.Add(material);
-        // The level names them `materials/Prague\PMwall4_p`; the backslash is a separator on Linux too (ours).
+        // The level names them `materials/Prague\PMwall4_p`; the backslash is a separator on Linux too (Vitomir's own).
         byName[Path.GetFileNameWithoutExtension(basePath.Replace('\\', '/'))] = material;
         return index[basePath] = Items.Count - 1;
     }

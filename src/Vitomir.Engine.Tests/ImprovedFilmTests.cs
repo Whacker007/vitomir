@@ -3,15 +3,16 @@
 using Vitomir.Engine.Vfs;
 using Vitomir.Engine.Video;
 using Vitomir.Platform.Films;
+using Vitomir.Platform.Modules;
 
 namespace Vitomir.Engine.Tests;
 
-/// <summary>The films' choice is the game's own state for the run (<see cref="FilmVersions.Active"/>): these tests run alone.</summary>
+/// <summary>The films' choice is the run's, at the services door the engine took (<see cref="PlatformDoor.Films"/>): these tests run alone.</summary>
 [CollectionDefinition(nameof(ImprovedFilmTests), DisableParallelization = true)]
 public sealed class ImprovedFilmCollection;
 
 /// <summary>
-/// **An improved film plays in place of 1.1's** (ours): only once chosen and made, never over a player module's film, and never
+/// An improved film plays in place of 1.1's (Vitomir's own): only once chosen and made, never over a player module's film, and never
 /// changing the data a network game compares (it lives in the user folder, not the game's files).
 /// </summary>
 [Collection(nameof(ImprovedFilmTests))]
@@ -19,9 +20,12 @@ public sealed class ImprovedFilmTests : IDisposable
 {
     readonly string root = Directory.CreateTempSubdirectory("vitomir-improved-films-").FullName;
 
+    /// <summary>The engine given the platform's films with <paramref name="versions"/> (null: 1.1's own alone, as a run without the user folder's films).</summary>
+    static void Door(FilmVersions? versions) => PlatformDoor.Take(new ServiceSet().AddPlatform(versions));
+
     public void Dispose()
     {
-        FilmVersions.Active = null;
+        Door(null);
         try { Directory.Delete(root, recursive: true); } catch (IOException) { }
     }
 
@@ -34,7 +38,7 @@ public sealed class ImprovedFilmTests : IDisposable
         using (var nob = System.IO.Compression.ZipFile.Open(Path.Combine(root, "game", "Resource.nob"), System.IO.Compression.ZipArchiveMode.Create))
             using (var w = new StreamWriter(nob.CreateEntry("misc/x.txt").Open())) w.Write("an archive, as an install has");
         var versions = new FilmVersions(Path.Combine(root, "user"));
-        FilmVersions.Active = versions;
+        Door(versions);
         using var files = new GameFiles(Path.Combine(root, "game"));
         string original = Path.Combine(game, "intro.bik");
 
@@ -48,12 +52,12 @@ public sealed class ImprovedFilmTests : IDisposable
         Assert.Equal(best, Films.Find(files, "INTRO"));
         Assert.True(File.Exists(original));                                       // 1.1's film is only ever read
 
-        FilmVersions.Active = null;                                               // a run without the user folder's films: tools, tests
+        Door(null);                                                               // a run without the user folder's films: tools, tests
         Assert.Equal(original, Films.Find(files, Films.NewGame));
     }
 
     /// <summary>
-    /// **A version made larger is drawn at 1.1's size** (issue 7): the screen is told how many of its pixels make one of 1.1's, 4 for Best and
+    /// A version made larger is drawn at 1.1's size (issue 7): the screen is told how many of its pixels make one of 1.1's, 4 for Best and
     /// 2 for Fast, 1 for 1.1's own; and a film on a material is always 1.1's own, since a larger picture would only be cut off at the texture's.
     /// </summary>
     [Fact]
@@ -65,7 +69,7 @@ public sealed class ImprovedFilmTests : IDisposable
         using (var nob = System.IO.Compression.ZipFile.Open(Path.Combine(root, "game", "Resource.nob"), System.IO.Compression.ZipArchiveMode.Create))
             using (var w = new StreamWriter(nob.CreateEntry("misc/x.txt").Open())) w.Write("an archive, as an install has");
         var versions = new FilmVersions(Path.Combine(root, "user"));
-        FilmVersions.Active = versions;
+        Door(versions);
         using var files = new GameFiles(Path.Combine(root, "game"));
         string original = Path.Combine(game, "Sunset.bik");
         foreach (var v in new[] { FilmVersion.Best, FilmVersion.Fast })
@@ -82,7 +86,7 @@ public sealed class ImprovedFilmTests : IDisposable
         versions.Choose("Sunset.bik", FilmVersion.Fast);
         Assert.Equal(2, Films.TimesOf(Films.Find(files, "Sunset")!));
 
-        FilmVersions.Active = null;
+        Door(null);
         Assert.Equal(1, Films.TimesOf(versions.PathOf(FilmVersion.Best, "Sunset.bik")));
     }
 }

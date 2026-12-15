@@ -6,7 +6,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Scripting.Tests;
 
 /// <summary>
-/// **The carried torch, script and engine together**: the
+/// The carried torch, script and engine together: the
 /// engine hangs the torch on Christof's hand when it is worn, and the shipped
 /// `ItemUtilityTorch` hears `worn` and hangs its `torchFlame_nosave` — a flame and a light — on the
 /// torch's own `USER0` bone; taking the torch off, its `unworn` takes the flame away. The
@@ -46,10 +46,10 @@ public class TorchScriptTests(Scripts s)
     }
 
     /// <summary>
-    /// **Fix `shapetorch`** with the torch's own script: the torch leaves the hand as the wolf's
+    /// Fix `shapetorch` with the torch's own script: the torch leaves the hand as the wolf's
     /// shape goes on — its `unworn` told first, so `DestroyTorch` takes the flame and its light
     /// while they are still in the world — and when the shape ends it is set on the hand again and
-    /// told `worn`, which hangs **one** flame on it: not none (a torch set back with no script told
+    /// told `worn`, which hangs <b>one</b> flame on it: not none (a torch set back with no script told
     /// is dark), and not two (the old flame, had it been left riding the torch out of the world).
     /// </summary>
     [Fact]
@@ -80,7 +80,7 @@ public class TorchScriptTests(Scripts s)
     }
 
     /// <summary>
-    /// **Fix `shapetorch` on the path a player takes** (after a play-test): the fix
+    /// Fix `shapetorch` on the path a player takes (after a play-test): the fix
     /// on from the command line over a <c>vitomir.ini</c> whose <c>[fixes]</c> section does not name
     /// it, parsed as the program parses it, and read by the shape change itself when the shipped
     /// script calls it — not a switch handed to the shape change as the tests above do (the place

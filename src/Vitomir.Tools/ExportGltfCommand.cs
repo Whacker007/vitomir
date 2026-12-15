@@ -9,7 +9,7 @@ namespace Vitomir;
 
 /// <summary>
 /// `vitomir --export-gltf &lt;LEVEL&gt; &lt;out-folder&gt; [--lightmap-materials] [--scale &lt;metres per unit&gt;]`
-/// (ours): one 1.1 level written out as glTF 2.0 for looking at in
+/// (Vitomir's own): one 1.1 level written out as glTF 2.0 for looking at in
 /// other tools. `ALL` exports every level, each into its own folder under the one given. It only
 /// reads the game files; nothing the game does changes.
 /// </summary>

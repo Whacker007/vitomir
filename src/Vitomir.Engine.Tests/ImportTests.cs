@@ -10,7 +10,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A 1.1 save brought into Vitomir** (`SaveImport`): every save in the install's own
+/// A 1.1 save brought into Vitomir (`SaveImport`): every save in the install's own
 /// `SaveGames` folder imported, written, read back and loaded the way the game loads a save — and the
 /// party that comes out is the party 1.1 wrote, number for number. The saves are the player's, so
 /// this runs against whatever the install has and skips when it has none.
@@ -153,7 +153,7 @@ public class ImportTests
     }
 
     /// <summary>
-    /// **A real case**: a last 1.1 save in the monastery, vampire Christof with
+    /// A real case: a last 1.1 save in the monastery, vampire Christof with
     /// Possession at 4 and Wilhem with his bow, brought over whole — so that what was tried in 1.1
     /// can be tried in Vitomir from the same place. The save is a player's own, so this runs
     /// only where it is.

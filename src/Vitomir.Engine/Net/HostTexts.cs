@@ -4,7 +4,7 @@
 // server arm and message 0x26, the close back as 0x27), the message-box lines of the three print
 // natives, the quest log (a quest loaded, its
 // flags changed, the join's list) and the advancement screen
-// (`Advance(player)`, message 0x37; the answer 0x36 / 0x38). Who gets each and what the host does itself are 1.1's; the messages' bytes are ours.
+// (`Advance(player)`, message 0x37; the answer 0x36 / 0x38). Who gets each and what the host does itself are 1.1's; the messages' bytes are Vitomir's own.
 using System.Numerics;
 using Vitomir.Engine.Rpg;
 using Vitomir.Engine.World;
@@ -17,7 +17,7 @@ public enum TextRoute
     /// <summary>For the character this machine steers: open the pane here, as single player does.</summary>
     Here,
     /// <summary>
-    /// Anybody else's: sent to their machine when they are a player, and the native answers **true**
+    /// Anybody else's: sent to their machine when they are a player, and the native answers <b>true</b>
     /// either way — the native returns 1 without opening anything for a reader that is not the host's own.
     /// </summary>
     Elsewhere,
@@ -67,8 +67,8 @@ public sealed class HostTexts(GameServer server)
 
     /// <summary>
     /// `DisplayFloatText(client, …)`'s network arm (the slot walk 1.1 makes): a floating text for a player's own character goes to
-    /// that player's machine (message 0x28 — **not built**: it shows nowhere), the host's and any other GUID's on the
-    /// host. Answers whether the host shows it.
+    /// that player's machine (message 0x28 — <b>not built</b>: it shows nowhere), the host's and any other GUID's on the
+    /// host. Returns whether the host shows it.
     /// </summary>
     public bool FloatTextHere(int client) => Remote(client) is null;
 
@@ -108,7 +108,7 @@ public sealed class HostTexts(GameServer server)
 
     /// <summary>
     /// `Print(client, flags, text, colour)`'s network arm, asked for any flags but
-    /// <see cref="ServerConsole"/>; answers whether the host's own box shows it too. <see cref="Broadcast"/>
+    /// <see cref="ServerConsole"/>; returns whether the host's own box shows it too. <see cref="Broadcast"/>
     /// goes to everybody and the host. Flags 0 go to the one player whose character the GUID is — and
     /// only to the host when it is the host's own; nowhere when nobody has it. Any other flags go to
     /// every player in the thing's place within the radius (100, 500 or 1,000), and to the host when its
@@ -133,7 +133,7 @@ public sealed class HostTexts(GameServer server)
     /// <summary>
     /// `PrintNLS(client, flags, key, colour)`'s network arm (message 0x29): the
     /// key goes to the player whose character the GUID is, whatever the flags, and their machine says it
-    /// in its own words; answers false then. For anybody else — the host's own, or nobody — the host
+    /// in its own words; returns false then. For anybody else — the host's own, or nobody — the host
     /// prints it itself (true).
     /// </summary>
     public bool PrintKey(int client, string key, uint colour)
@@ -146,8 +146,8 @@ public sealed class HostTexts(GameServer server)
     /// <summary>
     /// `PrintFormatNLS(client, flags, key, pairs, colour)`'s network arm (message 0x51): the
     /// key and its pairs, formatted on each machine. <see cref="Broadcast"/> goes to everybody and the
-    /// host; a GUID that is no thing prints on the host. Flags 0 go to that player — **and then on
-    /// through the radius sweep** (the code falls from the send into it), so
+    /// host; a GUID that is no thing prints on the host. Flags 0 go to that player — <b>and then on
+    /// through the radius sweep</b> (the code falls from the send into it), so
     /// everybody within 500 of them in the same place gets it too, the player a second time, and the
     /// host when its character stands that near; the host's own character's line prints on the host
     /// alone, and a GUID no player has prints nowhere. Any other flags: the radius sweep. Answers
@@ -173,7 +173,7 @@ public sealed class HostTexts(GameServer server)
 
     /// <summary>
     /// The radius sweep: every player in the game (slot state 4) whose character
-    /// is in <paramref name="at"/>'s place within the radius is sent the line; answers whether the host's
+    /// is in <paramref name="at"/>'s place within the radius is sent the line; returns whether the host's
     /// own character is as near, when the host prints it too. A thing in no place prints nowhere.
     /// </summary>
     bool Nearby(WorldThing at, float radius, byte[] line)
@@ -198,7 +198,7 @@ public sealed class HostTexts(GameServer server)
 
     /// <summary>
     /// The quests so far, for a newcomer (message 0x46 — sent at the join): the first
-    /// <see cref="QuestListLimit"/> by slot, each name with its flags. **Ours**: sent at every arrival,
+    /// <see cref="QuestListLimit"/> by slot, each name with its flags. <b>Vitomir's own</b>: sent at every arrival,
     /// because a player's machine has a quest log to put them in only once its place is loaded.
     /// </summary>
     internal void QuestList(NetPlayer p)
@@ -222,7 +222,7 @@ public sealed class HostTexts(GameServer server)
     public bool Advance(int guid)
     {
         if (Remote(guid) is not { Avatar.Actor: { } actor } p) return false;
-        // The numbers first (as the walk does; ours for a script's too), so the screen opens on
+        // The numbers first (as the walk does; Vitomir's for a script's too), so the screen opens on
         // what the host has — the player's machine holds its sheet from here until the screen closes.
         server.Reliable(p, GameServer.Sheet(p.Avatar!, server.NowMs));
         server.Reliable(p, new NetWriter(Msg.Advance).I32(guid).I32((int)Math.Min(actor.SpendableExperience, int.MaxValue)).I32(0).ToArray());
@@ -256,7 +256,7 @@ public sealed class HostTexts(GameServer server)
 
     /// <summary>
     /// The answer (0x36 read): the player's character takes the
-    /// numbers and the disciplines their machine sends, **without checks** — 1.1's host trusts it — and
+    /// numbers and the disciplines their machine sends, <b>without checks</b> — 1.1's host trusts it — and
     /// the character is then theirs to save (<see cref="NetSheet"/>).
     /// </summary>
     internal void Answered(NetPlayer p, NetReader r)

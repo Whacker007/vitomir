@@ -13,7 +13,7 @@ namespace Vitomir.Engine.Net;
 public static class NetSaves
 {
     /// <summary>
-    /// Whether a thing of a place is left out of the save because the game is a network one (type
+    /// Returns whether a thing of a place is left out of the save because the game is a network one (type
     /// 7, `THING_TYPE_PLAYER`, while a network session is up): every player's character — the host's own
     /// goes as the party, as in single player (the writer's other type-7 test, `THING_AF_PARTY`). So a
     /// loaded network save has nobody's character in it: each player who joins it brings their own (the
@@ -24,10 +24,10 @@ public static class NetSaves
         t.Type == ThingType.Player && NetOrders.Mode(place) != NetMode.Single;
 
     /// <summary>
-    /// **A save loaded to host a network game, without its party**. A network game's save holds no party at all (the
+    /// A save loaded to host a network game, without its party. A network game's save holds no party at all (the
     /// writer saves the party only outside a network game, `NsgSave.HasParty`), and the load reads one back
     /// only when no network session is up,
-    /// and the load's reset before it has emptied the party. Load Saved then makes the game as Create Game does, whose session puts **the character chosen on the select or create screen** —
+    /// and the load's reset before it has emptied the party. Load Saved then makes the game as Create Game does, whose session puts <b>the character chosen on the select or create screen</b> —
     /// the local player, its own `.npf` — in slot 0; and the start makes that
     /// character the party, selected and steered, and stands it
     /// at the chronicle's revive location and entrance. So
@@ -48,16 +48,16 @@ public static class NetSaves
     public readonly record struct HostedStart(int Index, string Name, int Entrance, string Level, string Scene);
 
     /// <summary>
-    /// **Where a save hosted as a network game starts** (the start, at the revive location
-    /// At the chronicle's **revive location and entrance**, wherever the save was taken —
+    /// <b>Where a save hosted as a network game starts</b> (the start, at the revive location
+    /// At the chronicle's <b>revive location and entrance</b>, wherever the save was taken —
     /// the start stands slot 0's character there and loads that place, as it does for a new network game.
     /// The revive location is the save's (`SetReviveLocation` moves it; whether
     /// 1.1's load restores it from `!main.nsg` or leaves the chronicle's own is unread, and
     /// Vitomir's save keeps it), else the chronicle's `REVIVELOC`. The place is built with the level and
     /// scene the save remembers for it, or the chronicle's as the save left them.
     ///
-    /// **Only a network game's save can be hosted.** Every save path is `SaveGames\MP<n>` while a network
-    /// session is up and `SP<n>` otherwise (the load list and the load
+    /// <b>Only a network game's save can be hosted.</b> Every save path is `SaveGames\MP&lt;n&gt;` while a network
+    /// session is up and `SP&lt;n&gt;` otherwise (the load list and the load
     /// itself choose by the network session the same way), so 1.1's Load Saved on mpCreateGame lists
     /// and loads only the saves a network game wrote — whose chronicle is a multiplayer one, since only those
     /// are hosted. A single-player save (`--host --load SP3`, *Prague* at the monastery) cannot be

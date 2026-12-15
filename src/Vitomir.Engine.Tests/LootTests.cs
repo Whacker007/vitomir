@@ -28,7 +28,7 @@ public class LootTests
         Assert.Equal(203, t.Categories.Count);
         Assert.Equal(160, t.ClassCount);
         Assert.Equal(529, Enumerable.Range(0, Treasure.Classes).Sum(c => t.Class(c).Count));
-        // Every category name resolves, all to items, weapons and armour.
+        // Every category name resolves, all to items, weapons and armor.
         Assert.All(t.Categories.Values, c => Assert.Equal(c.Templates.Length, c.Found));
         // The gather buffer is sixteen long and class 199 has eighteen lines, which it keeps.
         Assert.Equal(18, t.Class(199).Count);
@@ -54,7 +54,7 @@ public class LootTests
     }
 
     /// <summary>
-    /// Class 2 — a small chest — is `baseloot 50` then `baseitems 90`. **A draw per line** makes
+    /// Class 2 — a small chest — is `baseloot 50` then `baseitems 90`. <b>A draw per line</b> makes
     /// that 50% loot, 45% items and 5% nothing; one draw walked down a cumulative ladder would make
     /// it 50%, 40% and 10%.
     /// </summary>
@@ -164,9 +164,9 @@ public class LootTests
     }
 
     /// <summary>
-    /// **Where a chest's loot lands** (from play: *"there's a standard spot I'm sure for
+    /// Where a chest's loot lands (from play: *"there's a standard spot I'm sure for
     /// all the chests"*). The open hands the item it made to the spawn-near, which runs the placing on the
-    /// chest with distance 0 and flags 0xb. The spot is the chest's position plus its **forward** —
+    /// chest with distance 0 and flags 0xb. The spot is the chest's position plus its <b>forward</b> —
     /// its matrix's second row (z dropped), which is the model's own +y since a
     /// vector goes through the matrix as a row — times the two radii (each counted only
     /// with a collide shape, its radius and height) times 1.1, lowered onto the floor from
@@ -244,7 +244,7 @@ public class LootTests
     }
 
     /// <summary>
-    /// A character's DROPITEM comes out **at its death**, on the floor beside the body — not when
+    /// A character's DROPITEM comes out <b>at its death</b>, on the floor beside the body — not when
     /// the body is taken away, which is where Vitomir used to put it — and a body going drops
     /// nothing at all.
     /// </summary>

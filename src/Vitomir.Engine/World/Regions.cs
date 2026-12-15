@@ -8,7 +8,7 @@ namespace Vitomir.Engine.World;
 
 /// <summary>
 /// The regions of a place, and the test that fires <c>entered</c> and <c>exited</c> at their
-/// scripts. **92 of the game's scripts implement <c>entered</c>**: it is how a conversation starts
+/// scripts. <b>92 of the game's scripts implement <c>entered</c></b>: it is how a conversation starts
 /// when you walk into a room, how a trap springs and how a door knows you have arrived.
 ///
 /// <list type="bullet">
@@ -102,7 +102,7 @@ public sealed partial class Regions
     }
 
     /// <summary>
-    /// **The carry-over** (the same loop inlined in the sector change and the teleport placement): a thing that
+    /// The carry-over (the same loop inlined in the sector change and the teleport placement): a thing that
     /// was in sector <paramref name="from"/> is now in <c>thing.Sector</c>. Each region it was in —
     /// a set bit, read against the <em>old</em> sector's list — is looked for in the new sector's
     /// list by the region itself (a slot holds the region object): found, it keeps its bit
@@ -112,7 +112,7 @@ public sealed partial class Regions
     /// Nothing here looks at <c>THING_FLAG_NOREGIONTRIGGER</c> — only the test does — so
     /// a thing marked with it that leaves a region by crossing out of the sectors it lists still
     /// sends that <c>exited</c>. Kept. A removed region hears nothing, as in <see cref="Moved(WorldThing)"/>
-    /// (ours).
+    /// (Vitomir's own).
     /// </summary>
     public void Crossed(WorldThing thing, long from)
     {
@@ -171,11 +171,11 @@ public sealed partial class Regions
         }
     }
 
-    /// <summary>Whether the region test tests anything for <paramref name="thing"/>: not on a player's machine.</summary>
+    /// <summary>Returns whether the region test tests anything for <paramref name="thing"/>: not on a player's machine.</summary>
     public static bool Tested(WorldThing thing) => Net.NetOrders.Mode(thing.Place) != Net.NetMode.Client;
 
     /// <summary>
-    /// Whether a point is inside a region's hull, after taking it into the region's own
+    /// Returns whether a point is inside a region's hull, after taking it into the region's own
     /// frame with the inverse of its matrix (a rigid inverse: the transposed rotation and
     /// the negated translation turned back).
     /// </summary>

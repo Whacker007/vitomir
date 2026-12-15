@@ -7,7 +7,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Rpg;
 
 /// <summary>
-/// **The shape-change record** — the 0x40 bytes allocated by the change and
+/// The shape-change record — the 0x40 bytes allocated by the change and
 /// freed by the end. It keeps what the new shape replaced, so that the end can give each piece
 /// back, and the two things a save writes of it: the template's name and the flags.
 /// <code>
@@ -24,13 +24,13 @@ namespace Vitomir.Engine.Rpg;
 /// Each kept field is set only when the shape replaced that piece, and the end gives back only the
 /// fields that are set — a null here is "left alone", exactly as the engine's zero is.
 ///
-/// The engine keeps the old **model object**, and with it everything that lives on a model: its
-/// four sub-model slots (the armour that stands in for the body, the shield on the arm, the talking
+/// The engine keeps the old <b>model object</b>, and with it everything that lives on a model: its
+/// four sub-model slots (the armor that stands in for the body, the shield on the arm, the talking
 /// hands), the hide bits of its named shapes, its alpha, scale, shell and freeze. Vitomir keeps those
 /// on the thing and the actor rather than on a model object, so the record keeps them too
 /// (<see cref="Shapes"/>, <see cref="Fx"/>, <see cref="BodyModel"/>, <see cref="PortraitModel"/>) and
 /// the new shape starts with none of them — which is what a freshly loaded model is
-/// (clears the whole allocation). That half is ours in its form and the engine's in its effect.
+/// (clears the whole allocation). That half is Vitomir's in its form and the engine's in its effect.
 /// </summary>
 public sealed class ShapeChange
 {
@@ -55,20 +55,20 @@ public sealed class ShapeChange
     /// <summary>A player's head motion set, or null.</summary>
     public string? HeadMotionSet { get; internal set; }
 
-    /// <summary>The old model's own instance state — its slots and hidden shapes (ours: part of the model object in 1.1).</summary>
+    /// <summary>The old model's own instance state — its slots and hidden shapes (Vitomir's own: part of the model object in 1.1).</summary>
     public NamedShapes.State? Shapes { get; internal set; }
-    /// <summary>The old model's alpha, scale, shell and freeze (ours: part of the model object in 1.1).</summary>
+    /// <summary>The old model's alpha, scale, shell and freeze (Vitomir's own: part of the model object in 1.1).</summary>
     public ModelFx? Fx { get; internal set; }
-    /// <summary>What stood in the old model's sub-model slot 0 — its armour (ours: the model object's slot in 1.1).</summary>
+    /// <summary>What stood in the old model's sub-model slot 0 — its armor (Vitomir's own: the model object's slot in 1.1).</summary>
     public string? BodyModel { get; internal set; }
-    /// <summary>What stood in the old head's sub-model slot 0 — the armour's head (ours, likewise).</summary>
+    /// <summary>What stood in the old head's sub-model slot 0 — the armor's head (Vitomir's own, likewise).</summary>
     public string? PortraitModel { get; internal set; }
 
     /// <summary>
-    /// The weapon and off-hand item that were in the hands when the shape went on and were **not**
+    /// The weapon and off-hand item that were in the hands when the shape went on and were <b>not</b>
     /// put onto the new model — nothing fills a fresh model's slots but a later `SetWeapon` or
     /// `SetOffhand` with something different (the same weapon is left alone).
-    /// Ours: what 1.1 expresses by the new model's slots simply being empty.
+    /// Vitomir's own: what 1.1 expresses by the new model's slots simply being empty.
     /// </summary>
     internal Weapon? UndrawnWeapon { get; set; }
     /// <inheritdoc cref="UndrawnWeapon"/>
@@ -77,14 +77,14 @@ public sealed class ShapeChange
     public bool Built { get; internal set; }
 
     /// <summary>
-    /// Fix `shapetorch` (ours): the utility item taken out of the hand, still in its slot, while
+    /// Fix `shapetorch` (Vitomir's own): the utility item taken out of the hand, still in its slot, while
     /// the shape is on, and given back when it ends (<see cref="ShapeTorchFix"/>). Null without the fix.
     /// </summary>
     public Item? Pocketed { get; internal set; }
 }
 
 /// <summary>
-/// **Shapeshifting**: Protean's Shape of the Beast turns a character into its
+/// Shapeshifting: Protean's Shape of the Beast turns a character into its
 /// clan's beast (`game.ncd`'s shape column — `wolf_Grey` for a Brujah), and Obfuscate's Mask of
 /// 1,000 Faces into another character altogether. Both are scripts (`EffectDiscShapeOfTheBeast`,
 /// `EffectDiscMask1000Faces`) that call `CodexActor.ActorShapeShift` when their crouch or
@@ -92,8 +92,8 @@ public sealed class ShapeChange
 /// killed. 1.1's side is two steps and the record between them:
 /// <see cref="Shift"/> and <see cref="End"/>.
 ///
-/// **What a shape changes** is the template's model, motion set and foley, the weapon in the hand,
-/// and for a player-type character the portrait head — and **nothing else**: not the stats, the
+/// <b>What a shape changes</b> is the template's model, motion set and foley, the weapon in the hand,
+/// and for a player-type character the portrait head — and <b>nothing else</b>: not the stats, the
 /// health, the speeds, the size, the name, the team or the skeleton id. A wolf-shaped Christof is
 /// Christof with a wolf's body, a wolf's walk and a wolf's bite; Shape of the Beast's other two
 /// effects (`ef_disc_shapeofthebeast2`, a heal over time, and `…3`, `MOVESPEED` × 1.2 to 2.5) are
@@ -112,22 +112,22 @@ public static class ShapeShift
     /// <summary>The longest template name the record and the native keep (<c>strncpy</c> 0x20 and a zero at 31).</summary>
     public const int NameLength = 31;
 
-    /// <summary>Whether a shape is on this character (`IsActorShapeShifted`).</summary>
+    /// <summary>Returns whether a shape is on this character (`IsActorShapeShifted`).</summary>
     public static bool IsShifted(Actor actor) => actor.ShapeChange is not null;
 
     /// <summary>
-    /// **The change** — the character into <paramref name="template"/>'s shape. In the engine's order:
+    /// The change — the character into <paramref name="template"/>'s shape. In the engine's order:
     /// <list type="number">
     /// <item>a shape already on refuses (answers false) unless <paramref name="forced"/> — the
     /// post-load step is the one caller that forces it;</item>
     /// <item>a template that is not there refuses;</item>
     /// <item>a weapon swap in force is ended (the claws go);</item>
-    /// <item>a record already there is freed **without being undone** — so a forced shape over a
+    /// <item>a record already there is freed <b>without being undone</b> — so a forced shape over a
     /// shape that was built keeps the second's originals and loses the first's;</item>
     /// <item>`MODEL` (tag 4): the old model kept, the template's loaded in its place;</item>
     /// <item>`MOTIONSET` (tag 9): likewise;</item>
     /// <item>`FOLEY` (tag 6), unless <see cref="NoFoley"/>: likewise;</item>
-    /// <item>with <see cref="Weaponless"/> the weapon in the hand is kept and the hand left **empty**
+    /// <item>with <see cref="Weaponless"/> the weapon in the hand is kept and the hand left <b>empty</b>
     /// (the hand emptied directly, no `SetWeapon`, so the fallback fists do not come back); otherwise
     /// `ACTOR_WEAPON` (tag 93), unless <see cref="NoWeapon"/>: a weapon made from that template,
     /// the old one kept, the new one given its owner and put in the hand
@@ -136,7 +136,7 @@ public static class ShapeShift
     /// (tag 57) — the portrait's head and its skin — and `ACTOR_HEADMOTION` (tag 58);</item>
     /// <item>the locomotion chosen again on the new motion set.</item>
     /// </list>
-    /// The template's tags are the resolved ones, parents and all. **Ours**: a model that
+    /// The template's tags are the resolved ones, parents and all. <b>Vitomir's own</b>: a model that
     /// does not load is not put on (1.1 would take the null and fail on the mixer), and an
     /// `ACTOR_WEAPON` that makes no weapon is not put in the hand (1.1 makes whatever it names).
     /// </summary>
@@ -150,7 +150,7 @@ public static class ShapeShift
         if (template.Length == 0 || !templates.Has(template)) return false;
         var tags = templates.Resolve(template);
 
-        // Fix `shapetorch` (ours, off by default): the off hand's utility item out of the hand and
+        // Fix `shapetorch` (Vitomir's own, off by default): the off hand's utility item out of the hand and
         // out of the world, still in its slot, kept on the record until the shape ends. A forced
         // shape over one that had it keeps it (the record freed, what it kept carried over).
         var pocketed = ShapeTorchFix.LetGo(thing, (fixes ?? thing.Place?.Fixes ?? Fixes.Current).ShapeTorch, loading: forced)
@@ -162,7 +162,7 @@ public static class ShapeShift
         actor.ShapeChange = record;
 
         // The body: tags 4 and 9. The old model object goes into the record
-        // whole — its slots, its hidden shapes and its alpha, scale and shell with it (ours).
+        // whole — its slots, its hidden shapes and its alpha, scale and shell with it (Vitomir's own).
         string? model = Str(tags, Tags.Model);
         if (model is not null && thing.Place is { } place && !place.CanLoadModel(model)) model = null;
         string? motionSet = Str(tags, Tags.MotionSet);
@@ -231,16 +231,16 @@ public static class ShapeShift
     }
 
     /// <summary>
-    /// **The end** — the shape undone. Nothing on is false. Otherwise each piece the record kept is
+    /// The end — the shape undone. Nothing on is false. Otherwise each piece the record kept is
     /// given back, in the engine's order — the model, the foley, the motion set, then the weapon
     /// through `SetWeapon` (which chooses the locomotion again) with the shape's own weapon thrown
     /// away, and a player's portrait head and its motion set — and the record is freed.
     ///
-    /// **A piece the record did not keep stays as the shape left it.** The one shipped way to see it
+    /// <b>A piece the record did not keep stays as the shape left it.</b> The one shipped way to see it
     /// is a hand that was already empty when the shape went on: the shape's weapon then stays in it.
-    /// The kept model object comes back as it was shelved — the armour still in its slot 0, a named
+    /// The kept model object comes back as it was shelved — the armor still in its slot 0, a named
     /// shape still hidden — which Vitomir does by giving back the pieces the record holds for it.
-    /// **Ours**: the character's model starts its animation afresh where 1.1's shelved model object
+    /// <b>Vitomir's own</b>: the character's model starts its animation afresh where 1.1's shelved model object
     /// carries on from what it was playing when it was put away, and the locomotion is chosen again
     /// even when no weapon came back.
     /// </summary>
@@ -285,7 +285,7 @@ public static class ShapeShift
     /// <summary>
     /// The weapon the character's model shows in its hand: the one it holds, except the one that was
     /// in the hand when a shape went on without putting a weapon of its own there — the fresh
-    /// model's slot is empty until something else is put in the hand (ours, <see cref="ShapeChange.UndrawnWeapon"/>).
+    /// model's slot is empty until something else is put in the hand (Vitomir's own, <see cref="ShapeChange.UndrawnWeapon"/>).
     /// </summary>
     public static Weapon? DrawnWeapon(Actor actor, Weapon? held) =>
         actor.ShapeChange is { UndrawnWeapon: { } kept } && ReferenceEquals(kept, held) ? null : held;
@@ -297,7 +297,7 @@ public static class ShapeShift
     // ---- saves (the actor writer's tail) ------------------------------------------
 
     /// <summary>
-    /// What a save writes of a character in a changed shape: **its own** model, foley and head, not
+    /// What a save writes of a character in a changed shape: <b>its own</b> model, foley and head, not
     /// the shape's — the writers ask the record first (the model, the foley,
     /// the head, the weapon's GUID) — and the record's name and flags at the end
     /// of the actor (tag 0x29, a word 0 or 1, and then 32 bytes of name and the flags).
@@ -322,7 +322,7 @@ public static class ShapeShift
 
     /// <summary>
     /// A record there after a load is made again — the change with its own name and flags,
-    /// **forced**, over the character as the load put it back (its own model, weapon and head).
+    /// <b>forced</b>, over the character as the load put it back (its own model, weapon and head).
     /// A utility item the fix `shapetorch` had out of the hand when the save was taken comes out
     /// of it again here, whatever the fix says now (<see cref="ShapeTorchFix"/>).
     /// </summary>
@@ -334,7 +334,7 @@ public static class ShapeShift
     /// <summary>
     /// A character carried to another place (<c>Campaign.Carry</c>) is the same actor on a new thing:
     /// 1.1 moves the thing itself, record and all, so the shape goes with it. The model and the foley
-    /// are carried already; this carries the motion set and puts it on the new body (ours: the
+    /// are carried already; this carries the motion set and puts it on the new body (Vitomir's own: the
     /// carry is Vitomir's).
     /// </summary>
     public static void Carried(WorldThing was, WorldThing now, Location into)

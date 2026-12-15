@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The swivel lock's centred look (ours): *"For the ctrl-middlemouse
+// The swivel lock's centered look (ours): *"For the ctrl-middlemouse
 // view, I want to change it so that it will lock the cursor in the middle of the visible screen area, with
 // the red tip of the anhk in the center. I also want it to be able to continue clicking so that if there's
 // something underneath that's in range or accessible, christof will interact with whatever it is
@@ -33,28 +33,28 @@ public enum OpenPanes
 }
 
 /// <summary>
-/// **The swivel lock's centred look** (ours; <see cref="SwivelHold"/> is the lock itself, Ctrl and the
+/// The swivel lock's centered look (Vitomir's own; <see cref="SwivelHold"/> is the lock itself, Ctrl and the
 /// middle button, <c>[qol] camera</c>'s). 1.1 has no such thing: its swivel pins the pointer
 /// where it was and turns the camera under it. While the lock is on:
 /// <list type="bullet">
-/// <item>**the mouse turns the camera**, as the swivel does;</item>
-/// <item>**the game's pointer sits at the middle of the world's view** — the columns and rows the world is
+/// <item><b>the mouse turns the camera</b>, as the swivel does;</item>
+/// <item><b>the game's pointer sits at the middle of the world's view</b> — the columns and rows the world is
 /// drawn into (<see cref="Pick.View"/>; the status bar's share of the height,
 /// <c>FrameRenderer.WorldRows</c>), not the whole window — with the cursor's point on it. The point is the
 /// cursor's hotspot, which for the ankh (<c>cursorDefault</c>) is the top left of its art, the red tip
 /// (<see cref="CursorAnchor.TopLeft"/>); the sword and the hand put theirs there too,
-/// and the centred four (talk, the refusal, select, target) their middles;</item>
-/// <item>**the pick runs there every frame** — the camera turns under a pointer that does not move — so
+/// and the centered four (talk, the refusal, select, target) their middles;</item>
+/// <item><b>the pick runs there every frame</b> — the camera turns under a pointer that does not move — so
 /// the highlight, the description box and the cursor's shape are what is under the middle;</item>
-/// <item>**a click is a click at the middle** — the left button's act and the right button's cast, with
+/// <item><b>a click is a click at the middle</b> — the left button's act and the right button's cast, with
 /// their modifiers — so it attacks, picks up, opens a door or talks exactly as a click there would.</item>
 /// </list>
-/// **Opening anything that wants the pointer ends it** (<see cref="Opened"/>): a pane (the character sheet,
+/// <b>Opening anything that wants the pointer ends it</b> (<see cref="Opened"/>): a pane (the character sheet,
 /// the inventory, the quests, the disciplines, a vault), the map, a shop, a document, a conversation's
 /// answer box, the advancement screen or a menu — and a cutscene or anything else that takes the game
 /// camera ends it already (<see cref="SwivelHold.Frame"/>). A pane that was open when the lock was turned on
 /// does not end it (the middle is then the middle of the half the world has); only one opening does.
-/// **The pointer is left at the middle** where it was drawn, free again — not put back where it was before
+/// <b>The pointer is left at the middle</b> where it was drawn, free again — not put back where it was before
 /// the lock — so it does not jump; turning the lock off with its own keys does the same.
 /// </summary>
 public sealed class CentreLook
@@ -93,7 +93,7 @@ public sealed class CentreLook
 
     /// <summary>
     /// Where a click is while the lock holds the pointer at <paramref name="at"/>: there, wherever the
-    /// system pointer says it is (it is hidden and travelling, the mouse turning the camera); with no lock,
+    /// system pointer says it is (it is hidden and traveling, the mouse turning the camera); with no lock,
     /// where it came.
     /// </summary>
     public static (float X, float Y) Click(Point? at, float x, float y) => at is { } p ? (p.X, p.Y) : (x, y);

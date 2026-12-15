@@ -5,7 +5,7 @@ using Vitomir.Formats.L2;
 namespace Vitomir.Formats.Tests;
 
 /// <summary>
-/// **the addition to L2**: the collision's <see cref="L2Surface.NoStand"/>
+/// the addition to L2: the collision's <see cref="L2Surface.NoStand"/>
 /// bit (8) comes back from <c>COLL</c> 1's bytes beside Solid, Walk and NoClimb, with no new version; a chunk without it
 /// reads as before; an area's <c>stand</c> is kept among its unknown keys and written back.
 /// </summary>

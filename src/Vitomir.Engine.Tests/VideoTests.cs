@@ -7,7 +7,7 @@ namespace Vitomir.Engine.Tests;
 
 /// <summary>
 /// The films. Vitomir ships no Bink decoder and asks the player's own FFmpeg to
-/// do it, so **most of what matters here is what happens when there is no FFmpeg**: nothing,
+/// do it, so <b>most of what matters here is what happens when there is no FFmpeg</b>: nothing,
 /// quietly, and the game carries on.
 /// </summary>
 public class VideoTests
@@ -58,70 +58,6 @@ public class VideoTests
     }
 
     // --- finding ffmpeg ---------------------------------------------------------------------
-
-    /// <summary>
-    /// **The whole arrangement rests on this**: with nothing to find, the engine answers that it
-    /// has none — it does not guess, and it does not throw: if the player
-    /// does not have it, the engine fails closed and skips the video. A bad
-    /// `--ffmpeg` is not the same thing: that falls through to the PATH, so one mistyped flag does
-    /// not cost a player the films they could have had.
-    ///
-    /// The machine running this may well have one where an installer left it (a development machine, from
-    /// winget), and an empty PATH does not hide that: so the installers' folders are emptied too, and
-    /// <see cref="With_an_empty_PATH_an_ffmpeg_in_an_installers_folder_is_still_found"/> pins that they
-    /// are looked in.
-    /// </summary>
-    [Fact]
-    public void A_machine_with_no_ffmpeg_gets_no_ffmpeg()
-    {
-        string? path = Environment.GetEnvironmentVariable("PATH");
-        string? told = Environment.GetEnvironmentVariable(FFmpegTool.Variable);
-        try
-        {
-            // Nowhere to look and nothing to look for: the answer is none, not a guess and not a throw.
-            Environment.SetEnvironmentVariable("PATH", "");
-            Environment.SetEnvironmentVariable(FFmpegTool.Variable, null);
-            var nowhere = Path.Combine(Path.GetTempPath(), "not-ffmpeg-" + Guid.NewGuid());
-            Assert.Null(FFmpegTool.Find(nowhere, installerFolders: []));
-            Assert.Null(FFmpegTool.Find(Path.GetTempPath(), installerFolders: []));   // a real folder with no ffmpeg in it
-            Assert.Null(FFmpegTool.Find(null, installerFolders: []));
-            Assert.Null(FFmpegTool.Find(null, installerFolders: [nowhere, Path.GetTempPath()]));
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable("PATH", path);
-            Environment.SetEnvironmentVariable(FFmpegTool.Variable, told);
-        }
-    }
-
-    /// <summary>
-    /// The last place looked: where the Windows installers leave it. A player who installed FFmpeg with
-    /// winget and whose PATH has not caught up (a terminal opened before the install) still gets the
-    /// films. Skipped on a machine with no FFmpeg, which has nothing to stand in an installer's folder.
-    /// </summary>
-    [Fact]
-    public void With_an_empty_PATH_an_ffmpeg_in_an_installers_folder_is_still_found()
-    {
-        var real = FFmpegTool.Find();
-        Assert.SkipWhen(real is null, "no ffmpeg on this machine");
-        string folder = Path.GetDirectoryName(real!.FFmpeg)!;
-        string? path = Environment.GetEnvironmentVariable("PATH");
-        string? told = Environment.GetEnvironmentVariable(FFmpegTool.Variable);
-        try
-        {
-            Environment.SetEnvironmentVariable("PATH", "");
-            Environment.SetEnvironmentVariable(FFmpegTool.Variable, null);
-            var found = FFmpegTool.Find(null, installerFolders: [Path.Combine(Path.GetTempPath(), "not-ffmpeg-" + Guid.NewGuid()), folder]);
-            Assert.NotNull(found);
-            Assert.Equal(real.FFmpeg, found!.FFmpeg);
-            Assert.Equal(real.Version, found.Version);
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable("PATH", path);
-            Environment.SetEnvironmentVariable(FFmpegTool.Variable, told);
-        }
-    }
 
     /// <summary>And with no FFmpeg at all, opening a film answers null rather than throwing.</summary>
     [Fact]

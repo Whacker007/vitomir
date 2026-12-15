@@ -83,7 +83,7 @@ public static class Stats
     public const int MotionHumanityLost = 235;
 
     /// <summary>
-    /// Whether the game is being played rather than sitting in a menu or a load — the engine's
+    /// Returns whether the game is being played rather than sitting in a menu or a load — the engine's
     /// the main sequence's state 3 or 4. A place that is being stepped is in play.
     /// </summary>
     static bool InPlay(WorldThing thing) => thing.Place is not null;

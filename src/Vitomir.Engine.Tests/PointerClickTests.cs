@@ -9,12 +9,12 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **What a click does with something on the pointer** (on the ground,
+/// What a click does with something on the pointer (on the ground,
 /// and on a thing), a comparison with 1.1's second and third gaps, built. A weapon whose
 /// current attack is <c>THROWN</c> — a grenade, a satchel — is taken in hand and thrown:
 /// at the point with Alt on the ground, at the thing on any attack click.
 /// It stays on the pointer while it flies, and the throw spends one from it there. And
-/// anything else on the pointer is handed to the put-down order **before** the ground is asked
+/// anything else on the pointer is handed to the put-down order <b>before</b> the ground is asked
 /// whether it is walkable, so with space held it can go on a table top or a
 /// ledge; Vitomir said "not walkable ground" first. Without space the order routes to the struck
 /// surface and refuses one off the walk graph (PutRoute). The click's own order of arms is the harness's
@@ -78,7 +78,7 @@ public class PointerClickTests
         Assert.Equal(1, grenade.Amount);
         Assert.Same(grenade, me.Actor.Held);
 
-        // The last one, destroyed at none left, leaves the pointer empty (ours: the destructor's part).
+        // The last one, destroyed at none left, leaves the pointer empty (Vitomir's own: the destructor's part).
         ClickOrders.TakeThrownInHand(me);
         Projectiles.Thrown(me, grenade.Weapon!);
         Assert.True(grenade.Destroyed);

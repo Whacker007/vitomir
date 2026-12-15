@@ -10,10 +10,10 @@ using Vitomir.Platform.Presentation.Classic;
 namespace Vitomir.Platform.Render.Classic;
 
 /// <summary>
-/// **The reflection pass** — 1.1's mirrors and shiny floors, the first half of the world draw.
+/// The reflection pass — 1.1's mirrors and shiny floors, the first half of the world draw.
 /// Read.
 ///
-/// A level group flagged **Reflect** (0x8000; a sector with one gets flag 2 at load) is a mirror:
+/// A level group flagged <b>Reflect</b> (0x8000; a sector with one gets flag 2 at load) is a mirror:
 /// seventeen ship — the polished floors of Orsi's palace (`V1_ORSI`), St. Thomas (`P1_STHM`) and a
 /// column top in the weapon shop (`V1_WEAP`), all translucent (Trans 66), a Trans 33 surface in the
 /// monastery (`P1_MON1`) that faces down, and the invisible (Nodraw) mirror walls of `N1_DEVN`,
@@ -33,13 +33,13 @@ namespace Vitomir.Platform.Render.Classic;
 /// walk's sectors' surfaces, their things with the reflection's rule (REFLECTION ONLY
 /// drawn, NO REFLECTION not), <b>the particles a second time</b> (every
 /// live emitter not switched off, the same rule as the ordinary draw, in the mirrored view) and the
-/// sorted things; then the depth cleared (depth only, not colour) and the view put back;</item>
+/// sorted things; then the depth cleared (depth only, not color) and the view put back;</item>
 /// <item><b>the mirrors' own surfaces</b> (each Reflect group through the renderer's group
 /// draw with 0xc0) — the floor's texture laid translucently over its reflection, writing depth —
 /// and then the world as usual, in which the renderer leaves every Reflect group out.</item>
 /// </list>
 ///
-/// **Ours in method:** the walk's sectors are not singled out for the mirror — every surface and
+/// <b>Vitomir's in method:</b> the walk's sectors are not singled out for the mirror — every surface and
 /// thing is drawn, and what lies behind the mirror's plane is cut away by moving the projection's
 /// near plane onto it (an oblique projection), which is what the walk from the mirror's own sector
 /// achieves in 1.1 for the shipped mirrors. The mirror is drawn in a render pass of its own before
@@ -47,7 +47,7 @@ namespace Vitomir.Platform.Render.Classic;
 /// The lights' blobs and the decals, part of a group's draw in 1.1, are drawn in the mirror too; the
 /// sky is not, as in 1.1. With reflections off the Reflect groups are drawn as ordinary surfaces;
 /// the engine's `black` stand-in for a Nodraw mirror then is not built (no batch is made for it).
-/// <para>**What it reads**: the snapshot's — the mirror the walk found (<see cref="ClassicMirror"/>), the mirror's own
+/// <para>What it reads: the snapshot's — the mirror the walk found (<see cref="ClassicMirror"/>), the mirror's own
 /// shadows, the particles, the walk's sectors and the level's mirrors and glass (<see cref="ClassicLevel"/>); the search
 /// itself is the frame's game side (<c>WorldFrame.Frame</c>).</para>
 /// </summary>
@@ -108,7 +108,7 @@ public sealed unsafe class ReflectionPass : IDisposable
     bool Reflective(int batch) => level?.Reflective(batch) == true;
 
     /// <summary>
-    /// Whether the main draw should leave a batch out: every Reflect group while reflections are on
+    /// Returns whether the main draw should leave a batch out: every Reflect group while reflections are on
     /// (the renderer skips them in the ordinary group draw; <see cref="DrawSurfaces"/> draws them).
     /// </summary>
     public bool Hides(int batch) => On && Reflective(batch) || frame.Walked && Culled(batch);
@@ -126,7 +126,7 @@ public sealed unsafe class ReflectionPass : IDisposable
 
     /// <summary>
     /// Takes the frame (the level's mirrors the first time), and builds the mirror's shadows and its particle sprites for the
-    /// mirrored eye. Outside a render pass. Answers whether there are particles to draw (false when no mirror is in view).
+    /// mirrored eye. Outside a render pass. Returns whether there are particles to draw (false when no mirror is in view).
     /// </summary>
     public bool Upload(SDL_GPUCommandBuffer* cmd, ClassicFrame frame)
     {
@@ -204,7 +204,7 @@ public sealed unsafe class ReflectionPass : IDisposable
     public void DrawSurfaces(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* pass, Matrix4x4 viewProj, Vector3 eye)
     {
         if (!Seen) return;
-        // A Nodraw mirror's glass, into the depth only. **Ours in method**: the renderer's handling of
+        // A Nodraw mirror's glass, into the depth only. **Vitomir's in method**: the renderer's handling of
         // a Reflect group with no material (the 0x40 of 0xc0) is not known in
         // detail; what it must do — and what this does — is keep what lies behind the glass in the
         // world's own draw (the alcove's back wall) from being drawn over the reflection.

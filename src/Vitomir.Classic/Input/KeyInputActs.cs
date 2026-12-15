@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The commands of ours with no 1.1 key (`KeyBindings.Acted`): the binding layer hands nothing on for
+// The commands of Vitomir's with no 1.1 key (`KeyBindings.Acted`): the binding layer hands nothing on for
 // them and queues the command instead, and the frame loop takes them once its events are read.
 using Vitomir.Engine.Ui;
 

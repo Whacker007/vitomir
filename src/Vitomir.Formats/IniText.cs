@@ -5,7 +5,7 @@
 namespace Vitomir.Formats;
 
 /// <summary>
-/// Reads and changes keys in INI text the way the engine's reader takes them (ours): sections and keys
+/// Reads and changes keys in INI text the way the engine's reader takes them (Vitomir's own): sections and keys
 /// match case-insensitively, a comment starts with <c>;</c> or <c>#</c>, and a key repeated in its
 /// section counts by its last occurrence.
 /// </summary>
@@ -31,7 +31,7 @@ public static class IniText
         return value;
     }
 
-    /// <summary>Whether a switch's value reads as on, as the engine reads its switches (1, on, true, yes).</summary>
+    /// <summary>Returns whether a switch's value reads as on, as the engine reads its switches (1, on, true, yes).</summary>
     public static bool On(string? value) => value?.Trim().ToLowerInvariant() is "1" or "on" or "true" or "yes";
 
     /// <summary>

@@ -57,7 +57,7 @@ public sealed partial class WorldCamera
     }
 
     /// <summary>
-    /// **Whether Space skips the line being spoken** in this camera mode (the frame input, where each mode
+    /// Whether Space skips the line being spoken in this camera mode (the frame input, where each mode
     /// reads its own keys): the game camera does (inside its key handling), a camera path does
     /// (the check sits after the `-devmode` block, which jumps *to* it, not past it), and
     /// a cutscene does. The first-person look and the free camera read no Space. Until then
@@ -79,7 +79,7 @@ public sealed partial class WorldCamera
     /// <summary>
     /// The swivel: while <b>X</b>, <b>numpad 5</b> or the fifth mouse button is held
     /// the pointer stays where it is and the mouse turns the game camera instead — half a degree
-    /// per mickey, the pitch held to the game camera's own limits (the upper one ours, <see cref="PitchTop"/>) and the yaw free.
+    /// per mickey, the pitch held to the game camera's own limits (the upper one Vitomir's own, <see cref="PitchTop"/>) and the yaw free.
     /// </summary>
     public void Swivel(float dx, float dy)
     {
@@ -106,7 +106,7 @@ public sealed partial class WorldCamera
     /// <i>Enable Mouse Pitch</i> (<c>MousePitch</c>) on; at either side, moving it across adds to
     /// the yaw rate, always. The rate goes up by one degree a second per mickey.
     ///
-    /// Answers whether the pointer is in a strip, which is what decides whether the turn rates are
+    /// Returns whether the pointer is in a strip, which is what decides whether the turn rates are
     /// kept into the next frame: the engine only zeroes them when the
     /// pointer is <em>not</em> at an edge, so a push against the edge <b>keeps turning</b> the
     /// camera until the pointer comes away from it.

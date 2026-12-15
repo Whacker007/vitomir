@@ -2,11 +2,12 @@
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 using System.Diagnostics;
 using Vitomir.Engine.Net;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **What the sealed session costs** (item 4: "measure the cost per datagram and per frame and report it"): a timing test
+/// What the sealed session costs, per datagram and per frame: a timing test
 /// (left out of the plain run, run by the timing command), each figure the best of five runs. Per datagram: sealing and
 /// opening one (AES-GCM, the header authenticated) of a small order's size and of a full snapshot's. Per join: the key exchange
 /// (ECDH P-256, both halves) and the password's proof (PBKDF2-SHA256, <see cref="PasswordProof.Iterations"/> rounds, made at

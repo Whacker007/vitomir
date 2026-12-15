@@ -22,16 +22,23 @@ public sealed partial class CodexScenes : ISceneScripts
     sealed record Live(string Name, object Script, int Guid, int Thing);
 
     /// <summary>A timer a script set: when it fires, which script, which id, and its four floats.</summary>
-    sealed record Pending(float At, int Guid, int Id, float A, float B, float C, float D);
+    sealed record Pending(double At, int Guid, int Id, float A, float B, float C, float D);
 
     readonly ScriptRuntime runtime;
     readonly List<Live> live = [];
-    readonly List<Pending> timers = [];
+    /// <summary>The current place's script timers, kept by the game's platform world (<see cref="ScriptTimers"/>).</summary>
+    readonly ScriptTimers timers = new();
     readonly Dictionary<string, object> chronicles = new(StringComparer.Ordinal);
     /// <summary>Which thing each script is attached to, known before the script is constructed.</summary>
     readonly Dictionary<int, int> scriptThing = [];
 
-    Location? location;
+    /// <summary>The place the scripts work in, or none; its timers are the world's for it (<see cref="ScriptTimers.Bind"/>).</summary>
+    Location? location
+    {
+        get => here;
+        set { here = value; timers.Bind(value); }
+    }
+    Location? here;
     /// <summary>
     /// Whose minds hold the AI's main flags word between places: 1.1 has one word for the whole
     /// game, so a script that turns the AI back on while its place is being left — a
@@ -41,7 +48,7 @@ public sealed partial class CodexScenes : ISceneScripts
     /// </summary>
     Vitomir.Engine.Ai.Minds? wordHolder;
     object? chronicle;
-    float now;
+    double now;                                                                     // seconds; a double, so hours in it still holds a frame (GitHub #13's clock)
     /// <summary>Script GUIDs start well above the thing GUIDs so the two never collide.</summary>
     int nextScriptGuid = ScriptGuidBase;
     /// <summary>Each thing's GUID, by its index in the scene's thing list.</summary>
@@ -55,18 +62,26 @@ public sealed partial class CodexScenes : ISceneScripts
     /// A place's scripts while the party is somewhere else. The original keeps up to six locations
     /// loaded, and their scripts go with them: leaving
     /// sends every one <c>endscene</c> and coming back sends the same objects <c>beginscene</c>
-    /// again — nothing is constructed twice, so a script's own fields remember.
+    /// again — nothing is constructed twice, so a script's own fields remember. Its timers stay with the place, the
+    /// platform world's (<see cref="ScriptTimers.In"/>), on its clock, which stops with it (<see cref="Now"/>).
     /// </summary>
-    sealed record Kept(List<Live> Live, List<Pending> Timers, Dictionary<int, int> ScriptThing, int[] ThingGuids,
-                       int WorldCount, int ChapterCount, float Now);
+    sealed record Kept(List<Live> Live, Dictionary<int, int> ScriptThing, int[] ThingGuids,
+                       int WorldCount, int ChapterCount, double Now);
 
     readonly Dictionary<Location, Kept> kept = new(ReferenceEqualityComparer.Instance);
 
     /// <summary>Forgets a place's kept scripts — it is being rebuilt, or thrown away with its chronicle.</summary>
-    public void Forget(Location place) { kept.Remove(place); held.Remove(place); }
+    public void Forget(Location place)
+    {
+        if ((kept.Remove(place) | held.Remove(place)) && !ReferenceEquals(place, location)) timers.ClearIn(place);   // its timers with it
+    }
 
     /// <summary>Forgets every kept place.</summary>
-    public void ForgetAll() => kept.Clear();
+    public void ForgetAll()
+    {
+        foreach (var place in kept.Keys) timers.ClearIn(place);
+        kept.Clear();
+    }
 
     /// <summary>
     /// The GUID the scripts are told is the player's — the real player thing's GUID when the place
@@ -123,8 +138,8 @@ public sealed partial class CodexScenes : ISceneScripts
         {
             int guid = CodexHost.Int(a, 0), ms = CodexHost.Int(a, 1), id = CodexHost.Int(a, 2);
             // **Timers stack**: a new one is always added, never in place of one
-            // with the same id, so a script with one zap chain per victim on id 0 runs them all. Until
-            // Once Vitomir replaced the pending one (found by the survey of the unread code).
+            // with the same id, so a script with one zap chain per victim on id 0 runs them all (an earlier
+            // version of Vitomir replaced the pending one).
             timers.Add(new Pending(now + Math.Max(0, ms) / 1000f, guid, id,
                                    CodexHost.Float(a, 3), CodexHost.Float(a, 4), CodexHost.Float(a, 5), CodexHost.Float(a, 6)));
             return CodexHost.Box(true);
@@ -262,7 +277,7 @@ public sealed partial class CodexScenes : ISceneScripts
         // so single player gets 0 — which is what the multiplayer scripts
         // that use it as a loop bound want.
         Engine.On("CodexPlayer.GetMaxMPPlayers", (_, _) => CodexHost.Box(0));
-        // Its two neighbours the same way: no players and no player's GUID without a session (a network game's are
+        // Its two neighbors the same way: no players and no player's GUID without a session (a network game's are
         // NetNatives'). Age of Redemption's single-player scripts ask (Old Town's `OLDT_7_1`, the convent's `CNVT_3_1`),
         // and with nothing answering they were logged as missing.
         Engine.On("CodexPlayer.GetNumMPPlayers", (_, _) => CodexHost.Box(0));
@@ -481,19 +496,14 @@ public sealed partial class CodexScenes : ISceneScripts
     /// <summary>
     /// The ground a script's point is on, the way `SendActorToPos` asks for it (the walker's own
     /// surface as the hint and no extra reach): the surface the walker is standing on
-    /// if the point is over it, at whatever height; otherwise a walkable surface **below** the point
+    /// if the point is over it, at whatever height; otherwise a walkable surface <b>below</b> the point
     /// by no more than 128 units, never one above it — but a point within
     /// 1e-5 of a surface's plane is on it (<see cref="WalkMap.FindUnder"/>). −1 when there is none.
     /// </summary>
-    static int GroundFor(Player walker, Vector3 to)
-    {
-        if (walker.Map.IsGround(walker.Node) && walker.Map.Nodes[walker.Node].Contains(new Vector2(to.X, to.Y)))
-            return walker.Node;
-        return walker.Map.FindUnder(to, SendReach);
-    }
+    static int GroundFor(Player walker, Vector3 to) => ClassicMover.GroundFor(walker, to);   // one rule with the game's mover
 
     /// <summary>How far below a script's point the ground may be.</summary>
-    public const float SendReach = 128f;
+    public const float SendReach = ClassicMover.SendReach;
 
     /// <summary>`SetRenderFlags` / `ClearRenderFlags`, answering with the word as it was.</summary>
     int Render(object? self, object?[]? a, bool set)
@@ -528,7 +538,7 @@ public sealed partial class CodexScenes : ISceneScripts
     /// (Codex/System/Codex.java). Each setter answers with the value it replaced, or −1 when there
     /// is no character to set it on, which is the convention the SDK documents for all of them.
     ///
-    /// What is deliberately *not* here is behaviour: AI, inventory, disciplines, effects and the
+    /// What is deliberately *not* here is behavior: AI, inventory, disciplines, effects and the
     /// combat state machine. Those natives still log once and carry on.
     /// </summary>
     /// <summary>What every actor native answers when the thing is not one.</summary>
@@ -559,7 +569,7 @@ public sealed partial class CodexScenes : ISceneScripts
             if (want < 0 || want >= ActorTypes) return CodexHost.Box(NoActor);
             int was = (int)ac.Type;
             ac.Type = (ActorType)want;
-            // The rules file's gain at the Embrace (ours: 0 by default, as the type's setter adds nothing).
+            // The rules file's gain at the Embrace (Vitomir's own: 0 by default, as the type's setter adds nothing).
             if (was == (int)ActorType.Human && want == (int)ActorType.Vampire
                 && Vitomir.Engine.Rules.GameRules.Current.Ranks.EmbraceMaxHealthGain is var gain and not 0f)
                 ac.MaxHealth += gain;
@@ -731,13 +741,13 @@ public sealed partial class CodexScenes : ISceneScripts
         Engine.On("CodexActor.StopActorAction", (self, _) => Of(self)?.Animation?.StopAction());
     }
 
-    /// <summary>THING_AF_PARTY is how the engine marks the characters travelling with the player.</summary>
+    /// <summary>THING_AF_PARTY is how the engine marks the characters traveling with the player.</summary>
     object Party(object? self, bool join)
     {
         if (Of(self)?.Actor is not { } actor) return CodexHost.Box(false);
         // Joining is `AddPlayer` (which sets THING_AF_PARTY) and then the formation bit.
         // Leaving clears only THING_AF_PARTY — the formation bit is left set, which does
-        // no harm because `InParty` also wants the party slot, and is the original's behaviour.
+        // no harm because `InParty` also wants the party slot, and is the original's behavior.
         if (join) { actor.Flags |= Actor.Flag.Party; actor.Flags2 |= Actor.Flag2.InFormation; }
         else
         {
@@ -771,10 +781,10 @@ public sealed partial class CodexScenes : ISceneScripts
     }
 
     /// <summary>
-    /// **"The game console" is the status bar's message box.** In single player all three print
+    /// "The game console" is the status bar's message box. In single player all three print
     /// natives end in the box's formatted add — which is where 1.1 shows "Christof uses Discipline Possession." and
     /// "Monk resisted Discipline Possession.", and where a script's <c>&lt;ERROR&gt;</c> lines land in
-    /// red. The colour is the script's plus <c>0xFF000000</c> (the Java overloads default to
+    /// red. The color is the script's plus <c>0xFF000000</c> (the Java overloads default to
     /// <c>0xFFFFFF</c>, so white); the client and the flags matter only to multiplayer. Print keeps
     /// the first 255 characters (a 256-byte copy); PrintNLS is the plain lookup;
     /// PrintFormatNLS keeps 31 characters of the id and 1,023 of the pairs, and an empty pair string
@@ -812,7 +822,7 @@ public sealed partial class CodexScenes : ISceneScripts
     /// <summary>The most lines the console keeps.</summary>
     public const int MaxConsoleLines = 512;
 
-    /// <summary>The colour a print is drawn in: the script's plus <c>0xFF000000</c>.</summary>
+    /// <summary>The color a print is drawn in: the script's plus <c>0xFF000000</c>.</summary>
     public static uint ConsoleColour(int colour) => unchecked((uint)colour + 0xFF000000u);
 
     void Print(string? line, int colour = 0xFFFFFF)
@@ -867,7 +877,6 @@ public sealed partial class CodexScenes : ISceneScripts
         {
             if (location?.Thing(CodexHost.Int(a, 1)) is not { } who
                 || who.Type is not (ThingType.Actor or ThingType.Player)) return null;
-            if (Vitomir.Engine.Levels.Cells.CellExitSeam.Taken(location, who, CodexHost.Int(a, 0))) return null;   // a cell level's exits (ours)
             if (Chronicle?.TakeExit(CodexHost.Int(a, 0)) is true && Chronicle.Leaving is { } going)
                 Diag.For("Vitomir.Scripting").LogInformation(
                     "exit {Exit} taken from {From} to {To}, entrance {Entrance}",
@@ -938,7 +947,7 @@ public sealed partial class CodexScenes : ISceneScripts
         // A place a load is bringing back: its scripts are made afresh and then given back what
         // they had (`CodexScenes.Saving.cs`), and its clock is the one the save kept.
         armed.Remove(loc, out var restoring);
-        if (restoring is not null) { back = false; now = restoring.ClockMs / 1000f; }
+        if (restoring is not null) { back = false; now = restoring.ClockMs / 1000.0; }
         // With a player in the world, that is who the scripts are told about; without one the
         // number only has to be stable, and thing 1 is as good as any.
         if (loc.Player is { } who) PlayerGuid = who.Thing.Guid;
@@ -963,8 +972,7 @@ public sealed partial class CodexScenes : ISceneScripts
         {
             // A place the party has been before: the same script objects, their timers and their
             // clock, picked up where they were put down.
-            live.AddRange(was.Live);
-            timers.AddRange(was.Timers);
+            live.AddRange(was.Live);                                                // its timers are the place's (ScriptTimers.Bind)
             foreach (var (k, v) in was.ScriptThing) scriptThing[k] = v;
             thingGuids = was.ThingGuids;
             worldCount = was.WorldCount;
@@ -978,7 +986,7 @@ public sealed partial class CodexScenes : ISceneScripts
             // By each thing's own scene index, not its place in the list. The list loses things —
             // a load takes out what the save says is gone, a pick-up takes out the item — and every
             // later thing moves up one, so reading the list by position handed a script its
-            // neighbour. An autosave in Old Town by day: `OTDY_4_1`'s "Stranger"
+            // neighbor. An autosave in Old Town by day: `OTDY_4_1`'s "Stranger"
             // came out as the monk beside the knights, so clicking the monk started the old man's
             // speech, the party was teleported to the gate, and the old man himself answered nothing.
             // A thing that is gone leaves 0, which the script gets as null — unless a load took it
@@ -1000,13 +1008,19 @@ public sealed partial class CodexScenes : ISceneScripts
         loc.Created = Created;
         loc.Doomed = Doom;                                                          // a destroyed thing's scripts (CodexScenes.Destroyed.cs)
         loc.ChapterSwapped = Swapped;                                               // the live chapter swap (CodexScenes.Swap.cs)
+        // An arrival and a mind's waking, raised as the world's triggers and told (Heard) as before.
         loc.Arrived = (thing, frame) => { if (ReferenceEquals(thing.Place, location)) Arrived(thing, frame); };
-        loc.Awakened = (thing, target) => { if (ReferenceEquals(thing.Place, location)) Fire("awaken", thing, target); };
-        // Walking into and out of a region, through the same two loops: the region's own script with capture 0, then every script that captured it.
+        loc.Awakened = (thing, target) =>
+        {
+            if (ReferenceEquals(thing.Place, location)) loc.Guids.Platform.Raise(ClassicTriggers.Awaken, loc, this, thing, target);
+        };
+        // Walking into and out of a region, raised as the world's triggers and told (Heard) through the same two loops: the
+        // region's own script with capture 0, then every script that captured it.
         if (loc.Regions is { } regions)
         {
-            regions.Entered = (region, mover) => Fire("entered", region, mover);
-            regions.Exited = (region, mover) => Fire("exited", region, mover);
+            var world = loc.Guids.Platform;
+            regions.Entered = (region, mover) => world.Raise(ClassicTriggers.Entered, loc, this, region, mover);
+            regions.Exited = (region, mover) => world.Raise(ClassicTriggers.Exited, loc, this, region, mover);
         }
 
         var made = new List<(Live Script, WorldThing Thing)>();
@@ -1047,18 +1061,41 @@ public sealed partial class CodexScenes : ISceneScripts
         // In the world's list's order, newest thing first (`InListOrder`), over
         // the list as it stands: a script made during another's `beginscene` (a spawned thing's) is
         // told `created`, not `beginscene`, and must not break the walk.
+        // Raised as the world's trigger, the telling handed over as it was.
+        loc.Guids.Platform.Raise(ClassicTriggers.BeginScene, loc, this, loc.Thing(PlayerGuid), null, with: (Action)(() => TellBeginScene(PlayerGuid)));
+    }
+
+    /// <summary>`beginscene(player, 0)`: the scene's things, then what the characters carry, then the chronicle's scripts.</summary>
+    void TellBeginScene(int player)
+    {
         foreach (var l in InListOrder())
         {
-            try { runtime.Call(l.Script, "beginscene", PlayerGuid, 0); }
+            try { runtime.Call(l.Script, "beginscene", player, 0); }
             catch (Exception e) { Engine.Log($"{l.Name}.beginscene failed: {ScriptException.From(l.Name, e).JavaType}"); }
         }
-        BeginCarried();                                            // and what the characters carry (CodexScenes.Carried.cs)
+        BeginCarried(player);                                      // and what the characters carry (CodexScenes.Carried.cs)
         // And then the chronicle's own scripts, which hear every scene begin (the scene
         // start's second loop) — Vienna's is how the snow starts.
         foreach (var (name, script) in ChronicleScripts())
         {
-            try { runtime.Call(script, "beginscene", PlayerGuid, 0); }
+            try { runtime.Call(script, "beginscene", player, 0); }
             catch (Exception e) { Engine.Log($"{name}.beginscene failed: {ScriptException.From(name, e).JavaType}"); }
+        }
+    }
+
+    /// <summary>`endscene(client, 0, exit)`: the scene's things, then what the characters carry, then the chronicle's scripts.</summary>
+    void TellEndScene(int client, int exitNumber)
+    {
+        foreach (var l in InListOrder())                                           // the world's list, newest first
+        {
+            try { runtime.CallEndscene(l.Script, client, 0, exitNumber); }               // 0 as the client, as 1.1 passes it
+            catch (Exception e) { Engine.Log($"{l.Name}.endscene failed: {ScriptException.From(l.Name, e).JavaType}"); }
+        }
+        EndCarried(exitNumber);
+        foreach (var (name, script) in location is null ? [] : ChronicleScripts())
+        {
+            try { runtime.CallEndscene(script, client, 0, exitNumber); }
+            catch (Exception e) { Engine.Log($"{name}.endscene failed: {ScriptException.From(name, e).JavaType}"); }
         }
     }
 
@@ -1134,9 +1171,9 @@ public sealed partial class CodexScenes : ISceneScripts
     /// Instantiates a scene script under its chronicle's script class. A scene script casts the
     /// object <c>GetChronicleScript</c> hands it, so the wrong class throws ClassCastException;
     /// the chronicle file's <c>script</c> directive says which is right, and 1.1 hands the
-    /// **first** one named, whatever the scene expected. A chronicle that names none —
+    /// <b>first</b> one named, whatever the scene expected. A chronicle that names none —
     /// the multiplayer Storyteller ones, and the mods' chronicles that reuse 1.1's chapter scenes
-    /// under them — hands **null**: the cast of null succeeds, and a script only fails if it
+    /// under them — hands <b>null</b>: the cast of null succeeds, and a script only fails if it
     /// reaches through it. Without the chronicle files we fall back to trying each known class
     /// in turn, which is what we did before they were decoded.
     /// </summary>
@@ -1176,10 +1213,10 @@ public sealed partial class CodexScenes : ISceneScripts
     /// its script, and then the timers that have come due fire, soonest first (the newest of a tie first).
     /// </summary>
     /// <summary>
-    /// Somebody used a thing: the message, which calls `clicked` **twice over**.
+    /// Somebody used a thing: the message, which calls `clicked` <b>twice over</b>.
     ///
-    /// First the thing's own script, with a capture id of **0**. Then, in a second loop, every
-    /// script that has **captured** the thing, each with **its own capture id** as
+    /// First the thing's own script, with a capture id of <b>0</b>. Then, in a second loop, every
+    /// script that has <b>captured</b> the thing, each with <b>its own capture id</b> as
     /// the third argument. That second loop is not a detail: a great many of the game's props have
     /// no script at all and are worked entirely through a capture. Both of the first monastery's
     /// `small_lever1`s are like that — no script, two keyframes — and the script that answers for
@@ -1189,7 +1226,8 @@ public sealed partial class CodexScenes : ISceneScripts
     ///
     /// A thing may carry more than one of its own scripts too, and every one of them hears it.
     /// </summary>
-    public bool Clicked(WorldThing thing, WorldThing clicker) => Fire("clicked", thing, clicker);
+    public bool Clicked(WorldThing thing, WorldThing clicker) =>
+        location is { } loc ? loc.Guids.Platform.Raise(ClassicTriggers.Clicked, loc, this, thing, clicker) : Fire("clicked", thing, clicker);
 
     /// <summary>
     /// Makes the script a thing carries and puts it on the live list: its class, a script GUID, the
@@ -1226,16 +1264,27 @@ public sealed partial class CodexScenes : ISceneScripts
     {
         if (location is null || thing.Script.Length == 0 || !ReferenceEquals(thing.Place, location)) return;
         foreach (var l in live) if (l.Thing == thing.Guid) return;
-        if (Attach(thing, 0, 0) is { } made) SayCreated(made, thing);
+        if (Attach(thing, 0, 0) is { } made) location.Guids.Platform.Raise(ClassicTriggers.Created, location, this, thing, null, with: made);
+    }
+
+    /// <summary>
+    /// `created` told as the world's trigger says: the script just made (<paramref name="made"/>), or, raised by another
+    /// module, every script of the thing's own.
+    /// </summary>
+    void TellCreated(WorldThing thing, Live? made)
+    {
+        if (made is not null) { SayCreated(made, thing); return; }
+        foreach (var l in live.Where(l => l.Thing == thing.Guid).ToArray()) SayCreated(l, thing);
     }
 
     /// <summary>
     /// `killed(thingGuid, killerGuid, captureId)`, through the same two loops as
     /// <see cref="Clicked"/> — which is what it is: the same sender with a
-    /// different method slot. **Opening a container comes here**, because in this engine opening
+    /// different method slot. <b>Opening a container comes here</b>, because in this engine opening
     /// one is a death (`Rpg.Container`).
     /// </summary>
-    public bool Killed(WorldThing thing, WorldThing? killer) => Fire("killed", thing, killer);
+    public bool Killed(WorldThing thing, WorldThing? killer) =>
+        location is { } loc ? loc.Guids.Platform.Raise(ClassicTriggers.Killed, loc, this, thing, killer) : Fire("killed", thing, killer);
 
     bool Fire(string callback, WorldThing thing, WorldThing? by)
     {
@@ -1244,7 +1293,7 @@ public sealed partial class CodexScenes : ISceneScripts
             if (Tell(callback, l, thing, by, 0)) heard.Add(l.Name);
         // The captures, each with the id its own script chose. A script that has both — attached to
         // the thing *and* holding a capture on it — hears it twice, which is the engine's own
-        // behaviour: the two loops do not know about each other.
+        // behavior: the two loops do not know about each other.
         foreach (var hold in thing.Captures.ToArray())
             if (ScriptOf(hold.Script) is { } owner)
                 if (Tell(callback, new Live(owner.Name, owner.Script, hold.Script, -1), thing, by, hold.Id))
@@ -1306,13 +1355,19 @@ public sealed partial class CodexScenes : ISceneScripts
     /// as <see cref="Killed"/>: the thing's own scripts with a capture id of 0, then every script
     /// holding a capture on it, with the id that script chose.
     ///
-    /// **Both halves were missing at first.** Only a track mover's own script heard it, so
+    /// <b>Both halves were missing at first.</b> Only a track mover's own script heard it, so
     /// a walk never told anybody it had arrived — and a scene script that captured a skiff or a
     /// character to hear exactly that never did. Every `WalkCycle` in the game walked its first
     /// leg and stood there; so did the patrolling lawmen, which is half of why a guard that lost
     /// the player never went back to its round.
     /// </summary>
     public void Arrived(WorldThing thing, int frame)
+    {
+        if (location is { } loc) loc.Guids.Platform.Raise(ClassicTriggers.Arrived, loc, this, thing, null, frame);
+        else TellArrived(thing, frame);
+    }
+
+    void TellArrived(WorldThing thing, int frame)
     {
         foreach (var l in live.Where(l => l.Thing == thing.Guid).ToArray())
         {
@@ -1328,7 +1383,7 @@ public sealed partial class CodexScenes : ISceneScripts
     }
 
     /// <summary>Every thing that is moving right now, which the viewer reports.</summary>
-    public int Moving => location?.Things.Count(t => t.Motion is not null) ?? 0;
+    public int Moving => location?.Things.Count(t => t.Moving) ?? 0;
 
     /// <summary>Runs each script's <c>endscene</c> and forgets the scene.</summary>
     public void Leave(int exitNumber = 0) => Leave(exitNumber, keep: false);
@@ -1340,27 +1395,19 @@ public sealed partial class CodexScenes : ISceneScripts
     public void Leave(int exitNumber, bool keep)
     {
         DeleteDoomed();                                                             // the place's destroyed things deleted first (ours; CodexScenes.Destroyed.cs)
-        foreach (var l in InListOrder())                                           // the world's list, newest first
-        {
-            try { runtime.CallEndscene(l.Script, 0, 0, exitNumber); }                    // 0 as the client, as 1.1 passes it
-            catch (Exception e) { Engine.Log($"{l.Name}.endscene failed: {ScriptException.From(l.Name, e).JavaType}"); }
-        }
-        EndCarried(exitNumber);
-        foreach (var (name, script) in location is null ? [] : ChronicleScripts())
-        {
-            try { runtime.CallEndscene(script, 0, 0, exitNumber); }
-            catch (Exception e) { Engine.Log($"{name}.endscene failed: {ScriptException.From(name, e).JavaType}"); }
-        }
+        // Raised as the world's trigger, the telling handed over as it was.
+        if (location is { } loc) loc.Guids.Platform.Raise(ClassicTriggers.EndScene, loc, this, null, null, exitNumber, (Action)(() => TellEndScene(0, exitNumber)));
+        else TellEndScene(0, exitNumber);
         // The timers of what the party carries go with the party (see `CarryTimers`).
         CarryTimers();
         ForgetCarriedBodies();                                                      // CodexScenes.Carried.cs
         if (keep && location is not null)
         {
-            kept[location] = new Kept([.. live], [.. timers], new(scriptThing), thingGuids, worldCount, chapterCount, now);
+            kept[location] = new Kept([.. live], new(scriptThing), thingGuids, worldCount, chapterCount, now);
             LeftBehind(location);                                                   // CodexScenes.Away.cs
         }
+        else timers.Clear();                                                        // kept, its timers stay with the place
         live.Clear();
-        timers.Clear();
         scriptThing.Clear();
         location = null;
     }

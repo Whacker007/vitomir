@@ -7,13 +7,13 @@ using Vitomir.Platform.Windowing;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Full screen, as 1.1 starts** ("I can't force the game into fullscreen mode. The old
+/// Full screen, as 1.1 starts ("I can't force the game into fullscreen mode. The old
 /// game always assumed fullscreen."). 1.1 is full screen at its video mode unless started with
-/// <c>-window</c>; the rest is ours — <c>[window] fullscreen</c> and <c>fullscreenmode</c>, the
+/// <c>-window</c>; the rest is Vitomir's own — <c>[window] fullscreen</c> and <c>fullscreenmode</c>, the
 /// first start's default (the desktop's own size, with no change of video mode —; it was
 /// 1600x900 until then, which a file from before still means), <c>--window</c> and <c>--fullscreen</c>, and Alt+Enter. These pin the rules of
 /// <see cref="FullScreen"/> and the toggle's place among the key bindings; the SDL side
-/// (<c>Vitomir.Platform.Render/Windowing/FullScreenHost.cs</c>) cannot go full screen in the cloud's offscreen driver and is not here.
+/// (<c>Vitomir.Platform.Render/Windowing/FullScreenHost.cs</c>) cannot go full screen with SDL's offscreen driver and is not here.
 /// </summary>
 public class FullScreenTests
 {
@@ -26,7 +26,7 @@ public class FullScreenTests
     // ---- what the ini keeps ----
 
     /// <summary>
-    /// **A first start is full screen at the desktop's own resolution.** A settings file with
+    /// A first start is full screen at the desktop's own resolution. A settings file with
     /// neither full-screen key — an empty one, or one with other sections only — reads as full screen
     /// with no mode of its own: borderless at the desktop's size, no change of video mode; and with no
     /// <c>worldsize</c> the world is the desktop's size too, so the picture is the whole screen.
@@ -52,7 +52,7 @@ public class FullScreenTests
     }
 
     /// <summary>
-    /// **An existing settings file is read exactly as before.** One that keeps <c>fullscreen</c> and names
+    /// An existing settings file is read exactly as before. One that keeps <c>fullscreen</c> and names
     /// no mode — Alt+Enter wrote the state alone until then — still means 1600x900, the default it
     /// was written under; so does a mode that does not read; and a mode alone is full screen at it.
     /// </summary>
@@ -153,7 +153,7 @@ public class FullScreenTests
         Assert.Null(desktop.Mode);
     }
 
-    /// <summary>1.1's <c>-window</c> as ours: a window where it was left, and nothing written — it wins over <c>--fullscreen</c>.</summary>
+    /// <summary>1.1's <c>-window</c> as Vitomir's own: a window where it was left, and nothing written — it wins over <c>--fullscreen</c>.</summary>
     [Fact]
     public void Window_flag_is_a_window_where_it_was_left_and_writes_nothing()
     {
@@ -243,7 +243,7 @@ public class FullScreenTests
     }
 
     /// <summary>
-    /// **Plain Enter stays 1.1's.** Enter opens a network game's chat line (which tests no Alt), sends
+    /// Plain Enter stays 1.1's. Enter opens a network game's chat line (which tests no Alt), sends
     /// the console's line and closes a text box; the toggle takes Enter only with Alt held, and Enter is not
     /// counted among 1.1's keys whose command has moved (which the binding layer swallows), nor is the toggle
     /// ever what a key press is handed on as.
@@ -267,7 +267,7 @@ public class FullScreenTests
         Assert.True(KeyBindings.Original().Is(KeyCommand.FullScreen, KeyNames.Return, KeyMods.Alt));
     }
     /// <summary>
-    /// **The size picked for borderless full screen, as it is kept.** Smaller than the desktop either
+    /// The size picked for borderless full screen, as it is kept. Smaller than the desktop either
     /// way: that size; the desktop's own, a larger one, or none: null, written <c>desktop</c>. What the size
     /// does — the picture's shape, the world's size — is <see cref="Picture"/>'s (<c>PictureTests</c>).
     /// </summary>
@@ -295,7 +295,7 @@ public class FullScreenTests
     }
 
     /// <summary>
-    /// **The grip of a window with no title bar.** A square in the top right corner, shown only with
+    /// The grip of a window with no title bar. A square in the top right corner, shown only with
     /// the pointer near the top edge; its boxes land in the interface's space where the square is.
     /// </summary>
     [Fact]

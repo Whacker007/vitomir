@@ -11,7 +11,7 @@ namespace Vitomir.Scripting.Tests;
 /// <summary>
 /// The convent's own scripts — the scenes a new game opens on. `CNVT_3_1` wakes Christof in bed and
 /// arms him; `CNVT_3_3` lays him back in it for the archbishop's conversation. Both do it by
-/// **teleporting the party to a conversation spot from `beginscene`**, which is the thing a game's
+/// <b>teleporting the party to a conversation spot from `beginscene`</b>, which is the thing a game's
 /// own placement has to leave alone (*"Christof decided to sleep several feet
 /// from his bed"* — the harness was standing him on the arrival point after the scripts had run).
 /// </summary>
@@ -55,10 +55,10 @@ public class ConventTests(Scripts s)
     }
 
     /// <summary>
-    /// **A character with no AI mind can still be walked by a script.** In the engine a walker is
+    /// A character with no AI mind can still be walked by a script. In the engine a walker is
     /// part of the thing: `SendActorToPos` looks the guid up, checks the type and the
     /// health, finds the ground and calls the walk straight on the thing, with no mind in the path.
-    /// Ours hung the walker off the mind, so the convent's archbishop — placed by the scene with no
+    /// Vitomir's hung the walker off the mind, so the convent's archbishop — placed by the scene with no
     /// AI file — could not be moved at all, and `CNVT_3_3`'s order to walk him to the bedside did
     /// nothing (*"Geza does NOT walk over"*).
     /// </summary>

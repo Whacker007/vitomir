@@ -10,11 +10,11 @@
 //   the renderer: the lights turned into each bone's space, the base packed
 //   the renderer: every vertex, prelit or black, plus each light by type
 //                 (point, spot, sun, box)
-//   the renderer: the base added, the colour scaled down to fit, packed
+//   the renderer: the base added, the color scaled down to fit, packed
 //
 // This is the software path, which is the game's unless it is started with `-tl` (render
 // option bit 1): that switch hands the same lights to Direct3D instead (SetLight,
-// LightEnable), with 1/d attenuation and colour / 255, and is not what 1.1 players saw.
+// LightEnable), with 1/d attenuation and color / 255, and is not what 1.1 players saw.
 using System.Numerics;
 using Vitomir.Engine.Explosions;
 using Vitomir.Formats;
@@ -23,8 +23,8 @@ namespace Vitomir.Engine.World;
 
 /// <summary>
 /// One light the picker chose for a thing, in the layout the renderer is handed (a level light's,
-/// which a dynamic light's block matches from `+8`): its type, colour (0–255 a channel), where it
-/// is, its direction, the **set** intensity it was scored by, how fast it falls off, its range and
+/// which a dynamic light's block matches from `+8`): its type, color (0–255 a channel), where it
+/// is, its direction, the <b>set</b> intensity it was scored by, how fast it falls off, its range and
 /// cone, its style, and — after <see cref="ModelLightPicker.Finish"/> — this frame's intensity, the
 /// set one times its style's brightness.
 /// </summary>
@@ -44,7 +44,7 @@ public readonly record struct PickedLight(
 }
 
 /// <summary>
-/// **The thing-light picker**, with the array it fills (pairs of light and
+/// The thing-light picker, with the array it fills (pairs of light and
 /// score, and a count). One of these is kept and reused for every thing drawn, as
 /// the engine's static array is — and that matters, because two of the engine's slips write one
 /// slot past the end of what it has filled, and what they leave there is read by the next thing.
@@ -73,8 +73,8 @@ public sealed class ModelLightPicker
     /// stronger, and the weakest is looked for again.
     /// </summary>
     /// <param name="late">
-    /// The third loop's (lights carried in the **other** sectors being drawn): it counts the light
-    /// **before** it compares, so the weakest's index can point one past the last light — and when
+    /// The third loop's (lights carried in the <b>other</b> sectors being drawn): it counts the light
+    /// <b>before</b> it compares, so the weakest's index can point one past the last light — and when
     /// the array next fills, the comparison is against whatever that slot last held. Kept.
     /// </param>
     public void Offer(PickedLight light, int max, bool late = false)
@@ -103,8 +103,8 @@ public sealed class ModelLightPicker
     }
 
     /// <summary>
-    /// The level's sun or moon, offered last. With room it goes on the end and **the
-    /// weakest is not looked at**; with the array full the engine writes the light **and its score**
+    /// The level's sun or moon, offered last. With room it goes on the end and <b>the
+    /// weakest is not looked at</b>; with the array full the engine writes the light <b>and its score</b>
     /// into the slot past the end (both at `count × 8`) and does not count it — so
     /// the sun is lost, every light kept keeps its score and its place, and the slot past the end
     /// holds the sun for the next thing's late comparison. (Earlier, Vitomir wrote the score over
@@ -168,7 +168,7 @@ public static class ModelLight
     /// </summary>
     public const float Scale = 1f / 392f;
 
-    /// <summary>The floor an item's, a weapon's or an armour's base light is raised to, a channel (100).</summary>
+    /// <summary>The floor an item's, a weapon's or an armor's base light is raised to, a channel (100).</summary>
     public const float ItemFloor = 100f;
 
     /// <summary>The floor the hover glow raises a base to before scaling it by its intensity (150).</summary>
@@ -209,13 +209,13 @@ public static class ModelLight
     public static float Radius(WorldThing thing) => thing.Collide != CollideShape.None ? thing.Radius : 0f;
 
     /// <summary>
-    /// How strongly one light reaches a thing (the same switch in all four of its passes).
+    /// Returns how strongly one light reaches a thing (the same switch in all four of its passes).
     /// A light whose styled intensity is 0 scores nothing. Then, by type:
     /// <list type="bullet">
     /// <item>0 point: <c>I − (d − r) × falloff</c>;</item>
     /// <item>1 spot: 0 beyond its range or outside its cone (<c>cos &lt; cosPenumbra</c>), else the point
     /// score times the cosine;</item>
-    /// <item>2 sun: the **set** intensity, unstyled;</item>
+    /// <item>2 sun: the <b>set</b> intensity, unstyled;</item>
     /// <item>3 box: 0 beyond its range, else <c>I / ((d − r) × falloff × (d − r))</c>.</item>
     /// </list>
     /// <c>I</c> is the set intensity times the style's brightness when the style is not 0; <c>r</c>
@@ -253,21 +253,21 @@ public static class ModelLight
     }
 
     /// <summary>
-    /// **The picker whole**: the lights a thing is drawn with this frame.
+    /// The picker whole: the lights a thing is drawn with this frame.
     /// <list type="number">
-    /// <item>The lights of **its own sector** — unless the model is `PRE LIT` and has its baked colours
+    /// <item>The lights of <b>its own sector</b> — unless the model is `PRE LIT` and has its baked colors
     /// (render option 0x1000 would force them on; it is a debug switch).</item>
-    /// <item>The lights carried by the things **in its own sector** (`THING_FLAG_DYNALIGHT`, and this
+    /// <item>The lights carried by the things <b>in its own sector</b> (`THING_FLAG_DYNALIGHT`, and this
     /// frame's intensity over 0), scored like a point light from their set intensity — a torch, a
     /// fireball, an explosion, a muzzle flash, and the thing itself if it carries one.</item>
-    /// <item>The lights carried by the things in **every other sector being drawn** — the late
+    /// <item>The lights carried by the things in <b>every other sector being drawn</b> — the late
     /// insertion (<see cref="ModelLightPicker.Offer"/>).</item>
-    /// <item>The level's **sun or moon**, in a sector flagged <see cref="SunlitSector"/> and again not
+    /// <item>The level's <b>sun or moon</b>, in a sector flagged <see cref="SunlitSector"/> and again not
     /// for a prelit model.</item>
     /// </list>
     /// Then sorted, and each given this frame's intensity. "Being drawn" is the renderer's portal
     /// walk (<see cref="DynamicLights.View"/>): a torch in a room the walk did not reach
-    /// lights nobody in view; with no walk every sector counts. **Ours:** the lights in the other
+    /// lights nobody in view; with no walk every sector counts. <b>Vitomir's own:</b> the lights in the other
     /// sectors are offered in the order the place keeps them, not sector by sector.
     /// </summary>
     public static void Pick(ModelLightPicker into, int max, WorldThing thing, NilLevel level, LightStyles styles,
@@ -306,8 +306,8 @@ public static class ModelLight
     }
 
     /// <summary>
-    /// **The base light**: the brighter of the level's ambient and the sector's, a channel
-    /// at a time, over 392 — and for an item, a weapon or an armour lying about, each channel at 100
+    /// The base light: the brighter of the level's ambient and the sector's, a channel
+    /// at a time, over 392 — and for an item, a weapon or an armor lying about, each channel at 100
     /// or below raised to 100, so a dropped sword can be seen in a black room. Things riding
     /// something are not given one here: the draw of the sector's list passes them over, and their
     /// model keeps whatever base it last had (<see cref="Scene.ThingLighting"/>).
@@ -333,17 +333,17 @@ public static class ModelLight
 
     /// <summary>
     /// One vertex's light before the base (the renderer's vertex light and the four it calls), in 0–255
-    /// units: <paramref name="start"/> — black, or the model's baked colour when it is prelit — plus
+    /// units: <paramref name="start"/> — black, or the model's baked color when it is prelit — plus
     /// each light, where <c>L</c> runs from the vertex to the light and <c>n</c> is the vertex's
     /// normal:
     /// <list type="bullet">
-    /// <item>point: when <c>L·n &gt; 0</c> and <c>f = I − |L| × falloff &gt; 0</c>, the colour
+    /// <item>point: when <c>L·n &gt; 0</c> and <c>f = I − |L| × falloff &gt; 0</c>, the color
     /// times <c>(L·n / |L|) × f / 392</c>;</item>
     /// <item>spot: the same, only inside the cone — <c>(L/|L|)·dir ≤ −cosPenumbra</c> —
     /// and with no fall-off towards its edge;</item>
-    /// <item>sun: when <c>−dir·n &gt; 0</c>, the colour times <c>−dir·n × I / 392</c>;</item>
+    /// <item>sun: when <c>−dir·n &gt; 0</c>, the color times <c>−dir·n × I / 392</c>;</item>
     /// <item>box: when <c>L·n &gt; 0</c> and the light faces away from the vertex
-    /// (<c>c = (L/|L|)·dir ≤ 0</c>), the colour times
+    /// (<c>c = (L/|L|)·dir ≤ 0</c>), the color times
     /// <c>falloff × (L·n/|L|) × I × −c / (|L|² × 392)</c>.</item>
     /// </list>
     /// <c>I</c> is this frame's intensity (<see cref="PickedLight.Now"/>). The thing's radius plays
@@ -406,10 +406,10 @@ public static class ModelLight
     }
 
     /// <summary>
-    /// **The pack**: the base added, and — where the brightest channel is past 255 — all three
+    /// The pack: the base added, and — where the brightest channel is past 255 — all three
     /// scaled so that it is exactly 255, which keeps the hue rather than clipping it; then each turned
     /// to a byte by the renderer's float trick (1.5 × 2²³ added, which rounds half to even). Packed
-    /// the way a scene vertex carries its colour (R, G, B, A bytes), alpha full.
+    /// the way a scene vertex carries its color (R, G, B, A bytes), alpha full.
     /// </summary>
     public static uint Pack(Vector3 light, Vector3 based)
     {
@@ -422,7 +422,7 @@ public static class ModelLight
     /// <summary>A channel as the renderer makes a byte of it: round half to even, the low eight bits.</summary>
     static uint Byte(float x) => (uint)(int)MathF.Round(x) & 0xff;                  // MathF.Round rounds half to even
 
-    /// <summary>A baked vertex colour (B, G, R, A in the file) as the renderer reads it into its sum: 0–255 floats.</summary>
+    /// <summary>A baked vertex color (B, G, R, A in the file) as the renderer reads it into its sum: 0–255 floats.</summary>
     public static Vector3 Baked(uint bgra) =>
         new((bgra >> 16) & 0xff, (bgra >> 8) & 0xff, bgra & 0xff);
 }

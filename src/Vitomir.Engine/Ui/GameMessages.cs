@@ -7,7 +7,7 @@ namespace Vitomir.Engine.Ui;
 /// <summary>
 /// Sixty-four slots of repeating messages (with a high-water mark and
 /// a GUID counter) and their tick, run from
-/// the world's tick. **Nothing in the shipped game adds one** — the only call in the 465
+/// the world's tick. <b>Nothing in the shipped game adds one</b> — the only call in the 465
 /// shipped classes is `HavenRest` removing a system message nobody posted — so what follows is for
 /// the mods, and it is the engine's to the letter, three bugs included:
 /// <list type="bullet">

@@ -537,7 +537,7 @@ public sealed class PartyRules
     public int[] ClientSceneTiming = [Net.SubtitleClock.PadMs, Net.SubtitleClock.MaxMs];
 
     [Rule("1.1's UDP port.", Fixed = true, FixedWhy = "a setting already (--port)")]
-    public int DefaultPort = Net.NetPeer.DefaultPort;
+    public int DefaultPort = Vitomir.Platform.Net.NetLimits.DefaultPort;
 
     [Rule("LAN presence every this many milliseconds, forgotten after this many.", Count = 2, Values = "presence ms, forget ms", Fixed = true,
         FixedWhy = "the finder's, not a game rule")]

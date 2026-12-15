@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// A companion steps out of the driven character's way. Ours, like driving itself (the QoL `driving`).
+// A companion steps out of the driven character's way. Vitomir's own, like driving itself (the QoL `driving`).
 using System.Numerics;
 using Vitomir.Engine.World;
 
@@ -8,17 +8,17 @@ namespace Vitomir.Engine.Ai;
 
 public sealed partial class Minds
 {
-    /// <summary>How far a companion steps aside, a body's width and a bit (ours; the sidestep's own is 50–80).</summary>
+    /// <summary>How far a companion steps aside, a body's width and a bit (Vitomir's own; the sidestep's own is 50–80).</summary>
     public const float MakeWayStep = 70f;
-    /// <summary>The turn off the driver's heading it steps along, in degrees, to the side it already stands on (ours).</summary>
+    /// <summary>The turn off the driver's heading it steps along, in degrees, to the side it already stands on (Vitomir's own).</summary>
     public const float MakeWayTurn = 70f;
-    /// <summary>How long before the same companion is asked again, and before it thinks of going back (ours).</summary>
+    /// <summary>How long before the same companion is asked again, and before it thinks of going back (Vitomir's own).</summary>
     public const int MakeWayEvery = 500;
 
     readonly Dictionary<Mind, int> madeWay = new(ReferenceEqualityComparer.Instance);
 
     /// <summary>
-    /// **A companion in the driven character's way steps aside** (ours): driving mode
+    /// A companion in the driven character's way steps aside (Vitomir's own): driving mode
     /// needs some kind of minor push, at least for party characters, to get them
     /// out of the way; a click to move moves them, but not in driving
     /// mode. 1.1 has no driving: a click's route walks round a body (the detour), and the keys,

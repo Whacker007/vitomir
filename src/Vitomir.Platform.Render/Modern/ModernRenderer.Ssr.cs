@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Modern/ModernRenderer.Ssr.cs at b4185ef, reworked for the platform.
+// Adapted from the earlier build's modern renderer (its ModernRenderer.Ssr.cs), reworked for the platform; the only copy since 2.0 (the tools draw with it too).
 using System.Numerics;
 using System.Runtime.InteropServices;
 using SDL;
@@ -9,7 +9,7 @@ using static SDL.SDL3;
 namespace Vitomir.Platform.Render.Modern;
 
 /// <summary>
-/// **Ours (rebuilt): screen-space reflections** (ModernSsr.hlsl, ModernSsrResolve.hlsl).
+/// Vitomir's (rebuilt): screen-space reflections (ModernSsr.hlsl, ModernSsrResolve.hlsl).
 /// After the prepass and before the surfaces are shaded, the smooth
 /// surfaces the prepass marked trace their mirror reflection across the depth buffer (at half the picture's
 /// resolution, or its own in <c>ultra</c>) and read what they meet from the previous frame's finished picture;
@@ -37,15 +37,12 @@ internal sealed unsafe partial class ModernRenderer
     /// <summary>Whether screen-space reflections are drawn this frame.</summary>
     bool SsrOn => Settings.SsrSteps > 0 && depthSampled;
 
-    /// <summary>The longest reflected ray traced, in metres.</summary>
+    /// <summary>The longest reflected ray traced, in meters.</summary>
     public const float SsrRayMetres = 60f;
 
-    /// <summary>The weight of a new frame in the reflections' history (ours): some ten frames of memory, the
-    /// history clipped to the new frame's neighbourhood so it does not ghost.</summary>
+    /// <summary>The weight of a new frame in the reflections' history (Vitomir's own): some ten frames of memory, the
+    /// history clipped to the new frame's neighborhood so it does not ghost.</summary>
     public const float SsrHistoryWeight = 0.2f;
-
-    /// <summary>Whether the last frame's surfaces read reflections the screen found (tests).</summary>
-    public bool LastSsr => ssrDrawn;
 
     void CreateSsrPipelines()
     {
@@ -59,7 +56,7 @@ internal sealed unsafe partial class ModernRenderer
         SDL_ReleaseGPUShader(gpu.Device, vs); SDL_ReleaseGPUShader(gpu.Device, fs);
     }
 
-    /// <summary>A full-screen pipeline writing two colour targets (the trace's light and its hit).</summary>
+    /// <summary>A full-screen pipeline writing two color targets (the trace's light and its hit).</summary>
     SDL_GPUGraphicsPipeline* FullScreenTwo(SDL_GPUShader* vs, SDL_GPUShader* fs, SDL_GPUTextureFormat a, SDL_GPUTextureFormat b)
     {
         var colours = stackalloc SDL_GPUColorTargetDescription[2];
@@ -148,7 +145,7 @@ internal sealed unsafe partial class ModernRenderer
         frame.SkyGlow.W = Settings.SsrMaxRoughness;
     }
 
-    /// <summary>What the surfaces read at their sixteenth sampler: this frame's reflections, else <paramref name="otherwise"/>.</summary>
+    /// <summary>Returns what the surfaces read at their sixteenth sampler: this frame's reflections, else <paramref name="otherwise"/>.</summary>
     SDL_GPUTextureSamplerBinding SsrBinding(SDL_GPUTextureSamplerBinding otherwise) =>
         ssrDrawn ? Bind(ssrHistory[ssrCurrent], postSampler) : otherwise;
 

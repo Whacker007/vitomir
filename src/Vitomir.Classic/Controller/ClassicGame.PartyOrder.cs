@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The game run's party portraits dragged along the bar to put the party in a new order (ours, `partyorder`; the gesture
+// The game run's party portraits dragged along the bar to put the party in a new order (Vitomir's own, `partyorder`; the gesture
 // itself is `Vitomir.Engine.Ui.PartyDrag`).
 using Vitomir.Engine.Ui;
 using Vitomir.Engine.World;

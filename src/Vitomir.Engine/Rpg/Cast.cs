@@ -24,7 +24,7 @@ public enum CastForm
 }
 
 /// <summary>
-/// Why a cast order came out as it did (ours: 1.1's order answers only 0, 2 or 4): what the host tells a player's machine
+/// Why a cast order came out as it did (Vitomir's own: 1.1's order answers only 0, 2 or 4): what the host tells a player's machine
 /// with its answer to her numbered cast (<see cref="Net.Msg.Taken"/>, <see cref="Net.OwnCast"/>), in the order's own order.
 /// </summary>
 public enum CastWhy : byte
@@ -43,7 +43,7 @@ public enum CastWhy : byte
     Blood = 5,
     /// <summary>An area power with no point, or a power that needs a thing with none.</summary>
     NoTarget = 6,
-    /// <summary>The thing named is not in the host's world (ours: <see cref="Net.ServerOrders.Cast"/> finds nothing by its number).</summary>
+    /// <summary>The thing named is not in the host's world (Vitomir's own: <see cref="Net.ServerOrders.Cast"/> finds nothing by its number).</summary>
     Gone = 7,
     /// <summary>Out of range: a walk into range started instead, the order answering what that answered.</summary>
     Approach = 8,
@@ -53,7 +53,7 @@ public enum CastWhy : byte
     Target = 10,
     /// <summary>The discipline's own <c>cancast</c> said no.</summary>
     Script = 11,
-    /// <summary>The caster is the Storyteller's possessed body (ours: 1.1's host refuses it silently).</summary>
+    /// <summary>The caster is the Storyteller's possessed body (Vitomir's own: 1.1's host refuses it silently).</summary>
     Possessed = 12,
 }
 
@@ -92,7 +92,7 @@ public static class Cast
     /// The stat requirements: only a `THING_TYPE_PLAYER` is held to them, and not while
     /// `freecast` bit 2 is on. For each of the row's checks a positive value is a minimum and a
     /// negative one a maximum of its negation — Decay's `(7, −60)` is Humanity at most 60. The same
-    /// test colours the rollover red and gates buying a level.
+    /// test colors the rollover red and gates buying a level.
     /// </summary>
     public static bool MeetsRequirements(WorldThing actor, NddDiscipline def)
     {
@@ -144,7 +144,7 @@ public static class Cast
         return CastWhy.Begun;
     }
 
-    /// <summary>Whether the caster has the blood (or, human, the mana) for a cast at its level.</summary>
+    /// <summary>Returns whether the caster has the blood (or, human, the mana) for a cast at its level.</summary>
     public static bool Affords(WorldThing caster, Discipline inst, float? blood = null)
     {
         if (caster.Actor is not { } a) return false;
@@ -152,7 +152,7 @@ public static class Cast
         return Cost(caster, inst) <= have;
     }
 
-    /// <summary>What a cast at its level costs the caster now: the row's blood (none for a free instance) × the `BLOODCOST` multiplier.</summary>
+    /// <summary>Returns what a cast at its level costs the caster now: the row's blood (none for a free instance) × the `BLOODCOST` multiplier.</summary>
     public static float Cost(WorldThing caster, Discipline inst) =>
         ((inst.Flags & Discipline.Free) != 0 ? 0 : inst.Definition.CostAt(inst.Level)) * CostScale(caster);
 
@@ -161,7 +161,7 @@ public static class Cast
         Rules.GameRules.Current.Casting.CastCostScale ? caster.Effects.Value(EffectKind.BloodCost) : 1f;
 
     /// <summary>
-    /// In range: straight-line between the discipline's **owner** — not necessarily the
+    /// In range: straight-line between the discipline's <b>owner</b> — not necessarily the
     /// caster — and the point, against `maxDist`.
     /// </summary>
     public static bool InRange(Discipline inst, WorldThing caster, Vector3 at) =>
@@ -170,13 +170,13 @@ public static class Cast
     // ---- the order ----------------------------------------------------------------------------
 
     /// <summary>
-    /// **The cast order**. <paramref name="inst"/> is the discipline to cast, or null for
+    /// The cast order. <paramref name="inst"/> is the discipline to cast, or null for
     /// the scroll's or, failing that, the one selected. Answers <see cref="OrderResult.Refused"/>,
     /// <see cref="OrderResult.Busy"/> or <see cref="OrderResult.Started"/>, or whatever the walk into
     /// range answered when it handed over to one.
     /// <list type="number">
     /// <item>Busy, dead or restrained: not now.</item>
-    /// <item><b>Whatever it was doing is cancelled and it stops walking — before anything is
+    /// <item><b>Whatever it was doing is canceled and it stops walking — before anything is
     /// checked</b>, so even a refused cast stops the character in its tracks.</item>
     /// <item>Which discipline: the given one; a scroll that is really the caster's (a temporary
     /// instance, flagged <see cref="Discipline.FromScroll"/>); the selected one; none — refused.</item>
@@ -331,7 +331,7 @@ public static class Cast
 
     /// <summary>
     /// Out of range: walk into it. Not now if busy; already going there is nothing;
-    /// ethereal is refused; a target on its way out is nothing. The current order is cancelled, a
+    /// ethereal is refused; a target on its way out is nothing. The current order is canceled, a
     /// party member offensive enough rallies the party before it goes, and the walk starts — at run
     /// speed times the MOVESPEED of this moment — and is ticked once straight away.
     /// </summary>
@@ -364,10 +364,10 @@ public static class Cast
     }
 
     /// <summary>
-    /// The walk's tick, whenever its retry is due: in range — **the whole order again**,
+    /// The walk's tick, whenever its retry is due: in range — <b>the whole order again</b>,
     /// from the top, with no modifiers; still able to notice the target — walk on and look again in
     /// a quarter-second; otherwise give up. The walk spends nothing and arms no recast. The give-up is
-    /// the cancel **unforced** (the cancel with (0, 0)), so a caster made busy on the way — a
+    /// the cancel <b>unforced</b> (the cancel with (0, 0)), so a caster made busy on the way — a
     /// flinch — is left walking under ACTION 22 until it is free, and the next tick gives up again.
     /// </summary>
     internal static void Approaching(WorldThing caster, Actor me, int now)
@@ -391,7 +391,7 @@ public static class Cast
     // ---- the fire -----------------------------------------------------------------------------
 
     /// <summary>
-    /// **The fire** — at the spell animation's `Cast` tag, or from the order when there
+    /// The fire — at the spell animation's `Cast` tag, or from the order when there
     /// was no animation. In the engine's order:
     /// <list type="number">
     /// <item>No longer in ACTION 13 (a flinch, a death, a new order): nothing, and the recast
@@ -412,7 +412,7 @@ public static class Cast
     /// <item>The cast count goes up, and then `actorcast` goes out with it.</item>
     /// <item>A temporary instance is let go.</item>
     /// </list>
-    /// Every "the cast is off" above is the cancel **unforced** (the cancel with (0, 0)), and at
+    /// Every "the cast is off" above is the cancel <b>unforced</b> (the cancel with (0, 0)), and at
     /// the animation's `Cast` tag the caster is still busy with the gesture, so that cancel does
     /// nothing: ACTION 13 and the pending discipline stay, and the caster finishes the gesture and is
     /// busy to its end, as after a cast that went off. Only a fire with
@@ -512,7 +512,7 @@ public static class Cast
     }
 
     /// <summary>
-    /// A cast cancelled (the cancel's case 13): a temporary instance waiting to fire is let
+    /// A cast canceled (the cancel's case 13): a temporary instance waiting to fire is let
     /// go, and the pending slot is emptied.
     /// </summary>
     public static void Discard(WorldThing caster)

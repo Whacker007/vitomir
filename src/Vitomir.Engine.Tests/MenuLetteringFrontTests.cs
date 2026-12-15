@@ -7,9 +7,9 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **1.1's front-end menus in our lettering**: the main menu, single player, the escape menus, load and
+/// 1.1's front-end menus in Vitomir's lettering: the main menu, single player, the escape menus, load and
 /// save, the message and input boxes, the credits, the multiplayer screens and the loading plaque, every word of 1.1's
-/// taken off its art and written in ours where 1.1 had it, its buttons in their places.
+/// taken off its art and written in Vitomir's where 1.1 had it, its buttons in their places.
 /// </summary>
 public class MenuLetteringFrontTests
 {
@@ -35,7 +35,7 @@ public class MenuLetteringFrontTests
         menus.Drawn();
     }
 
-    /// <summary>Each front-end pane, its words in ours (a two-line button's two lines), and its buttons that had 1.1's words.</summary>
+    /// <summary>Returns each front-end pane, its words in Vitomir's (a two-line button's two lines), and its buttons that had 1.1's words.</summary>
     public static IEnumerable<object[]> Panes() =>
     [
         [FrontEnd.MainMenuFile, new[] { "single player", "multiplayer", "options", "credits", "quit" }],

@@ -5,7 +5,7 @@
 namespace Vitomir.Engine.World;
 
 /// <summary>
-/// **The world draw keeps two clocks, and only one of them stops for a pause.** The engine's clock
+/// The world draw keeps two clocks, and only one of them stops for a pause. The engine's clock
 /// object (stepped at the head of every frame) holds the interface's
 /// time — its frame, whose pause word nothing ever sets — and
 /// the game's — its frame, zero while the game pause is set:
@@ -14,10 +14,10 @@ namespace Vitomir.Engine.World;
 /// The world draw runs every frame the game is in play, paused or not, and what it steps
 /// reads one or the other:
 /// <list type="bullet">
-/// <item>**the game's**: the light styles, the dynamic
+/// <item><b>the game's</b>: the light styles, the dynamic
 /// lights, their blobs and the decals' fade, the twinkle's pulse, the
 /// emitters — so all of these stand still in a pause;</item>
-/// <item>**the interface's**: the animated materials (a page flip against
+/// <item><b>the interface's</b>: the animated materials (a page flip against
 /// the interface's total, and a sliding texture's offset by the
 /// interface's frame),
 /// the walk-target ring's age (the interface's frame added to it) and the halos' fade in and out

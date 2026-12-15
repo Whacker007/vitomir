@@ -8,25 +8,25 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Rpg;
 
 /// <summary>
-/// **The stake** — the stake and its end, and the unstake order
+/// The stake — the stake and its end, and the unstake order
 /// with its tick and the pull itself.
 ///
-/// A **critical** (margin over 60) against a **vampire** (`ACTOR_TYPE` 0) with a staking attack —
+/// A <b>critical</b> (margin over 60) against a <b>vampire</b> (`ACTOR_TYPE` 0) with a staking attack —
 /// a melee attack with <see cref="WeaponFlag.CanStake"/> or a
 /// <see cref="Projectiles.Flag.Staking"/> shot (every arrow is one) — rolls
 /// <c>(int)(rand01 x 100)</c> against the victim's effect kind 21 (`STAKEPROTECTION`); a roll
-/// **above** it stakes (strictly), and the blow does **no damage at
-/// all**. Not on a network client. A melee stake is left in the victim: the
+/// <b>above</b> it stakes (strictly), and the blow does <b>no damage at
+/// all</b>. Not on a network client. A melee stake is left in the victim: the
 /// weapon leaves the attacker's pack, the hand goes back to the character's own weapon
 /// (the weapon set to nothing) and the stake itself is destroyed.
 ///
 /// Staked: `THING_AF_STAKED`; the victim turns to face whoever staked it, when that was a
 /// character; `MOTION_STAKED` (256) on the action channel at 30; the `staked` foley
-/// (0x6f); `ef_restrain`; **action 0x13**, with the time; `ef_staked`. A player's portrait
+/// (0x6f); `ef_restrain`; <b>action 0x13</b>, with the time; `ef_staked`. A player's portrait
 /// goes to `head_staked`, which Vitomir's heads read off the flag
 /// (<see cref="Ui.PartyHeads"/>).
 ///
-/// **A stake comes out by itself after twenty seconds** (the action tick's case 0x13: <c>20000 &lt; now −
+/// <b>A stake comes out by itself after twenty seconds</b> (the action tick's case 0x13: <c>20000 &lt; now −
 /// stakedAt</c>): a character still alive is unstaked; one that died meanwhile is only
 /// put back to action 0 with its target, pending discipline and busy time cleared.
 ///
@@ -35,16 +35,16 @@ namespace Vitomir.Engine.Rpg;
 ///
 /// Pulling it out for somebody: the unstaker must be free (2), not ethereal (1), not the
 /// victim (0), not already on it (0); the victim must be a character (1) and staked (1). Then the
-/// cancel and the gate again, and **action 0xF** with the victim as the target
-/// (`THING_FLAG_TARGETTED` on it), ticked at once. The tick walks up to within **60 less
-/// the unstaker's radius** and asks again every 250 ms; a victim no longer staked ends it
+/// cancel and the gate again, and <b>action 0xF</b> with the victim as the target
+/// (`THING_FLAG_TARGETTED` on it), ticked at once. The tick walks up to within <b>60 less
+/// the unstaker's radius</b> and asks again every 250 ms; a victim no longer staked ends it
 /// (stop and cancel), a victim gone ends it forced. In reach: the unstaker's own action
-/// cancelled, each turned to face the other, the unstaker put **60 in front of the victim**, the victim
+/// canceled, each turned to face the other, the unstaker put <b>60 in front of the victim</b>, the victim
 /// unstaked and busy for `MOTION_UNSTAKED`, the unstaker playing `MOTION_UNSTAKE` (150) at 30, and the
 /// `unstaked` foley on the victim.
 ///
 /// The stake leaving the pack makes its `remove` noise (the release is passed its sound flag;
-/// built). Ours: a
+/// built). Vitomir's own: a
 /// stake that was the attacker's own template weapon (`ACTOR_WEAPON`) rather than an item is left in
 /// its hand (the engine destroys it and points the hand at the destroyed thing).
 /// </summary>
@@ -68,7 +68,7 @@ public static class Stake
     /// <summary>
     /// The roll a staking critical makes: the victim's
     /// `STAKEPROTECTION` fold is taken first, then one <c>rand()</c>, truncated to a whole
-    /// number out of a hundred; the stake goes in when the roll is **above** the protection.
+    /// number out of a hundred; the stake goes in when the roll is <b>above</b> the protection.
     /// </summary>
     public static bool Rolls(WorldThing victim, Rng rng)
     {
@@ -79,7 +79,7 @@ public static class Stake
 
     /// <summary>
     /// The melee half: after a critical has doubled the blow, a
-    /// <see cref="WeaponFlag.CanStake"/> attack on a vampire rolls to stake. Answers true when it
+    /// <see cref="WeaponFlag.CanStake"/> attack on a vampire rolls to stake. Returns true when it
     /// went in — the blow then does nothing else, not even its noise.
     /// </summary>
     public static bool Melee(WorldThing attacker, WorldThing victim, Weapon weapon, Blow blow, Rng rng)
@@ -130,7 +130,7 @@ public static class Stake
     }
 
     /// <summary>
-    /// **Staked**. Nothing happens to a character already staked. <paramref name="by"/> is
+    /// Staked. Nothing happens to a character already staked. <paramref name="by"/> is
     /// whoever drove it in, when that was a character.
     /// </summary>
     public static void In(WorldThing victim, WorldThing? by)
@@ -149,7 +149,7 @@ public static class Stake
     }
 
     /// <summary>
-    /// **Unstaked**. Nothing happens to a character that is not staked.
+    /// Unstaked. Nothing happens to a character that is not staked.
     /// </summary>
     public static void Out(WorldThing victim)
     {

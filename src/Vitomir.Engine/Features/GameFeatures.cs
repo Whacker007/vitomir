@@ -1,23 +1,23 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The game's own registry: the switch points, the data and the registry of the thirty-five declarations (ours).
+// The game's own registry: the switch points, the data and the registry of the thirty-five declarations (Vitomir's own).
 // The declarations themselves are in GameFeatures.Fixes.cs, .Qol.cs and .Repairs.cs.
 namespace Vitomir.Engine.Features;
 
 /// <summary>
-/// **Every feature Vitomir has** (ours; 1.1 has no switches): eleven Fixes, fourteen quality-of-life switches and
+/// Every feature Vitomir has (Vitomir's own; 1.1 has no switches): eleven Fixes, fourteen quality-of-life switches and
 /// ten repairs, one declaration each, and the registry that holds them. <see cref="World.Fixes"/>,
 /// <see cref="World.Qol"/> and <see cref="World.Repairs"/> read their lists from here; so do the Fixes page, the
 /// host's switches (<see cref="Net.HostSwitches"/>) and a save's header. There is no other list of names.
 ///
-/// **Adding one**: a declaration here, a property on <see cref="World.Fixes"/> or <see cref="World.Qol"/> tied to
+/// <b>Adding one</b>: a declaration here, a property on <see cref="World.Fixes"/> or <see cref="World.Qol"/> tied to
 /// it by name (<see cref="SwitchAttribute"/>) — or, for a repair, a constant on <see cref="World.Repairs"/>.
 /// Tests hold them together.
 /// </summary>
 public static partial class GameFeatures
 {
     /// <summary>
-    /// The switch points: each a method where the game's behaviour branches, what is decided there with 1.1's
+    /// The switch points: each a method where the game's behavior branches, what is decided there with 1.1's
     /// address where it has one, and whether that is the rules or the presentation.
     /// </summary>
     public static class Points
@@ -35,7 +35,7 @@ public static partial class GameFeatures
         public static readonly SwitchPoint RolloverKeep = new("LiveRollover.Keep",
             "when a rollover's lines are written again (1.1: when the hover changes)", Presentation);
         /// <summary>
-        /// **Presentation, and a test holds that** (<c>SoakedHandlerTests</c>): what is decided here is which script
+        /// Presentation, and a test holds that (<c>SoakedHandlerTests</c>): what is decided here is which script
         /// methods are called, and a script could do anything — but the only methods the other version calls are
         /// the install's two <c>void soaked</c> handlers, and each does nothing but set a shell on the model
         /// (<see cref="Data.ModelShell"/>). A mod's class with such a handler would be run too, whatever it does.
@@ -100,6 +100,8 @@ public static partial class GameFeatures
             "what the AI's options word holds when a game starts (1.1 leaves it zero)", Rules);
         public static readonly SwitchPoint Mend = new("LoadedPack.Mend",
             "what a load does with the cells a save gives a pack's items", Rules);
+        public static readonly SwitchPoint Repack = new("Stow.Repack",
+            "what a full pack's rearranging does with an item it cannot fit again", Rules);
         public static readonly SwitchPoint HoverIcon = new("InventoryPass.Draw",
             "which picture an inventory icon shows under the pointer", Presentation);
         public static readonly SwitchPoint RestoreScripts = new("CodexScenes.RestoreScripts",
@@ -109,7 +111,7 @@ public static partial class GameFeatures
     }
 
     /// <summary>
-    /// The data the declarations name: what each is, and whether 1.1's rules read it. Only two are **read** by a
+    /// The data the declarations name: what each is, and whether 1.1's rules read it. Only two are <b>read</b> by a
     /// declaration (<see cref="Steered"/>, <see cref="ItemCell"/>) — a declared read is data whose 1.1 meaning a
     /// feature relies on, not everything its code touches.
     /// </summary>
@@ -118,7 +120,7 @@ public static partial class GameFeatures
         const bool RulesRead = true, NotRead = false;
 
         /// <summary>
-        /// **Not read by the rules, and a test holds that**: a cycle's rate moves the moment of its keyframe tags,
+        /// Not read by the rules, and a test holds that: a cycle's rate moves the moment of its keyframe tags,
         /// which would be the rules' business if a walk or run cycle carried a tag the rules act on. None does
         /// (<c>LocomotionTagTests</c>, over every motion set of the install).
         /// </summary>
@@ -140,19 +142,19 @@ public static partial class GameFeatures
         public static readonly Datum ThrowRoll = new("strike.throwroll", "whether a strike rolls for a throw on a player's machine", RulesRead);
         public static readonly Datum AiOptions = new("ai.options", "the AI's options word", RulesRead);
         /// <summary>
-        /// **Not read by the rules**: the shell a script lays over a model (<see cref="World.ModelFx"/>)
+        /// Not read by the rules: the shell a script lays over a model (<see cref="World.ModelFx"/>)
         /// is drawn and faded and nothing else — no rule, no script and no save of 1.1's asks whether a model has one.
         /// </summary>
         public static readonly Datum ModelShell = new("model.shell", "the shell a script lays over a model", NotRead);
         /// <summary>
-        /// **Not read by the rules, and a test holds that** (<c>EffectLooksTests</c>, over the install's effect
+        /// Not read by the rules, and a test holds that (<c>EffectLooksTests</c>, over the install's effect
         /// scripts and templates): what an effect's script makes and a save never keeps is a prop with no
         /// collision shape and no script of its own — an emitter, a dome — riding the character. Nothing can touch
         /// it, and <c>Save.LoadedEffects</c> makes again nothing that is not such a prop.
         /// </summary>
         public static readonly Datum EffectLooks = new("effect.looks", "the props an effect's script made that no save keeps", NotRead);
         /// <summary>
-        /// **Not read by the rules**: the pose a model frozen by an effect's script is held in
+        /// Not read by the rules: the pose a model frozen by an effect's script is held in
         /// (<c>FreezeAnimations</c>, the model's bit 0x20000; its mixer is not advanced). What holds the
         /// character is another thing — Prison of Ice's second effect is IMMOBILIZE, <c>THING_AF2_RESTRAINED</c>,
         /// which every action's door tests and a save keeps — so the freeze is the picture of it.
@@ -181,6 +183,6 @@ public static partial class GameFeatures
     public static FeatureRegistry Registry => registry.Value;
 
     // Made on first use, not with the class: the three lists are in other files of it, and the order statics
-    // in different files are set is not ours to rely on.
+    // in different files are set is not Vitomir's to rely on.
     static readonly Lazy<FeatureRegistry> registry = new(() => new FeatureRegistry([.. Fixes!, .. Qol!, .. Repairs!]));
 }

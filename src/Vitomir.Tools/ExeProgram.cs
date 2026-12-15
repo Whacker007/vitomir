@@ -1,13 +1,14 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Moved from the old program's top-level statements at 31f36b7, word for word: the body of vitomir-tools' process
+// Moved from the old program's top-level statements, word for word: the body of vitomir-tools' process
 // (and of vitomir-watchlog's).
+using Vitomir.Platform.Modules;
 using Vitomir.Platform.Render.Windowing;
 
 namespace Vitomir;
 
 /// <summary>
-/// **A process of 1.1's frame controller on this program's SDL host, with the tools** (the old program's top-level statements
+/// A process of 1.1's frame controller on this program's SDL host, with the tools (the old program's top-level statements
 /// once): its console, the folder of replays, then the process's runs (<c>ClassicProgram</c>,
 /// the library's) with the SDL host (<see cref="SdlClassicHost"/>: the window and its modes, the GPU, the events, the clock, the
 /// pointer, the sound device) and the tools (<see cref="ExeTools"/>: the commands, reports and sweeps that run instead of a game).
@@ -26,6 +27,10 @@ public static class ExeProgram
     /// <summary>The process: <paramref name="wanted"/> is what it asks of the console (<see cref="TextRuns.WantedFor"/>).</summary>
     internal static int Run(string[] args, TextConsole.Wanted wanted, IRunTools tools)
     {
+        // What the engine asks of the platform's, as the program's door offers it to the Classic module: the network, the films
+        // (1.1's own alone: the improved versions are the platform program's), streamer mode, the setup, the release.
+        var door = new ServiceSet().AddPlatform();
+        Vitomir.Engine.PlatformDoor.Take(door);
         // The console (both programs' one implementation, Windowing.TextConsole; Windowing.TextRuns): a dedicated
         // host a console window of its own, --text-window the terminal or a window of its own, a run whose whole job is text the terminal
         // it was started from, and a game in a window nothing at all, its lines kept in its log (Diag.Plain) and in its log window
@@ -42,8 +47,15 @@ public static class ExeProgram
         {
             if (Array.IndexOf(args, "--replay-folder") >= 0) return ReplayFolder.Run(args);   // every tape of a folder checked, each in a process of its own (ours, ReplayFolder.cs)
             var host = new SdlClassicHost();
-            var program = new ClassicProgram(args, host, tools);
-            int exit = host.Frames(frame => program.Frame(frame)).ExitCode;
+            Vitomir.Engine.PlatformDoor.Take(door.Add<Vitomir.Platform.Hosting.IWindow>(host));   // and the window's (its grip)
+            var program = new ClassicProgram(args, new DoorHost(host, host, host, host, host, host, host, host), tools);   // the host's services, as the game holds them
+            int exit = 0;
+            host.Frames(tick =>                                       // each frame the process's, until it asks the end
+            {
+                var step = program.Frame(tick.TimeNs, tick.Input);
+                if (step.Quit is { } code) { exit = code; return -1; }
+                return step.NextFrameNs;
+            });
             host.Close();                                             // the GPU, the window's place, the window and SDL (the host's)
             // A game in a window that ended with an error: no terminal to see it in, so a message box naming the log.
             FailureBox.Show("Vitomir", exit, null, Vitomir.Engine.Diagnostics.Diag.FilePath);

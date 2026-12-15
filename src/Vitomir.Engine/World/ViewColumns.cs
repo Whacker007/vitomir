@@ -25,15 +25,15 @@ public readonly record struct ViewColumns(float Left, float Right, float Magnify
 }
 
 /// <summary>
-/// **The view split**, which every pane's show and hide hook calls: with the status bar up
+/// The view split, which every pane's show and hide hook calls: with the status bar up
 /// (its pane shown), the world's height is the bar's share of the
-/// screen (0.7583) and then, for each pane on the list, a **left** pane (by the pane's side flag,
-/// its `visGroup`, 1) moves the world's left edge to the middle and a **right** pane (2) its right
-/// edge, and each **halves the lens** (the lens times 0.5) that the renderer is given.
+/// screen (0.7583) and then, for each pane on the list, a <b>left</b> pane (by the pane's side flag,
+/// its `visGroup`, 1) moves the world's left edge to the middle and a <b>right</b> pane (2) its right
+/// edge, and each <b>halves the lens</b> (the lens times 0.5) that the renderer is given.
 /// With a pane on each side the two edges meet, and the world is not drawn at
 /// all: the game's state 4. Without the bar nothing is halved.
 ///
-/// Half the lens over half the width is not the same scale: the picture in the half is **larger**,
+/// Half the lens over half the width is not the same scale: the picture in the half is <b>larger</b>,
 /// by <c>tan(lens/2) / (2 tan(lens/4))</c> — 15% at the game's 80° — and Vitomir draws it so
 /// (<see cref="Magnify"/>).
 /// </summary>

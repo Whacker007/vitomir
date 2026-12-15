@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
+using Vitomir.Engine.Ai;
 using Vitomir.Engine.Rpg;
 using Vitomir.Engine.Save;
 using Vitomir.Engine.World;
@@ -76,6 +77,34 @@ public partial class SaveTests
         Assert.Contains(carried, i => i.Location == Slot.Inventory && i.Cell == (2, 0)
                                       && i.Name.StartsWith("potion", StringComparison.OrdinalIgnoreCase));
         UsedUpTests.EachCellOnce(him);
+    }
+
+    /// <summary>
+    /// One item, one keeper (GitHub #16): a save made with the refused hand-over's leftover lists one item for Christof
+    /// and for Wilhem. The load keeps it with the first and lets the other's listing go, so it is in one pack.
+    /// </summary>
+    [Fact]
+    public void An_item_a_save_lists_for_two_characters_is_loaded_into_one_pack()
+    {
+        using var files = Install.Open();
+        var g = Start(files, awaken: false);
+        var place = g.Place;
+        var lead = place.Player!.Thing;
+        lead.Actor!.Flags |= Actor.Flag.Party;
+        var wil = place.Place("Wilhem", lead.Position + new System.Numerics.Vector3(96f, 0f, 0f), lead.Orientation, lead.Sector)!;
+        wil.Actor!.Flags |= Actor.Flag.Party;
+        wil.Actor.Flags2 |= Actor.Flag2.InFormation;
+        place.Awaken(new AiClasses(files), 1, g.Effects, g.Powers);
+        var both = Carry(g, "broadsword", Slot.Inventory, (8, 1));
+        wil.Actor.Inventory.Add(both);                                 // the leftover: the same item in his list
+
+        var loaded = Load(files, SaveArchive.Read(Write(SaveCapture.Take(place, g.Session))));
+        var members = loaded.Place.PartyMembers().ToArray();
+        int listings = members.Sum(m => m.Actor!.Inventory.Items.Count(i => i.Name.Equals("broadsword", StringComparison.OrdinalIgnoreCase)
+                                                                             && i.Location == Slot.Inventory && i.Cell == (8, 1)));
+        Assert.Equal(1, listings);
+        var lists = members.Select(m => m.Actor!.Inventory.Items).ToArray();
+        foreach (var item in lists[0]) Assert.DoesNotContain(item, lists[1]);
     }
 
     [Fact]

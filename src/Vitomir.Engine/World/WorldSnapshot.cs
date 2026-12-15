@@ -10,7 +10,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.World;
 
 /// <summary>
-/// **The producer of a place's <see cref="ClassicFrame"/>**: run after the frame's game side
+/// The producer of a place's <see cref="ClassicFrame"/>: run after the frame's game side
 /// (<see cref="WorldFrame.Frame"/>, which steps, walks, finds the mirrors and poses), it reads everything the old 3D renderer
 /// read of the game until then — the picture's layout and camera, the scene (<see cref="SceneSnapshot"/>), the sky, the
 /// shadows worked out for the eye and for the mirror, the particles, the light blobs on their surfaces, the decals, the
@@ -94,17 +94,16 @@ public sealed class WorldSnapshot
     public int RingMaterial() => location.Materials.Get(WalkTarget.Material);
 
     /// <summary>
-    /// **The frame's snapshot**, for a target <paramref name="width"/> by <paramref name="height"/> drawn from
-    /// <paramref name="camera"/>, after <see cref="WorldFrame.Frame"/>. <paramref name="cellWorld"/>: a cell level's world is
-    /// drawn under the things (its rows stay 1.1's); <paramref name="castShadows"/> false: the cell level's things cast the sun's
-    /// own; <paramref name="ring"/>: the frame draws a click ring. Returns the frame published.
+    /// The frame's snapshot, for a target <paramref name="width"/> by <paramref name="height"/> drawn from
+    /// <paramref name="camera"/>, after <see cref="WorldFrame.Frame"/>. <paramref name="ring"/>: the frame draws a click ring.
+    /// Returns the frame published.
     /// </summary>
-    public ClassicFrame Fill(FreeCamera camera, int width, int height, bool cellWorld = false, bool castShadows = true, bool ring = true)
+    public ClassicFrame Fill(FreeCamera camera, int width, int height, bool ring = true)
     {
         long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
         var f = frames.Next();
         long bytes = 0;
-        var lay = WorldFrame.Lay(camera, width, height, game.ViewHeight, cellWorld);
+        var lay = WorldFrame.Lay(camera, width, height, game.ViewHeight);
         f.Layout = new ClassicLayout(lay.TargetWidth, lay.TargetHeight, lay.Width, lay.Height, lay.Stretch, lay.Rows, lay.Drawn,
                                      lay.Columns.Drawn, lay.Columns.Magnify, lay.X0, lay.Cols, lay.Projection, lay.ViewProjection);
         f.Camera = new ClassicCamera(camera.View, camera.RotationView, camera.Position,
@@ -137,9 +136,8 @@ public sealed class WorldSnapshot
         bytes += HalosOf(f, camera);
         bytes += Decals(f, location.Decals);
         long s0 = System.Diagnostics.Stopwatch.GetTimestamp();
-        f.Shadows.Cast = castShadows;
-        if (castShadows) bytes += ShadowsOf(f.Shadows, shadows, camera.Position, game.SeesAll ? null : game.Walked, mirror: false);
-        else Clear(f.Shadows);
+        f.Shadows.Cast = true;
+        bytes += ShadowsOf(f.Shadows, shadows, camera.Position, game.SeesAll ? null : game.Walked, mirror: false);
         // The mirrors in view, found with the walk (a frame that drew no world keeps the last search's, unread).
         var m = game.Mirrored ? game.Mirror : null;
         f.Mirror.Seen = m is not null;
@@ -327,7 +325,7 @@ public sealed class WorldSnapshot
     /// <summary>
     /// The halos, stepped by the interface's clock from the eye's sector (as the old renderer stepped them), their materials
     /// found (one met for the first time is made drawable at once, as the old renderer's catch-up did), and each halo's place,
-    /// size and colour; the twinkles first, as the world draw draws them.
+    /// size and color; the twinkles first, as the world draw draws them.
     /// </summary>
     long HalosOf(ClassicFrame f, FreeCamera camera)
     {
@@ -365,7 +363,7 @@ public sealed class WorldSnapshot
         return haloMaterial[name] = location.Materials.Named(name) ?? -1;
     }
 
-    /// <summary>The decals on their surfaces' lists (<see cref="Explosions.Decals.Live"/>), each with its material (−1: none), colour and polygon.</summary>
+    /// <summary>The decals on their surfaces' lists (<see cref="Explosions.Decals.Live"/>), each with its material (−1 for none), color and polygon.</summary>
     long Decals(ClassicFrame f, Decals? decals)
     {
         f.Decals.Clear();
@@ -403,6 +401,7 @@ public sealed class WorldSnapshot
         from.MaxLights = DetailPresets.Maxed.MaxThingLights;
         from.SectorDrawn = view is null ? null : view.Sees;
         from.Unseen = StealthFade.Hides(location);
+        from.GpuPictures = GpuSilhouettes;
         from.Frame(location, location.Mesh, location.Drawn, eye, mirror);
         foreach (var p in from.Polys)
         {
@@ -410,17 +409,31 @@ public sealed class WorldSnapshot
             for (int i = 0; i < p.Points.Length; i++) into.Points.Add(new ClassicShadowPoint(p.Points[i], p.Uvs[i], p.Shade[i]));
             into.Pieces.Add(new ClassicShadowPiece(p.Texture, p.Bitmap, first, p.Points.Length));
         }
-        int n = from.BitmapCount, size = Shadows.BitmapSize * Shadows.BitmapSize;
+        int n = from.BitmapCount, size = Shadows.BitmapSize * Shadows.BitmapSize, copied = 0;
         while (into.Bitmaps.Count < n) into.Bitmaps.Add(new byte[size]);
-        for (int b = 0; b < n; b++) Buffer.BlockCopy(from.Bitmaps[b], 0, into.Bitmaps[b], 0, size);
+        // The pictures the renderer draws itself (GpuSilhouettes) are handed on as they are; only the CPU's bitmaps are copied.
+        into.Silhouettes.AddRange(from.Silhouettes);
+        drawnByRenderer.Clear();
+        foreach (var s in from.Silhouettes) drawnByRenderer.Add(s.Bitmap);
+        for (int b = 0; b < n; b++)
+            if (!drawnByRenderer.Contains(b)) { Buffer.BlockCopy(from.Bitmaps[b], 0, into.Bitmaps[b], 0, size); copied++; }
         into.BitmapCount = n;
-        return into.Pieces.Count * 16L + into.Points.Count * 24L + (long)n * size;
+        return into.Pieces.Count * 16L + into.Points.Count * 24L + (long)copied * size + into.Silhouettes.Count * 72L;
     }
 
     static void Clear(ClassicShadows s)
     {
         s.Pieces.Clear();
         s.Points.Clear();
+        s.Silhouettes.Clear();
         s.BitmapCount = 0;
     }
+
+    readonly HashSet<int> drawnByRenderer = [];
+
+    /// <summary>
+    /// Whether the characters' full-shadow pictures are drawn by the renderer from the world's own vertices (Vitomir's own, 2.0;
+    /// <see cref="Shadows.GpuPictures"/>) rather than worked out on the CPU: for every snapshot of the run. Presentation only.
+    /// </summary>
+    public static bool GpuSilhouettes { get; set; }
 }

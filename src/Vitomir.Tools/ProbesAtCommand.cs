@@ -3,24 +3,29 @@
 // Part of vitomir-tools.
 using System.Globalization;
 using System.Numerics;
-using Vitomir.Engine.Levels.Cells;
 using Vitomir.Formats.L2;
 using Vitomir.Render;
-using Vitomir.Render.Modern;
+using Vitomir.Platform.Render.Modern;
 
 namespace Vitomir;
 
 /// <summary>
-/// **Ours: what a cooked level's light probes hold at a point**
-/// (<c>vitomir --probes-at &lt;package.l2&gt; --points "x,y,z;x,y,z" [--normal x,y,z]</c>, metres).
+/// Vitomir's own: what a cooked level's light probes hold at a point
+/// (<c>vitomir --probes-at &lt;package.l2&gt; --points "x,y,z;x,y,z" [--normal x,y,z]</c>, meters).
 /// 1.1 has nothing like it. Written to answer with numbers why the door wall under the
 /// University's porch is nearly black by day: for each point, the eight probes round it (which were baked
-/// where they stand, which moved, which filled from their neighbours), how much of the sky the point sees,
+/// where they stand, which moved, which filled from their neighbors), how much of the sky the point sees,
 /// and the irradiance the renderer's shader reads there on a surface facing the normal and on one facing up
 /// — in all, and split into the sky it sees, the sun's bounce and the sky's bounce — beside the two things to
 /// measure it against: the sun's own irradiance on open level ground, and the sky's there. No GPU is opened:
 /// the sums are <see cref="ModernProbes.Compute"/>'s, the ones the renderer uploads, under the level's own
-/// morning light (<see cref="CellWorldPass.SettingsFor"/>).
+/// morning light (<see cref="Render.CellLooks.SettingsFor"/>).
+/// <para>
+/// Where the renderer reads them: a surface's point is lifted half a spacing along its normal and, inside a room (each of
+/// the level's interiors, <see cref="ModernProbeRoom"/>), held a spacing inside the room's box, so the light is the room's own
+/// air's; the numbers are read there and the line says the room. <c>--no-rooms</c> reads at the point itself, the probes
+/// as they are.
+/// </para>
 /// </summary>
 public static class ProbesAtCommand
 {
@@ -34,14 +39,14 @@ public static class ProbesAtCommand
         static float F(string s) => float.Parse(s, CultureInfo.InvariantCulture);
         if (at + 1 >= args.Length || Opt("--points") is not { } pointList)
         {
-            Console.Error.WriteLine("usage: vitomir --probes-at <package.l2> --points \"x,y,z;x,y,z\" [--normal x,y,z]   (metres)");
+            Console.Error.WriteLine("usage: vitomir --probes-at <package.l2> --points \"x,y,z;x,y,z\" [--normal x,y,z] [--no-rooms]   (metres)");
             return 2;
         }
         var package = Path.GetFullPath(args[at + 1].TrimEnd('/', '\\'));
-        var level = CellLevel.Load(package);
-        if (L2ProbeGrid.ReadPackage(package, level.Manifest) is not { } grid) { Console.Error.WriteLine($"probes-at: {package} has no light probes"); return 2; }
+        var manifest = L2Package.Open(package).Manifest;    // the package's own manifest: no level is loaded to read its probes
+        if (L2ProbeGrid.ReadPackage(package, manifest) is not { } grid) { Console.Error.WriteLine($"probes-at: {package} has no light probes"); return 2; }
         var normal = Opt("--normal") is { } ns ? Vector3.Normalize(V(ns)) : -Vector3.UnitX;
-        var settings = CellWorldPass.SettingsFor(level);
+        var settings = Render.CellLooks.SettingsFor(manifest);
         var light = ModernLight.From(settings);
         var sky = ModernAmbient.Sky(light, settings);
         var bounce = ModernAmbient.Bounce(light, settings, sky);
@@ -60,9 +65,22 @@ public static class ProbesAtCommand
         Console.WriteLine(string.Create(CultureInfo.InvariantCulture,
             $"probes-at: irradiance (luminance of RGB) on open level ground: the sun {Lum(sunGround):0.000}, the sky {Lum(skyGround):0.000}; exposure {settings.Exposure:0.###}; normal ({normal.X:0.##}, {normal.Y:0.##}, {normal.Z:0.##})"));
         Console.WriteLine("probes-at:        point (m)         states of the 8 probes   sky seen |  facing the normal: all = sky + sun's bounce + sky's bounce |  facing up: all = sky + sun's + sky's");
+        bool rooms = Array.IndexOf(args, "--no-rooms") < 0;
+        var levelRooms = ModernProbeRoom.From(manifest.Areas);
+        // Where the renderer reads the probes for a surface at q facing n (ModernProbes.hlsli's ProbesAt), the eye beside it.
+        Vector3 Read(Vector3 q, Vector3 n, out string room)
+        {
+            room = "";
+            if (!rooms) return q;
+            var near = ModernProbeRoom.Nearest(levelRooms, q);
+            var read = ModernProbeRoom.ReadThrough(near, q, q + n * (0.5f * grid.Spacing), grid.Spacing, out int which);
+            if (which >= 0) room = near[which].Name.Length > 0 ? near[which].Name : "a room";
+            return read;
+        }
         foreach (var text in pointList.Split(';', StringSplitOptions.RemoveEmptyEntries))
         {
-            var p = V(text);
+            var point = V(text);
+            var p = Read(point, normal, out string inRoom);
             var c = Vector3.Clamp((p - grid.Origin) / grid.Spacing, Vector3.Zero, new Vector3(grid.Nx - 1, grid.Ny - 1, grid.Nz - 1));
             int x0 = Math.Min((int)c.X, grid.Nx - 2), y0 = Math.Min((int)c.Y, grid.Ny - 2), z0 = Math.Min((int)c.Z, grid.Nz - 2);
             var f = c - new Vector3(x0, y0, z0);
@@ -78,13 +96,17 @@ public static class ProbesAtCommand
             }
             string Parts(Vector3 n)
             {
-                var a = probes.IrradianceAt(all, p, n);
-                var s0 = probes.IrradianceAt(seen, p, n);
-                var s1 = probes.IrradianceAt(withSun, p, n);
+                var r = n == normal ? p : Read(point, n, out _);
+                var a = probes.IrradianceAt(all, r, n);
+                var s0 = probes.IrradianceAt(seen, r, n);
+                var s1 = probes.IrradianceAt(withSun, r, n);
                 return $"{S(a)} = {S(s0)} + {S(s1 - s0)} + {S(a - s1)}";
             }
             Console.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                $"probes-at: ({p.X,6:0.00}, {p.Y,6:0.00}, {p.Z,5:0.00})  {new string(states)} (b baked, m moved, f filled)  {visible,6:0.000}  |  {Parts(normal)}  |  {Parts(Vector3.UnitZ)}"));
+                $"probes-at: ({point.X,6:0.00}, {point.Y,6:0.00}, {point.Z,5:0.00})  {new string(states)} (b baked, m moved, f filled)  {visible,6:0.000}  |  {Parts(normal)}  |  {Parts(Vector3.UnitZ)}"));
+            if (rooms)
+                Console.WriteLine(string.Create(CultureInfo.InvariantCulture,
+                    $"probes-at:   read at ({p.X:0.00}, {p.Y:0.00}, {p.Z:0.00}){(inRoom.Length > 0 ? $", in the room {inRoom}" : ", in no room")}"));
         }
         return 0;
     }

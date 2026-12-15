@@ -8,7 +8,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A material film's sound** (*"Play the video volume but let's have it obey the
+/// A material film's sound (*"Play the video volume but let's have it obey the
 /// sound slider volume level"*). 1.1 opens a material film with its sound on through the
 /// Miles sound system Bink was given before every story film, so its own track plays, flat;
 /// Vitomir plays it as the story films' is played, a streaming mixer channel at full level that the
@@ -79,7 +79,7 @@ public class MaterialFilmSoundTests
         Assert.Equal(0, films.Start(wall, () => new ToneFilm(30), false, false, true, cache, mixer));
         var channel = mixer.Get(films.SoundChannel(0))!;
         Assert.NotNull(channel);
-        // As a story film's (StoryFilm: Play2D(track, 1, 0.5, 0)): a stream, centred, full, not absolute.
+        // As a story film's (StoryFilm: Play2D(track, 1, 0.5, 0)): a stream, centered, full, not absolute.
         Assert.Equal(ChannelKind.Stream, channel.Kind);
         Assert.Equal(1f, channel.Volume);
         Assert.Equal(0.5f, channel.Pan);

@@ -8,7 +8,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **What version 2 of the digest sees** (ours). Until
+/// What version 2 of the digest sees (Vitomir's own). Until
 /// it, a thing's row held its place, health, flags, mind and action, so a change that moved only a stat,
 /// the blood pool, an effect, the pack or a discipline went unseen until it changed what somebody did: the
 /// Berserker hammer's frenzy climbed for five seconds of a recording before the check noticed, at the frame

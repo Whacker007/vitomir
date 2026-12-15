@@ -71,7 +71,7 @@ public sealed class FeedBar
         {
             StopLoop(audio);
             // Pan 0 — hard left: every other flat play passes 0.5
-            // for the centre. Kept as the engine passes it.
+            // for the center. Kept as the engine passes it.
             if (audio?.Bank.Load(Loops[band]) is { } loop
                 && audio.Mixer.Play2D(loop, 1f, 0f, ChannelFlag.Looping) is var id and not 0)
             {

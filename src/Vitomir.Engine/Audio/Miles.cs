@@ -28,7 +28,7 @@ namespace Vitomir.Engine.Audio;
 /// source is — loses 29% more (<c>× 71 ÷ 100</c>, integer);</item>
 /// <item>the pan follows the direction: <c>curve[round((1 + direction·right) × 1024)]</c>, with the
 /// curve <c>127 − ceil(acos(i ÷ 1024 − 1) × 127 ÷ π)</c> — hard right when the source is straight to
-/// the right, centre (63) when it is ahead or behind.</item>
+/// the right, center (63) when it is ahead or behind.</item>
 /// </list>
 /// <para>The game never gives a sample a velocity, so there is no Doppler.</para>
 /// </summary>

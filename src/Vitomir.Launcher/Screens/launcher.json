@@ -73,7 +73,7 @@
                         { "type": "text", "id": "playFrom", "text": "{playFrom}", "style": "body", "wrap": true, "visible": "playFrom" },
                         { "type": "row", "gap": 16, "children": [
                           { "type": "button", "id": "play", "text": "Play", "action": "play", "minWidth": 320, "enabled": "canPlay", "why": "{playButtonWhy}" },
-                          { "type": "button", "id": "playAnywayHere", "text": "Play anyway", "action": "playanyway", "quiet": true, "visible": "acceptOnPlay", "minWidth": 260 }
+                          { "type": "button", "id": "playAnywayHere", "text": "Play Anyway", "action": "playanyway", "quiet": true, "visible": "acceptOnPlay", "minWidth": 260 }
                         ] },
                         { "type": "text", "id": "playWhy", "text": "{playWhy}", "style": "body", "wrap": true, "visible": "playWhy" },
                         { "type": "row", "gap": 16, "visible": "problemsOnPlay", "children": [
@@ -83,11 +83,11 @@
                         { "type": "panel", "id": "folderChoices", "fill": "bandAlt", "edge": "rule", "padding": [16, 16, 16, 16], "visible": "askFolder",
                           "child": { "type": "column", "gap": 8, "children": [
                             { "type": "text", "text": "{choicesIntro}", "style": "label", "wrap": true },
-                            { "type": "row", "children": [ { "type": "button", "id": "useUsual", "text": "Use the usual place", "action": "usefolderusual", "enabled": "canUseUsual", "why": "{useUsualWhy}", "minWidth": 340 } ] },
+                            { "type": "row", "children": [ { "type": "button", "id": "useUsual", "text": "Use Default Location", "action": "usefolderusual", "enabled": "canUseUsual", "why": "{useUsualWhy}", "minWidth": 340 } ] },
                             { "type": "text", "text": "{choiceUsualNote}", "style": "note", "wrap": true },
-                            { "type": "row", "children": [ { "type": "button", "id": "useExisting", "text": "Use an existing one\u2026", "style": "buttonSmall", "action": "usefolderexisting", "enabled": "canUseIni", "why": "{useIniWhy}", "minWidth": 340 } ] },
+                            { "type": "row", "children": [ { "type": "button", "id": "useExisting", "text": "Use Existing Folder\u2026", "style": "buttonSmall", "action": "usefolderexisting", "enabled": "canUseIni", "why": "{useIniWhy}", "minWidth": 340 } ] },
                             { "type": "text", "text": "{choiceExistingNote}", "style": "note", "wrap": true },
-                            { "type": "row", "children": [ { "type": "button", "id": "makePortable", "text": "Make portable", "style": "buttonSmall", "action": "makeportable", "enabled": "canUseIni", "why": "{useIniWhy}", "minWidth": 340 } ] },
+                            { "type": "row", "children": [ { "type": "button", "id": "makePortable", "text": "Make Portable", "style": "buttonSmall", "action": "makeportable", "enabled": "canUseIni", "why": "{useIniWhy}", "minWidth": 340 } ] },
                             { "type": "text", "text": "{choicePortableNote}", "style": "note", "wrap": true },
                             { "type": "text", "id": "choicesWhy", "text": "{choicesWhy}", "style": "warn", "wrap": true, "visible": "choicesWhy" }
                           ] } },
@@ -116,12 +116,12 @@
                             ] }
                           } },
                         { "type": "text", "id": "playResult", "text": "{playResult}", "style": "body", "wrap": true, "visible": "playResult" },
-                        { "type": "checkbox", "id": "closeOnStart", "bind": "closeOnStart", "text": "Close the launcher when the game starts", "action": "closeonstart", "wrap": true, "width": "fill", "enabled": "canCloseOnStart", "why": "{closeOnStartWhy}" },
+                        { "type": "checkbox", "id": "closeOnStart", "bind": "closeOnStart", "text": "Close Launcher When Game Starts", "action": "closeonstart", "wrap": true, "width": "fill", "enabled": "canCloseOnStart", "why": "{closeOnStartWhy}" },
                         { "type": "text", "id": "playNote", "text": "{playNote}", "style": "note", "wrap": true, "visible": "playNote" },
-                        { "type": "checkbox", "id": "skipOpening", "bind": "skipOpening", "text": "Skip the opening movies (the logo and the trailer)", "action": "skipopening", "wrap": true, "width": "fill", "enabled": "canCloseOnStart", "why": "{closeOnStartWhy}" },
-                        { "type": "checkbox", "id": "vsync", "bind": "vsync", "text": "Wait for the screen's refresh (VSync)", "action": "vsync", "wrap": true, "width": "fill", "enabled": "canCloseOnStart", "why": "{closeOnStartWhy}" },
+                        { "type": "checkbox", "id": "skipOpening", "bind": "skipOpening", "text": "Skip Opening Movies", "action": "skipopening", "wrap": true, "width": "fill", "enabled": "canCloseOnStart", "why": "{closeOnStartWhy}" },
+                        { "type": "checkbox", "id": "vsync", "bind": "vsync", "text": "Wait for Screen Refresh (VSync)", "action": "vsync", "wrap": true, "width": "fill", "enabled": "canCloseOnStart", "why": "{closeOnStartWhy}" },
                         { "type": "row", "id": "frameLimitRow", "gap": 18, "children": [
-                          { "type": "text", "text": "Frame limit", "style": "label" },
+                          { "type": "text", "text": "Frame Limit", "style": "label" },
                           { "type": "radio", "id": "frameNone", "bind": "frameLimit", "value": "0", "group": "frameLimit", "action": "framelimit", "arg": "0", "text": "None", "enabled": "canCloseOnStart", "why": "{closeOnStartWhy}" },
                           { "type": "radio", "id": "frame30", "bind": "frameLimit", "value": "30", "group": "frameLimit", "action": "framelimit", "arg": "30", "text": "30", "enabled": "canCloseOnStart", "why": "{closeOnStartWhy}" },
                           { "type": "radio", "id": "frame60", "bind": "frameLimit", "value": "60", "group": "frameLimit", "action": "framelimit", "arg": "60", "text": "60", "enabled": "canCloseOnStart", "why": "{closeOnStartWhy}" },
@@ -136,7 +136,7 @@
 
                       { "type": "column", "id": "setup", "visible": "onSetup", "gap": 16, "children": [
                         { "type": "text", "text": "{setupIntro}", "style": "note", "wrap": true },
-                        { "type": "text", "text": "1. Your copy of the game", "style": "group" },
+                        { "type": "text", "text": "1. Your Game Copy", "style": "group" },
                         { "type": "list", "id": "installs", "items": "installs", "gap": 8,
                           "template": {
                             "type": "panel", "fill": "{rowFill}", "edge": "{rowEdge}",
@@ -153,26 +153,26 @@
                           "child": { "type": "radio", "id": "copyOther", "bind": "copySelected", "value": "other", "group": "copy", "action": "chooseother",
                             "enabled": "notBusy", "why": "{busyWhy}", "padding": [14, 10, 14, 10], "width": "fill",
                             "child": { "type": "column", "gap": 8, "children": [
-                              { "type": "text", "text": "Another folder:", "style": "label" },
+                              { "type": "text", "text": "Another Folder:", "style": "label" },
                               { "type": "row", "gap": 16, "children": [
                                 { "type": "textbox", "id": "path", "bind": "path", "action": "usefolder", "error": "pathWhy", "placeholder": "C:\\Games\\VTMR", "width": "fill", "enabled": "notBusy", "why": "{busyWhy}" },
                                 { "type": "button", "id": "browse", "text": "Browse…", "style": "buttonSmall", "action": "browse", "enabled": "notBusy", "why": "{busyWhy}" },
-                                { "type": "button", "id": "useFolder", "text": "Use this folder", "style": "buttonSmall", "action": "usefolder", "enabled": "notBusy", "why": "{busyWhy}" }
+                                { "type": "button", "id": "useFolder", "text": "Use This Folder", "style": "buttonSmall", "action": "usefolder", "enabled": "notBusy", "why": "{busyWhy}" }
                               ] },
                               { "type": "text", "id": "pathHint", "text": "{pathHint}", "style": "note", "wrap": true },
                               { "type": "text", "id": "pathWhy", "text": "{pathWhy}", "style": "warn", "wrap": true, "visible": "pathWhy" }
                             ] } } },
                         { "type": "text", "id": "copyWhy", "text": "{copyWhy}", "style": "note", "wrap": true, "visible": "copyWhy" },
                         { "type": "space", "height": 4 },
-                        { "type": "text", "text": "2. Check and import its files", "style": "group" },
+                        { "type": "text", "text": "2. Check and Import Files", "style": "group" },
                         { "type": "row", "gap": 16, "children": [
                           { "type": "button", "id": "import", "text": "{importWord}", "action": "import", "enabled": "canStart", "why": "{startWhy}", "minWidth": 220 },
-                          { "type": "button", "id": "check", "text": "Check files", "action": "check", "quiet": true, "enabled": "canStart", "why": "{startWhy}", "minWidth": 220 },
+                          { "type": "button", "id": "check", "text": "Check Files", "action": "check", "quiet": true, "enabled": "canStart", "why": "{startWhy}", "minWidth": 220 },
                           { "type": "button", "id": "cancel", "text": "Cancel", "action": "cancel", "visible": "canCancel", "minWidth": 220 }
                         ] },
                         { "type": "text", "id": "startWhy", "text": "{startWhy}", "style": "note", "wrap": true, "visible": "startWhy" },
                         { "type": "row", "gap": 16, "visible": "imported", "children": [
-                          { "type": "button", "id": "verify", "text": "Verify files", "action": "verify", "quiet": true, "enabled": "canVerify", "why": "{busyWhy}", "minWidth": 220 },
+                          { "type": "button", "id": "verify", "text": "Verify Files", "action": "verify", "quiet": true, "enabled": "canVerify", "why": "{busyWhy}", "minWidth": 220 },
                           { "type": "button", "id": "repair", "text": "Repair", "action": "repair", "quiet": true, "visible": "offerRepair", "enabled": "canRepair", "why": "{busyWhy}", "minWidth": 220 }
                         ] },
                         { "type": "text", "id": "verifyWhy", "text": "{verifyWhy}", "style": "note", "wrap": true, "visible": "verifyWhy" },
@@ -184,7 +184,7 @@
                           { "type": "button", "id": "resultDetails", "text": "{resultDetailsWord}", "style": "buttonSmall", "action": "setupdetails", "minWidth": 220 }
                         ] },
                         { "type": "space", "height": 4 },
-                        { "type": "text", "text": "3. Your saves and characters from the original game", "style": "group" },
+                        { "type": "text", "text": "3. Saves and Characters from the Original Game", "style": "group" },
                         { "type": "list", "id": "saves", "items": "saves", "gap": 4, "stripes": ["band", "bandAlt"],
                           "template": {
                             "type": "checkbox", "id": "pick", "bind": "selected", "action": "pick", "arg": "{n}", "enabled": "canPick", "why": "{pickWhy}",
@@ -196,32 +196,32 @@
                           } },
                         { "type": "text", "id": "savesNone", "text": "{savesNone}", "style": "note", "wrap": true, "visible": "savesNone" },
                         { "type": "row", "gap": 16, "visible": "hasSaves", "children": [
-                          { "type": "button", "id": "selectAll", "text": "Select all", "style": "buttonSmall", "action": "selectall", "enabled": "canSelectAll", "why": "{selectAllWhy}" },
-                          { "type": "button", "id": "clearSelection", "text": "Clear selection", "style": "buttonSmall", "action": "clearselection", "enabled": "canClear", "why": "{clearWhy}" }
+                          { "type": "button", "id": "selectAll", "text": "Select All", "style": "buttonSmall", "action": "selectall", "enabled": "canSelectAll", "why": "{selectAllWhy}" },
+                          { "type": "button", "id": "clearSelection", "text": "Clear Selection", "style": "buttonSmall", "action": "clearselection", "enabled": "canClear", "why": "{clearWhy}" }
                         ] },
                         { "type": "row", "gap": 16, "visible": "hasSaves", "children": [
-                          { "type": "button", "id": "importSaves", "text": "Import selected", "action": "importsaves", "quiet": true, "enabled": "canImportSaves", "why": "{importSavesWhy}", "minWidth": 220 }
+                          { "type": "button", "id": "importSaves", "text": "Import Selected", "action": "importsaves", "quiet": true, "enabled": "canImportSaves", "why": "{importSavesWhy}", "minWidth": 220 }
                         ] },
                         { "type": "text", "id": "savesWhy", "text": "{savesWhy}", "style": "note", "wrap": true, "visible": "savesWhy" },
                         { "type": "list", "id": "saveResult", "items": "saveResult", "gap": 4,
                           "template": { "type": "column", "children": [ { "type": "text", "text": "{line}", "style": "body", "wrap": true, "visible": "plain" }, { "type": "text", "text": "{line}", "style": "warn", "wrap": true, "visible": "warn" } ] } },
                         { "type": "space", "height": 4 },
-                        { "type": "text", "text": "4. FFmpeg, for the movies", "style": "group" },
+                        { "type": "text", "text": "4. FFmpeg for Movies", "style": "group" },
                         { "type": "text", "id": "ffmpegLine", "text": "{ffmpegLine}", "style": "body", "wrap": true },
                         { "type": "row", "gap": 16, "children": [
                           { "type": "button", "id": "ffmpeg", "text": "Install FFmpeg with winget", "style": "buttonSmall", "action": "ffmpeg", "visible": "noFFmpeg", "enabled": "notBusy", "why": "{busyWhy}" },
-                          { "type": "button", "id": "ffmpegLook", "text": "Check again", "style": "buttonSmall", "action": "ffmpeglook" }
+                          { "type": "button", "id": "ffmpegLook", "text": "Check Again", "style": "buttonSmall", "action": "ffmpeglook" }
                         ] },
                         { "type": "text", "id": "ffmpegWhy", "text": "{ffmpegWhy}", "style": "note", "wrap": true, "visible": "ffmpegWhy" },
                         { "type": "text", "text": "{ffmpegNote}", "style": "note", "wrap": true, "visible": "noFFmpeg" },
                         { "type": "space", "height": 4, "visible": "hasShortcuts" },
                         { "type": "text", "text": "Shortcuts", "style": "group", "visible": "hasShortcuts" },
-                        { "type": "switch", "id": "shortcutDesktop", "bind": "shortcutDesktop", "text": "Desktop shortcut", "action": "shortcut", "arg": "desktop", "enabled": "shortcutDesktopCan", "why": "{shortcutDesktopWhy}", "visible": "hasShortcuts" },
+                        { "type": "switch", "id": "shortcutDesktop", "bind": "shortcutDesktop", "text": "Desktop Shortcut", "action": "shortcut", "arg": "desktop", "enabled": "shortcutDesktopCan", "why": "{shortcutDesktopWhy}", "visible": "hasShortcuts" },
                         { "type": "row", "gap": 16, "visible": "shortcutDesktopMoved", "children": [
                           { "type": "text", "text": "{shortcutDesktopNote}", "style": "warn", "wrap": true, "width": "fill" },
                           { "type": "button", "id": "shortcutDesktopUpdate", "text": "Update", "style": "buttonSmall", "action": "shortcutupdate", "arg": "desktop" }
                         ] },
-                        { "type": "switch", "id": "shortcutStart", "bind": "shortcutStart", "text": "Start menu shortcut", "action": "shortcut", "arg": "startmenu", "enabled": "shortcutStartCan", "why": "{shortcutStartWhy}", "visible": "hasShortcuts" },
+                        { "type": "switch", "id": "shortcutStart", "bind": "shortcutStart", "text": "Start Menu Shortcut", "action": "shortcut", "arg": "startmenu", "enabled": "shortcutStartCan", "why": "{shortcutStartWhy}", "visible": "hasShortcuts" },
                         { "type": "row", "gap": 16, "visible": "shortcutStartMoved", "children": [
                           { "type": "text", "text": "{shortcutStartNote}", "style": "warn", "wrap": true, "width": "fill" },
                           { "type": "button", "id": "shortcutStartUpdate", "text": "Update", "style": "buttonSmall", "action": "shortcutupdate", "arg": "startmenu" }
@@ -235,18 +235,18 @@
                           "template": { "type": "column", "children": [ { "type": "text", "text": "{line}", "style": "body", "wrap": true, "visible": "plain" }, { "type": "text", "text": "{line}", "style": "warn", "wrap": true, "visible": "warn" }, { "type": "text", "text": "{line}", "style": "caution", "wrap": true, "visible": "caution" } ] } },
 
                         { "type": "space", "height": 4 },
-                        { "type": "text", "text": "Upscaling tools", "style": "group" },
+                        { "type": "text", "text": "Upscaling Tools", "style": "group" },
                         { "type": "text", "id": "filmToolsLine", "text": "{filmToolsLine}", "style": "body", "wrap": true },
                         { "type": "meter", "id": "filmFetchProgress", "bind": "filmFetchProgress", "height": 16, "edge": "cellEdge", "visible": "filmFetching" },
                         { "type": "row", "gap": 16, "children": [
-                          { "type": "button", "id": "filmFetch", "text": "Download the tools…", "style": "buttonSmall", "action": "filmfetch", "visible": "filmCanFetch", "enabled": "filmFetchFree", "why": "{filmBusyWhy}", "minWidth": 260 },
+                          { "type": "button", "id": "filmFetch", "text": "Download Tools…", "style": "buttonSmall", "action": "filmfetch", "visible": "filmCanFetch", "enabled": "filmFetchFree", "why": "{filmBusyWhy}", "minWidth": 260 },
                           { "type": "button", "id": "filmCancelFetch", "text": "Cancel", "style": "buttonSmall", "action": "filmcancelfetch", "visible": "filmFetching", "minWidth": 220 },
-                          { "type": "button", "id": "filmRemoveTools", "text": "Remove the tools…", "style": "buttonSmall", "action": "filmremovetools", "visible": "filmHasTools", "enabled": "filmIdle", "why": "{filmBusyWhy}", "minWidth": 260 }
+                          { "type": "button", "id": "filmRemoveTools", "text": "Remove Tools…", "style": "buttonSmall", "action": "filmremovetools", "visible": "filmHasTools", "enabled": "filmIdle", "why": "{filmBusyWhy}", "minWidth": 260 }
                         ] },
                         { "type": "text", "id": "filmFetchWhy", "text": "{filmFetchWhy}", "style": "warn", "wrap": true, "visible": "filmFetchWhy" },
 
                         { "type": "space", "height": 4 },
-                        { "type": "text", "text": "How long video upscaling takes on this PC", "style": "group" },
+                        { "type": "text", "text": "Upscaling Speed on This PC", "style": "group" },
                         { "type": "text", "id": "filmMeasureLine", "text": "{filmMeasureLine}", "style": "body", "wrap": true },
                         { "type": "row", "gap": 16, "children": [
                           { "type": "button", "id": "filmMeasure", "text": "{filmMeasureLabel}", "style": "buttonSmall", "action": "filmmeasure", "enabled": "filmCanMeasure", "why": "{filmMeasureWhy}", "minWidth": 260 },
@@ -255,7 +255,7 @@
                         { "type": "text", "id": "filmMeasureWhy", "text": "{filmMeasureWhyShown}", "style": "note", "wrap": true, "visible": "filmMeasureWhyShown" },
 
                         { "type": "space", "height": 4 },
-                        { "type": "text", "text": "Your movies", "style": "group" },
+                        { "type": "text", "text": "Your Movies", "style": "group" },
                         { "type": "text", "id": "filmBusyLine", "text": "{filmBusyWhy}", "style": "note", "wrap": true, "visible": "filmBusyWhy" },
                         { "type": "row", "gap": 16, "children": [
                           { "type": "text", "text": "Set every movie to:", "style": "note" },
@@ -307,7 +307,7 @@
                         { "type": "meter", "id": "filmProgress", "bind": "filmProgress", "height": 16, "edge": "cellEdge", "visible": "filmWorking" },
                         { "type": "text", "id": "filmProgressText", "text": "{filmProgressText}", "style": "body", "wrap": true, "visible": "filmWorking" },
                         { "type": "row", "gap": 16, "children": [
-                          { "type": "button", "id": "filmStart", "text": "Start upscaling\u2026", "action": "filmstart", "visible": "filmIdle", "enabled": "filmCanStart", "why": "{filmStartWhy}", "minWidth": 320 },
+                          { "type": "button", "id": "filmStart", "text": "Start Upscaling\u2026", "action": "filmstart", "visible": "filmIdle", "enabled": "filmCanStart", "why": "{filmStartWhy}", "minWidth": 320 },
                           { "type": "button", "id": "filmStop", "text": "Cancel\u2026", "action": "filmstop", "visible": "filmWorking", "minWidth": 220 }
                         ] },
                         { "type": "text", "id": "filmStartWhy", "text": "{filmStartWhyShown}", "style": "note", "wrap": true, "visible": "filmStartWhyShown" },
@@ -315,18 +315,18 @@
                           "template": { "type": "column", "children": [ { "type": "text", "text": "{line}", "style": "body", "wrap": true, "visible": "plain" }, { "type": "text", "text": "{line}", "style": "warn", "wrap": true, "visible": "warn" }, { "type": "text", "text": "{line}", "style": "caution", "wrap": true, "visible": "caution" } ] } },
 
                         { "type": "space", "height": 4 },
-                        { "type": "text", "text": "Disk space", "style": "group" },
+                        { "type": "text", "text": "Disk Space", "style": "group" },
                         { "type": "text", "id": "filmSpaceLine", "text": "{filmSpaceLine}", "style": "body", "wrap": true },
                         { "type": "row", "gap": 16, "children": [
-                          { "type": "button", "id": "filmRemoveAll", "text": "Remove all upscaled movies\u2026", "style": "buttonSmall", "action": "filmremoveall", "visible": "filmHasMade", "enabled": "filmIdle", "why": "{filmBusyWhy}", "minWidth": 320 }
+                          { "type": "button", "id": "filmRemoveAll", "text": "Remove All Upscaled Movies\u2026", "style": "buttonSmall", "action": "filmremoveall", "visible": "filmHasMade", "enabled": "filmIdle", "why": "{filmBusyWhy}", "minWidth": 320 }
                         ] }
                       ] },
 
                       { "type": "column", "id": "modules", "visible": "onModules", "gap": 16, "children": [
                         { "type": "text", "text": "{modulesIntro}", "style": "note", "wrap": true },
                         { "type": "row", "gap": 16, "children": [
-                          { "type": "button", "id": "addModule", "text": "Add a module\u2026", "action": "addmodule", "enabled": "canAddModule", "why": "{addWhy}", "minWidth": 280 },
-                          { "type": "button", "id": "sortModules", "text": "Sort by dependencies", "action": "sortmodules", "quiet": true, "visible": "offerSort", "enabled": "canSort", "why": "{sortWhy}", "minWidth": 280 }
+                          { "type": "button", "id": "addModule", "text": "Add Module\u2026", "action": "addmodule", "enabled": "canAddModule", "why": "{addWhy}", "minWidth": 280 },
+                          { "type": "button", "id": "sortModules", "text": "Sort by Dependencies", "action": "sortmodules", "quiet": true, "visible": "offerSort", "enabled": "canSort", "why": "{sortWhy}", "minWidth": 280 }
                         ] },
                         { "type": "text", "id": "modulesWhy", "text": "{modulesWhy}", "style": "note", "wrap": true, "visible": "modulesWhy" },
                         { "type": "meter", "id": "moduleProgress", "bind": "moduleProgress", "height": 16, "edge": "cellEdge", "visible": "moduleBusy" },
@@ -340,7 +340,7 @@
                           { "type": "button", "id": "moduleResultDetails", "text": "{moduleResultDetailsWord}", "style": "buttonSmall", "action": "moduledetails", "minWidth": 220 }
                         ] },
                         { "type": "space", "height": 8 },
-                        { "type": "text", "text": "Your modules, in load order", "style": "group" },
+                        { "type": "text", "text": "Modules in Load Order", "style": "group" },
                         { "type": "column", "id": "moduleTable", "gap": 4, "children": [
                           { "type": "row", "id": "moduleHeader", "gap": 8, "padding": [8, 0, 10, 0], "children": [
                             { "type": "space", "width": 46 }, { "type": "space", "width": 28 }, { "type": "space", "width": 62 },
@@ -372,8 +372,8 @@
                                   { "type": "checkbox", "id": "moduleOn", "bind": "on", "action": "moduleon", "arg": "{id}", "enabled": "canToggle", "why": "{toggleWhy}", "width": 46 },
                                   { "type": "handle", "id": "moduleGrip", "height": 40 },
                                   { "type": "row", "gap": 2, "children": [
-                                    { "type": "button", "id": "moduleUp", "text": "Move up", "icon": "up", "style": "note", "action": "moduleup", "arg": "{id}", "enabled": "canUp", "why": "{upWhy}", "width": 30, "height": 40 },
-                                    { "type": "button", "id": "moduleDown", "text": "Move down", "icon": "down", "style": "note", "action": "moduledown", "arg": "{id}", "enabled": "canDown", "why": "{downWhy}", "width": 30, "height": 40 }
+                                    { "type": "button", "id": "moduleUp", "text": "Move Up", "icon": "up", "style": "note", "action": "moduleup", "arg": "{id}", "enabled": "canUp", "why": "{upWhy}", "width": 30, "height": 40 },
+                                    { "type": "button", "id": "moduleDown", "text": "Move Down", "icon": "down", "style": "note", "action": "moduledown", "arg": "{id}", "enabled": "canDown", "why": "{downWhy}", "width": 30, "height": 40 }
                                   ] },
                                   { "type": "checkbox", "id": "moduleOpen", "bind": "open", "action": "moduleopen", "arg": "{id}", "mark": 0, "width": "fill", "padding": [0, 4, 0, 4],
                                     "child": { "type": "row", "gap": 16, "width": "fill", "children": [
@@ -407,7 +407,7 @@
                                       { "type": "row", "gap": 16, "children": [
                                         { "type": "button", "id": "moduleUpdate", "text": "Update", "style": "buttonSmall", "action": "moduleupdate", "arg": "{id}", "enabled": "canUpdateModule", "why": "{updateModuleWhy}", "visible": "offerUpdate", "minWidth": 210 },
                                         { "type": "button", "id": "moduleVerify", "text": "Verify", "style": "buttonSmall", "action": "moduleverify", "arg": "{id}", "enabled": "canVerifyModule", "why": "{verifyModuleWhy}", "minWidth": 210 },
-                                        { "type": "button", "id": "moduleRemove", "text": "Remove module\u2026", "style": "buttonSmall", "action": "moduleremove", "arg": "{id}", "enabled": "canRemoveModule", "why": "{removeModuleWhy}", "minWidth": 210 }
+                                        { "type": "button", "id": "moduleRemove", "text": "Remove Module\u2026", "style": "buttonSmall", "action": "moduleremove", "arg": "{id}", "enabled": "canRemoveModule", "why": "{removeModuleWhy}", "minWidth": 210 }
                                       ] },
                                       { "type": "text", "id": "detailsWhy", "text": "{detailsWhy}", "style": "note", "wrap": true, "visible": "detailsWhy" },
                                       { "type": "text", "id": "verifyingLine", "text": "{verifyingLine}", "style": "note", "wrap": true, "visible": "verifyingLine" },
@@ -433,7 +433,7 @@
                             ] }
                           } },
                         { "type": "row", "gap": 16, "visible": "canAccept", "children": [
-                          { "type": "button", "id": "playAnyway", "text": "Play anyway", "action": "playanyway", "minWidth": 320 }
+                          { "type": "button", "id": "playAnyway", "text": "Play Anyway", "action": "playanyway", "minWidth": 320 }
                         ] },
                         { "type": "text", "id": "acceptNote", "text": "{acceptNote}", "style": "note", "wrap": true, "visible": "canAccept" },
                         { "type": "column", "id": "overridesPanel", "gap": 8, "visible": "hasOverrides", "children": [
@@ -443,7 +443,7 @@
                               "child": { "type": "row", "gap": 8, "width": "fill", "children": [
                                 { "type": "mark", "id": "overridesChevron", "bind": "overridesChevron", "width": 32 },
                                 { "type": "column", "gap": 2, "width": "fill", "children": [
-                                  { "type": "text", "text": "Which module wins", "style": "group" },
+                                  { "type": "text", "text": "Which Module Wins", "style": "group" },
                                   { "type": "text", "id": "overridesLine", "text": "{overridesLine}", "style": "body", "wrap": true }
                                 ] },
                                 { "type": "text", "text": "{overridesHint}", "style": "note" }
@@ -453,7 +453,7 @@
                             { "type": "row", "gap": 24, "children": [
                               { "type": "text", "text": "In order of", "style": "note" },
                               { "type": "radio", "id": "overridesByFile", "bind": "overridesOrder", "value": "file", "group": "overridesOrder", "action": "overridesorder", "arg": "file", "text": "File" },
-                              { "type": "radio", "id": "overridesByModule", "bind": "overridesOrder", "value": "module", "group": "overridesOrder", "action": "overridesorder", "arg": "module", "text": "The module used" }
+                              { "type": "radio", "id": "overridesByModule", "bind": "overridesOrder", "value": "module", "group": "overridesOrder", "action": "overridesorder", "arg": "module", "text": "Module Used" }
                             ] },
                             { "type": "list", "id": "overrideLines", "items": "overrides", "gap": 4,
                               "template": { "type": "column", "children": [
@@ -469,7 +469,7 @@
                         { "type": "panel", "id": "userFolderPanel", "fill": "bandAlt", "edge": "rule", "padding": [16, 16, 16, 16],
                           "child": { "type": "column", "gap": 8, "children": [
                             { "type": "row", "gap": 16, "children": [
-                              { "type": "text", "text": "Your user folder", "style": "label", "width": "fill" },
+                              { "type": "text", "text": "Your User Folder", "style": "label", "width": "fill" },
                               { "type": "button", "id": "openUserFolder", "text": "Open", "style": "buttonSmall", "action": "open", "arg": "user", "visible": "ufThere", "minWidth": 150 }
                             ] },
                             { "type": "text", "id": "ufPath", "text": "{ufPath}", "style": "value", "wrap": true },
@@ -490,9 +490,9 @@
                               "template": { "type": "column", "children": [ { "type": "text", "text": "{line}", "style": "body", "wrap": true, "visible": "plain" }, { "type": "text", "text": "{line}", "style": "warn", "wrap": true, "visible": "warn" } ] } },
                             { "type": "column", "id": "folderChoicesHere", "gap": 8, "visible": "ufChoicesHere", "children": [
                               { "type": "text", "text": "Choose your user folder again:", "style": "body", "wrap": true },
-                              { "type": "row", "children": [ { "type": "button", "id": "useUsualHere", "text": "Use the usual place", "style": "buttonSmall", "action": "usefolderusual", "enabled": "canUseUsual", "why": "{useUsualWhy}", "minWidth": 340 } ] },
-                              { "type": "row", "children": [ { "type": "button", "id": "useExistingHere", "text": "Use an existing one\u2026", "style": "buttonSmall", "action": "usefolderexisting", "enabled": "canUseIni", "why": "{useIniWhy}", "minWidth": 340 } ] },
-                              { "type": "row", "children": [ { "type": "button", "id": "makePortableHere", "text": "Make portable", "style": "buttonSmall", "action": "makeportable", "enabled": "canUseIni", "why": "{useIniWhy}", "minWidth": 340 } ] },
+                              { "type": "row", "children": [ { "type": "button", "id": "useUsualHere", "text": "Use Default Location", "style": "buttonSmall", "action": "usefolderusual", "enabled": "canUseUsual", "why": "{useUsualWhy}", "minWidth": 340 } ] },
+                              { "type": "row", "children": [ { "type": "button", "id": "useExistingHere", "text": "Use Existing Folder\u2026", "style": "buttonSmall", "action": "usefolderexisting", "enabled": "canUseIni", "why": "{useIniWhy}", "minWidth": 340 } ] },
+                              { "type": "row", "children": [ { "type": "button", "id": "makePortableHere", "text": "Make Portable", "style": "buttonSmall", "action": "makeportable", "enabled": "canUseIni", "why": "{useIniWhy}", "minWidth": 340 } ] },
                               { "type": "text", "text": "{choicesWhy}", "style": "note", "wrap": true, "visible": "choicesWhy" }
                             ] }
                           ] } },
@@ -508,7 +508,16 @@
                               { "type": "text", "text": "{note}", "style": "note", "wrap": true, "visible": "note" }
                             ] }
                           } },
-                        { "type": "text", "id": "openWhy", "text": "{openWhy}", "style": "warn", "wrap": true, "visible": "openWhy" }
+                        { "type": "text", "id": "openWhy", "text": "{openWhy}", "style": "warn", "wrap": true, "visible": "openWhy" },
+                        { "type": "panel", "id": "oldFilesPanel", "fill": "bandAlt", "edge": "rule", "padding": [16, 16, 16, 16],
+                          "child": { "type": "column", "gap": 8, "children": [
+                            { "type": "text", "text": "Unused Program Files from Previous Vitomir Versions", "style": "label", "wrap": true },
+                            { "type": "text", "text": "This checks to see if any known and unused remnants of previous Vitomir versions remain in the program folder and subfolders. Only known recognized Vitomir program files from previous releases are identified and may be removed by this process, which requires the user to confirm the action.", "style": "note", "wrap": true },
+                            { "type": "row", "children": [ { "type": "button", "id": "oldFiles", "text": "Remove Old Program Files\u2026", "style": "buttonSmall", "action": "oldfiles", "enabled": "canOldFiles", "why": "{oldFilesWhy}", "minWidth": 340 } ] },
+                            { "type": "text", "id": "oldFilesWhy", "text": "{oldFilesWhy}", "style": "note", "wrap": true, "visible": "oldFilesWhy" },
+                            { "type": "list", "id": "oldFilesResult", "items": "oldFilesResult", "gap": 4,
+                              "template": { "type": "column", "children": [ { "type": "text", "text": "{line}", "style": "body", "wrap": true, "visible": "plain" }, { "type": "text", "text": "{line}", "style": "warn", "wrap": true, "visible": "warn" } ] } }
+                          ] } }
                       ] },
 
                       { "type": "column", "id": "about", "visible": "onAbout", "gap": 16, "children": [
@@ -519,11 +528,11 @@
                             { "type": "text", "text": "{value}", "style": "warn", "wrap": true, "visible": "warn" }
                           ] } },
                         { "type": "column", "gap": 4, "children": [
-                          { "type": "text", "text": "Source and updates", "style": "label" },
+                          { "type": "text", "text": "Source and Updates", "style": "label" },
                           { "type": "row", "children": [ { "type": "button", "id": "aboutSource", "text": "{sourceUrl}", "style": "buttonSmall", "action": "opensource" } ] }
                         ] },
                         { "type": "column", "gap": 8, "children": [
-                          { "type": "text", "text": "Licence", "style": "label" },
+                          { "type": "text", "text": "License", "style": "label" },
                           { "type": "text", "id": "aboutLicence", "text": "{licence}", "style": "value", "wrap": true },
                           { "type": "text", "id": "aboutLicenceGame", "text": "{licenceGame}", "style": "value", "wrap": true },
                           { "type": "text", "id": "aboutLicenceRights", "text": "{licenceRights}", "style": "value", "wrap": true }
@@ -533,14 +542,19 @@
                           { "type": "text", "text": "{fontsLicence}", "style": "value", "wrap": true }
                         ] },
                         { "type": "column", "gap": 4, "children": [
-                          { "type": "text", "text": "Third-party components", "style": "label" },
+                          { "type": "text", "text": "Third-Party Components", "style": "label" },
                           { "type": "row", "children": [ { "type": "button", "id": "aboutThirdParty", "text": "{thirdPartyFile}", "style": "buttonSmall", "action": "openthirdparty" } ] }
                         ] },
                         { "type": "row", "gap": 16, "children": [
-                          { "type": "button", "id": "copyDetails", "text": "Copy details for a bug report", "action": "copydetails", "quiet": true, "minWidth": 320 },
+                          { "type": "button", "id": "makeBugReport", "text": "Make Bug Report…", "action": "bugreport", "quiet": true, "minWidth": 320 },
                           { "type": "text", "id": "aboutResult", "text": "{aboutResult}", "style": "body", "wrap": true, "width": "fill", "visible": "aboutResultPlain" }
                         ] },
-                        { "type": "text", "id": "aboutWhy", "text": "{aboutResult}", "style": "warn", "wrap": true, "visible": "aboutResultWarn" }
+                        { "type": "text", "id": "aboutWhy", "text": "{aboutResult}", "style": "warn", "wrap": true, "visible": "aboutResultWarn" },
+                        { "type": "column", "gap": 4, "children": [
+                          { "type": "text", "text": "For Modders and Level Makers", "style": "label" },
+                          { "type": "checkbox", "id": "developerMode", "bind": "developerMode", "text": "Developer Mode", "action": "developermode", "wrap": true, "width": "fill" },
+                          { "type": "text", "id": "developerNote", "text": "Starts the game with the developer window (F10): frame times, overlays drawn in the world, an inspector, cheats and capture pins, and with the original game's -devmode: Alt+Right Click moves your character (a Storyteller's possessed one too) and Ctrl+P enters the free camera. A save made with it on says so. The same as starting the game with --developer --devmode.", "style": "value", "wrap": true }
+                        ] }
                       ] }
                     ]
                   }
@@ -564,8 +578,17 @@
                 "child": { "type": "column", "gap": 8, "children": [
                   { "type": "list", "id": "noticeLines", "items": "noticeLines", "gap": 8,
                     "template": { "type": "column", "children": [ { "type": "text", "text": "{line}", "style": "body", "wrap": true, "visible": "plain" }, { "type": "text", "text": "{line}", "style": "warn", "wrap": true, "visible": "warn" }, { "type": "text", "text": "{line}", "style": "caution", "wrap": true, "visible": "caution" } ] } },
-                  { "type": "checkbox", "id": "keepOld", "bind": "keepOld", "text": "Keep the old folder after the move", "action": "keepold", "wrap": true, "width": "fill", "visible": "noticeKeepOld" },
-                  { "type": "text", "id": "keepOldNote", "text": "{keepOldNote}", "style": "note", "wrap": true, "visible": "noticeKeepOld" }
+                  { "type": "panel", "id": "noticeScrollBox", "fill": "bandAlt", "edge": "rule", "padding": [12, 8, 4, 8], "visible": "noticeScrolledShown",
+                    "child": { "type": "scroll", "id": "noticeScroll", "step": 40, "height": "auto", "maxHeight": 300,
+                      "child": { "type": "list", "id": "noticeScrolled", "items": "noticeScrolled", "gap": 2,
+                        "template": { "type": "text", "text": "{line}", "style": "value", "wrap": true } } } },
+                  { "type": "list", "id": "noticeAfter", "items": "noticeAfter", "gap": 8,
+                    "template": { "type": "column", "children": [ { "type": "text", "text": "{line}", "style": "body", "wrap": true, "visible": "plain" }, { "type": "text", "text": "{line}", "style": "warn", "wrap": true, "visible": "warn" }, { "type": "text", "text": "{line}", "style": "caution", "wrap": true, "visible": "caution" } ] } },
+                  { "type": "checkbox", "id": "keepOld", "bind": "keepOld", "text": "Keep Old Folder After Move", "action": "keepold", "wrap": true, "width": "fill", "visible": "noticeKeepOld" },
+                  { "type": "text", "id": "keepOldNote", "text": "{keepOldNote}", "style": "note", "wrap": true, "visible": "noticeKeepOld" },
+                  { "type": "checkbox", "id": "bugSave", "bind": "bugSave", "text": "Include Most Recent Save", "action": "bugsave", "wrap": true, "width": "fill", "visible": "noticeBug", "enabled": "bugSaveFound", "why": "{bugSaveWhy}" },
+                  { "type": "text", "id": "bugSaveNote", "text": "{bugSaveNote}", "style": "note", "wrap": true, "visible": "noticeBug" },
+                  { "type": "checkbox", "id": "bugDesktop", "bind": "bugDesktop", "text": "Copy Package to Desktop", "action": "bugdesktop", "wrap": true, "width": "fill", "visible": "noticeBug" }
                 ] } },
               { "type": "panel", "id": "noticeFrieze2", "fill": "rule", "height": 17 },
               { "type": "panel", "id": "noticeActions", "fill": "none", "padding": [49, 16, 49, 16],

@@ -14,9 +14,9 @@ namespace Vitomir.Platform.Render.Characters;
 internal interface ICharacterTextures
 {
     /// <summary>
-    /// The index of the texture named (an index for <see cref="ModernExtra"/>), uploaded in the colour space of the slot that
-    /// names it — <paramref name="srgb"/> for a base colour, linear for a normal or occlusion-roughness-metal map — or −1 for
-    /// none (or not there yet: asked again next frame). A person's cut-out base colour gives its <paramref name="cutout"/>:
+    /// The index of the texture named (an index for <see cref="ModernExtra"/>), uploaded in the color space of the slot that
+    /// names it — <paramref name="srgb"/> for a base color, linear for a normal or occlusion-roughness-metal map — or −1 for
+    /// none (or not there yet: asked again next frame). A person's cut-out base color gives its <paramref name="cutout"/>:
     /// its mips then keep its coverage at that alpha (<see cref="CharacterTextureSize.CoverageMips"/>).
     /// </summary>
     int Texture(string? name, bool srgb, float cutout = 0f);
@@ -27,7 +27,7 @@ internal interface ICharacterTextures
 /// the renderer's units, their triangles' indices, and a draw a part. 1.1's models go as they always went
 /// (<see cref="CharacterPass.Skin"/>, every part two-sided, one texture, the old program's constants); the
 /// models repository's people (a model whose parts carry a <see cref="PartMaterial"/>) go by their materials, skinned with their
-/// tangents and colours, and only the vertices their drawn triangles use (<see cref="PeopleMesh"/>); a large one on several
+/// tangents and colors, and only the vertices their drawn triangles use (<see cref="PeopleMesh"/>); a large one on several
 /// threads (<see cref="SkinWorkers"/>); in first person once whole for the shadow and again only where the picture's skin
 /// differs (<see cref="FirstPersonMesh"/>). Allocates nothing per frame once its buffers have grown and each model (and each
 /// first-person collapse) has been seen once.
@@ -165,7 +165,7 @@ internal sealed class CharacterBatch : IDisposable
         LastPeople = (skinned, reused, culled);
     }
 
-    /// <summary>The sphere round a character's model at rest, placed (metres): its box's middle and half its diagonal, grown by a quarter for its poses.</summary>
+    /// <summary>The sphere round a character's model at rest, placed (meters): its box's middle and half its diagonal, grown by a quarter for its poses.</summary>
     static (Vector3 Centre, float Radius) Sphere(DrawnCharacter c)
     {
         var m = c.Model;
@@ -225,7 +225,7 @@ internal sealed class CharacterBatch : IDisposable
 
     /// <summary>
     /// One 1.1 character skinned at <paramref name="first"/> of the frame's vertices, its parts' draws in <paramref name="passes"/>;
-    /// answers the next free vertex. <paramref name="outsideOnly"/>: one-sided, each triangle wound so its face is the
+    /// returns the next free vertex. <paramref name="outsideOnly"/>: one-sided, each triangle wound so its face is the
     /// side its vertices' normals point to (<see cref="CharacterPass.Outward"/>), so it is seen from outside the body only.
     /// </summary>
     int Add(SkinnedModel model, Matrix4x4[] skin, Matrix4x4 world, int first, ModernExtra.DrawPasses passes, bool outsideOnly = false)
@@ -252,7 +252,7 @@ internal sealed class CharacterBatch : IDisposable
 
     /// <summary>
     /// A person of the models repository's, seen and casting: its used vertices skinned with their tangents and
-    /// colours (<see cref="Skin"/>), then a draw for each part by its material (<see cref="AddParts"/>).
+    /// colors (<see cref="Skin"/>), then a draw for each part by its material (<see cref="AddParts"/>).
     /// </summary>
     int AddPerson(SkinnedModel model, PeopleMesh mesh, Matrix4x4[] skin, Matrix4x4 world, int first)
     {
@@ -316,7 +316,7 @@ internal sealed class CharacterBatch : IDisposable
 
     /// <summary>
     /// A draw a part (<paramref name="parts"/>' runs of <paramref name="source"/>, indices into the vertices from
-    /// <paramref name="first"/>) by its material: the base colour (sRGB) × its factor × the vertex colour, the normal map, the
+    /// <paramref name="first"/>) by its material: the base color (sRGB) × its factor × the vertex color, the normal map, the
     /// occlusion-roughness-metal map, a cut-out at the material's alpha, one or both faces as the material says (one when
     /// <paramref name="outsideOnly"/>, as 1.1's in first person: a two-sided part's triangles wound outward, a one-sided part's
     /// as the file has them); a hidden part (the cornea) has no run.
@@ -392,7 +392,7 @@ internal sealed class CharacterBatch : IDisposable
 
     /// <summary>
     /// Each bone's skin matrix put into the world once (<paramref name="placed"/>: skin × world × the units), a bone past the
-    /// skin's matrices as the identity (as on 1.1's path); answers the world × the units, which places an unweighted vertex.
+    /// skin's matrices as the identity (as on 1.1's path); returns the world × the units, which places an unweighted vertex.
     /// </summary>
     internal static Matrix4x4 Place(PeopleMesh mesh, Matrix4x4[] skin, Matrix4x4 world, Matrix4x4[] placed)
     {
@@ -451,7 +451,7 @@ internal sealed class CharacterBatch : IDisposable
     /// <summary>
     /// One vertex skinned: its bones' placed matrices (<paramref name="rows"/>, four rows a bone) blended by its weights (linear
     /// blend skinning: the old path's sum of the four transforms, done once on the matrix), and the blend moves its position,
-    /// normal and tangent (xyz; w, the bitangent's side, kept), the two directions normalised. Presentation only: the
+    /// normal and tangent (xyz; w, the bitangent's side, kept), the two directions normalized. Presentation only: the
     /// multiply-adds may be fused where the processor can.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -529,7 +529,7 @@ internal sealed class FirstPersonMesh
     /// <summary>A shrunk bone's turn has a determinant under this (<c>HeadCollapse.Scale</c>³ is 10⁻⁹).</summary>
     public const float Shrunk = 1e-6f;
 
-    /// <summary>What first person draws of <paramref name="mesh"/> for these two skins: the one kept on the mesh when its bones still hold, else made.</summary>
+    /// <summary>Returns what first person draws of <paramref name="mesh"/> for these two skins: the one kept on the mesh when its bones still hold, else made.</summary>
     public static FirstPersonMesh For(PeopleMesh mesh, Matrix4x4[] skin, Matrix4x4[] shadow, float cut = DefaultCut)
     {
         var kept = mesh.FirstPerson;
@@ -605,7 +605,7 @@ internal sealed class FirstPersonMesh
 /// <summary>
 /// A model of the models repository's prepared once for drawing: the vertices its drawn parts use (the body under
 /// the clothes is in the index list no more, and the cornea is not drawn, so a good share of the file's vertices are never
-/// looked at), packed for skinning in their own order (tangent and colour beside each, the colour as the GPU takes it), and
+/// looked at), packed for skinning in their own order (tangent and color beside each, the color as the GPU takes it), and
 /// each part's triangles as indices into them (a triangle naming a vertex the model does not have is left out).
 /// </summary>
 internal sealed class PeopleMesh
@@ -625,7 +625,7 @@ internal sealed class PeopleMesh
         public Vector4 Weights;
         /// <summary>Each bone's first row among the placed matrices' rows (the bone × 4); 0 for a bone of no weight.</summary>
         public ushort Row0, Row1, Row2, Row3;
-        /// <summary>The vertex colour, linear RGBA8, R in the lowest byte (white when the model has none or its material does not use it).</summary>
+        /// <summary>The vertex color, linear RGBA8, R in the lowest byte (white when the model has none or its material does not use it).</summary>
         public uint Color;
         public VertexKind Kind;
     }
@@ -643,7 +643,7 @@ internal sealed class PeopleMesh
     /// <summary>What first person last drew of it (<see cref="FirstPersonMesh.For"/>'s keeping; the collapse is the same from frame to frame).</summary>
     public FirstPersonMesh? FirstPerson { get; set; }
 
-    /// <summary>Whether the model is one of the models repository's people (a part carries a material, or it has tangents or colours).</summary>
+    /// <summary>Returns whether the model is one of the models repository's people (a part carries a material, or it has tangents or colors).</summary>
     public static bool IsPerson(SkinnedModel model)
     {
         if (model.Tangents is not null || model.Colors is not null) return true;
@@ -714,7 +714,7 @@ internal sealed class PeopleMesh
         return new PeopleMesh { Vertices = vertices, Indices = indices, Parts = parts, Bones = bones, Unused = source.Length - n };
     }
 
-    /// <summary>A linear colour (0 to 1 a channel) as the GPU's RGBA8 vertex colour, R in the lowest byte, rounded.</summary>
+    /// <summary>A linear color (0 to 1 a channel) as the GPU's RGBA8 vertex color, R in the lowest byte, rounded.</summary>
     public static uint Pack(Vector4 c)
     {
         static uint B(float x) => (uint)(Math.Clamp(x, 0f, 1f) * 255f + 0.5f);

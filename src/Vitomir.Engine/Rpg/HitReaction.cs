@@ -7,15 +7,15 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Rpg;
 
 /// <summary>
-/// **The hit reaction**, which a blow that does not kill calls after the frenzy:
+/// The hit reaction, which a blow that does not kill calls after the frenzy:
 /// the noises and the flinch roll (<see cref="Damage.Hurt"/>), the beheading roll
 /// (<see cref="Beheading.Roll"/>), the loose chunk and what the wound shows
-/// (<see cref="WoundEffects.Show"/>), in that order. **All of it is for a character in the
-/// world** (its world and its sector both set) — a character a script's
+/// (<see cref="WoundEffects.Show"/>), in that order. <b>All of it is for a character in the
+/// world</b> (its world and its sector both set) — a character a script's
 /// `DamageActor` hurts while it is not placed gets none of it, and no roll is taken off the stream.
 /// Earlier, Vitomir tested the world only for the noises and the flinch.
 /// <para>
-/// **Every player's machine runs it again** for the host's blow (message 0xd, the damage forced;
+/// Every player's machine runs it again for the host's blow (message 0xd, the damage forced;
 /// <see cref="Net.ClientSeen"/>), so on a network host none of what it makes is sent: the noises
 /// are played with the foley's relay flag 0 (not relayed), and the loose chunk and the wound
 /// effects, flagged `NO NET SYNCH`, are each machine's own (<see cref="Net.MadeHere"/>). The beheading roll is
@@ -40,10 +40,10 @@ public static class HitReaction
     }
 
     /// <summary>
-    /// The damage reaction on a **player's machine**, for the host's blow (the damage with its seventh argument,
+    /// The damage reaction on a <b>player's machine</b>, for the host's blow (the damage with its seventh argument,
     /// The noises, the loose chunk and the wound effects, made here from this machine's own rolls
     /// and under its own no-gore setting. Not here: the beheading roll, the host's alone, and
-    /// (ours) the flinch roll — the host's flinch reaches this machine with the snapshot's action
+    /// (Vitomir's own) the flinch roll — the host's flinch reaches this machine with the snapshot's action
     /// (<see cref="Net.ThingState.ActionMode"/>), so it is not rolled a second time.
     /// </summary>
     public static void Shown(WorldThing target, Actor actor, WorldThing? attacker, HitKind kind, DamageType type,

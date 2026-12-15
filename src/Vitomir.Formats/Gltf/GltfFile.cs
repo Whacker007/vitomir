@@ -11,13 +11,13 @@ namespace Vitomir.Formats.Gltf;
 
 /// <summary>
 /// A glTF 2.0 file as written: a <c>.glb</c> (its JSON and binary chunks) or a <c>.gltf</c> (its buffers beside it
-/// or in data URIs). Everything stays in the file's own axes and units (Y up, +Z front, metres); whoever builds from it
+/// or in data URIs). Everything stays in the file's own axes and units (Y up, +Z front, meters); whoever builds from it
 /// converts. What it reads: scenes and the node tree (translation, rotation, scale or a matrix), meshes and their
 /// primitives with every attribute and morph target (<c>mesh.extras.targetNames</c> as <see cref="GltfMesh.TargetNames"/>),
 /// skins, metallic-roughness materials with every slot, alpha mode and sides and the names of the extensions they use,
 /// textures, samplers and images, animations (LINEAR, STEP and CUBICSPLINE samplers on translation, rotation, scale and
-/// weights), and every accessor: every component type, normalised or not, strided, and sparse. Each object's
-/// <c>extras</c> is kept as raw JSON. Reading an accessor answers floats (normalised integers to 0..1 or −1..1, as glTF
+/// weights), and every accessor: every component type, normalized or not, strided, and sparse. Each object's
+/// <c>extras</c> is kept as raw JSON. Reading an accessor answers floats (normalized integers to 0..1 or −1..1, as glTF
 /// defines) or raw integers (indices, joints).
 /// </summary>
 public sealed class GltfFile
@@ -59,7 +59,7 @@ public sealed class GltfFile
     /// <summary>The asset object's <c>extras</c>, raw JSON, or null.</summary>
     public string? AssetExtras { get; private init; }
 
-    /// <summary>Whether <paramref name="bytes"/> start as a <c>.glb</c>.</summary>
+    /// <summary>Returns whether <paramref name="bytes"/> start as a <c>.glb</c>.</summary>
     public static bool IsGlb(ReadOnlySpan<byte> bytes) => bytes.Length >= 12 && BinaryPrimitives.ReadUInt32LittleEndian(bytes) == GlbMagic;
 
     /// <summary>Reads the file at <paramref name="path"/> (relative URIs from its folder).</summary>
@@ -397,12 +397,12 @@ public sealed class GltfFile
     }
 
     /// <summary>
-    /// Accessor <paramref name="index"/> as floats, <see cref="GltfAccessor.Count"/> × its width; a normalised integer
+    /// Accessor <paramref name="index"/> as floats, <see cref="GltfAccessor.Count"/> × its width; a normalized integer
     /// accessor as 0..1 (unsigned) or −1..1 (signed), any other integer as its value. Sparse values replace the base's.
     /// </summary>
     public float[] ReadFloats(int index) => Read(index, raw: false);
 
-    /// <summary>Accessor <paramref name="index"/> as its integers, unnormalised (indices, joints); a float accessor is truncated.</summary>
+    /// <summary>Accessor <paramref name="index"/> as its integers, unnormalized (indices, joints); a float accessor is truncated.</summary>
     public uint[] ReadUInts(int index)
     {
         var a = Accessor(index);
@@ -443,7 +443,7 @@ public sealed class GltfFile
     /// <summary>A <c>VEC3</c> accessor.</summary>
     public Vector3[] ReadVector3(int index) { var f = Read(index, false, 3); var r = new Vector3[f.Length / 3]; for (int i = 0; i < r.Length; i++) r[i] = new(f[3 * i], f[3 * i + 1], f[3 * i + 2]); return r; }
 
-    /// <summary>A <c>VEC4</c> accessor (a <c>VEC3</c> one with 1 as its fourth: a colour without alpha).</summary>
+    /// <summary>A <c>VEC4</c> accessor (a <c>VEC3</c> one with 1 as its fourth: a color without alpha).</summary>
     public Vector4[] ReadVector4(int index)
     {
         var a = Accessor(index);

@@ -18,7 +18,7 @@ namespace Vitomir.Engine.World;
 /// <item>16–23: steady and on, for scripts to switch (the engine's EnableLightStyle and
 /// DisableLightStyle); every other style starts switched off, which means black.</item>
 /// </list>
-/// The random numbers are ours, not the original's: same shape, different rolls.
+/// The random numbers are Vitomir's own, not the original's: same shape, different rolls.
 /// </summary>
 public sealed class LightStyles
 {
@@ -67,7 +67,7 @@ public sealed class LightStyles
     }
 
     /// <summary>
-    /// **The old renderer's spare light styles, drawn on purpose** (ours, found).
+    /// The old renderer's spare light styles, drawn on purpose (Vitomir's own, found).
     /// Earlier, every world renderer of the old program made its own <see cref="LightStyles"/> as it was built — a
     /// default the place's styles were then put over, except for the party heads' and the portraits' renderers, which draw
     /// with it — and a <see cref="LightStyles"/> steps once on making, drawing three numbers from the launch's lights stream
@@ -79,7 +79,7 @@ public sealed class LightStyles
     /// </summary>
     public static LightStyles DrawTheRenderersSpare() => new();
 
-    /// <summary>Whether a script has this style switched on. A style switched off is black, not dim.</summary>
+    /// <summary>Returns whether a script has this style switched on. A style switched off is black, not dim.</summary>
     public bool IsEnabled(int style) => (uint)style < Count && enabled[style];
 
     /// <summary>The engine's EnableLightStyle / DisableLightStyle, for the scripting layer.</summary>

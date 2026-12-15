@@ -6,12 +6,12 @@ using Vitomir.Engine.Vfs;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The quick save and quick load** (ours). 1.1 has the save and load screens
+/// The quick save and quick load (Vitomir's own). 1.1 has the save and load screens
 /// and the autosave and no key for either. Vitomir gives them two keys, the keypad's +
 /// and −, that save to and load from the slot last used since the program started, and open the save or
 /// load screen when there is none yet. These tests hold the slot (remembered across a save, a load and a
 /// new game, per kind of game, never the autosave), the gates (the escape menu's own, a network player's
-/// greyed Save, no load in a network game), the screens when there is no slot, and the keys — which took
+/// grayed Save, no load in a network game), the screens when there is no slot, and the keys — which took
 /// the keypad's pair off 1.1's zoom by default. The slot is the process's, so the class runs alone.
 /// </summary>
 [Collection(nameof(QuickSaveTests))]
@@ -41,7 +41,7 @@ public class QuickSaveTests
         QuickSave.Asked(MenuRequest.Restore, 7, network: false);
         Assert.Equal(7, QuickSave.Slot(false));
         Assert.Equal(QuickAct.Load, QuickSave.Decide(KeyCommand.QuickLoad, true, false, false, Every));
-        // The main menu, an import: not a slot of ours, so the slot is kept (the process's).
+        // The main menu, an import: not a slot of Vitomir's, so the slot is kept (the process's).
         QuickSave.Asked(MenuRequest.MainMenu, 0, network: false);
         QuickSave.Asked(MenuRequest.Import, 2, network: false);
         Assert.Equal(7, QuickSave.Slot(false));

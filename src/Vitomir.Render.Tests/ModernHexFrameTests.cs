@@ -2,15 +2,16 @@
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 using System.Numerics;
 using Vitomir.Engine.World;
-using Vitomir.Render.Modern;
+using Vitomir.Platform.Render.Modern;
+using FreeCamera = Vitomir.Platform.Render.Modern.FreeCamera;
 
 namespace Vitomir.Render.Tests;
 
 /// <summary>
-/// the hex tiling as the GPU draws it (ours): a large plane under a
+/// the hex tiling as the GPU draws it (Vitomir's own): a large plane under a
 /// strongly repeating texture, seen from above, repeats at its tile with a plain repeat (the picture correlates
 /// with itself shifted by one tile) and does not with hex tiling; parallax marches the same cells' blended height
-/// the surface's colour is read through, so a plateau of the relief stays where its colour is (nothing slides);
+/// the surface's color is read through, so a plateau of the relief stays where its color is (nothing slides);
 /// and as the camera moves sideways the relief under hex tiling changes from frame to frame no more than under a
 /// plain repeat (it does not swim). The quality preset turns it off at <c>low</c>.
 /// </summary>
@@ -116,7 +117,7 @@ public class ModernHexFrameTests(Headless h)
         return new Vector2((c.X / c.W * 0.5f + 0.5f) * W, (0.5f - c.Y / c.W * 0.5f) * H);
     }
 
-    /// <summary>The picture's normalised correlation with itself shifted by <paramref name="shift"/> pixels, over the part where both lie inside.</summary>
+    /// <summary>The picture's normalized correlation with itself shifted by <paramref name="shift"/> pixels, over the part where both lie inside.</summary>
     static float Correlation(float[] l, Vector2 shift)
     {
         var a = new List<float>(); var b = new List<float>();
@@ -194,9 +195,9 @@ public class ModernHexFrameTests(Headless h)
     }
 
     /// <summary>
-    /// Plateaus and pits (a height map of 0 or 1, soft-edged, tiling every metre), hex-tiled with turned cells, under
-    /// either a colour that is the height (white where high, to find the plateaus in a picture) or a fine random
-    /// colour (each texel its own, so any shift of the coordinates shows).
+    /// Plateaus and pits (a height map of 0 or 1, soft-edged, tiling every meter), hex-tiled with turned cells, under
+    /// either a color that is the height (white where high, to find the plateaus in a picture) or a fine random
+    /// color (each texel its own, so any shift of the coordinates shows).
     /// </summary>
     static GltfScene Plateaus(bool hex, bool colourIsHeight = true)
     {
@@ -230,7 +231,7 @@ public class ModernHexFrameTests(Headless h)
         Assert.SkipWhen(h.Skip is not null, h.Skip ?? "");
         var oblique = new FreeCamera { Position = new Vector3(0, -3 * M, 2.2f * M), Yaw = 90, Pitch = -40 };
         // Where the ray meets a plateau's top it stops at once: there parallax moves nothing. So where the surface
-        // shows a plateau's top (the colour-is-height picture, without parallax), the fine random colour must read
+        // shows a plateau's top (the color-is-height picture, without parallax), the fine random color must read
         // the same with parallax as without — if the march reads the same blended height the maps are read through.
         // Reading any other height (the plain tile's, or one cell's), half the plateaus' tops would march into pits
         // and show other texels.
@@ -252,7 +253,7 @@ public class ModernHexFrameTests(Headless h)
         var plain = Shift(false);
         var hexed = Shift(true);
         Assert.True(plain.Tops > 2000 && hexed.Tops > 2000, $"plateau tops: plain {plain.Tops}, hex {hexed.Tops} pixels");
-        // In the pits parallax moves the colour (by up to some 7 cm here, several texels); on the tops it does not.
+        // In the pits parallax moves the color (by up to some 7 cm here, several texels); on the tops it does not.
         Assert.True(hexed.Elsewhere > 15f && plain.Elsewhere > 15f, $"parallax's change in the pits: hex {hexed.Elsewhere:0.0}, plain {plain.Elsewhere:0.0}");
         Assert.True(hexed.OnTops < 0.4f * hexed.Elsewhere && hexed.OnTops < plain.OnTops + 3f,
                     $"parallax's change on the plateaus' tops: hex {hexed.OnTops:0.0} (pits {hexed.Elsewhere:0.0}), plain {plain.OnTops:0.0} (pits {plain.Elsewhere:0.0})");

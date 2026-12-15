@@ -21,10 +21,10 @@ public sealed unsafe class Gpu : IDisposable
     public string Driver { get; }
     /// <summary>The shader bytecode this device consumes: SPIR-V (Vulkan) or DXIL (Direct3D 12).</summary>
     public SDL_GPUShaderFormat ShaderFormat { get; }
-    /// <summary>Format of the frame's colour target (the swapchain's, or RGBA8 headless).</summary>
+    /// <summary>Format of the frame's color target (the swapchain's, or RGBA8 headless).</summary>
     public SDL_GPUTextureFormat ColorFormat { get; }
     public SDL_GPUTextureFormat DepthFormat { get; }
-    /// <summary>Whether the colour format's bytes are in blue, green, red, alpha order (a window's swapchain, on every driver Vitomir
+    /// <summary>Whether the color format's bytes are in blue, green, red, alpha order (a window's swapchain, on every driver Vitomir
     /// runs on): a download of it has red and blue to swap for RGBA (what the Classic controller asks, naming no SDL type).</summary>
     public bool ColourIsBgra => ColorFormat is SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM or SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM_SRGB;
     /// <summary>The shader format's name, as the log prints it.</summary>
@@ -45,7 +45,7 @@ public sealed unsafe class Gpu : IDisposable
         {
             if (!SDL_ClaimWindowForGPUDevice(Device, window))
             {
-                // The device let go before the failure is thrown, so another driver can be tried (ours; GpuDrivers.Open).
+                // The device let go before the failure is thrown, so another driver can be tried (Vitomir's own; GpuDrivers.Open).
                 var refused = new SdlException("SDL_ClaimWindowForGPUDevice");
                 SDL_DestroyGPUDevice(Device);
                 throw refused;
@@ -54,12 +54,29 @@ public sealed unsafe class Gpu : IDisposable
         }
         else ColorFormat = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
         DepthFormat = PickDepthFormat();
+        Made?.Invoke(this);
+    }
+
+    /// <summary>Told of every device made (Vitomir's own): a test run says which GPU and driver it drew with. Null in the game.</summary>
+    public static Action<Gpu>? Made { get; set; }
+
+    /// <summary>
+    /// The device as SDL names it, for a log line: SDL's driver, the adapter, and the graphics driver's own name and version
+    /// (<c>vulkan: &lt;adapter&gt;, driver &lt;name&gt; &lt;version&gt;</c>); a part SDL does not know is <c>?</c>.
+    /// </summary>
+    public string Describe()
+    {
+        var props = SDL_GetGPUDeviceProperties(Device);
+        string name = SDL_GetStringProperty(props, SDL_PROP_GPU_DEVICE_NAME_STRING, null) ?? "?";
+        string driverName = SDL_GetStringProperty(props, SDL_PROP_GPU_DEVICE_DRIVER_NAME_STRING, null) ?? "?";
+        string version = SDL_GetStringProperty(props, SDL_PROP_GPU_DEVICE_DRIVER_VERSION_STRING, null) ?? "?";
+        return $"{Driver}: {name}, driver {driverName} {version}";
     }
 
     /// <summary>
     /// The swapchain presented without waiting for the screen (immediate, else mailbox), for a run whose
     /// time is not the wall clock's — a replay check, whose every step comes from its tape — so it runs
-    /// as fast as the machine draws. Answers whether it could.
+    /// as fast as the machine draws. Returns whether it could.
     /// </summary>
     public bool Unthrottle()
     {
@@ -80,7 +97,7 @@ public sealed unsafe class Gpu : IDisposable
     }
 
     /// <summary>
-    /// **Every fragment shader here is given two sampler slots, whether it reads one or two**.
+    /// Every fragment shader here is given two sampler slots, whether it reads one or two.
     /// SDL's Direct3D 12 backend (3.5.0 at a8591d9, and still upstream) checks for a full
     /// descriptor heap only <em>before</em> writing a draw's descriptors, never whether they fit: at
     /// 2047 of 2048 a draw with two samplers writes its second one past the heap's end
@@ -90,7 +107,7 @@ public sealed unsafe class Gpu : IDisposable
     /// end is an access violation when nothing is mapped there (twice in play, both in
     /// <see cref="HeadsPass"/>). With every draw writing two, the count stays even and meets the end
     /// exactly, where SDL's check catches it. A shader that reads only slot 0 is legal against a
-    /// layout with two, on Direct3D 12 and Vulkan alike. Ours; nothing of 1.1's.
+    /// layout with two, on Direct3D 12 and Vulkan alike. Vitomir's own; nothing of 1.1's.
     /// </summary>
     public const int FragmentSamplers = 2;
 
@@ -130,6 +147,56 @@ public sealed unsafe class Gpu : IDisposable
             if (shader == null) throw new SdlException($"SDL_CreateGPUShader({resource})");
             return shader;
         }
+    }
+
+    /// <summary>
+    /// A compute pipeline from the bytecode embedded at build time (Shaders/Compute/&lt;name&gt;.hlsl's CSMain, as
+    /// Shaders/&lt;name&gt;.comp.spv|dxil): <paramref name="readOnlyBuffers"/> storage buffers read (t0.. in space 0),
+    /// <paramref name="readWriteBuffers"/> written (u0.. in space 1), <paramref name="uniformBuffers"/> (b0.. in space 2), and
+    /// <paramref name="threadsX"/> threads a group (its <c>numthreads</c>, the rest 1). Vitomir's own, 2.0.
+    /// </summary>
+    public SDL_GPUComputePipeline* LoadCompute(string name, int readOnlyBuffers, int readWriteBuffers, int uniformBuffers, int threadsX)
+    {
+        string ext = ShaderFormat == SDL_GPUShaderFormat.SDL_GPU_SHADERFORMAT_DXIL ? "dxil" : "spv";
+        string resource = $"Shaders/{name}.comp.{ext}";
+        using var s = Assembly.GetExecutingAssembly().GetManifestResourceStream(resource)
+                      ?? throw new FileNotFoundException($"embedded shader {resource} missing");
+        var code = new byte[s.Length];
+        s.ReadExactly(code);
+        var entry = "CSMain\0"u8.ToArray();
+        fixed (byte* pCode = code)
+        fixed (byte* pEntry = entry)
+        {
+            var info = new SDL_GPUComputePipelineCreateInfo
+            {
+                code_size = (nuint)code.Length, code = pCode, entrypoint = pEntry, format = ShaderFormat,
+                num_readonly_storage_buffers = (uint)readOnlyBuffers, num_readwrite_storage_buffers = (uint)readWriteBuffers,
+                num_uniform_buffers = (uint)uniformBuffers, threadcount_x = (uint)threadsX, threadcount_y = 1, threadcount_z = 1,
+            };
+            var pipeline = SDL_CreateGPUComputePipeline(Device, &info);
+            if (pipeline == null) throw new SdlException($"SDL_CreateGPUComputePipeline({resource})");
+            return pipeline;
+        }
+    }
+
+    /// <summary>
+    /// Copies <paramref name="data"/> to the start of <paramref name="buffer"/> through <paramref name="transfer"/>, in a copy pass of
+    /// <paramref name="cmd"/>, the transfer buffer and the buffer both cycled: a pass's vertices made again every frame. The transfer
+    /// buffer must hold the data. Call outside a render pass.
+    /// </summary>
+    public void UploadCycled<T>(SDL_GPUCommandBuffer* cmd, SDL_GPUTransferBuffer* transfer, SDL_GPUBuffer* buffer, ReadOnlySpan<T> data)
+        where T : unmanaged
+    {
+        var bytes = MemoryMarshal.AsBytes(data);
+        uint length = (uint)bytes.Length;
+        var map = (byte*)SDL_MapGPUTransferBuffer(Device, transfer, true);
+        bytes.CopyTo(new Span<byte>(map, (int)length));
+        SDL_UnmapGPUTransferBuffer(Device, transfer);
+        var copy = SDL_BeginGPUCopyPass(cmd);
+        var from = new SDL_GPUTransferBufferLocation { transfer_buffer = transfer, offset = 0 };
+        var to = new SDL_GPUBufferRegion { buffer = buffer, offset = 0, size = length };
+        SDL_UploadToGPUBuffer(copy, &from, &to, true);
+        SDL_EndGPUCopyPass(copy);
     }
 
     /// <summary>
@@ -200,7 +267,7 @@ public sealed unsafe class Gpu : IDisposable
         }, cmd => { if (mipmaps && Math.Max(width, height) > 1) SDL_GenerateMipmapsForGPUTexture(cmd, texture); });
     }
 
-    /// <summary>A render target (colour or depth) the size of the frame.</summary>
+    /// <summary>A render target (color or depth) the size of the frame.</summary>
     public SDL_GPUTexture* CreateTarget(int width, int height, SDL_GPUTextureFormat format, SDL_GPUTextureUsageFlags usage)
     {
         var info = new SDL_GPUTextureCreateInfo
@@ -213,7 +280,80 @@ public sealed unsafe class Gpu : IDisposable
         return tex;
     }
 
-    public SDL_GPUSampler* CreateSampler(bool repeat, bool mipmaps)
+    /// <summary>
+    /// The anisotropic filtering the 1.1 look draws its world with (the advanced graphics page's, the program's setting): 1, the
+    /// default, none (the picture as before); up to 16. The world's renderer makes its mipmapped samplers with it again when it changes.
+    /// </summary>
+    public float WorldAnisotropy { get; set => field = Math.Clamp(value, 1f, 16f); } = 1f;
+
+    /// <summary>The picture smoothed by FXAA before it is shown (the advanced graphics page's anti-aliasing row; the 1.1 look's).</summary>
+    public bool PictureFxaa { get; set; }
+
+    /// <summary>The picture sharpened before it is shown, 0 (none, the default) to 1 (the advanced graphics page's sharpening row).</summary>
+    public float PictureSharpen { get; set => field = Math.Clamp(value, 0f, 1f); }
+
+    /// <summary>The 1.1 look's ambient occlusion: 0 none (the default), 1 at half the frame's size, 2 at its whole (the advanced graphics page's row).</summary>
+    public int WorldOcclusion { get; set => field = Math.Clamp(value, 0, 2); }
+
+    /// <summary>The picture's bright parts bled into a glow, 0 (none, the default) to 1 (the advanced graphics page's bloom row, the 1.1 look's).</summary>
+    public float PictureBloom { get; set => field = Math.Clamp(value, 0f, 1f); }
+
+    /// <summary>
+    /// The share of the picture's size the 1.1 look draws its world at, 0.5 to 2 (the advanced graphics page's render scale row): 1,
+    /// the default, the picture's own size (as before).
+    /// </summary>
+    public float PictureScale { get; set => field = Math.Clamp(value, 0.5f, 2f); } = 1f;
+
+    /// <summary>
+    /// The samples a pixel the 1.1 look draws its world with (the advanced graphics page's multisample row): 1, the default, none
+    /// (as before); 2, 4 or 8 asked, the most the device draws in both the picture's and the depth's formats that is no more
+    /// (<see cref="SupportedSamples"/>).
+    /// </summary>
+    public int WorldSamples { get; set => field = SupportedSamples(value); } = 1;
+
+    readonly Dictionary<int, int> samplesFound = [];
+
+    /// <summary>The most samples a pixel, of 1, 2, 4 and 8 and no more than <paramref name="asked"/>, the device draws in the picture's and the depth's formats (1 always; a step refused said once).</summary>
+    public int SupportedSamples(int asked)
+    {
+        int want = asked >= 8 ? 8 : asked >= 4 ? 4 : asked >= 2 ? 2 : 1;
+        if (want == 1) return 1;
+        if (samplesFound.TryGetValue(want, out int found)) return found;
+        found = want;
+        while (found > 1 && !(SDL_GPUTextureSupportsSampleCount(Device, ColorFormat, SampleCount(found))
+                             && SDL_GPUTextureSupportsSampleCount(Device, DepthFormat, SampleCount(found))))
+            found /= 2;
+        if (found != want) Console.WriteLine($"gpu: multisampling {want}x not drawn by the device; {(found > 1 ? $"{found}x" : "none")} instead");
+        samplesFound[want] = found;
+        return found;
+    }
+
+    /// <summary>SDL's sample count for 1, 2, 4 or 8 samples a pixel.</summary>
+    public static SDL_GPUSampleCount SampleCount(int samples) => samples switch
+    {
+        8 => SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_8,
+        4 => SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_4,
+        2 => SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_2,
+        _ => SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_1,
+    };
+
+    /// <summary>A target of <paramref name="samples"/> a pixel (multisampled: drawn into and resolved, never sampled).</summary>
+    public SDL_GPUTexture* CreateTarget(int width, int height, SDL_GPUTextureFormat format, SDL_GPUTextureUsageFlags usage, int samples)
+    {
+        var info = new SDL_GPUTextureCreateInfo
+        {
+            type = SDL_GPUTextureType.SDL_GPU_TEXTURETYPE_2D, format = format, usage = usage, width = (uint)width,
+            height = (uint)height, layer_count_or_depth = 1, num_levels = 1, sample_count = SampleCount(samples),
+        };
+        var tex = SDL_CreateGPUTexture(Device, &info);
+        if (tex == null) throw new SdlException("SDL_CreateGPUTexture (multisampled target)");
+        return tex;
+    }
+
+    bool anisotropyRefused;
+
+    /// <summary>A sampler, repeating or clamped, mipmapped or not, with <paramref name="anisotropy"/> (1: none; a device that refuses it: none, said once).</summary>
+    public SDL_GPUSampler* CreateSampler(bool repeat, bool mipmaps, float anisotropy = 1f)
     {
         var mode = repeat ? SDL_GPUSamplerAddressMode.SDL_GPU_SAMPLERADDRESSMODE_REPEAT : SDL_GPUSamplerAddressMode.SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE;
         var info = new SDL_GPUSamplerCreateInfo
@@ -223,6 +363,17 @@ public sealed unsafe class Gpu : IDisposable
             address_mode_u = mode, address_mode_v = mode, address_mode_w = mode,
             min_lod = 0, max_lod = mipmaps ? 1000 : 0,
         };
+        if (anisotropy > 1f && !anisotropyRefused)
+        {
+            info.enable_anisotropy = true;
+            info.max_anisotropy = Math.Min(anisotropy, 16f);
+            var filtered = SDL_CreateGPUSampler(Device, &info);
+            if (filtered != null) return filtered;
+            anisotropyRefused = true;
+            Console.WriteLine($"gpu: anisotropic filtering refused by the device ({SDL_GetError()}); the samplers are made without it");
+            info.enable_anisotropy = false;
+            info.max_anisotropy = 0;
+        }
         var s = SDL_CreateGPUSampler(Device, &info);
         if (s == null) throw new SdlException("SDL_CreateGPUSampler");
         return s;

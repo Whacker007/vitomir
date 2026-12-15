@@ -19,15 +19,15 @@ public sealed partial class Simulation
 {
     /// <summary>
     /// The world's walk: every thing of the place in the list's order,
-    /// **newest first** (<see cref="Location.ListOrder"/>), each thing's whole tick
+    /// <b>newest first</b> (<see cref="Location.ListOrder"/>), each thing's whole tick
     /// (<see cref="TickThing"/>) before the next's.
     ///
     /// The walk is over the list as it stood when it began. The tick reads a thing's next before
-    /// ticking it, and anything a tick makes goes in at the head, behind the walk: **a thing made
-    /// during the walk first ticks on the next frame** — a skeleton a blow spawns, the explosion a
+    /// ticking it, and anything a tick makes goes in at the head, behind the walk: <b>a thing made
+    /// during the walk first ticks on the next frame</b> — a skeleton a blow spawns, the explosion a
     /// grenade becomes, an item a death drops. A thing destroyed by an earlier thing's tick is
     /// deleted when the walk reaches it, as 1.1 deletes it there; one taken out of the
-    /// world (picked up) is passed over (ours: 1.1 would tick one it had already read as the next,
+    /// world (picked up) is passed over (Vitomir's own: 1.1 would tick one it had already read as the next,
     /// out of the world, through its move alone).
     /// </summary>
     void StepThings(float seconds)
@@ -45,7 +45,7 @@ public sealed partial class Simulation
     /// <summary>Whether the AI thinks this frame (the minds' switch), set as the walk begins.</summary>
     bool thinking;
 
-    /// <summary>The minds of this place's AI, to tell a thing's own from one another place made (ours).</summary>
+    /// <summary>The minds of this place's AI, to tell a thing's own from one another place made (Vitomir's own).</summary>
     readonly HashSet<Mind> ours = [];
     Mind[]? oursFrom;
 
@@ -62,7 +62,7 @@ public sealed partial class Simulation
         thinking = false;
         if (Location.Minds is { } minds)
         {
-            thinking = minds.Begin(seconds);
+            thinking = minds.Begin(seconds, Milliseconds);                          // the AI on the game's own clock
             if (!ReferenceEquals(oursFrom, minds.All))
             {
                 ours.Clear();
@@ -97,7 +97,7 @@ public sealed partial class Simulation
     }
 
     /// <summary>
-    /// **One thing's whole tick**, in 1.1's order:
+    /// One thing's whole tick, in 1.1's order:
     /// <list type="number">
     /// <item>its expiry: a projectile's burst, then the destroy
     /// — and a thing flagged <c>THING_FLAG_REMOVE</c> is deleted and ticks no
@@ -109,7 +109,7 @@ public sealed partial class Simulation
     /// whose keyframe tags land the blows, and the ramps — then its riders put back on
     /// it.</item>
     /// </list>
-    /// Its light is put on it after the walk (<see cref="Location.EndExplosions"/>, ours).
+    /// Its light is put on it after the walk (<see cref="Location.EndExplosions"/>, Vitomir's own).
     /// </summary>
     void TickThing(WorldThing thing, float seconds)
     {
@@ -118,7 +118,7 @@ public sealed partial class Simulation
         if (thing.AttachedTo is null) Move(thing, seconds);
         // Vitomir's destroy takes a thing out at once, so a thing its own move destroyed (a
         // projectile that struck) stops here; 1.1's only flags it and finishes the tick, and
-        // deletes it at the next (ours).
+        // deletes it at the next (Vitomir's own).
         if (!thing.InWorld) return;
 
         if ((thing.Flags & WorldThing.Flag.ProximityTrigger) != 0) Scripts.TouchThing(thing);
@@ -167,7 +167,7 @@ public sealed partial class Simulation
     /// steered character's route (<see cref="SteeredWalk"/>; the player's input only orders a
     /// walk) — and the footfalls the walker says; a script's track
     /// move; a <c>MOVETYPE 3</c> thing's physics. Vitomir asks each by its own
-    /// state rather than by <c>MOVETYPE</c> (ours), and a thing has one of them.
+    /// state rather than by <c>MOVETYPE</c> (Vitomir's own), and a thing has one of them.
     /// </summary>
     void Move(WorldThing thing, float seconds)
     {
@@ -177,7 +177,7 @@ public sealed partial class Simulation
         if (Location.SteeredWalker is { Walking: true } steered && ReferenceEquals(steered.Thing, thing)) steered.Follow(seconds);
         if (thing.Actor is not null) Footfall(thing);
 
-        if (thing.Motion is not null) Scripts.MoveThing(thing, seconds);
+        if (thing.Moving) Scripts.MoveThing(thing, seconds);
         if (thing.MoveType == WorldThing.MovePhysics && !thing.Removed)
             Physics.Step(Location, thing, seconds, shots);
     }
@@ -211,8 +211,8 @@ public sealed partial class Simulation
     }
 
     /// <summary>
-    /// A corpse's fade: when <see cref="Actor.FadeAt"/> passes the actor tick **clears
-    /// it** — which is what closes the window on a `TARGET DEAD` discipline — and fades the model's
+    /// A corpse's fade: when <see cref="Actor.FadeAt"/> passes the actor tick <b>clears
+    /// it</b> — which is what closes the window on a `TARGET DEAD` discipline — and fades the model's
     /// alpha to nothing over 4.8 seconds (the alpha set to 0 over 4800 ms). The removal that follows is
     /// the thing's expiry, <see cref="WorldThing.ExpireAt"/>, at the top of its tick.
     ///

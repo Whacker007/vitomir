@@ -20,12 +20,12 @@ public enum StoryClickTo
 
 /// <summary>
 /// The order a left press is offered in while the seat is taken, which is 1.1's interface's own: the
-/// newest **dialog** takes every click wherever the pointer is (`escapeMenuMP` is `dialog=1`),
+/// newest <b>dialog</b> takes every click wherever the pointer is (`escapeMenuMP` is `dialog=1`),
 /// then a pane under the pointer (the interface's quad test, the Storyteller's bar and five panes among them),
 /// and only with none of those does the world hear it, where the seat's arm takes a
 /// thing and the ground walks the control. Vitomir offered the press to the Storyteller first, ahead of the
-/// game's menus (`NetPlay.Event`), and the seat asked about **the thing the pointer was over when the menu
-/// came up** — the host stops picking while a menu is up, so that answer is kept — so with somebody under
+/// game's menus (`NetPlay.Event`), and the seat asked about <b>the thing the pointer was over when the menu
+/// came up</b> — the host stops picking while a menu is up, so that answer is kept — so with somebody under
 /// the pointer as Escape was pressed, every click on the escape menu's Quit made them the target instead and
 /// the menu never heard it (reproduced headless: MP_CurseDarkness's inn, the drunk under the pointer,
 /// five clicks on Quit and no quit). Now the menu comes first.

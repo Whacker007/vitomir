@@ -45,7 +45,7 @@ public class CutsceneTests(Scripts s)
     /// The monastery as the game has it on arrival: Christof steering, Wilhem with him (the
     /// campaign brings him; no monastery scene places him), the minds awake, and the scripts in.
     /// </summary>
-    Monastery Arrive()
+    Monastery Arrive(Action<Location>? first = null)
     {
         s.Ready();
         var files = new GameFiles(GameFiles.Locate()!);
@@ -68,6 +68,7 @@ public class CutsceneTests(Scripts s)
         };
         talk.Started += c => m.Started.Add(c.Talk.Name);
         scenes.ExperienceGiven = (who, amount) => m.Given.Add((who, amount));
+        first?.Invoke(place);
         scenes.Enter(place);
         return m;
     }
@@ -126,7 +127,7 @@ public class CutsceneTests(Scripts s)
     }
 
     /// <summary>
-    /// **A journey in the middle of it still turns the AI back on**. The place change ends every
+    /// A journey in the middle of it still turns the AI back on. The place change ends every
     /// script's scene and then aborts the conversation, and `MON1_Main`'s `convended` — told
     /// it was aborted — calls `AIOn`. In 1.1 that clears the one word the whole game has; in Vitomir the
     /// scripts had already let go of the place by then, so the native found no minds, the pause stayed
@@ -163,7 +164,37 @@ public class CutsceneTests(Scripts s)
     }
 
     /// <summary>
-    /// **The camera given back goes to whoever is steered** (the reliquary
+    /// The opening heard as the world's scene (Vitomir's own; <c>ClassicScenes</c>): <c>beginscene</c>'s <c>AIOff</c> begins the
+    /// place's scene holding the minds, at once, inside the script's call; the first line's camera takes the camera and the
+    /// player's orders as well; the end gives them back and <c>AIOn</c> ends it, holding the minds as it ends. Another module
+    /// hears both through the story, as the game plays exactly as before.
+    /// </summary>
+    [Fact]
+    public void The_monastery_s_opening_is_heard_as_the_place_s_scene_from_the_AIOff_to_the_AIOn()
+    {
+        var heard = new List<string>();
+        PlatformWorld? world = null;
+        using var m = Arrive(place =>
+        {
+            world = place.Guids.Platform;
+            world.Story.On(Vitomir.Platform.Core.Scenes.Began, t => heard.Add($"began {t.Word} {(Vitomir.Platform.Core.SceneHolds)(int)t.A}"));
+            world.Story.On(Vitomir.Platform.Core.Scenes.Ended, t => heard.Add($"ended {t.Word} {(Vitomir.Platform.Core.SceneHolds)(int)t.A}"));
+        });
+        var id = world!.PlaceOf(m.Place);
+        Assert.Equal(["began classic:cutscene Minds"], heard);                       // inside beginscene, before any step
+        m.Run(0.1f);
+        Assert.Equal(CameraMode.Cutscene, m.Camera.Mode);
+        Assert.Equal(Vitomir.Platform.Core.SceneHolds.Input | Vitomir.Platform.Core.SceneHolds.Camera | Vitomir.Platform.Core.SceneHolds.Minds,
+                     world.Scenes.Holds(id));
+        m.Run(40f);
+        Assert.Null(m.Talk.Current);
+        Assert.Equal(CameraMode.Game, m.Camera.Mode);
+        Assert.False(world.Scenes.IsRunning(id));
+        Assert.Equal(["began classic:cutscene Minds", "ended classic:cutscene Minds"], heard);
+    }
+
+    /// <summary>
+    /// The camera given back goes to whoever is steered (the reliquary
     /// handed to the prince with Wilhem steered: *"the camera was focused on Christof, but I still had
     /// control of wilhem"*). 1.1 frames the steered character, not the party's leader.
     /// </summary>

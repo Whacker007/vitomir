@@ -8,7 +8,7 @@ namespace Vitomir.Modules.Classic.Tests;
 
 /// <summary>
 /// The Classic module's own pieces: its manifest and code agree and the loader takes it;
-/// it keeps its own time and registers nothing in the platform's world; and it has no frame of its own to run in a test's
+/// its world keeps the frame's time and its one system is 1.1's frame; and it has no frame of its own to run in a test's
 /// process: every frame, headless too, is the controller's on the program's host (its runs, its folders and its digests are the
 /// program's tests', ClassicHeadlessTests and ClassicFoldersTests).
 /// </summary>
@@ -33,56 +33,59 @@ public sealed class ClassicModuleTests
         Assert.Equal(typeof(ClassicModule).FullName, manifest.Type);
 
         var game = ModuleLoader.Load(new ModuleLoadOptions { ModuleFolders = [ModuleLoader.ProgramModules], Game = new GameList("classic", "test", ["classic"]) });
-        var (loaded, loop) = Assert.NotNull(game.Loop);
+        var loaded = Assert.Single(game.Modules);
         Assert.Equal("classic", loaded.Manifest.Id);
-        Assert.IsType<ClassicLoop>(loop);
-        Assert.Same(loop, loaded.Code!.Loop);                                     // one loop for the module's life
+        Assert.IsType<ClassicModule>(loaded.Code);
+        Assert.True(ProgramLoop.ByTheFrame(ProgramLoop.Build(game)));                             // played a frame at a time
     }
 
     [Fact]
-    public void It_keeps_its_own_time_and_puts_nothing_in_the_platforms_world()
+    public void Its_world_keeps_the_frames_time_and_1_1s_frame_is_its_one_system()
     {
         var module = new ClassicModule();
         module.Configure(new ModuleConfigContext { Assets = AssetRegistry.ForModule(Folder).For("classic") });
         var world = new WorldBuilder(1);
-        int before = WorldBuilder.RunOrder(world.Peek).Count;
+        var before = WorldBuilder.RunOrder(world.Peek);
         module.Register(world);
-        Assert.Equal(before, WorldBuilder.RunOrder(world.Build()).Count);
-        Assert.NotNull(module.Loop);
+        var built = world.Build();
+        Assert.Equal([.. before, "Input/0/classic.frame"], WorldBuilder.RunOrder(built));
+        Assert.IsType<Vitomir.Platform.Core.FrameTime>(built.Time);
         Assert.Equal("classic", module.Stamp.ModuleId);
     }
 
     /// <summary>
-    /// **No frame of its own** (the headless loop's copy retired): the loop plays only on the program's host
-    /// (in a window, or headless on the host with no window), so started without one it refuses in one line, naming where it is played.
+    /// No frame of its own (the headless loop's copy retired): 1.1's frame plays only on the program's host (in a window, or
+    /// headless on the host with no window), so stepped without the program's door and host it refuses in one line, naming where it
+    /// is played.
     /// </summary>
     [Fact]
     public void Without_the_programs_host_it_refuses_saying_where_it_is_played()
     {
-        using var loop = new ClassicLoop();
-        var refused = Assert.ThrowsAny<Exception>(() => loop.Start(new LoopContext
-        {
-            ModuleFolder = Folder, UserFolder = Path.Combine(Path.GetTempPath(), "vitomir-classic-module-tests"), Headless = true,
-            Args = ["--level", "P1_OLDT", "--player"],
-        }));
+        var module = new ClassicModule();
+        module.Configure(new ModuleConfigContext { Assets = AssetRegistry.ForModule(Folder).For("classic") });
+        var builder = new WorldBuilder(1);
+        module.Register(builder);
+        var world = builder.Build();
+        world.Time.Elapse(0.033);
+        Assert.True(world.Time.TakeTick());
+        var refused = Assert.ThrowsAny<Exception>(world.Step);
         Assert.Equal("ClassicStartException", refused.GetType().Name);
         Assert.Contains("played on the program's host (vitomir-platform --game classic;", refused.Message);
-        Assert.True(loop.Windowed);
     }
 
     /// <summary>
-    /// **A headless run's line**: the harness's seed unless one is given, no sound and no films, as the copy's was; a network game
+    /// A headless run's line: the harness's seed unless one is given, no sound and no films, as the copy's was; a network game
     /// and a tape refused in one line each (a network game's windowless runs and a tape are a window's run's).
     /// </summary>
     [Fact]
     public void A_headless_runs_line_is_the_harnesss_and_refuses_a_network_game_and_a_tape()
     {
-        Assert.Equal(["--level", "P1_OLDT", "--seed", "1", "--mute", "--no-video"], ClassicLoop.Headless(["--level", "P1_OLDT"]));
-        Assert.Equal(["--seed", "7", "--mute", "--no-video"], ClassicLoop.Headless(["--seed", "7", "--mute"]));
-        foreach (var network in ClassicLoop.NetworkSwitches)
-            Assert.Contains("a network game is not played headless", Assert.ThrowsAny<Exception>(() => ClassicLoop.Headless([network, "x"])).Message);
-        foreach (var tape in ClassicLoop.TapeSwitches)
-            Assert.Contains("a tape works on a run that shows its picture", Assert.ThrowsAny<Exception>(() => ClassicLoop.Headless([tape, "x.tape"])).Message);
+        Assert.Equal(["--level", "P1_OLDT", "--seed", "1", "--mute", "--no-video"], ClassicFrames.Headless(["--level", "P1_OLDT"]));
+        Assert.Equal(["--seed", "7", "--mute", "--no-video"], ClassicFrames.Headless(["--seed", "7", "--mute"]));
+        foreach (var network in ClassicFrames.NetworkSwitches)
+            Assert.Contains("a network game is not played headless", Assert.ThrowsAny<Exception>(() => ClassicFrames.Headless([network, "x"])).Message);
+        foreach (var tape in ClassicFrames.TapeSwitches)
+            Assert.Contains("a tape works on a run that shows its picture", Assert.ThrowsAny<Exception>(() => ClassicFrames.Headless([tape, "x.tape"])).Message);
     }
 }
 

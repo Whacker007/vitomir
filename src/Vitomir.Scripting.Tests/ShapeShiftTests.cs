@@ -153,11 +153,11 @@ public class ShapeShiftTests(Scripts s)
     }
 
     /// <summary>
-    /// **The moment of the change** (*"it kind of abruptly faded into the wolf form as
+    /// The moment of the change (*"it kind of abruptly faded into the wolf form as
     /// Christof started to kneel down on all 4s"*). `EffectDiscShapeOfTheBeast.effectstarted` fades
     /// the model out over 1,500 ms and plays the crouch (Christof's `ChrisDisciplineWolf`, 44 frames
     /// at 30 a second: `PlayMotionSetMode` answers 1,466 ms) — and sets its timer
-    /// to `PlayMotionSetMode(...) / 1000`, which is **Java's integer division** of an `int`: one
+    /// to `PlayMotionSetMode(...) / 1000`, which is <b>Java's integer division</b> of an `int`: one
     /// second, not 1.47. So the shape goes on two-thirds of the way down the crouch, with Christof
     /// still a third visible, and the wolf starts from nothing (`SetAlpha(0)`) and takes two seconds
     /// to come in. The script's timing, and so 1.1's; Vitomir does the same. And the caster is left in

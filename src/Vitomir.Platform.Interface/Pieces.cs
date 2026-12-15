@@ -5,12 +5,12 @@ using System.Numerics;
 
 namespace Vitomir.Platform.Interface;
 
-/// <summary>Words: one line, or broken into lines at the piece's width when <see cref="Wrap"/>; names from the data in braces.</summary>
+/// <summary>Words: one line, or broken into lines at the piece's width when <see cref="Wrap"/> is set; names from the data go in braces.</summary>
 public sealed class TextPiece : Piece
 {
     public string Text { get; set; } = "";
     public TextStyle Style { get; set; } = Theme.Styles[Theme.DefaultStyle];
-    /// <summary>The style's name in the file (a look may dress a style its own way: the launcher's title is a picture).</summary>
+    /// <summary>The style's name in the file (a look may draw a style its own way: the launcher's title is a picture).</summary>
     public string StyleName { get; set; } = Theme.DefaultStyle;
     public TextAlign Align { get; set; } = TextAlign.Start;
     public bool Wrap { get; set; }
@@ -47,19 +47,19 @@ public sealed class TextPiece : Piece
     }
 }
 
-/// <summary>Something the player works: it fires its <see cref="Action"/> (with <see cref="Argument"/>, names filled in) for the host.</summary>
+/// <summary>A piece the player operates: it fires its <see cref="Action"/> (with <see cref="Argument"/>, names filled in) for the host.</summary>
 public abstract class Worked : Piece
 {
     public string? Action { get; set; }
     public string Argument { get; set; } = "";
 
-    /// <summary>A name in the data that must be true for the piece to be worked (none: always); disabled, it is shown but passed over.</summary>
+    /// <summary>A name in the data that must be true for the piece to be operated, or null for always. While disabled, the piece is shown but passed over.</summary>
     public string? EnabledWhen { get; set; }
 
-    /// <summary>Whether it can be worked now.</summary>
+    /// <summary>Whether it can be operated now.</summary>
     public bool Enabled => EnabledWhen is null || Scope.Flag(EnabledWhen);
 
-    /// <summary>Why it cannot be worked while it is disabled (the file's <c>why</c>, names filled in), for the screen to say beside it.</summary>
+    /// <summary>Why it can't be operated while it is disabled (the file's <c>why</c>, names filled in), for the screen to show beside it.</summary>
     public string? Why { get; set; }
 
     /// <summary>The reason it is disabled now, in words; empty while it is enabled or none is given.</summary>
@@ -73,37 +73,38 @@ public abstract class Worked : Piece
     }
 }
 
-/// <summary>A button: a plate with a name on it; the chosen one lit red (2a). It fires its action when clicked or on Enter.</summary>
+/// <summary>A button: a plate with a name on it, lit red when it stands for the current choice (2a). It fires its action when clicked or on Enter.</summary>
 public sealed class Button : Worked
 {
     public string Text { get; set; } = "";
     public TextStyle Style { get; set; } = Theme.Styles["button"];
-    /// <summary>The style's name in the file (<c>button</c>, <c>buttonSmall</c>, <c>tab</c>): a look dresses each kind its own way.</summary>
+    /// <summary>The style's name in the file (<c>button</c>, <c>buttonSmall</c>, <c>tab</c>); a look draws each kind its own way.</summary>
     public string StyleName { get; set; } = "button";
-    /// <summary>A name in the data that is true while the button stands for what is chosen now (a page's tab), or none.</summary>
+    /// <summary>A name in the data that is true while the button stands for the current choice (a page's tab), or null.</summary>
     public string? SelectedWhen { get; set; }
 
-    /// <summary>Whether the button stands for what is chosen now.</summary>
+    /// <summary>Whether the button stands for the current choice.</summary>
     public bool Selected => SelectedWhen is not null && Scope.Flag(SelectedWhen);
 
     /// <summary>
-    /// When it is the screen's **default button** (Enter works it from a checkbox or a radio as from itself): a data flag's name, or
-    /// <see cref="Always"/>; null: never. A button that may be the default but is not now is drawn as a secondary one by a look.
+    /// When it is the screen's <b>default button</b>, which Enter activates from a checkbox or a radio as well as from the button itself:
+    /// a data flag's name, or <see cref="Always"/>, or null for never. A look draws a button that may be the default, but isn't now, as a
+    /// secondary one.
     /// </summary>
     public string? DefaultWhen { get; set; }
 
-    /// <summary>When it is the screen's **cancel button** (Escape works it, before the screen's <c>back</c>): as <see cref="DefaultWhen"/>.</summary>
+    /// <summary>When it is the screen's <b>cancel button</b>, which Escape activates before the screen's <c>back</c>: as for <see cref="DefaultWhen"/>.</summary>
     public string? CancelWhen { get; set; }
 
     /// <summary>
-    /// A button of secondary weight (the file's <c>quiet</c>): its words at its style's size, a look drawing it as its quieter kind
-    /// (the launcher's Quit). The theme's own look does not read it.
+    /// Whether it is a button of secondary weight (the file's <c>quiet</c>): its words at its style's size, drawn by a look as its
+    /// quieter kind (the launcher's Quit). The theme's own look doesn't read it.
     /// </summary>
     public bool Quiet { get; set; }
 
     /// <summary>
-    /// An icon drawn in place of the words (the file's <c>icon</c>): <c>up</c> or <c>down</c>, an arrow head (a row's Move up and Move down);
-    /// the words stay the button's name (its action's, a reason's, a test's). Null: the words are drawn.
+    /// An icon drawn in place of the words (the file's <c>icon</c>): <c>up</c> or <c>down</c> for an arrow head (a row's Move Up and
+    /// Move Down). The words remain the button's name for its action, a reason or a test. Null when the words are drawn.
     /// </summary>
     public string? Icon { get; set; }
 
@@ -126,9 +127,10 @@ public sealed class Button : Worked
     public override void Draw(Painter p)
     {
         bool chosen = p.Focused(this), pressed = p.Pressed(this);
-        p.Solid(Rect, Theme.Colours[pressed ? "pressed" : chosen ? "chosen" : "button"]);
-        p.Edge(Rect, chosen ? 2f : 1.5f, Theme.Colours[chosen ? "chosenEdge" : "buttonEdge"]);
-        if (chosen)
+        bool marked = chosen || Selected;   // the focus, or the one its data says is selected (the developer window's page)
+        p.Solid(Rect, Theme.Colours[pressed ? "pressed" : marked ? "chosen" : "button"]);
+        p.Edge(Rect, marked ? 2f : 1.5f, Theme.Colours[marked ? "chosenEdge" : "buttonEdge"]);
+        if (chosen && Theme.Current.Ornate)
         {
             // Two small arrow heads at the ends pointing in at the words, as a menu's chosen word is marked.
             float mid = Rect.Y + Rect.Height * 0.5f;
@@ -143,9 +145,9 @@ public sealed class Button : Worked
 }
 
 /// <summary>
-/// A key cell: the name of what works an action (a key, a mouse button, a wheel turn) in the book face, in a dark
-/// box. Its look follows the data's <see cref="State"/>: <c>waiting</c> for the next key, <c>lost</c> (its key was
-/// just taken for another action), or nothing. A click fires its action, which the host answers by waiting.
+/// A key cell: the name of what triggers an action (a key, a mouse button, a wheel turn) in the book face, in a dark box. Its look
+/// follows the data's <see cref="State"/>: <c>waiting</c> for the next key, <c>lost</c> (its key was just taken for another
+/// action), or nothing. A click fires its action, and the host responds by waiting for a key.
 /// </summary>
 public sealed class KeyCell : Worked
 {
@@ -153,7 +155,7 @@ public sealed class KeyCell : Worked
     /// <summary>The data's name for the cell's state.</summary>
     public string? State { get; set; }
     public TextStyle Style { get; set; } = Theme.Styles["value"];
-    /// <summary>What a cell shows while it waits, and when it is empty.</summary>
+    /// <summary>What a cell shows while it waits for a key, and when it is empty.</summary>
     public string WaitingText { get; set; } = "Press a Key";
     public string EmptyText { get; set; } = "—";
 
@@ -247,25 +249,37 @@ public sealed class Slider : Worked
 }
 
 /// <summary>
-/// A toggle: one of a few words (<see cref="Options"/>; Off and On by default) kept in the data's <see cref="Field"/>,
-/// shown between two small arrows; a click or Enter or Right goes to the next, Left to the one before. Each change
-/// fires the action.
+/// A toggle: one of a few words (<see cref="Options"/>, Off and On by default) kept in the data's <see cref="Field"/> and shown
+/// between two small arrows. A click, Enter or Right goes to the next word, and Left to the one before. Each change fires the
+/// action.
 /// </summary>
 public sealed class Toggle : Worked
 {
     public string Field { get; set; } = "";
     public string[] Options { get; set; } = ["Off", "On"];
+
+    /// <summary>
+    /// The data's value that holds the options instead, separated by <c>|</c> (for a list whose rows each have their own options, as in
+    /// the developer window), or null for <see cref="Options"/>. While that value is empty, <see cref="Options"/> apply.
+    /// </summary>
+    public string? OptionsFrom { get; set; }
+
+    /// <summary>The current options: the data's (<see cref="OptionsFrom"/>), or else <see cref="Options"/>.</summary>
+    public string[] Current => OptionsFrom is { Length: > 0 } from && Scope.Text(from) is { Length: > 0 } words ? words.Split('|') : Options;
     public TextStyle Style { get; set; } = Theme.Styles["value"];
 
     /// <summary>
-    /// Its options side by side, each a part of its width (the launcher's Leave / Import): a click picks the one under the
-    /// pointer instead of going to the next. Left and Right still step through them.
+    /// Whether its options are shown side by side, each taking part of its width: a click picks the option under the pointer
+    /// instead of going to the next. Left and Right still step through them.
     /// </summary>
     public bool Segments { get; set; }
 
-    /// <summary>The option under the pointer at <paramref name="x"/> (units) when its options stand side by side.</summary>
-    public int SegmentAt(float x) =>
-        Options.Length == 0 || Rect.Width <= 0f ? -1 : Math.Clamp((int)((x - Rect.X) / (Rect.Width / Options.Length)), 0, Options.Length - 1);
+    /// <summary>Returns the option under the pointer at <paramref name="x"/> (units) when its options are side by side.</summary>
+    public int SegmentAt(float x)
+    {
+        var options = Current;
+        return options.Length == 0 || Rect.Width <= 0f ? -1 : Math.Clamp((int)((x - Rect.X) / (Rect.Width / options.Length)), 0, options.Length - 1);
+    }
 
     int pressedAt = -1;
 
@@ -274,7 +288,7 @@ public sealed class Toggle : Worked
     protected override Vector2 MeasureContent(Vector2 room)
     {
         float w = 0;
-        foreach (var o in Options) w = MathF.Max(w, Letters.Measure(Style.Lettering, o, Style.Em));
+        foreach (var o in Current) w = MathF.Max(w, Letters.Measure(Style.Lettering, o, Style.Em));
         return new Vector2(w + 120f, Style.Em * 1.7f);
     }
 
@@ -293,12 +307,13 @@ public sealed class Toggle : Worked
     public override void Activate(Screen screen)
     {
         // A click on one of its side-by-side options picks that one; Enter (or a click on a plain toggle) goes to the next.
-        if (pressedAt >= 0 && pressedAt < Options.Length)
+        var options = Current;
+        if (pressedAt >= 0 && pressedAt < options.Length)
         {
             int at = pressedAt;
             pressedAt = -1;
-            if (Scope.Text(Field) == Options[at]) return;
-            Scope.Set(Field, Options[at]);
+            if (Scope.Text(Field) == options[at]) return;
+            Scope.Set(Field, options[at]);
             Fire(screen);
             return;
         }
@@ -307,19 +322,121 @@ public sealed class Toggle : Worked
 
     public override bool Nudge(Screen screen, int direction)
     {
-        if (Options.Length == 0) return true;
-        int at = Array.IndexOf(Options, Scope.Text(Field));
-        int next = at < 0 ? 0 : ((at + direction) % Options.Length + Options.Length) % Options.Length;
-        Scope.Set(Field, Options[next]);
+        var options = Current;
+        if (options.Length == 0) return true;
+        int at = Array.IndexOf(options, Scope.Text(Field));
+        int next = at < 0 ? 0 : ((at + direction) % options.Length + options.Length) % options.Length;
+        Scope.Set(Field, options[next]);
         Fire(screen);
         return true;
     }
 }
 
 /// <summary>
-/// A meter (the HUD's bars): a track filled from its left by the share the data's number <see cref="Field"/> names
-/// (0 to 1, kept within), in <see cref="Fill"/>'s colour over <see cref="Track"/>'s, with a thin <see cref="Edge"/> round
-/// it. Each colour may be named from the data (<c>"{slotTone}"</c>). It shows; it is not worked.
+/// A drop-down list (Vitomir's own, 2.0, for the Advanced Graphical Settings page): a box showing the chosen option, with an arrow
+/// head pointing down. A click, Enter or Space opens its options as a list under it, over everything else on the screen (above it
+/// when there is no room below). A click on an option, or Enter on the one the arrow keys reach, chooses it and closes the list;
+/// Escape or a click anywhere else closes it unchanged (<see cref="Screen.OpenList"/>). While it is closed, Left and Right still
+/// step through the options. Its options are <see cref="Options"/>, or the data's <see cref="OptionsFrom"/> separated by <c>|</c>.
+/// </summary>
+public sealed class Dropdown : Worked
+{
+    public string Field { get; set; } = "";
+    public string[] Options { get; set; } = [];
+
+    /// <summary>The data's value that holds the options instead, separated by <c>|</c>, or null for <see cref="Options"/>.</summary>
+    public string? OptionsFrom { get; set; }
+
+    /// <summary>The current options: the data's (<see cref="OptionsFrom"/>), or else <see cref="Options"/>.</summary>
+    public string[] Current => OptionsFrom is { Length: > 0 } from && Scope.Text(from) is { Length: > 0 } words ? words.Split('|') : Options;
+
+    public TextStyle Style { get; set; } = Theme.Styles["value"];
+
+    /// <summary>The height of one option's row in the open list, in units.</summary>
+    public float RowHeight => Style.Em * 1.6f;
+
+    /// <summary>The index of the chosen option among <see cref="Current"/>, or −1.</summary>
+    public int Chosen => Array.IndexOf(Current, Scope.Text(Field));
+
+    protected override Vector2 MeasureContent(Vector2 room)
+    {
+        float w = 0;
+        foreach (var o in Current) w = MathF.Max(w, Letters.Measure(Style.Lettering, o, Style.Em));
+        return new Vector2(w + 120f, Style.Em * 1.7f);
+    }
+
+    /// <summary>
+    /// Returns where its open list goes on a screen <paramref name="height"/> units high: under the box, as wide as the box, with a row
+    /// for each option, or above the box when the list would go past the screen's bottom edge.
+    /// </summary>
+    public UiRect ListRect(float height)
+    {
+        float h = Current.Length * RowHeight + 8f;
+        float below = Rect.Bottom + 2f;
+        float y = below + h > height && Rect.Y - 2f - h >= 0f ? Rect.Y - 2f - h : below;
+        return new UiRect(Rect.X, y, Rect.Width, h);
+    }
+
+    /// <summary>Returns the option's row in the open list at <paramref name="y"/> (units), or −1 when it is on none.</summary>
+    public int RowAt(UiRect list, float x, float y)
+    {
+        if (!list.Contains(x, y)) return -1;
+        int row = (int)((y - list.Y - 4f) / RowHeight);
+        return row >= 0 && row < Current.Length ? row : -1;
+    }
+
+    public override void Draw(Painter p)
+    {
+        bool chosen = p.Focused(this), open = p.Screen.OpenList == this;
+        p.Solid(Rect, Theme.Colours[p.Pressed(this) || open ? "pressed" : chosen ? "chosen" : "cell"]);
+        p.Edge(Rect, chosen || open ? 2f : 1f, Theme.Colours[chosen || open ? "chosenEdge" : "cellEdge"]);
+        var box = new UiRect(Rect.X, Rect.Y, Rect.Width - 44f, Rect.Height);
+        p.Text(Scope.Text(Field), Style, box, TextAlign.Centre, chosen ? Theme.Colours["bright"] : null);
+        p.ArrowAt(Rect.Right - 24f, Rect.Y + Rect.Height * 0.5f, Rect.Height * 0.3f, open ? -1 : +1, Theme.Colours[chosen || open ? "chosenEdge" : "muted"]);
+    }
+
+    /// <summary>Draws the open list over the screen for <see cref="Screen.Draw"/>: its rows, with the one the pointer or the keys are on highlighted.</summary>
+    public void DrawList(Painter p, UiRect list, int lit)
+    {
+        p.Solid(list, Theme.Colours["cell"]);
+        p.Edge(list, 2f, Theme.Colours["chosenEdge"]);
+        var options = Current;
+        int now = Chosen;
+        for (int i = 0; i < options.Length; i++)
+        {
+            var row = new UiRect(list.X + 2f, list.Y + 4f + i * RowHeight, list.Width - 4f, RowHeight);
+            if (i == lit) p.Solid(row, Theme.Colours["chosen"]);
+            p.Text(options[i], Style, row, TextAlign.Centre, Theme.Colours[i == lit || i == now ? "bright" : "value"]);
+            if (i == now) p.Arrow(row.X + 30f, row.Y + row.Height * 0.5f, 10f, +1, Theme.Colours["chosenEdge"]);
+        }
+    }
+
+    /// <summary>Chooses option <paramref name="index"/>: sets the data, and fires its action when the value changed.</summary>
+    public void Pick(Screen screen, int index)
+    {
+        var options = Current;
+        if (index < 0 || index >= options.Length || Scope.Text(Field) == options[index]) return;
+        Scope.Set(Field, options[index]);
+        Fire(screen);
+    }
+
+    public override void Activate(Screen screen) => screen.Drop(this);
+
+    public override bool Nudge(Screen screen, int direction)
+    {
+        var options = Current;
+        if (options.Length == 0) return true;
+        int at = Chosen;
+        int next = at < 0 ? 0 : Math.Clamp(at + direction, 0, options.Length - 1);
+        Pick(screen, next);
+        return true;
+    }
+}
+
+/// <summary>
+/// A meter (the HUD's bars): a track filled from its left by the share the data's number <see cref="Field"/> gives (0 to 1,
+/// clamped), in <see cref="Fill"/>'s color over <see cref="Track"/>'s, with a thin <see cref="Edge"/> around it. Each color may
+/// come from the data (<c>"{slotTone}"</c>). It only displays; it can't be operated.
 /// </summary>
 public sealed class Meter : Piece
 {
@@ -342,19 +459,19 @@ public sealed class Meter : Piece
     }
 }
 
-/// <summary>A piece the file named but no one has registered (or nothing at all): it takes no room and draws nothing.</summary>
+/// <summary>A piece the file named but no one has registered (or no piece at all): it takes no room and draws nothing.</summary>
 public sealed class Nothing : Piece
 {
     public override void Draw(Painter p) { }
 }
 
-/// <summary>What a piece asks of the host: an action's name, its argument (names filled in), the data it was in, and the piece.</summary>
+/// <summary>What a piece asks of the host: an action's name, its argument (names filled in), the data it was in, and the piece itself.</summary>
 public readonly record struct UiAction(string Name, string Argument, ScreenData Scope, Piece? Source)
 {
     public override string ToString() => Argument.Length == 0 ? Name : $"{Name}({Argument})";
 }
 
-/// <summary>The keys a screen answers (the host turns its own key events into these). Space works the focused piece; Enter works the default button from a checkbox or a radio.</summary>
+/// <summary>The keys a screen responds to (the host turns its own key events into these). Space activates the focused piece; Enter activates the default button from a checkbox or a radio.</summary>
 public enum UiKey : byte { Up, Down, Left, Right, Tab, BackTab, Enter, Escape, Space, AltUp, AltDown }
 
 internal static class Invariant

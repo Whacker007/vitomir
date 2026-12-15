@@ -2,14 +2,15 @@
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 using System.Text;
 using System.Text.Json.Nodes;
-using Vitomir.Engine.Levels.Cells;
+using Vitomir.LevelCook;
 using Vitomir.Formats.L2;
-using Vitomir.Render.Modern;
+using Vitomir.Platform.Render.Modern;
+using TextureKind = Vitomir.Platform.Render.Level.TextureKind;
 
 namespace Vitomir.Render.Tests;
 
 /// <summary>
-/// the tiling flag on the CPU (ours): the glTF reader
+/// the tiling flag on the CPU (Vitomir's own): the glTF reader
 /// takes <c>extras.tiling</c> (the levels' shared contract), a stain decal over a hex-tiled surface takes the
 /// surface's cells on the set it borrows the surface's maps through, the cook's definition carries both into the L2
 /// material and back, a material from an older package (no <c>tiling</c>) still loads as a plain repeat, and the
@@ -18,7 +19,7 @@ namespace Vitomir.Render.Tests;
 public class ModernHexTests
 {
     /// <summary>
-    /// A quad's glTF with three materials over four textures (colour, normal, packed occlusion-roughness-metal, height):
+    /// A quad's glTF with three materials over four textures (color, normal, packed occlusion-roughness-metal, height):
     /// hex-tiled cobbles, a stain decal on them borrowing their normal and packed maps through set 1, and plaster with
     /// no tiling.
     /// </summary>

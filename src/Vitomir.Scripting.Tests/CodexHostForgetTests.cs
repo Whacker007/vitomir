@@ -3,7 +3,7 @@
 namespace Vitomir.Scripting.Tests;
 
 /// <summary>
-/// **<see cref="CodexHost.Forget"/>** drops every native and the judge. The story sweep calls it after each place: the
+/// <see cref="CodexHost.Forget"/> drops every native and the judge. The story sweep calls it after each place: the
 /// scripts' class loader keeps its host for the process, and through the natives' closures every finished place's game
 /// stayed alive, until the multiplayer sweep ran out of memory a hundred places in.
 /// </summary>

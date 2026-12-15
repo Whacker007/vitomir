@@ -6,7 +6,7 @@ using Vitomir.Formats.L2;
 namespace Vitomir.Formats.Tests;
 
 /// <summary>
-/// **The L2 container** (ours): a cell's chunks come back from a write and a
+/// The L2 container (Vitomir's own): a cell's chunks come back from a write and a
 /// read in their order, with the chunks this build does not know kept byte for byte (the format's
 /// inert extras); a manifest keeps the properties it does not know; the anchor chunk carries its
 /// records whole; and the legacy encoder writes every shipped `.nil` back byte for byte from the
@@ -109,7 +109,7 @@ public class L2FormatTests
 
     /// <summary>
     /// Zeroes the bytes after the NUL in each of the NIL's 32-byte material names (they follow the
-    /// 8-byte header, the 72-byte global light and the 12-byte ambient colour and a u32 count) and
+    /// 8-byte header, the 72-byte global light and the 12-byte ambient color and a u32 count) and
     /// returns how many were not zero already.
     /// </summary>
     static int ClearMaterialTails(byte[] data, int materials)

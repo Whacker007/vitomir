@@ -65,9 +65,9 @@ public sealed record NddDiscipline(
     public const int Levels = 5;
 
     /// <summary>
-    /// Blood to cast at a level. **Levels count from zero**, as they do for an effect
+    /// Blood to cast at a level. <b>Levels count from zero</b>, as they do for an effect
     /// (<see cref="NedEffect.At"/>), and the engine indexes the cost table by the level directly —
-    /// **including at level −1**, a discipline known and not yet learnt, where the same arithmetic
+    /// <b>including at level −1</b>, a discipline known and not yet learnt, where the same arithmetic
     /// lands on the word before the table, which is <see cref="Experience"/>. The AI's
     /// chooser prices such a discipline that way, 250 to 1500 blood, which is why an
     /// NPC never reaches for one.
@@ -78,7 +78,7 @@ public sealed record NddDiscipline(
     public int RecastAt(int level) => level == -1 ? BloodCost[Levels - 1] : RecastMs[Math.Clamp(level, 0, Levels - 1)];
 
     /// <summary>
-    /// The name as the engine keeps it: **lower-cased** by the loader before it is stored
+    /// The name as the engine keeps it: <b>lower-cased</b> by the loader before it is stored
     /// (`_strlwr`), and so what `actorcast` hands a script.
     /// </summary>
     public string EngineName => Name.ToLowerInvariant();
@@ -148,7 +148,7 @@ public sealed class NddFile
     }
 
     /// <summary>
-    /// The stat checks, **compacted** as the loader compacts them: a pair whose
+    /// The stat checks, <b>compacted</b> as the loader compacts them: a pair whose
     /// stat column begins with `-`, or whose stat is not one of the nineteen (`atoi` ≥ 19, which
     /// takes in a negative one read unsigned), is skipped and the next one moves up. Reading every
     /// pair instead would turn each `-` into "stat 0 at most 0" — Strength ≤ 0 — and refuse every
@@ -212,7 +212,7 @@ public sealed class NdgFile
     /// <summary>A group by name, case-insensitively, or null.</summary>
     public NdgGroup? this[string name] => All.FirstOrDefault(g => g.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>Where a group sits in file order, or −1.</summary>
+    /// <summary>Returns where a group sits in file order, or −1.</summary>
     public int IndexOf(string name)
     {
         for (int i = 0; i < All.Count; i++)

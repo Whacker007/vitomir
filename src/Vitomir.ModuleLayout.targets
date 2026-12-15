@@ -6,6 +6,7 @@
          Modules\<VitomirModuleFolder>\module.json
          Modules\<VitomirModuleFolder>\bin\<the module's assembly>
          Modules\<VitomirModuleFolder>\Data\...
+         Modules\<VitomirModuleFolder>\Language\<language>\*.json   (its texts, the platform's strings)
 
        A module project sets VitomirModuleFolder and imports this file: it then answers GetModuleLayout with its
        files and where each goes. A project that runs modules (the program, a module's tests) references each
@@ -21,6 +22,7 @@
     <VitomirModuleFile Include="Content\**\*" LayoutPath="Content\%(RecursiveDir)%(Filename)%(Extension)" />
     <VitomirModuleFile Include="Interface\**\*" LayoutPath="Interface\%(RecursiveDir)%(Filename)%(Extension)" />
     <VitomirModuleFile Include="Overrides\**\*" LayoutPath="Overrides\%(RecursiveDir)%(Filename)%(Extension)" />
+    <VitomirModuleFile Include="Language\**\*" LayoutPath="Language\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
   <Target Name="GetModuleLayout" Returns="@(_VitomirModuleLayout)" Condition="'$(VitomirModuleFolder)' != ''">
@@ -30,7 +32,7 @@
       <_VitomirModuleLayout Include="$(TargetDir)$(TargetName).pdb" Condition="Exists('$(TargetDir)$(TargetName).pdb')" LayoutPath="bin\$(TargetName).pdb" ModuleFolder="$(VitomirModuleFolder)" />
     </ItemGroup>
     <!-- A module that ships libraries of its own (VitomirModuleDependencies, the Classic module's engine, scripting,
-         IKVM's runtime and its ikvm\ folder, the converted ecj, NLayer, DotRecast, BCnEncoder) has its whole output folder
+         IKVM's runtime and its ikvm\ folder, the converted ecj, NLayer) has its whole output folder
          laid out in bin\, but for the platform's own libraries (the program has those, and one copy serves every module)
          and what only a program reads (deps.json, runtimeconfig.json) or a run leaves (cache\); nor SDL, managed or native,
          which the Classic module's frame controller reaches through the platform's renderer and the program's host, and the

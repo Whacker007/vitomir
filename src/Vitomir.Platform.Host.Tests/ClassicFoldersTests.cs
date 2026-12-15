@@ -8,7 +8,7 @@ using Vitomir.Platform.Windowing;
 namespace Vitomir.Platform.Host.Tests;
 
 /// <summary>
-/// **The Classic module's own folder, its window's settings and its switches under the platform** (the end of a comparison with 1.1
+/// The Classic module's own folder, its window's settings and its switches under the platform (the end of a comparison with 1.1
 /// and its window's): the module's things in
 /// <c>&lt;user data&gt;\Modules\classic\</c> (<c>VITOMIR_USERDATA</c> naming the user data, so each test keeps a folder of its own),
 /// a save made there and loaded from there, the window's keys in the platform's <c>Games\classic\window.json</c> and not the
@@ -62,13 +62,13 @@ public sealed class ClassicFoldersTests : IDisposable
     }
 
     [Fact]
-    public void The_manifest_declares_the_players_switches_and_asks_for_platform_1_5_0()
+    public void The_manifest_declares_the_players_switches_and_asks_for_platform_1_11_0()
     {
         var problems = new List<string>();
         var m = ModuleManifest.Parse(File.ReadAllText(Path.Combine(ModuleLoader.ProgramModules, "Classic", ModuleManifest.FileName)), "module.json", problems)!;
         Assert.Empty(problems);
         Assert.Equal(PlatformApi.Version, m.Platform);
-        Assert.Equal(new ModuleVersion(1, 5, 0), m.Platform);   // 1.4.0; the pushed frame (LoopContext.Host, HostFrame.TimeNs, the host's wait)
+        Assert.Equal(new ModuleVersion(2, 16, 0), m.Platform);   // 1.13.0 a lasting name released, the policy's seconds; 1.14.0 timers on a place's clock; 1.15.0 the world's words; 1.16.0 the story's model; 1.17.0 the scenes; 1.18.0 the movement slots' interfaces; 1.19.0 the story as data; 1.20.0 the dialogue; 1.21.0 the inventories; 1.22.0 an item placed by a game's own rules; 1.23.0 the orders; 1.24.0 the host's services; 1.25.0 the 1.1 look's data; 1.26.0 the look as a service; 2.0.0 one loop for every module; 2.1.0 the network as a service; 2.2.0 the rest of the host through the door; 2.14.0 the modern look's opening; 2.15.0 the actions at the door
         var names = m.Switches.Select(s => s.Name).ToHashSet();
         foreach (var players in new[] { "window", "fullscreen", "borderless", "size", "gpu", "ui-layout", "skip-intro", "no-video", "mute", "fix", "qol", "no-qol", "load", "menu", "new-game", "streamer" })
             Assert.Contains(players, names);
@@ -82,7 +82,7 @@ public sealed class ClassicFoldersTests : IDisposable
     }
 
     /// <summary>
-    /// **The network's shortcuts stay a developer's**: <c>--host</c> (with a dedicated host's switches beside
+    /// The network's shortcuts stay a developer's: <c>--host</c> (with a dedicated host's switches beside
     /// it, which are a player's) is refused without <c>--developer</c>, before anything runs, in one line naming <c>--host</c> alone and
     /// <c>--developer</c>; and the refusal never echoes a password.
     /// </summary>
@@ -94,13 +94,15 @@ public sealed class ClassicFoldersTests : IDisposable
         var refusal = Assert.Single(log.Split('\n'), l => l.Contains("refused: ", StringComparison.Ordinal));
         Assert.Contains("refused: --host is not one of the game classic's players' switches", refusal);
         Assert.Contains("needs --developer", refusal);
+        // A player's run, so the refusal would be a box; the test run's setting keeps it off the screen (ErrorBoxTests).
+        Assert.Contains("no box: VITOMIR_NO_BOXES is 1", output);
         foreach (var players in new[] { "--moderated", "--mp-chronicle", "--password", "--no-upnp" }) Assert.DoesNotContain(players, refusal);
         Assert.DoesNotContain("Qx7ZebraLantern", log + output);
         Assert.False(Directory.Exists(Module));
     }
 
     /// <summary>
-    /// **<c>--streamer</c> is a player's**: declared in the manifest, taken with no <c>--developer</c>, and streamer mode is
+    /// <c>--streamer</c> is a player's: declared in the manifest, taken with no <c>--developer</c>, and streamer mode is
     /// on for that run alone (the program's log says so; nothing kept, the platform's setting file is not written).
     /// </summary>
     [Fact]
@@ -151,16 +153,16 @@ public sealed class ClassicFoldersTests : IDisposable
     }
 
     /// <summary>
-    /// **A tool's switch is refused, naming vitomir-tools** (a finding: with <c>--developer</c> the tools' switches were
-    /// taken as a developer's and the run went on into the game): each of the 32 (<see cref="ToolSwitches.Names"/>, held equal to the
+    /// A tool's switch is refused, naming vitomir-tools (a finding: with <c>--developer</c> the tools' switches were
+    /// taken as a developer's and the run went on into the game): each of the 31 (<see cref="ToolSwitches.Names"/>, held equal to the
     /// tools' own list by <c>ToolsProgramTests</c>) ends the platform's program at once, with and without <c>--developer</c>, in one
-    /// line naming <c>vitomir-tools</c>, exit code 2, nothing made in the module's folder. Under the platform's own game the two it
-    /// reads itself (<c>--place</c>, <c>--gait</c>) are its own; the rest are refused there too.
+    /// line naming <c>vitomir-tools</c>, exit code 2, nothing made in the module's folder. Under the platform's own game the one it
+    /// reads itself (<c>--gait</c>) is its own; the rest are refused there too (<c>--place</c>, the platform's alone, is no tool's).
     /// </summary>
     [Fact]
     public void A_tools_switch_is_refused_in_one_line_naming_vitomir_tools()
     {
-        Assert.Equal(33, ToolSwitches.Names.Length);                 // --recook, --template and --format the last three
+        Assert.Equal(31, ToolSwitches.Names.Length);                 // --model-profile the last added
         foreach (var tool in ToolSwitches.Names)
             foreach (var developer in new[] { false, true })
             {
@@ -174,7 +176,8 @@ public sealed class ClassicFoldersTests : IDisposable
             }
         Assert.Equal("--things", ToolSwitches.First(["--game", "enhanced", "--things"], moduleLoop: false));
         Assert.Null(ToolSwitches.First(["--place", "Prague", "--gait", "walk"], moduleLoop: false));
-        Assert.Equal("--place", ToolSwitches.First(["--place", "Prague"], moduleLoop: true));
+        Assert.Equal("--gait", ToolSwitches.First(["--gait"], moduleLoop: true));
+        Assert.Null(ToolSwitches.First(["--place", "Prague"], moduleLoop: true));          // the platform's alone
     }
 
     [Fact]
@@ -225,7 +228,7 @@ public sealed class ClassicFoldersTests : IDisposable
         // A player's run (no harness switch: kept) of a window (the player chose one: fullscreen off), closed from the main
         // menu as its close button does (`quit`): the window's place is written to the platform's file for the game. The
         // window comes up at the safeguard's fallback, whose size is the desktop's to decide (1600x900 on a 7680x1440 desktop,
-        // smaller in the cloud), so nothing here clicks a button by its place or names a size (a click meant for Quit
+        // smaller on an offscreen run), so nothing here clicks a button by its place or names a size (a click meant for Quit
         // at one size missed at another and the run never ended; a scripted resize is put back on Windows, the edges not
         // dragging).
         new GameWindowSettings(window).Write([new("fullscreen", "off")]);

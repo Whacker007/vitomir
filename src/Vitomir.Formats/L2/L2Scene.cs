@@ -8,7 +8,7 @@ using System.Text.RegularExpressions;
 namespace Vitomir.Formats.L2;
 
 /// <summary>
-/// **Ours: the 1.1 scene a cell level stands for** (manifest key <c>scene</c>).
+/// Vitomir's own: the 1.1 scene a cell level stands for (manifest key <c>scene</c>).
 /// A cell level made on a 1.1 level's plan can carry that level's scene: its people, signs, containers,
 /// triggers and scripts. The package holds none of it — only which scene, by name: <see cref="Level"/> is the
 /// 1.1 level whose own scene (<c>scenes/LEVEL.nsd</c>: the lanterns, barrels, exits and starts) the cell level
@@ -42,7 +42,7 @@ public sealed class L2Scene
     [JsonExtensionData] public Dictionary<string, JsonElement>? Unknown { get; set; }
 
     /// <summary>
-    /// The classes a drop rule can name (ours), each a list of template-name patterns: 1.1's street lanterns
+    /// The classes a drop rule can name (Vitomir's own), each a list of template-name patterns: 1.1's street lanterns
     /// and torches, its doors, its wells and its shop signs — the things the Old Town generator makes its own of.
     /// </summary>
     public static readonly IReadOnlyDictionary<string, string[]> Classes = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
@@ -53,10 +53,10 @@ public sealed class L2Scene
         ["sign"] = ["*sign*"],
     };
 
-    /// <summary>What is hidden when the manifest names no rule (ours): 1.1's click exits.</summary>
+    /// <summary>What is hidden when the manifest names no rule (Vitomir's own): 1.1's click exits.</summary>
     public static readonly string[] DefaultHide = ["tracker_thing"];
 
-    /// <summary>Whether the rules hide the thing's model (<see cref="Hide"/>, or <see cref="DefaultHide"/> when there is none).</summary>
+    /// <summary>Returns whether the rules hide the thing's model (<see cref="Hide"/>, or <see cref="DefaultHide"/> when there is none).</summary>
     public bool Hides(string scene, int index, string template) =>
         Matches(Hide ?? [.. DefaultHide], scene, index, template);
 
@@ -64,13 +64,13 @@ public sealed class L2Scene
     public const string AllProps = "class:props";
 
     /// <summary>
-    /// What a cell level drops when its layout carries a scene and names no rule of its own (ours): 1.1's
+    /// What a cell level drops when its layout carries a scene and names no rule of its own (Vitomir's own): 1.1's
     /// lanterns, which the generator's own lanterns stand in for.
     /// </summary>
     public static readonly string[] DefaultDrop = ["class:lantern"];
 
     /// <summary>
-    /// Whether the rules drop the thing numbered <paramref name="index"/> in the scene called
+    /// Returns whether the rules drop the thing numbered <paramref name="index"/> in the scene called
     /// <paramref name="scene"/>, placed from <paramref name="template"/>: some <see cref="Drop"/> entry matches
     /// (<paramref name="prop"/> says its type is a prop, for <see cref="AllProps"/>) and no <see cref="Keep"/>
     /// entry does. Names are compared without regard to case.
@@ -97,7 +97,7 @@ public sealed class L2Scene
         return false;
     }
 
-    /// <summary>Whether <paramref name="name"/> is <paramref name="pattern"/>, a name in which <c>*</c> stands for any run of characters.</summary>
+    /// <summary>Returns whether <paramref name="name"/> is <paramref name="pattern"/>, a name in which <c>*</c> stands for any run of characters.</summary>
     public static bool Like(string pattern, string name) =>
         Regex.IsMatch(name, "^" + Regex.Escape(pattern).Replace("\\*", ".*") + "$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
@@ -144,8 +144,8 @@ public sealed class L2Scene
     public const string ThingAtAnchor = "thing-at";
 
     /// <summary>
-    /// **Things moved by anchors**: the layout's <c>scene.place</c> — each
-    /// <c>{"id": "OTDY_4_1/things/0", "position": [x, y, z], "rotation": [0, 0, yaw]}</c>, metres and degrees
+    /// Things moved by anchors: the layout's <c>scene.place</c> — each
+    /// <c>{"id": "OTDY_4_1/things/0", "position": [x, y, z], "rotation": [0, 0, yaw]}</c>, meters and degrees
     /// in the level's frame, the rotation optional — as anchors of kind <see cref="ThingAnchor"/> (or
     /// <see cref="ThingAtAnchor"/> when no rotation is given) for the manifest. When the level loads, a placed thing of the scene with an anchor of its id stands where the
     /// anchor says instead of where 1.1 has it (and faces the anchor's way when it gives one); its height is

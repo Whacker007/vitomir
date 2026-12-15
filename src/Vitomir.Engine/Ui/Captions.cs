@@ -9,7 +9,7 @@ namespace Vitomir.Engine.Ui;
 /// <paramref name="TotalMs"/> that fades in over the first <paramref name="FadeInMs"/> and out over
 /// the last <paramref name="FadeOutMs"/> (which scales the pane's alpha by 255).
 ///
-/// <paramref name="X"/>, <paramref name="Y"/> is the pane's **bottom left**, like every other pane
+/// <paramref name="X"/>, <paramref name="Y"/> is the pane's <b>bottom left</b>, like every other pane
 /// (the space counts up from the bottom). The pane is <c>(<paramref name="Lines"/> + 1)</c> of the
 /// font's line height tall (<c>(lines + 1) * font height</c>) and its text is set from
 /// the top, so the words sit <see cref="PenY"/> above where the pane is stood — not on
@@ -44,7 +44,7 @@ public sealed record Caption(string Text, string Font, float X, float Y, int Sta
         return 1f;
     }
 
-    /// <summary>Whether its time is up — the frame after which it is gone.</summary>
+    /// <summary>Returns whether its time is up — the frame after which it is gone.</summary>
     public bool Over(int nowMs) => nowMs > StartMs + TotalMs;
 }
 
@@ -73,7 +73,7 @@ public sealed class Captions
     public const int EndFadeInMs = 500;
 
     /// <summary>
-    /// **The words over the world when the game is lost** (single player): one
+    /// The words over the world when the game is lost (single player): one
     /// floating pane stood at (20, 430) — <c>0x14</c>, <c>0x1ae</c>, near the top left — three lines
     /// of the default font tall, holding the headline and then "Press Esc to load saved game." added
     /// under it. The pane's text box is made without word wrap (its flags are left at 0)
@@ -93,15 +93,15 @@ public sealed class Captions
     }
 
     /// <summary>
-    /// **The engine's six fonts by number** (its font table, loaded at start-up): 0 `DefaultFont`, 1 `DefaultFont10`,
+    /// The engine's six fonts by number (its font table, loaded at start-up): 0 `DefaultFont`, 1 `DefaultFont10`,
     /// 2 `DefaultFont15`, 3 `DefaultFont20`, 4 `morpheus15`, 5 `morpheus20`.
     /// </summary>
     public static readonly string[] Fonts = ["DefaultFont", "DefaultFont10", "DefaultFont15", "DefaultFont20", "morpheus15", "morpheus20"];
 
     /// <summary>
-    /// **A script's floating text** (`Codex.DisplayFloatText`), as 1.1 puts it up. The font is by the size asked for:
-    /// 10, 15 or 20 is <c>DefaultFont10</c>, <c>15</c> or <c>20</c>, anything else <c>DefaultFont</c>. Then **the native hands the
-    /// floating text one number short**: the text's maker takes its life, its two fades, the pane's
+    /// A script's floating text (`Codex.DisplayFloatText`), as 1.1 puts it up. The font is by the size asked for:
+    /// 10, 15 or 20 is <c>DefaultFont10</c>, <c>15</c> or <c>20</c>, anything else <c>DefaultFont</c>. Then <b>the native hands the
+    /// floating text one number short</b>: the text's maker takes its life, its two fades, the pane's
     /// <see cref="Caption.Lines"/>, x, y and a rising speed, and the native passes the life, the two fades, then the script's
     /// x, y and scroll speed and a 0. So the script's <paramref name="x"/> is the pane's lines, its <paramref name="y"/> is
     /// where the pane stands across, its <paramref name="scrollSpeed"/> where it stands up from the bottom, and nothing a
@@ -122,8 +122,8 @@ public sealed class Captions
     public const string TitleFont = "morpheus20";
 
     /// <summary>
-    /// **The chapter title** (as a level starts): a place entered with a chapter scene
-    /// laid over it announces the chapter — the string table's <c>&lt;scene&gt;S</c>, centred across
+    /// The chapter title (as a level starts): a place entered with a chapter scene
+    /// laid over it announces the chapter — the string table's <c>&lt;scene&gt;S</c>, centered across
     /// the screen in a pane stood at y = 400, for eight seconds with two of fade at each end. The pane
     /// is two lines tall (the call passes 1 for <see cref="Caption.Lines"/>) and the line is written
     /// at its top, so the words' baseline is at 420 — 60 below the top of the screen, which is

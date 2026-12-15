@@ -6,19 +6,19 @@ using System.Text.Json;
 namespace Vitomir.Engine.Ui;
 
 /// <summary>
-/// **A face of our own lettering** (ours): the measures of one of Vitomir's own faces and its
+/// A face of Vitomir's own lettering (Vitomir's own): the measures of one of Vitomir's own faces and its
 /// distance-field atlas, both made by `tools/ui/font/` and shipped inside the engine (`Fonts/&lt;name&gt;.json` and
 /// `.png`). 1.1's own fonts are bitmap strips (<c>NfdFont</c>); this is drawn from distances, so one atlas serves every
 /// size and the renderer can give it an outline, a shadow or a glow.
 ///
-/// Sizes here are an **em**: a glyph's box and advance are fractions of it, so the caller says how many of its own
+/// Sizes here are an <b>em</b>: a glyph's box and advance are fractions of it, so the caller says how many of its own
 /// units an em is (sheet units on 1.1's screens) and everything scales with it.
 /// </summary>
 public sealed class Lettering
 {
     /// <summary>
     /// One glyph: how far the pen moves, its box (ems, y up from the baseline: the letter and the room its distances
-    /// run into), its place in the atlas, and the letter's own ink, bottom and top (ems), which is what centres a
+    /// run into), its place in the atlas, and the letter's own ink, bottom and top (ems), which is what centers a
     /// word in a box.
     /// </summary>
     public readonly record struct Glyph(float Advance, float Left, float Bottom, float Right, float Top, int X, int Y, int W, int H,
@@ -40,7 +40,7 @@ public sealed class Lettering
     /// <summary>The face's ascender and descender, in ems.</summary>
     public float Ascender { get; }
     public float Descender { get; }
-    /// <summary>The atlas as shipped: a greyscale PNG, 128 on the outline (the renderer decodes and uploads it).</summary>
+    /// <summary>The atlas as shipped: a grayscale PNG, 128 on the outline (the renderer decodes and uploads it).</summary>
     public byte[] AtlasPng { get; }
 
     Lettering(string name, JsonElement meta, byte[] png)
@@ -78,7 +78,7 @@ public sealed class Lettering
     public IEnumerable<char> Characters => glyphs.Keys.Select(k => (char)k);
 
     /// <summary>
-    /// How wide <paramref name="text"/> is at an em of <paramref name="size"/>, with <paramref name="tracking"/> (a
+    /// Returns how wide <paramref name="text"/> is at an em of <paramref name="size"/>, with <paramref name="tracking"/> (a
     /// fraction of the em) between letters: the sum of the advances, less the tracking after the last.
     /// </summary>
     public float Measure(ReadOnlySpan<char> text, float size, float tracking = 0f)
@@ -93,7 +93,7 @@ public sealed class Lettering
     }
 
     /// <summary>
-    /// How far <paramref name="text"/>'s ink reaches below its baseline and above it at an em of <paramref name="size"/>
+    /// Returns how far <paramref name="text"/>'s ink reaches below its baseline and above it at an em of <paramref name="size"/>
     /// (the lowest bottom and the highest top of its letters, negative below): zero for a line with nothing drawn.
     /// </summary>
     public (float Bottom, float Top) Ink(ReadOnlySpan<char> text, float size)
@@ -137,7 +137,7 @@ public sealed class Lettering
 
     /// <summary>
     /// The faces shipped: the display capitals; the lower case in 1.1's own style for its screens (with its figures, marks
-    /// and accented letters); and the book face, our text face, for sentences.
+    /// and accented letters); and the book face, Vitomir's text face, for sentences.
     /// </summary>
     public const string Capitals = "capitals", Uncial = "uncial", Book = "book";
 }

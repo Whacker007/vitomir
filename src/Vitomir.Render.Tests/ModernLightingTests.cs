@@ -2,12 +2,13 @@
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 using System.Numerics;
 using Vitomir.Engine.World;
-using Vitomir.Render.Modern;
+using Vitomir.Platform.Render.Modern;
+using FreeCamera = Vitomir.Platform.Render.Modern.FreeCamera;
 
 namespace Vitomir.Render.Tests;
 
 /// <summary>
-/// The arithmetic of the modern path's lighting and screen effects (ours), none of it needing a GPU: the
+/// The arithmetic of the modern path's lighting and screen effects (Vitomir's own), none of it needing a GPU: the
 /// ambient light's spherical harmonics, ambient occlusion's arc integral, the local lights' attenuation
 /// and cone and their sorting into clusters, the haze's phase function, the bloom's threshold, AgX, the
 /// lens flare's ghosts, and the looks and scene dressing.
@@ -228,6 +229,10 @@ public class ModernLightingTests
         };
         Assert.Equal([1, 3], ModernLights.PickShadowed(lights, camera.Position, 2, planes));
         Assert.Empty(ModernLights.PickShadowed(lights, camera.Position, 0, planes));
+        // A light that casts no shadows (a level's candle) never takes a slot: the next brightest does.
+        var candle = lights.ToList();
+        candle[1] = candle[1] with { CastsShadows = false };
+        Assert.Equal([3, 0], ModernLights.PickShadowed(candle, camera.Position, 2, planes));
         var packed = ModernLights.Pack(lights, [1, 3]);
         Assert.Equal(-1f, packed[0 * 4 + 3].Z);
         Assert.Equal(0f, packed[1 * 4 + 3].Z);
@@ -363,7 +368,7 @@ public class ModernLightingTests
             var a = p - sun; var b = new Vector2(0.5f) - sun;
             Assert.InRange(a.X * b.Y - a.Y * b.X, -1e-5f, 1e-5f);
         }
-        // A sun at the centre folds every ghost onto it.
+        // A sun at the center folds every ghost onto it.
         Assert.All(ModernMath.FlarePositions(new Vector2(0.5f)), p => Assert.Equal(new Vector2(0.5f), p));
     }
 

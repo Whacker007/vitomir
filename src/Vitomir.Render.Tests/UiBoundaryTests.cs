@@ -7,7 +7,7 @@ using Vitomir.Engine.Ui;
 namespace Vitomir.Render.Tests;
 
 /// <summary>
-/// **Where the line falls for the interface**: the 2D backend (<see cref="UiRenderer"/>)
+/// Where the line falls for the interface: the 2D backend (<see cref="UiRenderer"/>)
 /// and the model inserts' drawer (<see cref="SceneInserts"/>) hold no engine object and name no engine type; they read the
 /// platform's DrawList, its resource channel and the Classic snapshot's scenes. The interface passes are the engine's
 /// (Engine.Ui, <see cref="IUiPass"/>); what is left of them outside the engine is the module's layer that hands a pass's list to

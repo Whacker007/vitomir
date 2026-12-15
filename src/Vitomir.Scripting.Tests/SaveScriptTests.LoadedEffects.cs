@@ -9,7 +9,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Scripting.Tests;
 
 /// <summary>
-/// **An effect's glow, pad and trail through a save and a load** (the repair `loadedeffects`, ours;
+/// An effect's glow, pad and trail through a save and a load (the repair `loadedeffects`, Vitomir's own;
 /// `Save/LoadedEffects.cs`). In play, after reloading a game save, Christof had
 /// heightened senses still active, but the visual effect at his feet was gone. It is 1.1's own fault,
 /// as a look at 1.1 showed (the visual effects are not preserved on save
@@ -97,9 +97,9 @@ public partial class SaveScriptTests
     }
 
     /// <summary>
-    /// **An older save loads as it did.** A save from before the record was written has none, and a load of it
+    /// An older save loads as it did. A save from before the record was written has none, and a load of it
     /// makes nothing: the effect is on and its looks are gone, as in 1.1 (the effect ends, and the next cast
-    /// has them). And the record changes nothing else: the game loaded from the save **with** the record,
+    /// has them). And the record changes nothing else: the game loaded from the save <b>with</b> the record,
     /// saved again and the record taken out, is to the letter the game loaded from the save without it, saved
     /// again — the pad made again is in no part of a save but the record.
     /// </summary>
@@ -231,7 +231,7 @@ public partial class SaveScriptTests
     }
 
     /// <summary>
-    /// **Not every script keeps its number.** `EffectDiscTheftOfVitae` holds its beam's GUID in a field and
+    /// Not every script keeps its number. `EffectDiscTheftOfVitae` holds its beam's GUID in a field and
     /// declares no `save`, so after a load the field is 0 and its `EndEffect` removes nothing — in 1.1 there
     /// is nothing to remove. With the beam made again, the engine takes it when the effect ends
     /// (<see cref="LoadedEffects.Ended"/>): a look a load made again never outlives its effect.
@@ -351,7 +351,7 @@ public partial class SaveScriptTests
     }
 
     /// <summary>
-    /// **Prison of Ice's frozen pose, through a save and a load** (asked whether the repair
+    /// Prison of Ice's frozen pose, through a save and a load (asked whether the repair
     /// should bring it back too: <i>"Yes."</i>). 1.1's script freezes its target as the effect starts
     /// (`EffectDiscPrisonOfIce.effectstarted`: `FreezeAnimations`, the model's bit 0x20000, which stops the mixer,
     /// the model's flag). The save writes the model's flag word with the bit in it and the reader throws the word away
@@ -362,7 +362,7 @@ public partial class SaveScriptTests
     /// freezes the model in that pose: the same to the last bone, held until the effect ends, when the script's
     /// own `EndEffect` lets it go and it eases into what it is doing.
     ///
-    /// **The picture and nothing else**: the pose is laid in with the mixer's own fade and no channel is put back,
+    /// <b>The picture and nothing else</b>: the pose is laid in with the mixer's own fade and no channel is put back,
     /// so what the character is playing after the load is what the load gave it, as in 1.1 — no swing is carried
     /// across, and no tag fires that would not have.
     /// </summary>

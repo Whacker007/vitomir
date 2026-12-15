@@ -10,7 +10,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Audio;
 
 /// <summary>
-/// **Ours**: the sound files a place and a conversation will ask for, read ahead on the
+/// Vitomir's own: the sound files a place and a conversation will ask for, read ahead on the
 /// <see cref="Prefetcher"/>'s thread so that the game's own reads find them in memory. Nothing here
 /// changes what is loaded, when, or what it sounds like — the game still loads each sound when 1.1
 /// did, through <see cref="SoundBank"/> and <see cref="FoleySets"/>; only the bytes are already there.

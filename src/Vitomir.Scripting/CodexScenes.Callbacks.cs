@@ -18,12 +18,14 @@ public sealed partial class CodexScenes
     /// </summary>
     void HookCallbacks(Location loc)
     {
+        // Raised as the world's triggers (ClassicTriggers), told to these scripts (Heard) at once, their answers kept.
+        var world = loc.Guids.Platform;
         loc.ItemScripts = new Ground.Scripts(
-            Pickup: (item, picker) => Ask("pickup", item, picker),
-            CanUse: (item, user) => Ask("canuse", item, user),
-            Worn: (item, wearer) => Tell3("worn", item, wearer),
-            Unworn: (item, wearer) => Ask("unworn", item, wearer),
-            Used: (item, owner) => Ask("used", item, owner),
+            Pickup: (item, picker) => world.Raise(ClassicTriggers.Pickup, loc, this, item, picker),
+            CanUse: (item, user) => world.Raise(ClassicTriggers.CanUse, loc, this, item, user),
+            Worn: (item, wearer) => world.Raise(ClassicTriggers.Worn, loc, this, item, wearer),
+            Unworn: (item, wearer) => world.Raise(ClassicTriggers.Unworn, loc, this, item, wearer),
+            Used: (item, owner) => world.Raise(ClassicTriggers.Used, loc, this, item, owner),
             Hit: Hit,
             Damaged: Damaged,                                         // CodexScenes.Damaged.cs
             ActorCanUse: ActorCanUse, ActorWorn: ActorWorn, ActorUnworn: ActorUnworn,
@@ -35,7 +37,7 @@ public sealed partial class CodexScenes
 
     /// <summary>
     /// The item scripts Vitomir made on demand, by item: an item that was never in a world — a
-    /// starting kit's, a shop's — has no script on the live list. **Ours**: 1.1 makes a thing's Codex
+    /// starting kit's, a shop's — has no script on the live list. <b>Vitomir's own</b>: 1.1 makes a thing's Codex
     /// object as the thing is registered, whether or not it ever enters a
     /// world; Vitomir makes an item's the first time the item has something to hear, as one of the
     /// engine-made scripts (<see cref="Make"/>), whose `GetClassThing` answers the item. It hears no
@@ -61,12 +63,12 @@ public sealed partial class CodexScenes
     }
 
     /// <summary>
-    /// A **boolean** callback through the shape `pickup`, `used`, `canuse` and `unworn` share:
-    /// the answer starts **true**; the thing's own script
+    /// A <b>boolean</b> callback through the shape `pickup`, `used`, `canuse` and `unworn` share:
+    /// the answer starts <b>true</b>; the thing's own script
     /// is asked `(thingGuid, otherGuid, 0)` when its class declares the method, and a false ends it
     /// there; then each capture on the thing whose class declares it, in the list's order, with its
     /// own capture id — the first false ends the loop and is the answer. A script that throws
-    /// answers false, which is what the JNI call leaves behind once the exception is cleared.
+    /// returns false, which is what the JNI call leaves behind once the exception is cleared.
     /// </summary>
     bool Ask(string callback, WorldThing thing, WorldThing other)
     {
@@ -96,6 +98,59 @@ public sealed partial class CodexScenes
     }
 
     /// <summary>
+    /// A Classic trigger of this place's (<see cref="ClassicTriggers"/>), handed over by the game's handler: the scripts
+    /// told as before, at the same moment (the trigger runs at once).
+    /// </summary>
+    public bool Heard(Vitomir.Platform.Core.Trigger trigger, WorldThing? subject, WorldThing? other, object? with)
+    {
+        // The place's own moments: the game hands over its telling, as it would have done it; another module's raise is
+        // told to this place's scripts.
+        switch (trigger.Kind)
+        {
+            case ClassicTriggers.BeginScene:
+                if (with is Action begin) begin(); else TellBeginScene(subject?.Guid ?? PlayerGuid);
+                return true;
+            case ClassicTriggers.EndScene:
+                if (with is Action end) end(); else TellEndScene(subject?.Guid ?? 0, (int)trigger.A);
+                return true;
+            case ClassicTriggers.ExitStateChanged:
+                if (with is Action told) told(); else foreach (var l in InListOrder().Where(l => l.Thing > 0)) Say(l.Name, l.Script, "exitstatechanged", "()V", []);
+                return true;
+        }
+        if (subject is null)
+        {
+            if (trigger.Kind == ClassicTriggers.WeatherChanged) TellWeatherChanged();
+            return true;
+        }
+        switch (trigger.Kind)
+        {
+            case ClassicTriggers.Entered: return Fire("entered", subject, other);
+            case ClassicTriggers.Exited: return Fire("exited", subject, other);
+            case ClassicTriggers.Touched: Tell3("touched", subject, other); return true;
+            case ClassicTriggers.Clicked: return Fire("clicked", subject, other);
+            case ClassicTriggers.Killed: return Fire("killed", subject, other);
+            case ClassicTriggers.Pickup: return Ask("pickup", subject, other!);
+            case ClassicTriggers.CanUse: return Ask("canuse", subject, other!);
+            case ClassicTriggers.Worn: Tell3("worn", subject, other); return true;
+            case ClassicTriggers.Unworn: return Ask("unworn", subject, other!);
+            case ClassicTriggers.Used: return Ask("used", subject, other!);
+            case ClassicTriggers.Created: TellCreated(subject, with as Live); return true;
+            case ClassicTriggers.Arrived: TellArrived(subject, (int)trigger.A); return true;
+            case ClassicTriggers.Awaken: return Fire("awaken", subject, other);
+            case ClassicTriggers.Damaged:
+                float damage = TellDamaged(subject, other, (float)trigger.A, (int)trigger.B);
+                if (with is DamageAsked asked) asked.Damage = damage;
+                return true;
+            case ClassicTriggers.Destroyed: TellDestroyed(subject); return true;
+            case ClassicTriggers.Hit:
+                if (other is not null && (with as Weapon ?? subject.Actor?.Weapon) is { } weapon)
+                    TellHit(subject, weapon, other, (float)trigger.A);
+                return true;
+            default: return true;
+        }
+    }
+
+    /// <summary>
     /// A `(III)V` callback through the plain two loops — `worn`, `touched`:
     /// the thing's own script with capture 0, then every capture with its id.
     /// </summary>
@@ -112,9 +167,9 @@ public sealed partial class CodexScenes
     /// <summary>
     /// `hit(wielderGuid, victimGuid, damage, captureId)` — sent at the
     /// end of a melee blow that landed (after the blow's noise), with the damage it did.
-    /// Four loops, and **two of them carry the original game's bug**, which we
+    /// Four loops, and <b>two of them carry the original game's bug</b>, which we
     /// reproduce: the weapon's own script; for each capture on the weapon whose class declares
-    /// `hit`, **the weapon's own script again**, with that capture's id; the wielder's own script; and
+    /// `hit`, <b>the weapon's own script again</b>, with that capture's id; the wielder's own script; and
     /// for each capture on the wielder whose class declares it, the weapon's own script once more.
     /// With no script on the weapon the original dereferences null in the capture loops; that is
     /// logged and skipped.
@@ -124,10 +179,16 @@ public sealed partial class CodexScenes
     /// their template in 1.1 (`ACTOR_WEAPON` in the tag reader, and the claw's swap), made with the template's script: `bite_ghoulSpider`
     /// carries `ClassPoisonous` as the spider itself does, so a spider's bite is offered the poison
     /// twice, once by each. Vitomir has no thing for those weapons, so their script is made the
-    /// first time one lands a blow and kept with the weapon (ours; its `GetClassThing` answers the
+    /// first time one lands a blow and kept with the weapon (Vitomir's own; its `GetClassThing` answers the
     /// wielder rather than the weapon).
     /// </summary>
     public void Hit(WorldThing wielder, Weapon weapon, WorldThing victim, float damage)
+    {
+        if (location is { } loc) loc.Guids.Platform.Raise(ClassicTriggers.Hit, loc, this, wielder, victim, damage, weapon);
+        else TellHit(wielder, weapon, victim, damage);
+    }
+
+    void TellHit(WorldThing wielder, Weapon weapon, WorldThing victim, float damage)
     {
         var weaponThing = WeaponThing(wielder, weapon);
         (string Name, object Script)? own = weaponThing is not null
@@ -216,10 +277,10 @@ public sealed partial class CodexScenes
 
     /// <summary>
     /// The end of the frame, where 1.1's main loop takes request 14: the film is
-    /// handed to the host, <see cref="PlayFilm"/>, which **starts** it and holds the game while it
+    /// handed to the host, <see cref="PlayFilm"/>, which <b>starts</b> it and holds the game while it
     /// shows (state 1); when it ends or is skipped the host calls <see cref="FilmEnded"/>, and the
     /// script that asked hears `videoended(id)` then, as the film
-    /// closes. **A film that cannot be played ends at once**: with films turned off or the file not
+    /// closes. <b>A film that cannot be played ends at once</b>: with films turned off or the file not
     /// opening, the script is told straight away, so the story goes on. With no
     /// host, that is every film.
     /// </summary>
@@ -258,6 +319,14 @@ public sealed partial class CodexScenes
         if (Chronicle is not { } chronicle) return;
         chronicle.SetExitClosed(name, exit, closed);
         if (chronicle.At(name) is not { } where || exit < 0 || exit >= where.ExitCount) return;
+        // Raised as the world's trigger in the place the scripts are in, the telling handed over as it was.
+        if (location is { } loc)
+            loc.Guids.Platform.Raise(ClassicTriggers.ExitStateChanged, loc, this, null, null, exit, (Action)(() => TellExitState(chronicle, name)), closed ? 1 : 0);
+        else TellExitState(chronicle, name);
+    }
+
+    void TellExitState(Chronicle chronicle, string name)
+    {
         int index = chronicle.Find(name);
         if (location is not null && chronicle.Current == index)
             foreach (var l in InListOrder().Where(l => l.Thing > 0))                        // the world's list, newest first
@@ -276,6 +345,12 @@ public sealed partial class CodexScenes
     /// away and spawning one of the new name.
     /// </summary>
     void WeatherChanged()
+    {
+        if (location is { } loc) loc.Guids.Platform.Raise(ClassicTriggers.WeatherChanged, loc, this, null, null);
+        else TellWeatherChanged();
+    }
+
+    void TellWeatherChanged()
     {
         foreach (var l in InListOrder().Where(l => l.Thing > 0))                            // the world's list, newest first
             Say(l.Name, l.Script, "weatherchanged", "()V", []);

@@ -7,7 +7,7 @@ using Vitomir.Platform.Setup;
 namespace Vitomir.Platform.Host.Tests;
 
 /// <summary>
-/// **What <c>--setup</c> prints is plain ASCII, and says a replacement apart from an addition** (a console showed "&#x2426; "
+/// What <c>--setup</c> prints is plain ASCII, and says a replacement apart from an addition (a console showed "&#x2426; "
 /// for an arrow): the platform's program a process a step, on a stand-in install with a developer's manifest of its own, each step
 /// the setup has (and the whole run) with every line it prints, the program's own first lines among them, held to ASCII; the files
 /// left out said as the one that would replace one of 1.1's own (the path of an entry of 1.1's archive) and the additions.

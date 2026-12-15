@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Shaders/ModernProbes.hlsli at b4185ef, reworked for the platform.
+// Taken from the earlier build's modern renderer (its ModernProbes.hlsli at b4185ef), reworked for the platform; the one copy since 2.0 (the tools draw with it).
 // The light probes (ours; ModernProbes.cs): a grid of baked
 // irradiance over a level's open air, read trilinearly for a surface's ambient light in place of the flat
 // sky. ProbeTex is one 3D texture of four slabs one above the other, slab k holding the probes' k-th
@@ -26,8 +26,9 @@ float4 ProbeSlab(float3 c, float k)
 
 // A room (ours; ModernProbeRoom.cs is this function's model and test): a surface inside an interior's
 // box reads the probes at a point held a whole spacing inside the box's faces, so the trilinear filter stays in
-// the room's own air and never reaches the street's probes through a 0.4 m wall. Over the rise outside the box
-// (the doorway's reveals) the point slides from the street's to the room's.
+// the room's own air and never reaches the street's probes through a wall. Over the rise outside the box
+// (the doorway's reveals) the point slides from the street's to the room's. The frame carries the rooms nearest
+// the eye, nearest first; the first that holds the surface takes it.
 float3 ProbeRoomPoint(float3 world, float3 p)
 {
     int n = (int)ProbeDims.w;

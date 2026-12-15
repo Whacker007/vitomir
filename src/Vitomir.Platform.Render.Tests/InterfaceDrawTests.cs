@@ -8,8 +8,10 @@ namespace Vitomir.Platform.Render.Tests;
 
 /// <summary>
 /// The interface's draw list drawn over the picture: its solid rectangles, its words in the faces' atlases, and
-/// its clips as scissor rectangles.
+/// its clips as scissor rectangles. In the GPU collection with every other test that draws: each renderer made
+/// starts and stops SDL's video when nothing else has it, so no two may overlap.
 /// </summary>
+[Collection(GpuCollection.Name)]
 public sealed class InterfaceDrawTests
 {
     static FrameView Black() => new() { View = new ViewPoint(Vector3.Zero, 0, 0, 60), ShowReticle = false };
@@ -63,6 +65,47 @@ public sealed class InterfaceDrawTests
         // Outside the plate, the veil (a dark warm tint) over black stays all but black.
         var beside = Stills.Mean(px, w, 0, 0, plate.X - 4, h);
         Assert.True(beside.Length() < 6f, $"all but black beside the plate ({beside})");
+    }
+
+    /// <summary>
+    /// A drop-down list open over the Advanced Graphical Settings page (2.0): its options drawn under its box, over the
+    /// rows below it, the one the keys reach lit red. The rows under the list are not seen through it.
+    /// </summary>
+    [Fact]
+    public void An_open_drop_down_lists_its_options_over_the_page_under_it()
+    {
+        var (w, h) = Stills.Size(1280, 720);
+        using var r = Stills.Headless(w, h);
+        var screen = new ScreenLoader().LoadEmbedded("graphics");
+        string[] rows = ["anisotropy", "ambientOcclusion", "antiAliasing", "multisample", "drawDistance", "bloom", "renderScale", "sharpen"];
+        foreach (var name in rows) screen.Data.Set(name + "Options", "Off (Default)|2x|4x|8x|16x");
+        foreach (var name in rows) screen.Data.Set(name, "Off (Default)");
+        screen.Layout(new UiMetrics(w, h));
+        var af = Assert.IsType<Dropdown>(screen.Find("anisotropy"));
+        screen.Drop(af);
+        screen.Key(UiKey.Down);
+        screen.Key(UiKey.Down);
+        Assert.Equal(2, screen.ListLit);
+        var list = new DrawList();
+        screen.Draw(list);
+        r.Draw(Black(), list);
+        Stills.Save(r, "interface-dropdown");
+        var px = r.Pixels(out _, out _);
+
+        var box = screen.Metrics.ToPixels(screen.ListRect);
+        var occlusion = screen.Metrics.ToPixels(screen.Find("ambientOcclusion")!.Rect);
+        Assert.True(box.Y >= screen.Metrics.ToPixels(af.Rect).Bottom && box.Bottom > occlusion.Bottom, $"the list under its box, over the next row ({box})");
+        // The lit row (4x): the chosen red; the row above it, the list's own dark field.
+        float row = af.RowHeight * screen.Metrics.Pixel;
+        var lit = Stills.Mean(px, w, box.X + 8, (int)(box.Y + 4 * screen.Metrics.Pixel + 2 * row + 2), box.X + 30, (int)(box.Y + 4 * screen.Metrics.Pixel + 3 * row - 2));
+        var plain = Stills.Mean(px, w, box.X + 8, (int)(box.Y + 4 * screen.Metrics.Pixel + row + 2), box.X + 30, (int)(box.Y + 4 * screen.Metrics.Pixel + 2 * row - 2));
+        Assert.True(lit.X > plain.X + 15 && lit.X > lit.Z, $"the lit row ({lit}) against the one above it ({plain})");
+
+        // Enter chooses the lit option and closes the list; the action fires.
+        screen.Key(UiKey.Enter);
+        Assert.Null(screen.OpenList);
+        Assert.Equal("4x", screen.Data.Text("anisotropy"));
+        Assert.Contains(screen.TakeActions(), a => a.Name == "changed");
     }
 
     [Fact]

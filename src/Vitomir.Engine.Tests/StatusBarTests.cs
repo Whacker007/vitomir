@@ -17,6 +17,38 @@ namespace Vitomir.Engine.Tests;
 /// </summary>
 public class StatusBarTests
 {
+    /// <summary>
+    /// GitHub #15 (widened with the interface everywhere, the strip included): a quick-use item's picture is
+    /// drawn as the pack draws it, its bottom left 1:1 in the cell, so it keeps one shape on the strip, in the pack and on the cursor;
+    /// its red-edged picture under the pointer takes the same quad. An earlier build fitted the whole picture to the cell (the item
+    /// a sixth narrower than in the pack) and its hover picture by itself (wider again).
+    /// </summary>
+    [Fact]
+    public void A_quick_use_item_is_drawn_as_the_pack_draws_it_and_its_hover_picture_takes_the_same_place()
+    {
+        using var files = Install.Open();
+        var (place, _, _) = Open(files);
+        var ui = new UiCanvas(new UiAssets(files));
+        var pass = new StatusBarPass(ui, place) { Enabled = true };
+        const string icon = "bloodHealingIcon";
+        Assert.NotNull(ui.Assets.Texture(icon + InventoryPane.HoverSuffix));
+        var vial = new Item { Name = "BloodHealing", Icon = icon, Location = Slot.QuickUse };
+        place.Player!.Thing.Actor!.Inventory.Add(vial);
+        pass.Bar.Update();
+        var cell = pass.Bar.QuickUse[0];
+        Assert.Same(vial, cell.Item);
+        Vitomir.Platform.Interface.DrawImage At()
+        {
+            ui.Clear();
+            pass.Emit(1280, 720, null!, null!);
+            return Assert.Single(ui.List.Images, i => i.X == cell.X && i.Y == cell.Y && i.W == StatusBar.CellWidth && i.H == StatusBar.CellHeight);
+        }
+        var plain = At();
+        pass.Pointer = ((int)cell.X + 2, (int)cell.Y + 2);
+        var hovered = At();
+        Assert.NotEqual(plain.Picture, hovered.Picture);   // the red-edged picture, in the same quad
+    }
+
     static (Location Place, StatusBar Bar, Minds Minds) Open(GameFiles files)
     {
         var place = Location.Load(files, "P1_OTDY", things: true, sky: false, scene: "OTDY_4_1",
@@ -28,7 +60,7 @@ public class StatusBarTests
     /// <summary>
     /// A party of one puts its row in the middle of the screen. The pane declares all four rows at
     /// the same place precisely because the layout is what positions them: the block of rows is
-    /// centred on 320 and each row is 80 further right than the last.
+    /// centered on 320 and each row is 80 further right than the last.
     /// </summary>
     [Fact]
     public void One_party_member_puts_the_row_in_the_middle()
@@ -222,7 +254,7 @@ public class StatusBarTests
         Assert.Equal(1, first.Image);
         Assert.Equal(0, second.Image);
         Assert.Equal(StatusBar.RowStep, second.X - first.X);
-        // Still centred: two rows straddle the middle.
+        // Still centered: two rows straddle the middle.
         Assert.Equal(UiAssets.Width / 2, (first.X + second.X + second.Width) / 2);
     }
 
@@ -328,9 +360,9 @@ public class StatusBarTests
     }
 
     /// <summary>
-    /// The regroup's cancel is the **unforced** one (the cancel with (0, 0), read in the
+    /// The regroup's cancel is the <b>unforced</b> one (the cancel with (0, 0), read in the
     /// A comparison with 1.1): a member in the middle of something that keeps it busy — a swing running out — keeps
-    /// its order, and one that is free has it cancelled. Vitomir cleared every member's action outright.
+    /// its order, and one that is free has it canceled. Vitomir cleared every member's action outright.
     /// </summary>
     [Fact]
     public void Regroup_leaves_a_busy_member_to_finish_what_it_is_doing()
@@ -382,7 +414,7 @@ public class StatusBarTests
     }
 
     /// <summary>
-    /// Every grid in the game is built from the same **27 x 32** cell, and the quick-use strip is
+    /// Every grid in the game is built from the same <b>27 x 32</b> cell, and the quick-use strip is
     /// five of them in a row. The five shipped panes that declare a grid all agree, which is what
     /// makes it a fact rather than a measurement.
     /// </summary>
@@ -445,7 +477,7 @@ public class StatusBarTests
     }
 
     /// <summary>
-    /// **A click on the strip finds the item under the point and hands it to the use path.** Until
+    /// A click on the strip finds the item under the point and hands it to the use path. Until
     /// it once the bar answered *"sbquickuse is not wired up yet"* — which showed in play with
     /// Christof's `CuthbertLetter` sitting right there in the first cell.
     /// </summary>
@@ -602,9 +634,9 @@ public class StatusBarTests
     }
 
     /// <summary>
-    /// A discipline has **three** bitmaps and the slot picks one (the discipline slot
+    /// A discipline has <b>three</b> bitmaps and the slot picks one (the discipline slot
     /// `sbCurrentDiscipline` draws `icon_L`, authored at exactly its 40 x 48; the one of
-    /// the six holding the **selected** discipline draws `icon_R`, the same art with a red ring
+    /// the six holding the <b>selected</b> discipline draws `icon_R`, the same art with a red ring
     /// round it at exactly a slot's 27 x 32; and everything else draws the plain one. So selecting a
     /// power lights up its slot, which is a thing the bar does that no amount of staring at the
     /// pane file would tell you.
@@ -641,7 +673,7 @@ public class StatusBarTests
     }
 
     /// <summary>
-    /// **The pane buttons stay down while their pane is up.** `statusBarSP.nui` declares them as
+    /// The pane buttons stay down while their pane is up. `statusBarSP.nui` declares them as
     /// `checkbox` rather than `button` and gives each a `checkedbitmap` ending in `Dep` —
     /// depressed — and `UiControl.Art` has always preferred it when the control is checked. What
     /// was missing was anything setting the check. It showed in play.
@@ -673,7 +705,7 @@ public class StatusBarTests
     }
 
     /// <summary>
-    /// **An element a player module binds to one of Vitomir's own actions**: a click on a button 1.1's bar does not have runs its
+    /// An element a player module binds to one of Vitomir's own actions: a click on a button 1.1's bar does not have runs its
     /// action — one the bar does itself (the stances, regroup and disperse) or the game's (<see cref="StatusBar.Perform"/>: the vault, the
     /// advancement screen) — and a binding of one of 1.1's own elements is left out, so the element keeps what it did.
     /// </summary>
@@ -710,7 +742,7 @@ public class StatusBarTests
     }
 
     /// <summary>
-    /// **The multiplayer bar's Storyteller button and head, when a click reaches the bar** (a pane up over the world): the button is
+    /// The multiplayer bar's Storyteller button and head, when a click reaches the bar (a pane up over the world): the button is
     /// the host's Storyteller button, as its own hook is, and the head has no click (1.1 hooks it for the rollover alone) — neither
     /// says "not wired up yet" any more (seen in play, with the map open).
     /// </summary>

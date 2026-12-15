@@ -6,17 +6,17 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Net;
 
 /// <summary>
-/// **The host's pane on a player's machine** (1.1's message 0x48: the pane and on or off, to every
+/// The host's pane on a player's machine (1.1's message 0x48: the pane and on or off, to every
 /// player, reliably). Two senders: the chronicle's load of a place not yet in memory
 /// (on a host only: pane 0 on before the load, off after it — and off at once
 /// when the load fails) and the Storyteller's Pause (pane 1, on with `UI_STSBPAUSE`, off with
-/// `UI_STSBUNPAUSE`). A player's machine keeps **one** such pane: on, it loads
+/// `UI_STSBUNPAUSE`). A player's machine keeps <b>one</b> such pane: on, it loads
 /// `ui/NetworkLoadScreen.nui` for pane 0 and `ui/pausemenu.nui` for any other and shows it
-/// — **only when none is up**; off, it destroys whichever is up, whatever pane the message
+/// — <b>only when none is up</b>; off, it destroys whichever is up, whatever pane the message
 /// names. So a load while the game is paused leaves the pause menu up and then takes it down at the load's
 /// end, the game still paused; a pause during a load shows nothing. 1.1's, and Vitomir's. Both panes are a
 /// plaque of two quads at 240,145 with no buttons and no `dialog` line: the player's machine is not stopped
-/// by them (its world freezes for the pause only, <see cref="GameClient.Paused"/>, ours).
+/// by them (its world freezes for the pause only, <see cref="GameClient.Paused"/>, Vitomir's own).
 /// </summary>
 public sealed class NetPane
 {
@@ -37,7 +37,7 @@ public sealed class NetPane
 
     /// <summary>
     /// The message taken: off takes down whatever is up; on puts up <paramref name="pane"/> only when
-    /// nothing is. Answers whether what is up changed.
+    /// nothing is. Returns whether what is up changed.
     /// </summary>
     public bool Take(int pane, bool on)
     {
@@ -53,7 +53,7 @@ public sealed class NetPane
     }
 
     /// <summary>
-    /// What to draw for the pane up — each quad of its file at the pane's position, in the 640 x 480 space
+    /// Returns what to draw for the pane up — each quad of its file at the pane's position, in the 640 x 480 space
     /// (art, x, y, w, h) — through <paramref name="pane"/>, the interface's loader (`UiAssets.Pane`).
     /// </summary>
     public IEnumerable<(string Art, float X, float Y, float W, float H)> Quads(Func<string, NuiPane?> pane)

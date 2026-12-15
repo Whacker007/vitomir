@@ -31,7 +31,7 @@ public sealed class NetPass(UiCanvas ui) : IUiPass
     /// The Storyteller's panes' check boxes are drawn by their pass, each right after its pane (`MenuPass.Pictures`).
     /// </summary>
     public Func<IEnumerable<(string Art, float X, float Y, float W, float H)>>? Extra { get; set; }
-    /// <summary>Words drawn by the controller: the current target, the elapsed time. Text, font, x, y, colour.</summary>
+    /// <summary>Words drawn by the controller: the current target, the elapsed time. Text, font, x, y, color.</summary>
     public Func<IEnumerable<(string Text, string Font, float X, float Y, uint Colour)>>? Words { get; set; }
 
     public const string ChatFont = "defaultFont10";

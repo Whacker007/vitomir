@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Three host commands (ours) for seeing what each machine sees of the others without a chronicle's
+// Three host commands (Vitomir's own) for seeing what each machine sees of the others without a chronicle's
 // script to do it: a worn item, an effect and a blow on a player's character, each made on the host
 // by the same functions the game uses, so what reaches the players' machines is what a script's or a
 // fight's would. Typed as a chat line on a windowed host (`--host`) or on a headless one's console.
@@ -25,9 +25,9 @@ static class NetSeenConsole
     /// for good; `/hit &lt;slot&gt; [amount] [type] [by &lt;slot&gt;]` — a blow of that much damage, normal
     /// unless a damage type is named (`fire`, `electric`, `cold`, … — to see a player's machine make a burn's
     /// or a shock's own sparks),
-    /// unsoaked, from **nobody** unless a character is named with `by` (a test command blames
+    /// unsoaked, from <b>nobody</b> unless a character is named with `by` (a test command blames
     /// nobody, so no town's guards or witnesses take the host's character for a killer — a
-    /// `/hit 1 1000` on a windowed host brought them down on it). Slot 0 is the host's own. Answers whether
+    /// `/hit 1 1000` on a windowed host brought them down on it). Slot 0 is the host's own. Returns whether
     /// the line was one of these.
     /// </summary>
     public static bool Command(GameServer server, string line, Action<string> say)
@@ -87,7 +87,7 @@ static class NetSeenConsole
                 break;
             // 1.1's console `rename <name>`: the Storyteller's current target, a character, takes
             // the name as its own and is marked renamed (its flag 0x800) — on a host, in a game with
-            // Storyteller moderation only. Here by slot (ours). Nothing is sent: other machines learn the
+            // Storyteller moderation only. Here by slot (Vitomir's own). Nothing is sent: other machines learn the
             // name when the character is next announced to them, a newcomer in its catch-up (0x53).
             case "/rename" when words.Length > 2:
                 if (!server.Flags.HasFlag(GameFlags.Moderated)) { say("  rename: only in a game with Storyteller moderation"); break; }

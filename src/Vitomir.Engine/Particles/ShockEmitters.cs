@@ -15,7 +15,7 @@ public struct Ring
 {
     /// <summary>+0: half the square's width.</summary>
     public float Size;
-    /// <summary>Its frame, a 3 × 4 matrix — the rows are its X, Y and Z axes and its centre.</summary>
+    /// <summary>Its frame, a 3 × 4 matrix — the rows are its X, Y and Z axes and its center.</summary>
     public Matrix4x4 Frame;
     /// <summary>How much of its life it has; drawn while not 0.</summary>
     public float Life;
@@ -59,7 +59,7 @@ public abstract class RingBase : Emitter
     /// rows are (cos p cos y, cos p sin y, −sin p), (sin r sin p cos y − cos r sin y, sin r sin p
     /// sin y + cos r cos y, sin r cos p), (cos r sin p cos y + sin r sin y, cos r sin p sin y − sin r
     /// cos y, cos r cos p) — with <paramref name="move"/> as its row 3. The original reads sine and
-    /// cosine from a table of 4096 entries a quarter turn; ours computes them.
+    /// cosine from a table of 4096 entries a quarter turn; Vitomir's computes them.
     /// </summary>
     public static Matrix4x4 Turn(Vector3 degrees, Vector3 move)
     {
@@ -86,7 +86,7 @@ public abstract class RingBase : Emitter
 
     /// <summary>
     /// The rings due (the shock's and the ring's): only while not dying, due, with count
-    /// left and a thing. Then every ring due by now — **the count is looked at only on the way in**,
+    /// left and a thing. Then every ring due by now — <b>the count is looked at only on the way in</b>,
     /// so a backlog lays several even with a count of one — each in the emitter's frame (the world's,
     /// with flag bit 1), a unit up, at <c>startsize</c> and full life; the next <c>birthrate</c> on;
     /// the count down one if it is not already 0.
@@ -108,7 +108,7 @@ public abstract class RingBase : Emitter
             NextSlot++;
             if (s.MaxParticles <= NextSlot) NextSlot = 0;
             if (s.Count != 0) s.Count--;
-            // Ours: a birthrate of 0 would lay rings for ever; no shipped block has one.
+            // Vitomir's own: a birthrate of 0 would lay rings for ever; no shipped block has one.
             if (s.BirthRate == 0) break;
         } while (NextBirth <= now);
     }
@@ -117,7 +117,7 @@ public abstract class RingBase : Emitter
     /// The shock's and the ring's aging: this frame's turn and move —
     /// <c>rotvel × dt</c> and <c>velocity × dt</c> — and every ring with life loses
     /// <c>dt / lifespan</c>; one still at or above 0 is turned and moved in its own frame and grows
-    /// by <c>growthrate × dt</c>, one below is put out. Answers whether any is alive.
+    /// by <c>growthrate × dt</c>, one below is put out. Returns whether any is alive.
     /// </summary>
     protected bool Age(float dt)
     {
@@ -147,8 +147,8 @@ public abstract class RingBase : Emitter
 
     /// <summary>
     /// The draw (the renderer's ring entry): every ring with life, as a square
-    /// in its frame's X/Y plane — corners centre −X+Y (u 0, v 1), −X−Y (0, 0), +X−Y (1, 0), +X+Y (1, 1),
-    /// each X and Y its axis × its size — coloured from <c>endcolor</c> towards <c>startcolor</c> by
+    /// in its frame's X/Y plane — corners center −X+Y (u 0, v 1), −X−Y (0, 0), +X−Y (1, 0), +X+Y (1, 1),
+    /// each X and Y its axis × its size — colored from <c>endcolor</c> towards <c>startcolor</c> by
     /// its life, rounded half to even. Handed over here in the quad layout the trail uses, which
     /// draws the same two triangles.
     /// </summary>
@@ -170,11 +170,11 @@ public abstract class RingBase : Emitter
 }
 
 /// <summary>
-/// **Shock** (kind 8: <c>shockwave</c>, <c>shockflame</c>, <c>shockrings</c>, <c>flamewave</c>, the
+/// Shock (kind 8: <c>shockwave</c>, <c>shockflame</c>, <c>shockrings</c>, <c>flamewave</c>, the
 /// inverted waves; explosions spawn them). Every <c>birthrate</c> milliseconds, while its
 /// <c>count</c> lasts (−1: for ever), a flat ring is laid at the thing, one unit up, in the thing's
 /// frame; it then grows by <c>growthrate</c> a second, turns by <c>rotvel</c>, moves by
-/// <c>velocity</c> **along its own axes**, and fades from <c>startcolor</c> to <c>endcolor</c>
+/// <c>velocity</c> <b>along its own axes</b>, and fades from <c>startcolor</c> to <c>endcolor</c>
 /// over <c>lifespan</c>. The emitter reports itself finished the moment no ring is alive, which
 /// drops it from the live list (it comes back the next time its thing is drawn).
 /// </summary>
@@ -189,9 +189,9 @@ public sealed class ShockEmitter(EmitterSettings settings, ParticleSystem system
 }
 
 /// <summary>
-/// **Pad** (kind 12: the discipline circles — <c>ankhsPad</c>, <c>flamePad</c>,
+/// Pad (kind 12: the discipline circles — <c>ankhsPad</c>, <c>flamePad</c>,
 /// <c>ringOfSkullsRed</c>, <c>sawToothBlue</c>, …). All of its <c>count</c> rings (one, in every
-/// shipped block) are laid at once, the first time it updates, with **no life**; each then gains
+/// shipped block) are laid at once, the first time it updates, with <b>no life</b>; each then gains
 /// life up to 1 over <c>lifespan</c> (1000 ms unless the block says), sized from <c>endsize</c>
 /// towards <c>startsize</c> by it — so the circle opens out under the caster — spins by
 /// <c>rotvel</c>, and is kept on the thing, one unit up, every frame. When the thing goes the
@@ -222,11 +222,11 @@ public sealed class PadEmitter(EmitterSettings settings, ParticleSystem system) 
     }
 
     /// <summary>
-    /// The update: the rings, then this frame's turn (its move is never set — ours: none;
-    /// the centre is put back on the thing straight after), and for every ring laid so far — up to
+    /// The update: the rings, then this frame's turn (its move is never set — Vitomir's own: none;
+    /// the center is put back on the thing straight after), and for every ring laid so far — up to
     /// the next slot — its life up by <c>dt / lifespan</c> to at most 1, or, dying, down to at least
     /// 0 (a ring at 0 is left alone); then turned, put on the thing a unit up, and sized
-    /// <c>endsize + (startsize − endsize) × life</c>. Answers whether any is alive, which while the
+    /// <c>endsize + (startsize − endsize) × life</c>. Returns whether any is alive, which while the
     /// thing is there is always.
     /// </summary>
     public override bool Update(float dt)
@@ -263,16 +263,16 @@ public sealed class PadEmitter(EmitterSettings settings, ParticleSystem system) 
 }
 
 /// <summary>
-/// **Ring** (kind 11: <c>energyRing</c>, <c>ringOfFlames</c>, <c>flameRingDisc</c>,
+/// Ring (kind 11: <c>energyRing</c>, <c>ringOfFlames</c>, <c>flameRingDisc</c>,
 /// <c>ringTower</c>, <c>wraithRing</c>, …). Its rings are laid and aged as a shock's are
-/// (then the turn, move and growth), but each is drawn as a **band**: <c>numsegs</c> points round a
+/// (then the turn, move and growth), but each is drawn as a <b>band</b>: <c>numsegs</c> points round a
 /// circle of the ring's size in its X/Y plane, each joined to the next and to a point
 /// <c>height</c> above it along the ring's Z, the height running from <c>endheight</c> to
 /// <c>startheight</c> by its life; the texture wraps <c>texturerate</c> times round, the bottom edge
-/// is coloured <c>startcolor</c>→<c>endcolor</c> and the top <c>startcolormax</c>→<c>endcolormax</c>.
+/// is colored <c>startcolor</c>→<c>endcolor</c> and the top <c>startcolormax</c>→<c>endcolormax</c>.
 /// With flag bit 1 the rings are kept in the thing's frame and follow it.
 ///
-/// **The update always answers 1**, so a ring emitter is never finished: once its
+/// <b>The update always answers 1</b>, so a ring emitter is never finished: once its
 /// thing is gone it stays in the live list for good, drawing nothing, and holds its slot — 1.1's,
 /// kept.
 /// </summary>
@@ -284,7 +284,7 @@ public sealed class RingEmitter : RingBase
     /// <summary>
     /// Made: the spokes, <c>n = trunc(numsegs × particleLOD)</c> of them, each
     /// (1, 0, 0) turned by <c>i × 360 / n</c> degrees about Z. The clone asserts
-    /// <c>numsegs</c> is 1..63; ours keeps it there.
+    /// <c>numsegs</c> is 1..63; Vitomir's keeps it there.
     /// </summary>
     public RingEmitter(EmitterSettings settings, ParticleSystem system) : base(settings, system)
     {
@@ -298,7 +298,7 @@ public sealed class RingEmitter : RingBase
         }
     }
 
-    /// <summary>The ring asserts <c>numsegs &lt; 64</c> and <c>&gt; 0</c>; ours holds it to 1..63.</summary>
+    /// <summary>The ring asserts <c>numsegs &lt; 64</c> and <c>&gt; 0</c>; Vitomir's holds it to 1..63.</summary>
     public const uint MaxSegments = 63;
 
     int Segments => Math.Clamp((int)(Math.Clamp(Settings.NumSegs, 1u, MaxSegments) * ParticleSystem.Lod), 1, (int)MaxSegments);

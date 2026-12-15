@@ -8,7 +8,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Where a dazed or frightened character strays to** (the dazed handler and the fear's,
+/// Where a dazed or frightened character strays to (the dazed handler and the fear's,
 /// through the ground lookup with a reach of 100), found by a comparison with 1.1. The
 /// engine asks for the floor under the point 50 up the way the spawn does — the character's own
 /// surface at any height if the point is over it, else its sector's faces 0..128 below, else the

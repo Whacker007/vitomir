@@ -11,7 +11,7 @@ namespace Vitomir.Engine.Tests;
 /// Without the pin the SDK copies every platform's native assets into every project's output,
 /// because a portable build has to be able to run anywhere: SDL3 for thirteen platforms, four
 /// Android ABIs and an iOS xcframework among them, and IKVM's 64 MB Java class library three times
-/// over. It came to about 280 MB a project and **3 GB across the tree**, against 331 MB with the pin
+/// over. It came to about 280 MB a project and <b>3 GB across the tree</b>, against 331 MB with the pin
 /// on. Nothing warns you when it comes back — the folders are gitignored and the build succeeds
 /// either way — so it is asserted rather than remembered.
 /// </summary>

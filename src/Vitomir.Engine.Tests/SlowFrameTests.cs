@@ -8,12 +8,12 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A frame is taken as a second at most**: 1.1's clock clamps each
+/// A frame is taken as a second at most: 1.1's clock clamps each
 /// frame's milliseconds to 1..1000, where Vitomir had capped them at 100. These pin the bound, and
 /// then run the slow-frame check that came with the change — the first monastery's fight, its skeleton
 /// archer, a walk and the particles, stepped a whole second at a time — for what a long step could
 /// break: a position that is not a number, somebody through a floor, an arrow through the one it was
-/// shot at, a particle that is not a number. None of these is ours: the walkers, the arrows and the
+/// shot at, a particle that is not a number. None of these is Vitomir's own: the walkers, the arrows and the
 /// particles are 1.1's systems, taking 1.1's longest step.
 /// </summary>
 public class SlowFrameTests
@@ -32,7 +32,7 @@ public class SlowFrameTests
     }
 
     /// <summary>
-    /// The console's <c>timescale</c> scales the milliseconds **before** the bound (it multiplies,
+    /// The console's <c>timescale</c> scales the milliseconds <b>before</b> the bound (it multiplies,
     /// then clamps): three times a half-second frame is still one second, and a rate of 0 steps the
     /// game a millisecond a frame rather than stopping it.
     /// </summary>
@@ -95,7 +95,7 @@ public class SlowFrameTests
     }
 
     /// <summary>
-    /// **The skeleton archer's arrows at a second a step.** An arrow flies a thousand units a second, so
+    /// The skeleton archer's arrows at a second a step. An arrow flies a thousand units a second, so
     /// one step carries it the whole of its flight to Christof and beyond; it must still meet him — the
     /// flight is swept along the whole step, not tested at its end — and every
     /// arrow is gone again after.
@@ -122,7 +122,7 @@ public class SlowFrameTests
     }
 
     /// <summary>
-    /// **A walk at a second a step** ends where the same walk at thirty steps a second ends: the walker
+    /// A walk at a second a step ends where the same walk at thirty steps a second ends: the walker
     /// takes no more of a leg than is left of it, so a long step finishes a leg and the next
     /// step starts the next one, and nobody is carried past a corner.
     /// </summary>

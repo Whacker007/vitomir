@@ -7,7 +7,7 @@ using Vitomir.Engine.Vfs;
 namespace Vitomir.Scripting.Tests;
 
 /// <summary>
-/// **A player module's scripts** (1.2.0): its Codex folder's classes go over the shipped ones (a later module's over an earlier
+/// A player module's scripts (1.2.0): its Codex folder's classes go over the shipped ones (a later module's over an earlier
 /// one's), the files they name are their module's own (read from its Files folder or what it wrote, written to its data folder,
 /// nothing outside), and a module whose script reaches beyond what a script may (the network, threads, starting programs, ending
 /// the program) is refused whole, by name, before anything of it runs. The fixtures are written at run time: nothing of the game's.

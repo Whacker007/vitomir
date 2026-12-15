@@ -6,6 +6,7 @@ using Vitomir.Engine.Audio;
 using Vitomir.Engine.Net;
 using Vitomir.Engine.Rpg;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Tests;
 
@@ -13,7 +14,7 @@ namespace Vitomir.Engine.Tests;
 /// What a player's machine makes for itself, with a host and two players on localhost
 /// against the install. 1.1's host sends nothing flagged `NO NET SYNCH`, because each
 /// player's machine deals the host's blows and deaths again for their looks (messages 0xd
-/// and 0xf), throws a gib kill's chunks under its **own** no-gore setting (0x1f/0x1b)
+/// and 0xf), throws a gib kill's chunks under its <b>own</b> no-gore setting (0x1f/0x1b)
 /// and strikes a head off itself (0x1f/0x19). These pin that the
 /// blood, the sparks, the chunks and the head are made on each player's machine and never sent, that the hurt noise
 /// is not relayed, that a death hides the weapon there too and a revive — told as 1.1 tells it,
@@ -197,9 +198,7 @@ public class NetMadeHereTests
         // A host with its gore off still tells them, and a player with hers on throws her own.
         var rat2 = Beside(game, hers, "Rat", All, anna, bob);
         anna.Made.Clear();
-        Gore.NoBlood = true;
-        try { Assert.Equal(0, Damage.Gib(rat2, rat2.Actor!, new Ai.Rng(9))); }
-        finally { Gore.NoBlood = false; }
+        using (Gore.Own(true)) Assert.Equal(0, Damage.Gib(rat2, rat2.Actor!, new Ai.Rng(9)));
         Assert.True(Until(() => anna.MadeOf("gib_2_").Count == 8, All), "her machine threw nothing for a no-gore host");
     }
 
@@ -252,7 +251,7 @@ public class NetMadeHereTests
     }
 
     /// <summary>
-    /// **The weapon at a death and a revive**. The host's death hides the weapon's picture
+    /// The weapon at a death and a revive. The host's death hides the weapon's picture
     /// and so does her machine's, dealing the death again (forced); the host's
     /// revive sends message 0x20 at its end, and her machine revives its own copy with
     /// it: the weapon shown again. The awakening noise is played on each machine and
@@ -315,7 +314,7 @@ public class NetMadeHereTests
             Assert.Null(anna.Copy(pad));
         }
 
-        // Made outside any script — the engine's own — it is not a script's, and is sent either way (ours: the engine's
+        // Made outside any script — the engine's own — it is not a script's, and is sent either way (Vitomir's own: the engine's
         // flagged things that every machine does not make are the effects' and the blows', marked where they are made).
         var loose = game.Place.Spawn("sawToothBlue", hers)!;
         Assert.False(NetSynch.Kept(loose));

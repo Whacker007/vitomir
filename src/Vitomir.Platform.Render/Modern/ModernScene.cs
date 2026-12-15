@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Modern/ModernScene.cs at b4185ef, reworked for the platform.
+// Adapted from the earlier build's modern renderer (its ModernScene.cs), reworked for the platform; the only copy since 2.0 (the tools draw with it too).
 using System.Numerics;
 using SDL;
 using static SDL.SDL3;
@@ -8,8 +8,8 @@ using static SDL.SDL3;
 namespace Vitomir.Platform.Render.Modern;
 
 /// <summary>
-/// A <see cref="GltfScene"/> on the GPU (ours): one vertex buffer and one index buffer for all of it,
-/// a draw per primitive, and a texture per image and use — colour images (base colour, emissive) as
+/// A <see cref="GltfScene"/> on the GPU (Vitomir's own): one vertex buffer and one index buffer for all of it,
+/// a draw per primitive, and a texture per image and use — color images (base color, emissive) as
 /// sRGB, data images (normals, metal-roughness, occlusion) as linear — each with its full mip chain,
 /// sampled through trilinear, anisotropic samplers. Textures a material lacks are 1×1 stand-ins: white,
 /// or the flat normal.
@@ -28,25 +28,25 @@ internal sealed unsafe class ModernScene : IDisposable
     readonly Gpu gpu;
     public SDL_GPUBuffer* Vertices { get; }
     public SDL_GPUBuffer* Indices { get; }
-    /// <summary>What is drawn; a streamed level's changes frame by frame (<see cref="CellStreamScene"/>, ours).</summary>
+    /// <summary>What is drawn; a streamed level's changes frame by frame (<see cref="CellStreamScene"/>, Vitomir's own).</summary>
     public IReadOnlyList<Draw> Draws { get; set; }
-    /// <summary>The draws that cast the sun's shadow when not all of <see cref="Draws"/> do (ours: a streamed level leaves its far skyline out).</summary>
+    /// <summary>The draws that cast the sun's shadow when not all of <see cref="Draws"/> do (Vitomir's own: a streamed level leaves its far skyline out).</summary>
     public IReadOnlyList<Draw>? Casters { get; set; }
-    /// <summary>The level's baked light probes, when it has them (ours; <see cref="ModernProbes"/>); the scene does not own them.</summary>
+    /// <summary>The level's baked light probes, when it has them (Vitomir's own; <see cref="ModernProbes"/>); the scene does not own them.</summary>
     public ModernProbes? Probes { get; set; }
     public GltfScene Source { get; }
-    /// <summary>The scene's box (engine units): its file's, or what a streamer sets (ours).</summary>
+    /// <summary>The scene's box (engine units): its file's, or what a streamer sets (Vitomir's own).</summary>
     public Vector3 Min { get => bounds?.Min ?? Source.Min; }
     public Vector3 Max { get => bounds?.Max ?? Source.Max; }
     (Vector3 Min, Vector3 Max)? bounds;
-    /// <summary>Sets the scene's box when its draws do not come from its file (ours).</summary>
+    /// <summary>Sets the scene's box when its draws do not come from its file (Vitomir's own).</summary>
     public void SetBounds(Vector3 min, Vector3 max) => bounds = (min, max);
     /// <summary>
-    /// Where a material's images come from when not from the file (ours): a texture streamer's current
+    /// Where a material's images come from when not from the file (Vitomir's own): a texture streamer's current
     /// texture for an image (0 for none yet, and the file's or the stand-in is used).
     /// </summary>
     public Func<int, bool, nint>? TextureSource { get; set; }
-    /// <summary>Whether anything is drawn: the file had primitives, or a streamer set draws (ours).</summary>
+    /// <summary>Whether anything is drawn: the file had primitives, or a streamer set draws (Vitomir's own).</summary>
     public bool Empty => Source.Empty && Draws.Count == 0;
     /// <summary>
     /// The scene's point and spot lights: the file's <c>KHR_lights_punctual</c> ones to begin with (lights
@@ -58,10 +58,26 @@ internal sealed unsafe class ModernScene : IDisposable
     readonly Dictionary<(int Image, bool Srgb), nint> textures = [];
     readonly Dictionary<(bool, bool, bool, bool), nint> samplers = [];
     readonly SDL_GPUTexture* white, whiteSrgb, flatNormal;
-    readonly float anisotropy;
+    float anisotropy;
 
     /// <summary>
-    /// A scene drawn from buffers someone else fills (ours, Phase 3): a streamed level's geometry arena
+    /// The anisotropic filtering the scene's textures are sampled with (1 to 16): changed, its samplers are made again at their next
+    /// asking (the advanced graphics page's row; the GPU lets the old ones go once no picture in flight uses them).
+    /// </summary>
+    public float Anisotropy
+    {
+        get => anisotropy;
+        set
+        {
+            if (value == anisotropy) return;
+            anisotropy = value;
+            foreach (var s in samplers.Values) SDL_ReleaseGPUSampler(gpu.Device, (SDL_GPUSampler*)s);
+            samplers.Clear();
+        }
+    }
+
+    /// <summary>
+    /// A scene drawn from buffers someone else fills (Vitomir's own, Phase 3): a streamed level's geometry arena
     /// (<paramref name="vertices"/>, <paramref name="indices"/>, not released here), with
     /// <paramref name="materials"/>' materials and images; the draws are set frame by frame.
     /// </summary>
@@ -84,6 +100,7 @@ internal sealed unsafe class ModernScene : IDisposable
             {
                 Want(m.BaseColorTexture, true); Want(m.EmissiveTexture, true);
                 Want(m.MetallicRoughnessTexture, false); Want(m.NormalTexture, false); Want(m.OcclusionTexture, false); Want(m.HeightTexture, false);
+                Want(m.TransmissionTexture, false); Want(m.DiffuseTransmissionTexture, false);
             }
         up.Submit();
 
@@ -127,6 +144,7 @@ internal sealed unsafe class ModernScene : IDisposable
         {
             Want(m.BaseColorTexture, true); Want(m.EmissiveTexture, true);
             Want(m.MetallicRoughnessTexture, false); Want(m.NormalTexture, false); Want(m.OcclusionTexture, false); Want(m.HeightTexture, false);
+            Want(m.TransmissionTexture, false); Want(m.DiffuseTransmissionTexture, false);
         }
         up.Submit();
 

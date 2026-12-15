@@ -10,10 +10,10 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **What the host's mover does to a player's character's mind**
+/// What the host's mover does to a player's character's mind
 /// (`Net.MoverMinds`; a comparison with 1.1's gap 13): a possession it is part of ends — the body it possesses let
 /// go, or its own possessor's hold — and its mind starts over as a revive's does
-/// **unless it is frenzied**. Driven on the Monastery with Christof and Wilhem and
+/// <b>unless it is frenzied</b>. Driven on the Monastery with Christof and Wilhem and
 /// the scene's Cappadocians, as `DisciplineModeTests`; the network half (the frenzy kept across a real
 /// move) is `NetPlacesTests`, the carried body's `StoryCarryTests`.
 /// </summary>
@@ -36,10 +36,10 @@ public class MoverMindTests
     static bool Possessing(WorldThing body) => body.Effects.All.Any(e => e.Kind == EffectKind.Possessing && !e.Spent);
 
     /// <summary>
-    /// **A possessor moved lets the body go and starts over.** Christof possessing the Cappadocian (mode 13,
+    /// A possessor moved lets the body go and starts over. Christof possessing the Cappadocian (mode 13,
     /// the body flagged possessed): the mover takes the possessing effect off her, which ends the
     /// possession (the controls Christof's again, her mind free); then his mind is reset:
-    /// his home mode, and **no target** — the possession's own end keeps the body as it.
+    /// his home mode, and <b>no target</b> — the possession's own end keeps the body as it.
     /// </summary>
     [Fact]
     public void A_possessor_moved_lets_the_body_go_and_his_mind_starts_over()
@@ -60,7 +60,7 @@ public class MoverMindTests
     }
 
     /// <summary>
-    /// **A possessed body moved is let go** (its mind's bit 0x10000000; the possession effect ended on the mover at
+    /// A possessed body moved is let go (its mind's bit 0x10000000; the possession effect ended on the mover at
     /// Its possessing effect comes off, the possessor has the controls back, and its own mind
     /// starts over.
     /// </summary>
@@ -81,7 +81,7 @@ public class MoverMindTests
     }
 
     /// <summary>
-    /// **A frenzied mover keeps its frenzy; an afraid one starts over** (the mind reset skips the
+    /// A frenzied mover keeps its frenzy; an afraid one starts over (the mind reset skips the
     /// reset only for mode 9). Wilhem in frenzy is left in mode 9 — the mover answers it, for the other side
     /// to put back — and Wilhem afraid comes out of his fear into his home mode, his fear's effect left to run.
     /// </summary>
@@ -103,8 +103,8 @@ public class MoverMindTests
     }
 
     /// <summary>
-    /// **The host's own journey alone** (slot 0's own journey; `MoverMinds.Journeyed`): the character it arrives
-    /// as is put in frenzy when the one that left was frenzied (ours, as the player's arrival), and otherwise
+    /// The host's own journey alone (slot 0's own journey; `MoverMinds.Journeyed`): the character it arrives
+    /// as is put in frenzy when the one that left was frenzied (Vitomir's own, as the player's arrival), and otherwise
     /// its mind starts over. Here Wilhem stands for the one that left and Christof for the arrival.
     /// </summary>
     [Fact]

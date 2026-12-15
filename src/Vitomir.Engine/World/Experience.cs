@@ -58,7 +58,7 @@ public static class Experience
         actor.Experience = Math.Clamp(actor.Experience + amount, 0, cap);
         int after = Ui.CharacterPane.Rank(actor.Experience);
         if (after <= before) return;
-        // 1.1 pays only the rank reached; the rules file may pay each rank crossed, in turn (ours).
+        // 1.1 pays only the rank reached; the rules file may pay each rank crossed, in turn (Vitomir's own).
         for (int rank = Rules.GameRules.Current.Ranks.MultiRankAwardsOnlyLast ? after : before + 1; rank <= after; rank++)
         {
             RankUp(thing, rank);

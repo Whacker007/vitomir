@@ -117,10 +117,10 @@ public static class SaveApply
     // ---- a place ------------------------------------------------------------------------------
 
     /// <summary>
-    /// Gives a freshly built place — its level and scene loaded, **its minds not yet woken** —
+    /// Gives a freshly built place — its level and scene loaded, <b>its minds not yet woken</b> —
     /// everything the save says about it. The minds are woken after (<see cref="Location.Awaken"/>
     /// with <c>fromSave</c>), because 1.1 makes a restored character's mind from the restored
-    /// character: one that had got up is not laid down again. Answers what the script layer needs to rebuild its scripts; the caller
+    /// character: one that had got up is not laid down again. Returns what the script layer needs to rebuild its scripts; the caller
     /// hands that to <see cref="IScriptPersistence.Arm"/> before entering the place.
     /// </summary>
     public static ScriptRestore Place(Location place, LocationSave save, EffectDefinitions? effects,
@@ -254,7 +254,7 @@ public static class SaveApply
         // A member's links can name a thing of the place (the place is put back first): a hopper clinging to Christof is
         // the place's thing on the party's bone. 1.1 keeps the party in the place's own list, where such a link is one
         // like any other; the party saved apart lost it (a load in Age of Redemption's Teutonic base, found by the story
-        // sweep's save check, 2026-12-01).
+        // sweep's save check).
         var context = new Context(place, byId, restore) { Elsewhere = id => Find(place, id) };
         // The party's saved numbers made free first, the leader's body keeping its own (SaveGuids.cs).
         var partyRecords = new Dictionary<string, ThingSave>(StringComparer.Ordinal);
@@ -334,6 +334,8 @@ public static class SaveApply
         readonly Dictionary<string, (WorldThing Owner, Func<object?> Script)> looseByKey = new(StringComparer.Ordinal);
         readonly List<(Effect Effect, string SourceId)> sources = [];
         readonly List<(WorldThing Thing, ThingSave Save)> applied = [];
+        /// <summary>Who carries each item this load has put in a pack so far (by the item's id), for the twice-listed item below.</summary>
+        readonly Dictionary<string, string> carriedBy = new(StringComparer.Ordinal);
 
         public int ThingOf(string key) => byId.TryGetValue(key, out var t) ? t.Guid : 0;
         public object? LooseOf(string key) => looseByKey.TryGetValue(key, out var l) ? l.Script() : null;
@@ -469,6 +471,15 @@ public static class SaveApply
             var startedWith = new Dictionary<Item, int>();
             foreach (var (itemId, entry) in s.Inventory.Reverse())
             {
+                // **One item, one keeper.** A save made before GitHub #16's fix may list an item for two characters (a
+                // refused hand-over left it in the companion's list as well as the giver's): the first keeps it, and the
+                // other's listing is let go, so it is not one item in two packs again.
+                if (carriedBy.TryGetValue(itemId, out var first) && first != id)
+                {
+                    log.LogInformation("load: {Owner} also listed {Template}, which {First} carries: left with {First}", id, entry.Template, first, first);
+                    continue;
+                }
+                carriedBy[itemId] = id;
                 var body = byId.GetValueOrDefault(itemId) ?? place.Restore(entry.Template, entry.Guid, ThingIds.ParseMade(itemId) is not null ? itemId : null);
                 if (body?.Item is not { } item) { log.LogWarning("load: {Owner} carried a {Template} that cannot be made", id, entry.Template); continue; }
                 startedWith[item] = item.Amount;                    // the template's, before the record's

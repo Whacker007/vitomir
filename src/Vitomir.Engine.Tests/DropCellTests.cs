@@ -8,11 +8,11 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Which cells a carried item goes into** (<c>DropCell</c>). 1.1 puts it where
-/// its picture is: the carried icon is drawn centred on the pointer (anchor 0) and the grid's cell
+/// Which cells a carried item goes into (<c>DropCell</c>). 1.1 puts it where
+/// its picture is: the carried icon is drawn centered on the pointer (anchor 0) and the grid's cell
 /// lookup takes the drawn top-left corner rounded to a cell — by truncating, so at the top and
 /// left edges an item hanging off by more than half a cell is pulled in — and a footprint off the grid is
-/// refused. The quality-of-life switch <c>dropcells</c> (ours, on) rounds to the nearest cell at
+/// refused. The quality-of-life switch <c>dropcells</c> (Vitomir's own, on) rounds to the nearest cell at
 /// every edge. Pinned here on the pack's own 10 x 4 grid of 27 x 32 cells at 346,145 (its top row is at
 /// y 272, `.nui` y counting up), with a 2 x 3 broadsword: the middle, each edge, both rules, and an item
 /// whose picture lies partly over another.

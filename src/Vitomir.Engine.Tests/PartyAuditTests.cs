@@ -69,7 +69,7 @@ public class PartyAuditTests
     // --- the sidestep -------------------------------------------------------------------
 
     /// <summary>
-    /// **A blocked companion sidesteps 40–90° off the line and 50–80 units, at a walk**.
+    /// A blocked companion sidesteps 40–90° off the line and 50–80 units, at a walk.
     /// The enemy's manoeuvre, which Vitomir ran here until then, turned ±30° and stepped out to the
     /// class's <c>chaseDist</c> at the attack flags' pace — so every angle below 40 would have been it.
     /// </summary>
@@ -148,7 +148,7 @@ public class PartyAuditTests
     // --- out of ammo ------------------------------------------------------
 
     /// <summary>
-    /// **Out of arrows, a companion keeps following**: the party's combat
+    /// Out of arrows, a companion keeps following: the party's combat
     /// decision returns without marking the think spent on the fight, so the party think goes on to
     /// the follow. Earlier, Vitomir stood it still for as long as its target lived.
     /// </summary>
@@ -212,7 +212,7 @@ public class PartyAuditTests
     }
 
     /// <summary>
-    /// **Out of formation, a member still nurses itself** — the chain goes straight past the follow
+    /// Out of formation, a member still nurses itself — the chain goes straight past the follow
     /// to the nurse when `InParty` is false. Earlier, Vitomir returned first, so a
     /// companion told to stay put never healed itself.
     /// </summary>
@@ -231,7 +231,7 @@ public class PartyAuditTests
     }
 
     /// <summary>
-    /// **A member that walked after its leader does not nurse on that think** (only a
+    /// A member that walked after its leader does not nurse on that think (only a
     /// follow that did nothing lets the chain on). It nurses once it has caught up.
     /// </summary>
     [Fact]
@@ -251,7 +251,7 @@ public class PartyAuditTests
     }
 
     /// <summary>
-    /// **Busy, in formation, it neither follows nor nurses** (the busy stamp is part of
+    /// Busy, in formation, it neither follows nor nurses (the busy stamp is part of
     /// the same clause as the follow). Free, standing by its leader, it nurses.
     /// </summary>
     [Fact]
@@ -293,7 +293,7 @@ public class PartyAuditTests
     }
 
     /// <summary>
-    /// **"Somebody else" is a random entry of the whole flood** round the pick (the draw at
+    /// "Somebody else" is a random entry of the whole flood round the pick (the draw at
     /// The pick moves only when that entry is a searcher at heart. With one
     /// searcher among everything within 750, it moves far less often than the two times in three
     /// Vitomir's draw among the searchers alone gave.
@@ -323,7 +323,7 @@ public class PartyAuditTests
     }
 
     /// <summary>
-    /// **One pick for the whole rally** (the rally's pick): once a member is sent after somebody
+    /// One pick for the whole rally (the rally's pick): once a member is sent after somebody
     /// else, the members after it are offered that one — never the attacker again unless the victim
     /// cannot see it. Earlier, each member started from the attacker.
     /// </summary>
@@ -375,7 +375,7 @@ public class PartyAuditTests
     }
 
     /// <summary>
-    /// **Too close is tested before the angle is rolled** (the roll comes after): a
+    /// Too close is tested before the angle is rolled (the roll comes after): a
     /// character touching its target takes nothing off the stream and thinks again in a second.
     /// </summary>
     [Fact]
@@ -393,7 +393,7 @@ public class PartyAuditTests
     }
 
     /// <summary>
-    /// **A step rolled under the floor is the floor, not cut to the reach**. With
+    /// A step rolled under the floor is the floor, not cut to the reach. With
     /// <c>chaseDist</c> 0 every roll is under it, so a character 20 units short of touching steps 50.
     /// </summary>
     [Fact]
@@ -423,8 +423,8 @@ public class PartyAuditTests
     }
 
     /// <summary>
-    /// **With no ground under the spot, the walk at the target is on the target's node and with the
-    /// spot's flags** — so the move order's test of an occupied point applies, and the
+    /// With no ground under the spot, the walk at the target is on the target's node and with the
+    /// spot's flags — so the move order's test of an occupied point applies, and the
     /// target is standing on it. Vitomir passed its own node and skipped the test until then.
     /// </summary>
     [Fact]
@@ -447,7 +447,7 @@ public class PartyAuditTests
     // --- pedwander's ready test --------------------------------------------
 
     /// <summary>
-    /// **A restrained wanderer rolls no spot** (the restraint test comes before the roll): only the
+    /// A restrained wanderer rolls no spot (the restraint test comes before the roll): only the
     /// re-think delay comes off the stream. Earlier, it rolled a spot every think and the move
     /// order refused it.
     /// </summary>

@@ -67,7 +67,7 @@ public class CameraTests
     // ------------------------------------------------------------------------ the game camera
 
     /// <summary>
-    /// **Where 1.1's camera sits.** Pitched down 30°, facing the way the character faces, 128 units
+    /// Where 1.1's camera sits. Pitched down 30°, facing the way the character faces, 128 units
     /// above the character's origin, and 354.79 back — within a tenth of what the pitch-eased
     /// distance comes to at −30°, so a fresh camera does not visibly drift on its first frames.
     /// </summary>
@@ -123,7 +123,7 @@ public class CameraTests
     }
 
     /// <summary>
-    /// **A wall pulls the camera in at once and lets it out slowly.** The pull-in sets both the
+    /// A wall pulls the camera in at once and lets it out slowly. The pull-in sets both the
     /// distance and where it is heading; once clear, the distance eases back out at 1000 a second.
     /// </summary>
     [Fact]
@@ -147,7 +147,7 @@ public class CameraTests
     }
 
     /// <summary>
-    /// **The steady distance is 1.1's 354.79**. The easing's cosine is the engine's table one
+    /// The steady distance is 1.1's 354.79. The easing's cosine is the engine's table one
     /// (<see cref="TableTrig"/>): six-decimal sines, read back one entry short for a cosine —
     /// cos 75° comes to 0.258449, and 300 + 212 × that to 354.7911, which is the distance a camera is
     /// built at and the 354.8 that 1.1's camera stands at. The library's cosine made it 354.87.
@@ -197,7 +197,7 @@ public class CameraTests
     /// <summary>
     /// A cutscene takes the bar and the pointer away and closes the panes; a shot with no lerp
     /// time is on screen at once; the release puts the game camera back at a fixed place — facing
-    /// the way the character faces, −30°, **300** back (the near end, not the 354 of a fresh
+    /// the way the character faces, −30°, <b>300</b> back (the near end, not the 354 of a fresh
     /// camera), 80° lens.
     /// </summary>
     [Fact]
@@ -237,7 +237,7 @@ public class CameraTests
 
     /// <summary>
     /// A shot with a lerp time moves on a half cosine — slow, fast, slow — so halfway through the
-    /// time it is exactly halfway there. **And it never changes the lens**: the easing writes its
+    /// time it is exactly halfway there. <b>And it never changes the lens</b>: the easing writes its
     /// first tiny step over the target as well as the fov, so the camera keeps the lens it had.
     /// Only a shot with no lerp time changes lens, at once.
     /// </summary>
@@ -288,7 +288,7 @@ public class CameraTests
     // ------------------------------------------------------------------ the player's own hands
 
     /// <summary>
-    /// **Z**: the eye goes to the head, the body is left out of the view (REFLECTION ONLY), the
+    /// Z: the eye goes to the head, the body is left out of the view (REFLECTION ONLY), the
     /// pointer goes, and the mouse turns the view half a degree a mickey, the pitch held to ±80°.
     /// Letting go puts the game camera back where a release does — and clears DON'T RENDER too.
     /// </summary>
@@ -393,7 +393,7 @@ public class CameraTests
     // ------------------------------------------------------------------------------- paths
 
     /// <summary>
-    /// **Space skips a line in the game camera, a camera path and a cutscene**, and
+    /// Space skips a line in the game camera, a camera path and a cutscene, and
     /// not in the first-person look or the free camera. The path case is
     /// the one Vitomir had wrong until then: the Knight of St John's conversation outside the convent
     /// plays under a camera path, and Space hurries it in 1.1.
@@ -451,7 +451,7 @@ public class CameraTests
     // ------------------------------------------------------------------------ screen effects
 
     /// <summary>
-    /// A fade runs its level linearly and **stays where it ends** — the screen is left black until
+    /// A fade runs its level linearly and <b>stays where it ends</b> — the screen is left black until
     /// another fade or a clear brings it back. A bounce runs out in half the time and comes back.
     /// </summary>
     [Fact]
@@ -495,8 +495,8 @@ public class CameraTests
     // ------------------------------------------------------------- the pull-in's reach
 
     /// <summary>
-    /// **The pull-in can see a wall that is nearer than it wants to go plus the clearance.** The
-    /// engine sweeps a sphere of radius 10 whose centre travels the distance asked for, so its
+    /// The pull-in can see a wall that is nearer than it wants to go plus the clearance. The
+    /// engine sweeps a sphere of radius 10 whose center travels the distance asked for, so its
     /// surface reaches 10 further; a thin ray stopped at the distance asked for is blind to exactly
     /// that last 10 units (`ChaseRay.Distance`).
     ///
@@ -520,7 +520,7 @@ public class CameraTests
     }
 
     /// <summary>
-    /// **A camera held still against a wall does not move, however fast the loop runs.** This is
+    /// A camera held still against a wall does not move, however fast the loop runs. This is
     /// the jitter seen in play: pulled in, the camera could not see the wall that
     /// had pulled it, eased back out, was snatched in again, over and over. One frame of easing at
     /// 60 fps crossed the whole blind band in a single step, so it only showed on a fast machine —

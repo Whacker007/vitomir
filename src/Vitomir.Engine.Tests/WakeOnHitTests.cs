@@ -8,7 +8,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The Fix `wakeonhit`** (ours). A character a script holds
+/// The Fix `wakeonhit` (Vitomir's own). A character a script holds
 /// (`THING_AF_AIPAUSED`, as `ActorAIOff_TriggerOn` holds the Society of Leopold's soldiers) and a party
 /// member hurts from a distance: in 1.1 it is handed its attacker and never thinks,
 /// so it stands there; with the Fix the blow lets it go and it comes for him.

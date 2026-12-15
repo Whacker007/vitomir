@@ -81,7 +81,7 @@ public class ChanceTests
 }
 
 /// <summary>
-/// The streams **carry on**: installed for the process, every place built and woken afterwards —
+/// The streams <b>carry on</b>: installed for the process, every place built and woken afterwards —
 /// a travel, a load, a new game — rolls on from where the last one stopped, rather than starting
 /// again at a fixed number. Runs alone, because it installs the process-wide streams for a moment
 /// and every other test must keep its own.

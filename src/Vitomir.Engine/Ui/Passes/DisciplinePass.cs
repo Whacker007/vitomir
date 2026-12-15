@@ -15,7 +15,7 @@ public sealed class DisciplinePass(UiCanvas ui, DisciplinePane? pane = null) : I
 
     public DisciplinePane? Pane { get; set; } = pane;
 
-    /// <summary>Off by default; **D** and the status bar's discipline button open it.</summary>
+    /// <summary>Off by default; <b>D</b> and the status bar's discipline button open it.</summary>
     public bool Enabled { get; set; }
 
     /// <summary>The rows' font — the boxes name none.</summary>
@@ -46,7 +46,7 @@ public sealed class DisciplinePass(UiCanvas ui, DisciplinePane? pane = null) : I
         }
         Text(pane, "discGroupName", pane.GroupName, px, py);
 
-        // The four arrows: their own art is in the pane's backdrop, and a greyed one is drawn over it.
+        // The four arrows: their own art is in the pane's backdrop, and a grayed one is drawn over it.
         Arrow(pane, "discTabScroll1", pane.CanTabLeft, px, py);
         Arrow(pane, "discTabScroll2", pane.CanTabRight, px, py);
         Arrow(pane, "discScroll1", pane.CanScrollUp, px, py);

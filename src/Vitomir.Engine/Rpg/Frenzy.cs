@@ -27,7 +27,7 @@ public static class Frenzy
     public const int MotionFrenzy = 234;
 
     /// <summary>
-    /// Whether a character is frenzied: **its mind is in mode 9**. There is no flag for it
+    /// Returns whether a character is frenzied: <b>its mind is in mode 9</b>. There is no flag for it
     /// — the state *is* the mode, with `ef_frenzy` hung on the character to show it. A character with
     /// no mind can never be frenzied.
     /// </summary>
@@ -62,7 +62,7 @@ public static class Frenzy
     /// `ef_decreasefrenzyfast` on at level 1 — four a half-second;</item>
     /// <item>for the character the player is steering, a red flash, 0 → 255 over 800 ms, bouncing;</item>
     /// <item>a Gangrel loses a point of Appearance one time in ten;</item>
-    /// <item>whatever it was doing is cancelled — a feed ends — and, if it is free, it plays
+    /// <item>whatever it was doing is canceled — a feed ends — and, if it is free, it plays
     /// `frenzy` and is busy for it;</item>
     /// <item>its mind goes to mode 9 (<see cref="Minds.EnterFrenzy"/>);</item>
     /// <item>"%P enters Frenzy!" in the message log, and a party member's portrait snarls.</item>

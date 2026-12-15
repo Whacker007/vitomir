@@ -8,12 +8,12 @@ using Vitomir.Platform.Modules;
 namespace Vitomir.Platform.Host.Tests;
 
 /// <summary>
-/// **The Classic module, headless under the loader**. These tests run in a
+/// The Classic module, headless under the loader. These tests run in a
 /// process that has neither the engine nor the scripting of its own (the program's tests reference the program, which
 /// compiles against neither), so the module, its engine, its scripting, IKVM and the converted ecj are all found in
 /// <c>Modules\Classic\bin\</c> beside the tests, laid out as beside the program. They prove: the game loads through the
 /// loader with its libraries from its bin; a place loads, its scripts compile into the module's own cache and run, and
-/// frames step; and **each frame's digest equals the window's** (the platform's program recorded in its window with the
+/// frames step; and <b>each frame's digest equals the window's</b> (the platform's program recorded in its window with the
 /// same launch, seed and fixed frame time; earlier, the old program's, against the headless loop's copy of the frame, retired),
 /// frame for frame, in places of each kind. The proof needs the 1.1 install (VTMR_GAME_DIR) and a GPU (the world steps only on a
 /// frame whose picture was had, a window's or the headless host's own target).
@@ -43,28 +43,28 @@ public sealed class ClassicHeadlessTests
 
         var bin = Path.Combine(ModuleLoader.ProgramModules, "Classic", "bin");
         foreach (var file in new[] { "Vitomir.Modules.Classic.dll", "Vitomir.Engine.dll", "Vitomir.Scripting.dll", "IKVM.Runtime.dll", "IKVM.Java.dll", "ecj.dll",
-                                     "NLayer.dll", "DotRecast.Recast.dll", "BCnEncoder.dll", "ikvm.properties" })
+                                     "NLayer.dll", "ikvm.properties" })
             Assert.True(File.Exists(Path.Combine(bin, file)), $"{file} is not laid out in {bin}");
         Assert.True(Directory.Exists(Path.Combine(bin, "ikvm")), $"IKVM's runtime folder is not laid out in {bin}");
         Assert.Contains(ModuleDependencies.NativeNames("ikvm"), n => File.Exists(Path.Combine(bin, n)));
         Assert.False(File.Exists(Path.Combine(bin, "Vitomir.Platform.dll")), "the platform is the program's; a module never ships its own");
 
         var game = LoadClassic(GameInstall.TryOpen());
-        var (module, loop) = Assert.NotNull(game.Loop);
+        var module = Assert.Single(game.Modules);
         Assert.Equal("classic", module.Manifest.Id);
         Assert.Equal(ModuleKind.Rules, module.Manifest.Kind);
         Assert.Equal(Path.Combine(ModuleLoader.ProgramModules, "Classic"), module.Manifest.Folder);
         Assert.StartsWith(bin, module.Code!.GetType().Assembly.Location, StringComparison.Ordinal);
-        Assert.NotNull(loop);
+        Assert.True(ProgramLoop.ByTheFrame(ProgramLoop.Build(game)));             // played a frame at a time by the program's one loop
         Assert.Contains(bin, ModuleDependencies.Folders);
     }
 
     /// <summary>
-    /// **The windowed game's door** (the pushed frame): the Classic module's loop
-    /// plays in a window (<see cref="IGameLoop.Windowed"/>) when the program hands it its host at its start and runs its frames (it
-    /// was an <c>IClassicGame</c> with a loop of its own until then); the frame controller
+    /// The windowed game's door (the pushed frame; since 2.0.0 the program's one loop): the Classic game's world keeps the
+    /// frame's time, so the program steps it a frame at a time on its host, which it offers at the services door (it was an
+    /// <c>IClassicGame</c> with a loop of its own, then a module's loop, until then); the frame controller
     /// (<c>Vitomir.Classic</c>) is laid out in the module's bin, and the platform's renderer and SDL, managed and native, are not
-    /// (the program's one copy serves). **Nor is the old glue** (<c>Vitomir.Render</c>): the module never draws, the
+    /// (the program's one copy serves). <b>Nor is the old glue</b> (<c>Vitomir.Render</c>): the module never draws, the
     /// host's renderer draws what it says.
     /// </summary>
     [Fact]
@@ -75,39 +75,30 @@ public sealed class ClassicHeadlessTests
         Assert.False(File.Exists(Path.Combine(bin, "Vitomir.Render.dll")), "Vitomir.Render.dll is laid out in the module's bin: the module draws nothing");
         foreach (var file in new[] { "Vitomir.Platform.Render.dll", "SDL3-CS.dll", "libSDL3.so", "SDL3.dll" })
             Assert.False(File.Exists(Path.Combine(bin, file)), $"{file} is the program's; the module never ships its own");
-        var (_, loop) = Assert.NotNull(LoadClassic(GameInstall.TryOpen()).Loop);
-        Assert.True(loop.Windowed, "the Classic module's loop plays in a window on the program's host");
-        loop.Dispose();
+        Assert.True(ProgramLoop.ByTheFrame(ProgramLoop.Build(LoadClassic(GameInstall.TryOpen()))),
+                    "the Classic game is played a frame at a time on the program's host");
     }
 
     /// <summary>
-    /// **The levels generator's cell code stays off under the platform** (switched off, no player's switch).
-    /// The cell code is the engine's and ships in the module's bin; a cell level's world is drawn only when the host says so
-    /// (<c>Vitomir.Classic.CellWorlds.Make</c>, set by a host when its GPU opens: <c>SdlHost.Opened</c>), and the platform's host does
-    /// not (only <c>vitomir-tools</c>', for its tools); the manifest declares none of the cell levels' switches; and in this process,
-    /// with the module loaded, nothing has switched it on. The controller's side is <c>ControllerBoundaryTests</c>'.
+    /// The Classic module has no cell world (2.0; the user's Q313): a cooked level of cells is the platform's own (its level
+    /// space, its renderer, the enhanced game). The manifest declares none of the cell levels' switches, and in the module's own
+    /// load context neither the engine nor the controller's library has a type of the old cell world. The controller's side is
+    /// <c>ControllerBoundaryTests</c>'.
     /// </summary>
     [Fact]
-    public void The_levels_threads_cell_code_is_in_and_switched_off()
+    public void The_Classic_module_has_no_cell_world()
     {
-        var host = typeof(LoopCommand).Assembly.GetType("Vitomir.Platform.Host.ClassicHost", throwOnError: true)!;
-        var opened = host.GetMethod("Opened", BindingFlags.Instance | BindingFlags.NonPublic)!;
-        Assert.Equal("SdlHost", opened.DeclaringType!.Name);
         var problems = new List<string>();
         var m = ModuleManifest.Parse(File.ReadAllText(Path.Combine(ModuleLoader.ProgramModules, "Classic", ModuleManifest.FileName)), "module.json", problems)!;
         var names = m.Switches.Select(s => s.Name).ToHashSet();
         foreach (var cells in new[] { "level-l2", "cook-l2", "l2", "convert-l2", "relayout-l2", "stream-fly", "probes-at", "place" })
             Assert.DoesNotContain(cells, names);
-        var (_, loop) = Assert.NotNull(LoadClassic(GameInstall.TryOpen()).Loop);
-        try
-        {
-            var bin = Path.Combine(ModuleLoader.ProgramModules, "Classic", "bin");
-            Assert.True(File.Exists(Path.Combine(bin, "Vitomir.Engine.dll")), "the engine (and its cell code) is not in the module's bin");
-            var context = System.Runtime.Loader.AssemblyLoadContext.GetLoadContext(loop.GetType().Assembly)!;
-            var worlds = context.LoadFromAssemblyName(new AssemblyName("Vitomir.Classic")).GetType("Vitomir.Classic.CellWorlds", throwOnError: true)!;
-            Assert.Null(worlds.GetProperty("Make")!.GetValue(null));
-        }
-        finally { loop.Dispose(); }
+        var module = Assert.Single(LoadClassic(GameInstall.TryOpen()).Modules);
+        var context = System.Runtime.Loader.AssemblyLoadContext.GetLoadContext(module.Code!.GetType().Assembly)!;
+        foreach (var assembly in new[] { "Vitomir.Engine", "Vitomir.Classic" })
+            Assert.Empty(context.LoadFromAssemblyName(new AssemblyName(assembly)).GetTypes()
+                .Where(t => t.Namespace == "Vitomir.Engine.Levels.Cells" || t.Name is "CellWorlds" or "ICellWorld")
+                .Select(t => t.FullName));
     }
 
     /// <summary>1.1's command line from the program's: the program's own switches out, the install found named as 1.1's <c>--game</c>.</summary>
@@ -120,7 +111,7 @@ public sealed class ClassicHeadlessTests
     }
 
     /// <summary>
-    /// **A place loaded, its scripts compiled into the module's own cache, frames stepped** (through the one frame, the
+    /// A place loaded, its scripts compiled into the module's own cache, frames stepped (through the one frame, the
     /// program's host with no window, in a process of its own: the module's loop no longer has a frame of its own to run in this one).
     /// A fresh user folder: the scripts are compiled there, by the ecj in the module's bin, into its cache, never the program's folder.
     /// </summary>
@@ -142,7 +133,79 @@ public sealed class ClassicHeadlessTests
             // The shipped classes (Codex.nob's), bridged into the cache; the source path's sources with VITOMIR_SCRIPT_SOURCES=1.
             string what = Environment.GetEnvironmentVariable("VITOMIR_SCRIPT_SOURCES") is { Length: > 0 } v && v != "0" ? " sources, " : " classes (the shipped ones, bridged), ";
             Assert.Contains(said.Split('\n'), l => l.StartsWith("scripts: ", StringComparison.Ordinal) && l.Contains(what, StringComparison.Ordinal) && l.Contains("compiled in", StringComparison.Ordinal));
-            Assert.Contains($"installed settings from {Path.Combine(ModuleLoader.ProgramModules, "Classic")}", said);
+            Assert.DoesNotContain("installed settings from", said, StringComparison.Ordinal);               // none read from the program's folder
+            Assert.True(File.Exists(Path.Combine(user, "Modules", "classic", "rules.cfg")), "no rules.cfg in the user folder");   // the player's copy
+        }
+        finally { try { Directory.Delete(dir, true); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+    }
+
+    [Fact]
+    public void A_note_typed_in_the_console_is_kept_with_a_picture_and_where_it_was_taken_and_the_inspector_logs_its_lines()
+    {
+        // The console's note (Vitomir's own, 2.0, a note pin): taken once the console is down, into the Classic game's Notes folder: the
+        // picture, its sidecar and a line in notes.md. And the developer window's inspector, written to the log at the run's end
+        // (--debug-log inspector): with nothing under the pointer, the steered character.
+        var game = GameInstall.Locate();
+        Assert.SkipWhen(game is null, "the 1.1 install is not here (VTMR_GAME_DIR)");
+        var dir = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), $"vitomir-classic-note-{Guid.NewGuid():N}")).FullName;
+        try
+        {
+            string user = Path.Combine(dir, "user");
+            var (code, said) = RunClassic(dir, ["--level", "P1_OTDY", "--player", "--entrance", "1", "--frames", "20", "--frame-ms", "33",
+                                                "--size", "320x240", "--console-run", "note the stable wall", "--debug-log", "inspector"], game!, user);
+            Assert.True(code == 0, said);
+            var notes = Path.Combine(user, "Modules", "classic", "Notes");
+            var sidecar = Assert.Single(Directory.GetFiles(notes, "*.json"));
+            Assert.True(File.Exists(Path.ChangeExtension(sidecar, ".png")), said);
+            var o = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(sidecar))!;
+            Assert.Equal(("the stable wall", "P1_OTDY", "classic", "Christof"),
+                         ((string)o["note"]!, (string)o["level"]!, (string)o["game"]!, (string)o["steered"]!["template"]!));
+            Assert.StartsWith("--level P1_OTDY --pos ", (string)o["again"]!);
+            var line = Assert.Single(File.ReadAllLines(Path.Combine(notes, "notes.md")));
+            Assert.Contains(", P1_OTDY, Christof at 3465, 1176, -128: the stable wall (", line);
+            Assert.Contains("inspector: Name: Christof", said);
+            Assert.Contains("inspector: Render Flags: Drop Shadow, Full Shadow (0xc)", said);
+            Assert.Contains("inspector: Health: 100 of 100", said);
+        }
+        finally { try { Directory.Delete(dir, true); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+    }
+
+    /// <summary>
+    /// The Display screen's Advanced Options button opens Advanced Graphical Settings from the main menu's Options too (2.0): the
+    /// front end draws the program's screens over its menus and gives them the input first, as a game does. Until then only a
+    /// game did, so from the main menu the button opened the page where nothing drew it. Two stills of the main menu's Display
+    /// screen, the button pressed and not: the page covers the middle of one.
+    /// </summary>
+    [Fact]
+    public void From_the_main_menu_the_Advanced_Options_button_opens_Advanced_Graphical_Settings()
+    {
+        var game = GameInstall.Locate();
+        Assert.SkipWhen(game is null, "the 1.1 install is not here (VTMR_GAME_DIR)");
+        var dir = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), $"vitomir-classic-advanced-{Guid.NewGuid():N}")).FullName;
+        try
+        {
+            byte[] Still(string open, out int w, out int h)
+            {
+                string png = Path.Combine(dir, open + ".png");
+                var (code, said) = Run(Platform, dir, ["--game", "classic", "--developer", "--oneone", game!, "--menu", "--headless", png,
+                                                       "--size", "640x480", "--menu-open", open],
+                                       new() { ["VITOMIR_USERDATA"] = Path.Combine(dir, "user") });
+                Assert.True(code == 0 && File.Exists(png), $"--menu-open {open} (exit {code}): {string.Join(" | ", said.Split('\n').TakeLast(3))}");
+                return Vitomir.Platform.Render.Png.Read(png, out w, out h)!;
+            }
+            var display = Still("display", out int w, out int h);
+            var advanced = Still("advanced", out int w2, out int h2);
+            Assert.Equal((w, h), (w2, h2));
+            // The middle third of the picture: the page's rows, over the Display screen's lists.
+            int differ = 0, all = 0;
+            for (int y = h / 3; y < 2 * h / 3; y++)
+                for (int x = w / 3; x < 2 * w / 3; x++, all++)
+                {
+                    int i = (y * w + x) * 4, most = 0;
+                    for (int c = 0; c < 3; c++) most = Math.Max(most, Math.Abs(display[i + c] - advanced[i + c]));
+                    if (most > 24) differ++;
+                }
+            Assert.True(differ * 5 > all, $"only {differ} of {all} pixels in the middle differ: the page is not drawn over the main menu's Options");
         }
         finally { try { Directory.Delete(dir, true); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
     }
@@ -183,6 +246,42 @@ public sealed class ClassicHeadlessTests
         return (code, (File.Exists(log) ? File.ReadAllText(log) : "") + "\n" + output);
     }
 
+    /// <summary>
+    /// The GPU's poses, light and shadow pictures draw what the CPU's drew (Vitomir's own, 2.0: <c>ScenePoses.OnGpu</c>,
+    /// <c>WorldSnapshot.GpuSilhouettes</c>): the Old Town by day with a crowd, a still each way (the CPU's with
+    /// <c>--cpu-poses --cpu-silhouettes</c>). They differ only at edges and by a level of light here and there: fewer than one
+    /// pixel in five hundred by more than 8 a channel (on a 1280×720 still from a software Vulkan device, about 400 of 921,600).
+    /// </summary>
+    [Fact]
+    public void The_GPU_s_poses_light_and_shadow_pictures_draw_what_the_CPU_s_drew()
+    {
+        var game = GameInstall.Locate();
+        Assert.SkipWhen(game is null, "the 1.1 install is not here (VTMR_GAME_DIR)");
+        var dir = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), $"vitomir-classic-gpu-poses-{Guid.NewGuid():N}")).FullName;
+        try
+        {
+            string[] launch = ["--level", "P1_OTDY", "--player", "--entrance", "1", "--crowd", "civ04merchant2_pe:40", "--crowd-spacing", "150",
+                               "--frames", "40", "--frame-ms", "33", "--seed", "1", "--size", "640x360"];
+            string gpu = Path.Combine(dir, "gpu.png"), cpu = Path.Combine(dir, "cpu.png");
+            var (a, aLog) = RunClassic(dir, [.. launch, "--shot", gpu], game!);
+            Assert.True(a == 0 && File.Exists(gpu), $"the GPU's run (exit {a}): {string.Join(" | ", aLog.Split('\n').TakeLast(3))}");
+            var (b, bLog) = RunClassic(dir, [.. launch, "--cpu-poses", "--cpu-silhouettes", "--shot", cpu], game!);
+            Assert.True(b == 0 && File.Exists(cpu), $"the CPU's run (exit {b}): {string.Join(" | ", bLog.Split('\n').TakeLast(3))}");
+            var x = Vitomir.Platform.Render.Png.Read(gpu, out int w, out int h)!;
+            var y = Vitomir.Platform.Render.Png.Read(cpu, out int w2, out int h2)!;
+            Assert.Equal((w, h), (w2, h2));
+            int differ = 0;
+            for (int i = 0; i < w * h; i++)
+            {
+                int most = 0;
+                for (int c = 0; c < 3; c++) most = Math.Max(most, Math.Abs(x[i * 4 + c] - y[i * 4 + c]));
+                if (most > 8) differ++;
+            }
+            Assert.True(differ * 500 < w * h, $"{differ} of {w * h} pixels differ by more than 8");
+        }
+        finally { try { Directory.Delete(dir, true); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+    }
+
     /// <summary>The places the proof runs: a quiet one, a street with its people and the player, a new game, a multiplayer chronicle's.</summary>
     public static TheoryData<string, string[], int> Places => new()
     {
@@ -193,7 +292,7 @@ public sealed class ClassicHeadlessTests
     };
 
     /// <summary>
-    /// **Headless is the window's frame** (the headless loop's copy retired): the same launch recorded in
+    /// Headless is the window's frame (the headless loop's copy retired): the same launch recorded in
     /// the platform's window (<c>--record</c>: the tape's digest, every frame) and run headless (<c>--headless</c>: the same frame on the
     /// host with no window), each frame's digest checked against the window's. Earlier, the headless run was a copy of the frame of its
     /// own, checked against the old program's window here; the old program is needed no more (the replay tapes are the cross-program check).
@@ -244,17 +343,5 @@ public sealed class ClassicHeadlessTests
             Assert.Contains("classic: digest check: 90 frames agreed, none differed", secondLog);
         }
         finally { try { Directory.Delete(dir, true); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
-    }
-
-    [Fact]
-    public void The_program_leaves_the_enhanced_game_alone()
-    {
-        var settings = new PlatformSettings();
-        using var log = new HostLog(Path.Combine(Path.GetTempPath(), $"vitomir-loopcommand-{Guid.NewGuid():N}.log"));
-        // The enhanced game (and no --game): not the loop's, the program goes on as before. (the Classic game in a
-        // window is played on the program's host, which a test process does not open: its door and its command line are
-        // The_classic_loop_is_a_windowed_game_with_its_controller_in_its_bin and The_windowed_game_is_handed_1_1_s_command_line.)
-        Assert.Null(LoopCommand.Run(new Cli(["--headless", "x.png"]), settings, log));
-        Assert.Null(LoopCommand.Run(new Cli(["--game", "enhanced", "--headless", "x.png"]), settings, log));
     }
 }

@@ -9,19 +9,19 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Net;
 
 /// <summary>
-/// **Held fire, on the host** (from order 0x1e — a player's machine sends it on each
+/// Held fire, on the host (from order 0x1e — a player's machine sends it on each
 /// loop of held automatic fire). With a `REPEATABLE` attack in hand and a model, on the host
-/// (net mode 2), and the character either **already swinging** (action 5) or **free** — not busy
+/// (net mode 2), and the character either <b>already swinging</b> (action 5) or <b>free</b> — not busy
 /// (busy time ≤ now), not dead (the dead flag, bit 0x10000000), not held (the second flags' bit 0x80) — it aims:
 /// <list type="bullet">
-/// <item>**with a thing** it faces the thing, makes it the target (by its GUID)
-/// and **flags it `TARGETTED`** (thing flag 0x2000000, <see cref="WorldThing.Flag.Targetted"/>);</item>
-/// <item>**with none** it faces the point, makes the point the order's with nobody for
+/// <item><b>with a thing</b> it faces the thing, makes it the target (by its GUID)
+/// and <b>flags it `TARGETTED`</b> (thing flag 0x2000000, <see cref="WorldThing.Flag.Targetted"/>);</item>
+/// <item><b>with none</b> it faces the point, makes the point the order's with nobody for
 /// its target;</item>
 /// </list>
-/// and then, **not in the swing**, strikes **at once** (not as a throw): the swing at the thing or the point
+/// and then, <b>not in the swing</b>, strikes <b>at once</b> (not as a throw): the swing at the thing or the point
 /// (<see cref="Actions.Strike(WorldThing, WorldThing, Weapon, int, MotionSets?)"/>,
-/// <see cref="Actions.StrikeAt"/>) — no cancel, no approach, no second choice of attack. **In the swing** the
+/// <see cref="Actions.StrikeAt"/>) — no cancel, no approach, no second choice of attack. <b>In the swing</b> the
 /// animation jumps back to its `RepeatTo` tag (<see cref="HeldFire.JumpBack"/>), with no busy time. An earlier build built the
 /// point; with a thing Vitomir gave the attack order (which walks into reach first) and asked no gate,
 /// and in the swing neither set the target nor flagged it — this takes the host's arm whole.

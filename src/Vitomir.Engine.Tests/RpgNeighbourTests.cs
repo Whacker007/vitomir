@@ -6,12 +6,12 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// What the read of the `Rpg` module's last 32 unread neighbours ("The
+/// What the read of the `Rpg` module's last 32 unread neighbors ("The
 /// pass") found different, and fixed. Nearly all of them are start-ups, shut-downs, destructors and
-/// dead copies; two were not. **The documents' reset** (from the metafile's read
+/// dead copies; two were not. <b>The documents' reset</b> (from the metafile's read
 /// 1.1 throws every document away and reads the new chronicle's list at each chronicle's
 /// start, where Vitomir read the first chronicle's once a run, so Vienna's letters were missing after a
-/// chronicle change. **A paragraph's line ends** (the branch the pass left unread): kept
+/// chronicle change. <b>A paragraph's line ends</b> (the branch the pass left unread): kept
 /// as 1.1 keeps them, so the read pane breaks the line there instead of running it on.
 /// </summary>
 public class RpgNeighbourTests

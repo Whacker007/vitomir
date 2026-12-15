@@ -7,10 +7,10 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A track mover's frame** (<see cref="TrackMoves"/>) — two things the
+/// A track mover's frame (<see cref="TrackMoves"/>) — two things the
 /// A comparison with 1.1 found. The engine re-finds a moving thing's sector every frame and files it there
 /// (a swing through SetTransform), where Vitomir had moved
-/// the point only. And at the keyframe it calls `arrived` **before** it stops the `moving` loop and
+/// the point only. And at the keyframe it calls `arrived` <b>before</b> it stops the `moving` loop and
 /// says `stopmove`, and does neither when `arrived` has set the thing moving again —
 /// so the conveyers and path movers that chain their legs from `arrived` keep
 /// one loop going. The first monastery's own keyframed things, as the scene has them. And a

@@ -6,10 +6,10 @@ using Vitomir.Engine.Vfs;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Copy and paste in the in-game text lines** (<see cref="TypedLine"/>; always
+/// Copy and paste in the in-game text lines (<see cref="TypedLine"/>; always
 /// on, with no switch): Ctrl+V pastes the clipboard's first line with its control characters
 /// dropped, on the end, by 1.1's own rule for an edit field (its 0x16 case) — into the
-/// developer console's field and into the chat line alike — and Ctrl+C, ours, copies the line being
+/// developer console's field and into the chat line alike — and Ctrl+C, Vitomir's own, copies the line being
 /// typed, or from an empty line the last output: the console's own last answer, the message box's
 /// newest line for the chat.
 /// </summary>

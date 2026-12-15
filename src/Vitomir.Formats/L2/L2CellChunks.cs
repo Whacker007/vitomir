@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 // The chunks a new level's cells are made of. All of this is
-// ours: 1.1 has no such thing. Lengths are metres, Z up, as the manifest; the loader scales by 72.
+// Vitomir's own: 1.1 has no such thing. Lengths are meters, Z up, as the manifest; the loader scales by 72.
 using System.Numerics;
 using System.Text;
 
@@ -18,14 +18,14 @@ public enum L2Surface : byte
     /// <summary>Can be stood on: faces up (normal Z at least 0.7) and its material is ground.</summary>
     Walk = 2,
     /// <summary>
-    /// Not to be climbed (ours): a lip on this triangle is never taken by a
+    /// Not to be climbed (Vitomir's own): a lip on this triangle is never taken by a
     /// grab, mantle, climb onto, hop up or vault; walking, stepping and standing on it are as without it. The cook
     /// sets it on the triangles of the meshes a layout names (<c>traversal.noClimbMeshes</c>). An addition to
     /// <c>COLL</c> 1: every reader tests the flags by mask, so one that does not know it passes it by.
     /// </summary>
     NoClimb = 4,
     /// <summary>
-    /// Not to be stood on (ours): no body stands on this triangle — walking
+    /// Not to be stood on (Vitomir's own): no body stands on this triangle — walking
     /// meets it as a slope too steep, a body on it slides off, no move ends on it, and the navigation mesh leaves it
     /// out. The cook sets it on the triangles of the meshes a layout names (<c>traversal.noStandMeshes</c>) and on those
     /// wholly inside a layout's area marked <c>"stand": "none"</c>, and never sets <see cref="Walk"/> beside it. An
@@ -118,20 +118,29 @@ public sealed class L2Collision
 /// <summary>One dynamic light placed in a cell (the <c>LITE</c> chunk): a point light for now.</summary>
 /// <param name="Colour">Linear RGB, 0..1.</param>
 /// <param name="Intensity">Relative to the sun's 6: a torch is about 2.</param>
-/// <param name="Range">Metres at which it has faded out.</param>
-public sealed record L2Light(string Name, int Kind, Vector3 Position, Vector3 Colour, float Intensity, float Range)
+/// <param name="Range">Meters at which it has faded out.</param>
+/// <param name="Shadows">Whether it may take one of the renderer's shadowed lights (a candle or a votive lamp lights but never does).</param>
+public sealed record L2Light(string Name, int Kind, Vector3 Position, Vector3 Colour, float Intensity, float Range, bool Shadows = true)
 {
     public const int Point = 0;
 }
 
-/// <summary><c>LITE</c> version 1: the cell's dynamic lights.</summary>
+/// <summary>
+/// <c>LITE</c>: the cell's dynamic lights. Version 1 as first written; version 2 adds a word of flags to each light (bit 0: it
+/// casts no shadows), and is written only when a light has one, so a cell whose lights all cast shadows keeps its bytes.
+/// </summary>
 public static class L2LightChunk
 {
     public const string Tag = "LITE";
     public const uint Version1 = 1;
+    public const uint Version2 = 2;
+
+    /// <summary>The flag of a light that casts no shadows (version 2).</summary>
+    public const int NoShadows = 1;
 
     public static L2Chunk Encode(IReadOnlyList<L2Light> lights)
     {
+        bool flags = lights.Any(l => !l.Shadows);
         using var ms = new MemoryStream();
         using (var w = new BinaryWriter(ms, Encoding.UTF8, leaveOpen: true))
         {
@@ -142,25 +151,30 @@ public static class L2LightChunk
                 w.Write(l.Kind);
                 foreach (var v in new[] { l.Position, l.Colour }) { w.Write(v.X); w.Write(v.Y); w.Write(v.Z); }
                 w.Write(l.Intensity); w.Write(l.Range);
+                if (flags) w.Write(l.Shadows ? 0 : NoShadows);
             }
         }
-        return new L2Chunk(Tag, Version1, ms.ToArray());
+        return new L2Chunk(Tag, flags ? Version2 : Version1, ms.ToArray());
     }
 
     public static List<L2Light> Decode(L2Chunk chunk)
     {
-        if (chunk.Version != Version1) throw new NodFormatException($"{Tag}: version {chunk.Version} unknown");
+        if (chunk.Version is not (Version1 or Version2)) throw new NodFormatException($"{Tag}: version {chunk.Version} unknown");
         var r = new BinReader(chunk.Payload, Tag);
         var list = new List<L2Light>();
         int n = r.Count32(1_000_000);
         for (int i = 0; i < n; i++)
-            list.Add(new L2Light(L2Strings.Read(r), r.I32(), r.Vec3(), r.Vec3(), r.F32(), r.F32()));
+        {
+            var (name, kind, position, colour, intensity, range) = (L2Strings.Read(r), r.I32(), r.Vec3(), r.Vec3(), r.F32(), r.F32());
+            bool shadows = chunk.Version == Version1 || (r.I32() & NoShadows) == 0;
+            list.Add(new L2Light(name, kind, position, colour, intensity, range, shadows));
+        }
         r.ExpectEof();
         return list;
     }
 }
 
-/// <summary>One draw of a cell's mesh: a glTF primitive's material and size, and its box in metres.</summary>
+/// <summary>One draw of a cell's mesh: a glTF primitive's material and size, and its box in meters.</summary>
 public sealed record L2Draw(string Material, int Triangles, Vector3 Min, Vector3 Max);
 
 /// <summary>
@@ -210,7 +224,7 @@ public sealed class L2Mesh
 /// <summary>
 /// <c>NAVM</c> version 1: the cell's navigation mesh as one Detour tile (DotRecast's own
 /// <c>DtMeshDataWriter</c> bytes, little-endian), with the agent it was built for. The tile's
-/// coordinates are Recast's: metres, <b>Y up</b> (x, z, −y of the manifest's frame).
+/// coordinates are Recast's: meters, <b>Y up</b> (x, z, −y of the manifest's frame).
 /// </summary>
 public sealed class L2NavMesh
 {

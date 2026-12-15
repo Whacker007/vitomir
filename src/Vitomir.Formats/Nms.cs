@@ -40,7 +40,7 @@ public enum NmsFlags : uint
     NoLoop = 0x1,
     /// <summary>
     /// Marks a locomotion cycle whose playback should follow how fast the character is moving —
-    /// and **the 1.1 engine never reads it**. It is on exactly the three locomotion families and
+    /// and <b>the 1.1 engine never reads it</b>. It is on exactly the three locomotion families and
     /// nothing else (<c>walk</c> 479 of 482, <c>run</c> 479 of 482, <c>limp</c> 306 of 306), so what
     /// it is for is not in doubt; but the flags word only ever reaches the mode lookup, which tests
     /// <see cref="Special"/>, and the mixer channel, which tests everything except this,
@@ -179,7 +179,7 @@ public sealed class NmsMotionSet
         set.Mouths.Add(new NmsMouth(letter, Atoi(boneWord), v));
     }
 
-    /// <summary>Where a name sits in one of the engine's tables, or 0 for "not one of them".</summary>
+    /// <summary>Returns where a name sits in one of the engine's tables, or 0 for "not one of them".</summary>
     static int Index(string[] table, string name)
     {
         for (int i = 1; i < table.Length; i++)

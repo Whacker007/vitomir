@@ -40,7 +40,7 @@ public sealed partial class CodexScenes
             CodexHost.Box(EmitterOf(self) is { } e && EmitterMembers.SetFloat(e.Settings, CodexHost.Int(a, 0), CodexHost.Float(a, 1))));
         // The vector pair: EMITTER_MEMBER_STARTCOLOR/_ENDCOLOR (1000, 1001).
         // **The getter reads nothing**: it finds the emitter and throws it away, and answers a new (−1, −1, −1) whatever the member — for every emitter.
-        // The setter packs the three floats into the colour (EmitterMembers.PackColor).
+        // The setter packs the three floats into the color (EmitterMembers.PackColor).
         Engine.On("CodexThing.GetEmitterVectorMember", (_, _) => new[] { -1f, -1f, -1f });
         Engine.On("CodexThing.SetEmitterVectorMember", (self, a) =>
             CodexHost.Box(EmitterOf(self) is { } e && a.Length > 1 && a[1] is float[] { Length: >= 3 } v
@@ -94,7 +94,7 @@ public static class EmitterMembers
     /// <summary>
     /// The lifespan is stored as its absolute value (the setter's <c>abs</c>); the rate and
     /// a liquid's clump numbers as given. (A clump count raised after a liquid's first update would
-    /// read past its clumps in 1.1; ours keeps to the clumps it made.)
+    /// read past its clumps in 1.1; Vitomir's keeps to the clumps it made.)
     /// </summary>
     public static bool SetInt(EmitterSettings s, int member, int value)
     {
@@ -195,8 +195,8 @@ public static class EmitterMembers
     /// The original's packing: each float rounded by adding 1.5 × 2²³ and
     /// taking the float's bits — red's bits shifted up 16, green's mantissa plus 0xc00000 shifted
     /// up 8, blue's mantissa less 2²² — OR'd together, so a component outside 0..255 spills
-    /// into its neighbours as it does in 1.1. **The alpha is the low byte of a fourth rounded float
-    /// read from a stack slot nothing wrote** (the array has three); ours keeps the colour's alpha.
+    /// into its neighbors as it does in 1.1. <b>The alpha is the low byte of a fourth rounded float
+    /// read from a stack slot nothing wrote</b> (the array has three); Vitomir's keeps the color's alpha.
     /// </summary>
     public static uint PackColor(float r, float g, float b, uint was)
     {

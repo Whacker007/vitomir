@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Vitomir.Formats.Tests;
 
-/// <summary>Reading one key of INI text the way the engine's reader takes it (ours; the writer's cases are the engine's settings tests).</summary>
+/// <summary>Reading one key of INI text the way the engine's reader takes it (Vitomir's own; the writer's cases are the engine's settings tests).</summary>
 public class IniTextTests
 {
     [Fact]

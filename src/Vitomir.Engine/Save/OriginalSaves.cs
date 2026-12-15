@@ -28,7 +28,7 @@ public sealed class OriginalSaves(string installRoot)
     /// <summary>Slot <paramref name="slot"/>'s folder (`SaveGames\SP4`).</summary>
     public string PathOf(int slot) => Path.Combine(Folder, $"SP{slot}");
 
-    /// <summary>Every slot with a `!main.nsg`, in order, with the description it carries.</summary>
+    /// <summary>Returns every slot with a `!main.nsg`, in order, with the description it carries.</summary>
     public IReadOnlyList<(int Slot, string Description)> List()
     {
         var found = new List<(int, string)>();

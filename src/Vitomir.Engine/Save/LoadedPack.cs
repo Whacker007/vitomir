@@ -9,7 +9,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Save;
 
 /// <summary>
-/// **A load leaves no used-up consumable behind and no two items on one cell.**
+/// A load leaves no used-up consumable behind and no two items on one cell.
 ///
 /// 1.1 takes a loaded item's cell on trust: two records naming one cell are drawn one over the other, and a click finds whichever the list
 /// meets first. 1.1 never writes such a save — its placement search looks for a free cell
@@ -18,19 +18,19 @@ namespace Vitomir.Engine.Save;
 /// (<see cref="SaveApply"/>), two things are put right, and neither has a switch (<see cref="Repairs.PackCells"/>):
 ///
 /// <list type="number">
-/// <item>**A used-up consumable is not made again**: an item that is
+/// <item><b>A used-up consumable is not made again</b>: an item that is
 /// <see cref="ItemFlags.DestroyedAtZeroCharges"/>, has no charge left (amount ≤ 0) and whose template
 /// starts it with some. 1.1 would have destroyed it at its last use; what a save holds of it is only
 /// the leak. A letter (<c>CuthbertLetter</c>: that flag, and 0 charges from its template) and a spent
 /// item that is not destroyed at zero (<see cref="ItemFlags.Spent"/>, dead weight in 1.1 too) are kept.</item>
-/// <item>**Every item in a grid gets a cell of its own.** The pack, the belt and the vault are walked
+/// <item><b>Every item in a grid gets a cell of its own.</b> The pack, the belt and the vault are walked
 /// in the character's own list order — the order the strip and the pane find an item by, so the one
 /// the player saw and clicked keeps its cell — and an item whose footprint leaves its grid or covers
 /// one already seated is put in the first free cell of the same grid by 1.1's own search
 /// (<see cref="Stow.Place"/>, row by row from the top left). When that grid is full, a one-cell item
 /// goes to the belt from the pack or to the pack from the belt, as the pick-up's cascade would try
 /// them, and anything else to the pack; with no room anywhere it stays where it was, owned
-/// and overlapping (ours: nothing is thrown away to make room).</item>
+/// and overlapping (Vitomir's own: nothing is thrown away to make room).</item>
 /// </list>
 ///
 /// The cell a save omits is (0, 0) (<c>SaveCapture</c> writes no <c>cell</c> for it), so a record with
@@ -45,7 +45,7 @@ public static class LoadedPack
     static readonly int[] Grids = [Slot.QuickUse, Slot.Inventory, Slot.Vault];
 
     /// <summary>
-    /// Whether <paramref name="item"/> is a consumable used to nothing that 1.1 would have destroyed:
+    /// Returns whether <paramref name="item"/> is a consumable used to nothing that 1.1 would have destroyed:
     /// destroyed at zero charges, none left, and <paramref name="startedWith"/> — its template's
     /// <c>ITEM_AMOUNT</c> — more than none.
     /// </summary>
@@ -55,7 +55,7 @@ public static class LoadedPack
     /// <summary>
     /// Mends <paramref name="actor"/>'s carried items in place. <paramref name="startedWith"/> answers an
     /// item's template amount; <paramref name="dropped"/> is told of each used-up item taken out of the
-    /// list, so the caller can let its thing go. Answers what was changed.
+    /// list, so the caller can let its thing go. Returns what was changed.
     /// </summary>
     public static List<Change> Mend(Actor actor, Func<Item, int> startedWith, Action<Item>? dropped = null)
     {

@@ -1,29 +1,29 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The two programs that improve the films, fetched from their own releases on the player's say-so, and removed on it.
+// The two programs that improve the movies, fetched from their own releases when the player agrees, and removed when the player asks.
 using System.IO.Compression;
 using System.Security.Cryptography;
 
 namespace Vitomir.Platform.Films;
 
 /// <summary>
-/// One program the films are improved with, as its makers release it: where its zip is, its SHA-256 (a download that does not match is
-/// thrown away), its size, its program's name, and the files of the zip that are kept (the rest, sample pictures and models not used,
-/// are never written).
+/// One program the movies are improved with, as its makers release it: where its zip is, its SHA-256 (a download that doesn't match is
+/// thrown away), its size, its program's name, and the files of the zip that are kept (the rest, sample pictures and unused models, are
+/// never written).
 /// </summary>
 public sealed record FilmToolPack(string Id, string Name, string Url, string Sha256, long Bytes, string Program, IReadOnlyList<string> Keep,
                                   string Licence, string Home);
 
 /// <summary>
-/// **The film tools** (ours): Real-ESRGAN, which makes each frame larger, and RIFE, which makes a frame between each two, both
-/// portable programs that run on any graphics card with Vulkan. Vitomir never ships them: the launcher fetches each from its makers'
-/// release on GitHub when the player agrees, checks it against a SHA-256 pinned here, and keeps only the files the films need in the
-/// user folder's <c>Tools\</c>. <see cref="Remove"/> takes them out again with everything they left (they write nothing outside
-/// their folder and the films' work folder).
+/// The movie tools (Vitomir's own): Real-ESRGAN, which makes each frame larger, and RIFE, which makes a frame between each two, both
+/// portable programs that run on any graphics card with Vulkan. Vitomir never ships them: the launcher fetches each from its makers' release
+/// on GitHub when the player agrees, checks it against a SHA-256 pinned here, and keeps only the files the movies need in the user folder's
+/// <c>Tools\</c>. <see cref="Remove"/> takes them out again with everything they left (they write nothing outside their folder and the
+/// movies' work folder).
 /// </summary>
 public sealed class FilmTools
 {
-    /// <summary>The two programs for this machine (Windows, else Linux), from the releases the films were tried with.</summary>
+    /// <summary>Returns the two programs for this machine (Windows, or else Linux), from the releases the movies were tried with.</summary>
     public static IReadOnlyList<FilmToolPack> ForThisMachine() => OperatingSystem.IsWindows() ? Windows : Linux;
 
     static readonly string[] EsrganKeep = ["models/realesrgan-x4plus-anime.bin", "models/realesrgan-x4plus-anime.param",
@@ -54,8 +54,8 @@ public sealed class FilmTools
     readonly Func<string, CancellationToken, Task<Stream>> open;
 
     /// <param name="userFolder">The user folder; the tools are kept in its <c>Tools</c> folder.</param>
-    /// <param name="packs">The programs (this machine's, unless a test's).</param>
-    /// <param name="open">How a zip is fetched (the web, unless a test's).</param>
+    /// <param name="packs">The programs (this machine's, unless a test supplies its own).</param>
+    /// <param name="open">How a zip is fetched (from the web, unless a test supplies its own).</param>
     public FilmTools(string userFolder, IReadOnlyList<FilmToolPack>? packs = null, Func<string, CancellationToken, Task<Stream>>? open = null)
     {
         Folder = Path.Combine(userFolder, "Tools");
@@ -72,31 +72,31 @@ public sealed class FilmTools
     /// <summary>Where a download lands before it is checked (removed once it is unpacked or refused).</summary>
     string Downloads => Path.Combine(Folder, "download");
 
-    /// <summary>A program's folder.</summary>
+    /// <summary>Returns a program's folder.</summary>
     public string FolderOf(string id) => Path.Combine(Folder, id);
 
-    /// <summary>A program's path when it and every file it needs are there, else null.</summary>
+    /// <summary>Returns a program's path when it and every file it needs are there, or else null.</summary>
     public string? ProgramOf(string id) =>
         Packs.FirstOrDefault(p => p.Id == id) is { } pack && pack.Keep.All(k => File.Exists(Path.Combine(FolderOf(id), k)))
             ? Path.Combine(FolderOf(id), pack.Program) : null;
 
-    /// <summary>Whether both are there.</summary>
+    /// <summary>Whether both programs are there.</summary>
     public bool Ready => Packs.All(p => ProgramOf(p.Id) is not null);
 
-    /// <summary>What still has to be fetched, and how many bytes that is.</summary>
+    /// <summary>Returns what still has to be fetched, and how many bytes that is.</summary>
     public (IReadOnlyList<FilmToolPack> Missing, long Bytes) ToFetch()
     {
         var missing = Packs.Where(p => ProgramOf(p.Id) is null).ToList();
         return (missing, missing.Sum(p => p.Bytes));
     }
 
-    /// <summary>How much room the tools take now, in bytes.</summary>
+    /// <summary>Returns how much space the tools take now, in bytes.</summary>
     public long Size() => Directory.Exists(Folder) ? new DirectoryInfo(Folder).EnumerateFiles("*", SearchOption.AllDirectories).Sum(f => f.Length) : 0;
 
     /// <summary>
-    /// **The missing programs fetched**: each zip downloaded, checked against its SHA-256 (refused, and thrown away, when it does not
-    /// match), the files kept unpacked, the zip deleted. <paramref name="progress"/> is told the bytes so far, of all. Throws on a
-    /// refusal or a failed download (its message in plain words); a stopped fetch leaves nothing half-made.
+    /// Fetches the missing programs: each zip is downloaded and checked against its SHA-256 (refused, and thrown away, when it doesn't match),
+    /// the kept files are unpacked, and the zip is deleted. <paramref name="progress"/> is told the bytes so far, and the total. Throws on a
+    /// refusal or a failed download (with its message in plain words); a stopped fetch leaves nothing half-made.
     /// </summary>
     public async Task Fetch(Action<long, long>? progress, CancellationToken stop)
     {
@@ -141,7 +141,7 @@ public sealed class FilmTools
         }
     }
 
-    /// <summary>The kept files of a zip written into the program's folder (a zip's own top folder, if it has one, left out).</summary>
+    /// <summary>Writes the kept files of a zip into the program's folder (leaving out a zip's own top folder, if it has one).</summary>
     void Unpack(string zip, FilmToolPack pack)
     {
         string into = FolderOf(pack.Id);
@@ -159,7 +159,7 @@ public sealed class FilmTools
             try { File.SetUnixFileMode(Path.Combine(into, pack.Program), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute); } catch (IOException) { }
     }
 
-    /// <summary>**The tools removed**: their folder with everything in it. Answers why not, or null.</summary>
+    /// <summary>Removes the tools: their folder with everything in it. Returns the reason it can't, or null.</summary>
     public string? Remove()
     {
         try

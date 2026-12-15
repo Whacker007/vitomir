@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Shaders/ModernPbr.hlsl at b4185ef, reworked for the platform.
+// Taken from the earlier build's modern renderer (its ModernPbr.hlsl at b4185ef), reworked for the platform; the one copy since 2.0 (the tools draw with it).
 // The modern path's surfaces (ours): glTF metallic-roughness materials lit by the
 // sun (GGX distribution, height-correlated Smith visibility, Schlick Fresnel) with cascaded shadow maps,
 // by the scene's point and spot lights through a clustered light list, and by the sky, the ground and the
@@ -13,6 +13,8 @@
 // (ModernSsr.hlsl) in place of the sky and probes' reflection where they found something; specular anti-aliasing;
 // a water film's reflectance on wet and puddled stone; the material's occlusion shadowing the lights' reflections
 // in crevices, and reflections turned into the surface itself put out.
+// Glass (KHR_materials_transmission): its own light, the second of its two draws (ModernTransmission.hlsli).
+// Wax and thin cloth (KHR_materials_diffuse_transmission): opaque, lit from behind through themselves.
 
 // The atmosphere's tables, declared before ModernCommon.hlsli so its sky and haze can read them.
 [[vk::combinedImageSampler]] [[vk::binding(11, 2)]] Texture2D<float4> SkyViewTex : register(t11, space2);
@@ -27,19 +29,7 @@
 #include "ModernCommon.hlsli"
 #include "ModernHex.hlsli"
 
-cbuffer Material : register(b1, space3)
-{
-    float4 BaseColorFactor;
-    float4 MrFactors;       // x metallic, y roughness, z normal scale, w occlusion strength
-    float4 Emissive;        // rgb emissive (strength applied); w: 0, or 1 + the waves' time for open water (ModernWater.hlsli)
-    float4 TexSets;         // coordinate set of base, metal-rough, normal, occlusion
-    float4 Flags;           // x: emissive set; y: 1 = has a normal map; z: 1 = blended; w: specular factor (KHR_materials_specular)
-    float4 Relief;          // ours: x the height map's span (engine units; 0: none); y parallax's most steps (0: off); z the distance it is gone at (units); w 1 = it shadows itself
-    float4 Leaf;            // ours: x 1 = foliage; y its translucency; z 1 = the large-scale variation; w the height map's coordinate set
-    float4 Tiling;          // ours (ModernHex.hlsli): x cells per texture unit (0: a plain repeat); y 1 = the cells turn, +2 = the
-                            // occlusion map is the metal-roughness map (read once); z the coordinate set the cells lie on; w what weights the
-                            // blend: 0 nothing, 1 the height map (slot 10: the material's own, or a decal's surface's), 2 the base colour's brightness
-};
+#include "ModernMaterial.hlsli"
 
 [[vk::combinedImageSampler]] [[vk::binding(0, 2)]] Texture2D<float4> BaseTex : register(t0, space2);
 [[vk::combinedImageSampler]] [[vk::binding(0, 2)]] SamplerState BaseSmp : register(s0, space2);
@@ -59,8 +49,9 @@ cbuffer Material : register(b1, space3)
 [[vk::combinedImageSampler]] [[vk::binding(7, 2)]] SamplerState VolSmp : register(s7, space2);
 [[vk::combinedImageSampler]] [[vk::binding(8, 2)]] Texture2D<float> PointShadowTex : register(t8, space2);
 [[vk::combinedImageSampler]] [[vk::binding(8, 2)]] SamplerComparisonState PointShadowSmp : register(s8, space2);
-[[vk::combinedImageSampler]] [[vk::binding(9, 2)]] Texture2D<float> SpareTex : register(t9, space2);
-[[vk::combinedImageSampler]] [[vk::binding(9, 2)]] SamplerComparisonState SpareSmp : register(s9, space2);
+// Glass's transmission map (ModernTransmission.hlsli): its red channel times the factor.
+[[vk::combinedImageSampler]] [[vk::binding(9, 2)]] Texture2D<float4> TransTex : register(t9, space2);
+[[vk::combinedImageSampler]] [[vk::binding(9, 2)]] SamplerState TransSmp : register(s9, space2);
 [[vk::combinedImageSampler]] [[vk::binding(10, 2)]] Texture2D<float4> HeightTex : register(t10, space2);
 [[vk::combinedImageSampler]] [[vk::binding(10, 2)]] SamplerState HeightSmp : register(s10, space2);
 // The light probes (ours; ModernProbes.hlsli), and a spare slot that keeps the count even.
@@ -78,6 +69,7 @@ cbuffer Material : register(b1, space3)
 #include "ModernShadows.hlsli"
 #include "ModernWater.hlsli"
 #include "ModernProbes.hlsli"
+#include "ModernTransmission.hlsli"
 
 // ----- the BRDF -----
 
@@ -130,6 +122,22 @@ float3 Brdf(float3 n, float3 v, float3 l, float nv, float3 f0, float f90, float3
     return ((1.0 - F) * diffuse / PI + spec) * nl;
 }
 
+// ----- diffuse transmission (KHR_materials_diffuse_transmission; ours) -----
+
+// What a surface that passes light through it diffusely (wax, thin cloth) gets from a light in direction `l` beyond what Brdf
+// gives it: the light from behind, through it (the extension's diffuse BTDF: its colour times the share passed through, times
+// the cosine on the far side), shadowed as seen from the far side (`shBack`); and its diffuse reflection wrapped past the shadow
+// line by half the share passed through (a stand-in for the light that scatters under wax, which the extension leaves out: the
+// cosine `(n·l + w) / (1 + w)` where Brdf has plain `n·l`; only what the wrap adds), shadowed as the front is (`shFront`).
+// `diffuse` is the reflection's colour already reduced by the share passed through; `through` the colour times the share.
+float3 ThroughLight(float3 n, float3 l, float3 diffuse, float3 through, float dt, float shFront, float shBack)
+{
+    float nl = dot(n, l);
+    float w = 0.5 * dt;
+    float added = max(saturate((nl + w) / (1.0 + w)) - saturate(nl), 0.0);
+    return (diffuse * added * shFront + through * saturate(-nl) * shBack) / PI;
+}
+
 // ----- local lights -----
 
 // A point or spot light's irradiance at a surface, per ModernLights.Attenuation: the inverse square in
@@ -172,7 +180,8 @@ float PointShadow(int slot, float3 lightPos, float3 world, float3 ng)
     return sum * 0.25;
 }
 
-float3 LocalLights(float3 world, float3 n, float3 ng, float3 v, float nv, float3 f0, float f90, float3 diffuse, float a, float occ, float2 pixel)
+float3 LocalLights(float3 world, float3 n, float3 ng, float3 v, float nv, float3 f0, float f90, float3 diffuse, float a, float occ, float2 pixel,
+                   float3 through, float dt)
 {
     float z = dot(world - CameraPos.xyz, CameraForward.xyz);
     uint slices = (uint)Cluster.z;
@@ -187,7 +196,20 @@ float3 LocalLights(float3 world, float3 n, float3 ng, float3 v, float nv, float3
         float4 posRange = LightData[li], colour = LightData[li + 1], dirCone = LightData[li + 2], extra = LightData[li + 3];
         float3 l;
         float e = LightFalloff(posRange, dirCone, extra, world, l);
-        if (e <= 0.0 || dot(ng, l) < -0.05) continue;
+        if (e <= 0.0) continue;
+        // A surface that passes light through it is lit from behind too, shadowed as seen from its far side.
+        if (dt > 0.0)
+        {
+            float lit = e;
+            float shFront = dot(ng, l) >= -0.05 ? 1.0 : 0.0, shBack = dot(n, l) < 0.0 ? 1.0 : 0.0;
+            if (extra.z >= 0.0)
+            {
+                if (shFront > 0.0) shFront = PointShadow((int)extra.z, posRange.xyz, world, ng);
+                if (shBack > 0.0) shBack = PointShadow((int)extra.z, posRange.xyz, world, -ng);
+            }
+            sum += ThroughLight(n, l, diffuse, through, dt, shFront, shBack) * colour.rgb * lit;
+        }
+        if (dot(ng, l) < -0.05) continue;
         if (extra.z >= 0.0) e *= PointShadow((int)extra.z, posRange.xyz, world, ng);
         sum += Brdf(n, v, l, nv, f0, f90, diffuse, a, occ) * colour.rgb * e;
     }
@@ -325,6 +347,10 @@ float4 PSMain(VSOut i, bool front : SV_IsFrontFace) : SV_Target0
     if (FoliageFlipsNormal(front, Leaf.x)) ng = -ng;
     float3 v3 = CameraPos.xyz - i.World;
     float3 v = normalize(v3);
+    // Glass's own light (ours; ModernTransmission.hlsli): the surface read as its first draw read it.
+    bool glass = Flags.z > 1.5;
+    GlassCover cover = (GlassCover)0;
+    if (glass) cover = GlassAt(i.Uv, i.Color, ng, v);
 
     // Hex tiling (ours; ModernHex.hlsli): the three cells round the pixel, laid over the tiled set before
     // the relief moves it.
@@ -427,6 +453,18 @@ float4 PSMain(VSOut i, bool front : SV_IsFrontFace) : SV_Target0
     float f90 = lerp(specular * FoliageGrazing(Leaf.x), 1.0, metallic);
     float3 f0 = lerp(float3(0.04, 0.04, 0.04) * lerp(1.0, 0.5, film) * specular, albedo, metallic);
     float3 diffuse = albedo * (1.0 - metallic);
+    if (glass) diffuse *= 1.0 - cover.share;   // what is transmitted is not reflected diffusely
+    // Wax and thin cloth (KHR_materials_diffuse_transmission): the share `dt` (the factor times its map's alpha) of what the
+    // surface does not reflect specularly passes through it, so its diffuse reflection keeps the rest; what comes through from
+    // behind (`through`, its colour times the share; none for a metal) is lit below, by each light and the surroundings.
+    float dt = 0.0;
+    float3 through = 0.0;
+    if (!glass && Through.w > 0.0)
+    {
+        dt = saturate(Through.w * TransTex.Sample(TransSmp, Set(i.Uv, Transmit.y)).a);
+        through = Through.rgb * dt * (1.0 - metallic);
+        diffuse *= 1.0 - dt;
+    }
 
     // The sun. Light that reaches a face from behind its geometric normal is blocked by the face itself.
     float3 l = SunDir.xyz;
@@ -437,6 +475,15 @@ float4 PSMain(VSOut i, bool front : SV_IsFrontFace) : SV_Target0
         float sh = Shadow(i.World, ng, viewDepth, pixel);
         if (Relief.w > 0.5 && reliefDepth > 0.0) sh *= ParallaxShadow(pomUv, reliefDepth, l, ng, jac, pomLod, hf, hexRelief);
         colour += Brdf(n, v, l, FoliageViewCosine(Leaf.x, nv), f0, f90, diffuse, a, occ) * SunColor.rgb * SunDir.w * sh;
+    }
+    // Wax and thin cloth: the sun from behind through it, and its reflection wrapped past the shadow line.
+    if (dt > 0.0)
+    {
+        float viewDepth = dot(i.World - CameraPos.xyz, CameraForward.xyz);
+        float nl = dot(n, l);
+        float shFront = nl > -0.5 * dt && dot(ng, l) > -0.5 ? Shadow(i.World, ng, viewDepth, pixel) : 0.0;
+        float shBack = nl < 0.0 ? Shadow(i.World, -ng, viewDepth, pixel) : 0.0;
+        colour += ThroughLight(n, l, diffuse, through, dt, shFront, shBack) * SunColor.rgb * SunDir.w;
     }
     // Foliage (ours): the sun through the leaf from behind — a diffuse transmission by its
     // translucency, shadowed where its far side is (the shadow looked up from the sun's side), a little
@@ -458,13 +505,16 @@ float4 PSMain(VSOut i, bool front : SV_IsFrontFace) : SV_Target0
     }
 
     // The point and spot lights.
-    if (Options.w > 0.5) colour += LocalLights(i.World, n, ng, v, nv, f0, f90, diffuse, a, occ, pixel);
+    if (Options.w > 0.5) colour += LocalLights(i.World, n, ng, v, nv, f0, f90, diffuse, a, occ, pixel, through, dt);
 
     // Ambient light: the open sky and ground where ambient occlusion finds the view of them clear, the
     // surroundings' own light where it finds it blocked.
     float vis = 1.0, gtao = 1.0;
     if (Options.x > 0.5 && Flags.z < 0.5) { float4 ao = AoTex.SampleLevel(AoSmp, suv, 0); vis = ao.r; gtao = ao.b; }
     float3 irradiance = lerp(ShIrradiance(ShBounce, n), ShIrradiance(ShSky, n), vis);
+    // What lights a surface that passes light through it from behind: the surroundings seen from its far side.
+    float3 behind = 0.0;
+    if (dt > 0.0) behind = lerp(ShIrradiance(ShBounce, -n), ShIrradiance(ShSky, -n), vis);
     float3 r = reflect(-v, n);
     float3 envSpec = lerp(SkyRadiance(r), ShIrradiance(ShSky, r) / PI, roughness);
     if (r.z < 0.0) envSpec = lerp(envSpec, Ground.rgb, saturate(-r.z * 3.0));
@@ -475,6 +525,7 @@ float4 PSMain(VSOut i, bool front : SV_IsFrontFace) : SV_Target0
     if (probe.weight > 0.0)
     {
         irradiance = lerp(irradiance, ProbeIrradiance(probe, n) * gtao, probe.weight);
+        if (dt > 0.0) behind = lerp(behind, ProbeIrradiance(probe, -n) * gtao, probe.weight);
         float open = ProbeSkyVisibility(probe, r);
         // A smooth surface's reflection looks along one direction, and the probes' sky visibility is a first-order
         // harmonic that knows only how the sky's opening leans: among houses it says about 0.4 for a direction 15°
@@ -488,7 +539,7 @@ float4 PSMain(VSOut i, bool front : SV_IsFrontFace) : SV_Target0
     // something with confidence, its light stands in for the sky and probes' reflection, for surfaces smooth enough
     // (fully up to half the cut-off roughness, fading to none at it), never for leaves.
     float ssr = 0.0;
-    if (SkyGlow.w > 0.0 && Leaf.x < 0.5)
+    if (SkyGlow.w > 0.0 && Leaf.x < 0.5 && !glass)   // (what the trace found there is the surface behind the glass's)
     {
         float4 found = SsrTex.SampleLevel(SsrSmp, suv, 0);
         ssr = saturate(found.a) * saturate(2.0 - 2.0 * roughness / SkyGlow.w);
@@ -505,6 +556,7 @@ float4 PSMain(VSOut i, bool front : SV_IsFrontFace) : SV_Target0
     float specVis = Options.z > 0.5 ? saturate(pow(nv + ao, exp2(-16.0 * roughness - 1.0)) - 1.0 + ao) : occ;
     specVis = lerp(specVis, occ, ssr);
     colour += diffuse * irradiance / PI * occ + envSpec * EnvBrdf(f0, f90, roughness, nv) * specVis * horizon * horizon;
+    if (dt > 0.0) colour += through * behind / PI * occ;
 
     if (hex && abs(Flags.x - Tiling.z) < 0.5)
     {
@@ -513,6 +565,14 @@ float4 PSMain(VSOut i, bool front : SV_IsFrontFace) : SV_Target0
     else colour += Emissive.rgb * EmTex.Sample(EmSmp, Set(i.Uv, Flags.x)).rgb;
 
     colour = ApplyFog(colour, i.World);
-    if (CameraPos.w > 0.5) colour += SunInscatter(-v) * VolTex.SampleLevel(VolSmp, suv, 0).r;
+    float3 inscatter = CameraPos.w > 0.5 ? SunInscatter(-v) * VolTex.SampleLevel(VolSmp, suv, 0).r : float3(0.0, 0.0, 0.0);
+    colour += inscatter;
+    if (glass)
+    {
+        // Added over what the first draw multiplied (the pipeline adds): the haze between the eye and the glass was
+        // in what is behind, and the glass passed `passes` of it; the rest of it is the glass's to give back.
+        float3 haze = ApplyFog(float3(0.0, 0.0, 0.0), i.World) + inscatter;
+        return float4(cover.coverage * max(colour - cover.passes * haze, 0.0), 1.0);
+    }
     return float4(colour, Flags.z > 0.5 ? base.a : 1.0);
 }

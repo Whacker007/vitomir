@@ -5,8 +5,8 @@ using System.Globalization;
 namespace Vitomir.Platform.Host;
 
 /// <summary>
-/// The program's log: every line to the terminal that started it (if any) and to a file, by default a new
-/// one per run in the player's <c>Logs</c> folder, or the one <c>--log-file</c> names.
+/// The program's log: every line goes to the terminal that started it (if any) and to a file, by default a new one per run in the
+/// player's <c>Logs</c> folder, or the one <c>--log-file</c> names.
 /// </summary>
 public sealed class HostLog : IDisposable
 {
@@ -17,9 +17,13 @@ public sealed class HostLog : IDisposable
     {
         try
         {
-            path ??= Path.Combine(UserData.Ensure(UserData.Logs), $"platform-{DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture)}.log");
-            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
-            file = new StreamWriter(path, append: false) { AutoFlush = true };
+            if (path is null)
+                file = Fresh(UserData.Ensure(UserData.Logs), $"platform-{DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture)}", out path);
+            else
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
+                file = new StreamWriter(path, append: false) { AutoFlush = true };
+            }
             LogPath = path;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -29,6 +33,20 @@ public sealed class HostLog : IDisposable
     }
 
     public string? LogPath { get; }
+
+    /// <summary>
+    /// Creates a new log file in <paramref name="folder"/>: <c>&lt;stem&gt;.log</c>, or <c>&lt;stem&gt;-2.log</c> and so on when a run
+    /// started in the same second has that one (two windows of a network game on one machine, or tests side by side); never an existing one.
+    /// </summary>
+    public static StreamWriter Fresh(string folder, string stem, out string path)
+    {
+        for (int n = 1; ; n++)
+        {
+            path = Path.Combine(folder, n == 1 ? $"{stem}.log" : $"{stem}-{n}.log");
+            try { return new StreamWriter(new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read)) { AutoFlush = true }; }
+            catch (IOException) when (n < 100 && File.Exists(path)) { }
+        }
+    }
 
     public void Say(string line)
     {
@@ -42,12 +60,12 @@ public sealed class HostLog : IDisposable
     readonly object gate = new();
     [ThreadStatic] static bool saying;
 
-    /// <summary>Whether this thread is printing one of the log's own lines: a game in a window's printed lines go into the log, this one is there already.</summary>
+    /// <summary>Whether this thread is printing one of the log's own lines: the printed lines of a game in a window go into the log, and this one is there already.</summary>
     public static bool Saying => saying;
 
     /// <summary>
-    /// A line a game in a window printed (such a game attaches to no console; <c>TextConsole.Lines</c>), the module's
-    /// among them, into the log file. Always taken.
+    /// Writes a line that a game in a window printed (such a game attaches to no console; <c>TextConsole.Lines</c>), the module's lines
+    /// among them, into the log file. Always accepted.
     /// </summary>
     public bool Printed(string line)
     {

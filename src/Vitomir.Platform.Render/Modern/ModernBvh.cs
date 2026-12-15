@@ -1,12 +1,12 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Modern/ModernBvh.cs at b4185ef, reworked for the platform.
+// Adapted from the earlier build's modern renderer (its ModernBvh.cs), reworked for the platform; the only copy since 2.0 (the tools draw with it too).
 using System.Numerics;
 
 namespace Vitomir.Platform.Render.Modern;
 
 /// <summary>
-/// A bounding-volume tree over triangles for casting rays on the CPU (ours; the light probes' bake,
+/// A bounding-volume tree over triangles for casting rays on the CPU (Vitomir's own; the light probes' bake,
 /// <see cref="ModernProbeBake"/>). Built top down by the surface-area heuristic over sixteen bins of the
 /// triangles' centroids, four triangles or fewer to a leaf, flattened depth first (an inner node's first
 /// child is the next node). Rays are cast with Möller and Trumbore's test, both faces counting, the nearer
@@ -147,7 +147,7 @@ internal sealed class ModernBvh
     /// <summary>The nearest triangle along the ray from <paramref name="origin"/> in unit direction <paramref name="dir"/> within <paramref name="far"/>, or null.</summary>
     public Hit? Cast(Vector3 origin, Vector3 dir, float far) => Trace(origin, dir, far, any: false);
 
-    /// <summary>Whether anything lies along the ray within <paramref name="far"/>.</summary>
+    /// <summary>Returns whether anything lies along the ray within <paramref name="far"/>.</summary>
     public bool Occluded(Vector3 origin, Vector3 dir, float far) => Trace(origin, dir, far, any: true) is not null;
 
     Hit? Trace(Vector3 o, Vector3 d, float far, bool any)

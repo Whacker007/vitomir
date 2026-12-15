@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The show-objects key on screen (ours). `ShowObjectsTests` proves what it lights; this proves it is
+// The show-objects key on screen (Vitomir's own). `ShowObjectsTests` proves what it lights; this proves it is
 // drawn, and that it leaves the characters alone.
 using System.Numerics;
 using Vitomir.Engine.Ui;

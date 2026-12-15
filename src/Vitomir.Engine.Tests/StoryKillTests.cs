@@ -5,6 +5,7 @@ using Vitomir.Engine.Rpg;
 using Vitomir.Engine.Ui;
 using Vitomir.Engine.Vfs;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Tests;
 

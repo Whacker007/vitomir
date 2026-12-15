@@ -184,7 +184,7 @@ public class PhysicsTests
     }
 
     /// <summary>
-    /// **Both untextbook additions, applied unconditionally.** They used to be the `bounceminimum`
+    /// Both untextbook additions, applied unconditionally. They used to be the `bounceminimum`
     /// and `bounceboost` Fixes; both switches were removed, by design: the base game's
     /// own janky physics for things, so the engine always does what 1.1 does and
     /// these are the numbers that proves it.
@@ -243,7 +243,7 @@ public class PhysicsTests
     }
 
     /// <summary>
-    /// The rest thresholds are not the same on all three axes — 1 for X and Y, **10** for Z, from two
+    /// The rest thresholds are not the same on all three axes — 1 for X and Y, <b>10</b> for Z, from two
     /// different constants. Easy to miss and easy to "tidy" into one number.
     /// </summary>
     [Fact]

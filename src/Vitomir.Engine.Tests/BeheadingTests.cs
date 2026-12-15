@@ -8,7 +8,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Decapitation** (the roll in the flinch, then the beheading): who can lose a head and to
+/// Decapitation (the roll in the flinch, then the beheading): who can lose a head and to
 /// what, the head that is made, the headless body that stands in for the old one, the
 /// `ef_beheaded` that finishes the job, and the victims that cannot be beheaded for want of a head
 /// template.
@@ -82,7 +82,7 @@ public class BeheadingTests
     }
 
     /// <summary>
-    /// **The head has no maker, as in 1.1** (the beheading names none; a gib gets one), and it
+    /// The head has no maker, as in 1.1 (the beheading names none; a gib gets one), and it
     /// flies clear of the body it was born inside: the sweep does not report a body the move starts on
     /// the axis of (<see cref="WorldSweep"/>). Earlier, Vitomir named the body as the head's maker,
     /// because its old ray flight struck the neck on the first frame and the head was gone; with the
@@ -112,10 +112,10 @@ public class BeheadingTests
     }
 
     /// <summary>
-    /// **A fleeing corpse's bleed, as in 1.1** (a
+    /// A fleeing corpse's bleed, as in 1.1 (a
     /// `corpse_awaken`, max 80): 64.2 at one look and 12.7 at the next, `ef_beheaded` put on at
-    /// the blow, and the level-4 `ef_dmg_movespeed`, 50 s long, put on 14 ms later, **the
-    /// frame after the blow**. A wound penalty is laid again only when the damage path takes health,
+    /// the blow, and the level-4 `ef_dmg_movespeed`, 50 s long, put on 14 ms later, <b>the
+    /// frame after the blow</b>. A wound penalty is laid again only when the damage path takes health,
     /// so that was the bleed's first tick (the frame after its
     /// `now + 1`) taking its 16: the blow took it 64.2 → 28.7 (level 2), the tick 28.7 →
     /// 12.7 (level 4), both between two looks — and the second tick, 500 ms on, kills it
@@ -185,7 +185,7 @@ public class BeheadingTests
     }
 
     /// <summary>
-    /// **A skeleton's bleed is soaked by a roll, and about one tick in four gets through.** The slow
+    /// A skeleton's bleed is soaked by a roll, and about one tick in four gets through. The slow
     /// branch's tick is 12 aggravated (0.2 × 60), and a skeleton's aggravated soak is 50, rolled
     /// (`rand01 × 50`, `Combat.Soak`) — so a tick takes 0–12 when the roll comes under 12, nothing
     /// otherwise. In 1.1 a `skel_claymore`'s fourth tick takes
@@ -214,7 +214,7 @@ public class BeheadingTests
     }
 
     /// <summary>
-    /// **The slow branch, as in 1.1**: a `skel_sword` beheaded
+    /// The slow branch, as in 1.1: a `skel_sword` beheaded
     /// at 27.8 health can stay at 27.8, afraid, for the 1.1 s until Christof's next blow kills it —
     /// the bleed's 12 a tick taking nothing visible off it in its three ticks (a 43% chance, the soak
     /// being rolled: <see cref="A_skeletons_bleed_ticks_are_soaked_by_a_roll"/>). Vitomir's first seed
@@ -261,14 +261,12 @@ public class BeheadingTests
     public void With_no_gore_a_beheading_is_a_kill()
     {
         var (_, victim, christof) = Monastery();
-        Gore.NoBlood = true;
-        try
+        using (Gore.Own(true))
         {
             Assert.False(Beheading.Behead(victim, christof, new Rng(1), 1_000));
             Assert.True(victim.Actor!.Dead);
             Assert.False(victim.Actor.Has2(World.Actor.Flag2.IsBeheaded));
         }
-        finally { Gore.NoBlood = false; }
     }
 
     [Fact]

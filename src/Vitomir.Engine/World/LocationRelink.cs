@@ -6,7 +6,7 @@ namespace Vitomir.Engine.World;
 public sealed partial class Location
 {
     /// <summary>
-    /// **Links <paramref name="read"/> into the list as 1.1's load does**: one after another, each
+    /// Links <paramref name="read"/> into the list as 1.1's load does: one after another, each
     /// at the head, so the first read ends up the oldest and the
     /// last read the newest (<see cref="ListOrder"/> is <paramref name="read"/> reversed). 1.1's
     /// list is empty when its load begins; Vitomir's already holds the place as the scene built it,

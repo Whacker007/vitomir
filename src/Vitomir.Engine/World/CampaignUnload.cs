@@ -7,12 +7,12 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.World;
 
 /// <summary>
-/// **The original keeps six places loaded.** Every time a place is loaded — built for the first
+/// The original keeps six places loaded. Every time a place is loaded — built for the first
 /// time, or read back from its <c>location_&lt;n&gt;.nsw</c> — the chronicle's location load
 /// marks it loaded (flag `0x100000`), stamps it with the game clock,
 /// counts it, and, when the count passes
-/// a limit (**6**; a network game's host keeps **11**), lets places go
-/// until it does not: each time the loaded place with the **earliest stamp**, passing over
+/// a limit (<b>6</b>; a network game's host keeps <b>11</b>), lets places go
+/// until it does not: each time the loaded place with the <b>earliest stamp</b>, passing over
 /// the one being entered, the one being left (the chronicle's current location, which moves only
 /// after the load), any the chronicle marks <see cref="NscLocationFlags.NeverFree"/>, and
 /// the one the camera is in. Letting go frees the world and clears the loaded bit — and
@@ -20,7 +20,7 @@ namespace Vitomir.Engine.World;
 /// the place it leaves into <c>__Current__</c> before it builds the next.
 /// The next visit finds no world and reads that file back.
 ///
-/// So the stamp is **when the place was loaded, not when it was last visited**: a return to a
+/// So the stamp is <b>when the place was loaded, not when it was last visited</b>: a return to a
 /// place still loaded neither stamps it again nor counts. Vitomir does the same with its own record
 /// of a place (<see cref="Save.SaveCapture.OfPlace"/>), which is taken when the place is let go —
 /// the same state as 1.1's file, because a place the party is not in does not change — and parked
@@ -83,6 +83,6 @@ public sealed partial class Campaign
         letGo.Add(index);
         log.LogInformation("travel: {Place} let go, the seventh place loaded; {Kept}", place.Name,
                            Parked.ContainsKey(index) ? "its record is kept for the next visit" : "it has no file, and comes back as its level made it");
-        Discarded?.Invoke(place);
+        Discard(place);
     }
 }

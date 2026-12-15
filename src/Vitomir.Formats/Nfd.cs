@@ -34,10 +34,10 @@ public sealed class NfdFont
     /// <summary>One box per byte value, 0–255. Characters below 32 are absent in every shipped font.</summary>
     public NfdGlyph[] Glyphs { get; init; } = [];
     /// <summary>
-    /// The strip, one byte per pixel, **bottom row first** — the same way round as every other
+    /// The strip, one byte per pixel, <b>bottom row first</b> — the same way round as every other
     /// texture in this engine. The shipped fonts use five levels:
     /// 0, 64, 128, 192, 255. The original treats the byte as an index into a 256-entry ramp it
-    /// builds from the requested colour, and skips any pixel whose ramp entry is 0.
+    /// builds from the requested color, and skips any pixel whose ramp entry is 0.
     /// </summary>
     public byte[] Coverage { get; init; } = [];
 
@@ -47,7 +47,7 @@ public sealed class NfdFont
     public byte At(int x, int y) =>
         (uint)x < (uint)StripWidth && (uint)y < (uint)StripHeight ? Coverage[y * StripWidth + x] : (byte)0;
 
-    /// <summary>How wide <paramref name="text"/> draws, in the font's own pixels.</summary>
+    /// <summary>Returns how wide <paramref name="text"/> draws, in the font's own pixels.</summary>
     public int Measure(ReadOnlySpan<char> text)
     {
         int w = 0;
@@ -57,12 +57,12 @@ public sealed class NfdFont
 
     /// <summary>
     /// What one byte of a glyph's coverage becomes where the text is drawn. 1.1 writes text into a
-    /// surface through a 256-entry ramp made once per colour (one for a 16-bit surface,
-    /// one for a 32-bit one): entry <c>k</c> is each channel of the colour times <c>k</c> over
+    /// surface through a 256-entry ramp made once per color (one for a 16-bit surface,
+    /// one for a 32-bit one): entry <c>k</c> is each channel of the color times <c>k</c> over
     /// 256, <b>with the alpha forced on</b>, and a pixel is written only where the coverage is not 0.
-    /// So a glyph's soft edge (the fonts' coverage is 0, 64, 128, 192 or 255) is the colour darkened
+    /// So a glyph's soft edge (the fonts' coverage is 0, 64, 128, 192 or 255) is the color darkened
     /// and opaque — not blended into what is behind it: dark text on the parchment has hard edges,
-    /// light text on a dark pane a dark rim. As a texture that the text's colour multiplies: grey
+    /// light text on a dark pane a dark rim. As a texture that the text's color multiplies: gray
     /// is the coverage, alpha is all or nothing.
     /// </summary>
     public static (byte Grey, byte Alpha) Texel(byte coverage) => (coverage, coverage == 0 ? (byte)0 : (byte)255);

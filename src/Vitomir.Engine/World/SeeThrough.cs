@@ -1,23 +1,23 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Ours: what is drawn see-through for being in the camera's way, decided once a frame.
+// Vitomir's own: what is drawn see-through for being in the camera's way, decided once a frame.
 using System.Numerics;
 using Vitomir.Formats;
 
 namespace Vitomir.Engine.World;
 
 /// <summary>
-/// **Seeing through what is in the way** (ours; presentation only, <see cref="CameraChoices.SeeThrough"/>). The base game
+/// Seeing through what is in the way (Vitomir's own; presentation only, <see cref="CameraChoices.SeeThrough"/>). The base game
 /// keeps the eye in front of a wall by pulling the camera in (<see cref="CameraSweep"/>). Two ways of seeing through
 /// (<see cref="SeeThroughMode"/>):
 /// <list type="bullet">
-/// <item>**The window** (the players'): the camera still pulls in, and whatever is still between the eye and whom the camera
+/// <item><b>The window</b> (the players'): the camera still pulls in, and whatever is still between the eye and whom the camera
 /// frames — a pillar, a beam, a roof, a crate, the corner of a wall the pull-in did not clear — is drawn clear in a soft
 /// round window about each subject (<see cref="Holes"/>): clear in the middle (<see cref="WindowInner"/>), solid again at
 /// its rim (<see cref="WindowOuter"/>), the part of the surface outside it solid. The pointer looks through a faded
 /// surface exactly where the picture is more clear than not there (<see cref="LooksThrough"/>), by the same sum the
 /// picture's shader does (<see cref="Clearness"/>).</item>
-/// <item>**The x-ray** (the developer's): the camera is not pulled in, and every surface in the way is drawn nearly clear
+/// <item><b>The x-ray</b> (the developer's): the camera is not pulled in, and every surface in the way is drawn nearly clear
 /// whole, with a faint outline of its edges; the pointer looks through every faded surface.</item>
 /// </list>
 ///
@@ -38,16 +38,18 @@ namespace Vitomir.Engine.World;
 /// (<see cref="ColumnLeast"/> to <see cref="ColumnMost"/>), and not beyond the subject as the eye sees it
 /// (<see cref="ColumnBeyond"/>): a roof over the street behind is kept.</para>
 ///
-/// <para><b>Who the subjects are.</b> The game camera's and a camera path's: the steered character. A cutscene's: its one or
-/// two subjects. In either, the people of a conversation going on. The first-person look and the free camera have none, and
-/// nothing is faded.</para>
+/// <para><b>Who the subjects are.</b> The game camera's: the steered character. A cutscene's: its one or two subjects. In
+/// either, the people of a conversation going on. The first-person look, the free camera and <b>a camera path</b> have none, and
+/// nothing is faded: a path (a script's <c>PlayPath</c>, as a place's opening flight) flies the designers' own line and frames
+/// no one, so the steered character standing behind a building it passed was seen through a window in its wall (the Old Town's
+/// stable).</para>
 ///
 /// <para><b>Props only under the game camera, with no conversation going on</b> (<see cref="FadesThings"/>; 1.0.1). A
 /// cutscene's shot, a camera path's and a conversation's are the designers' own composition: the bed Christof lies in while
 /// Anezka and the archbishop talk to him, the smithy's anvil, the amulet he holds up. There only the level's walls and
 /// ceilings are seen through (what keeps a pulled-in shot from clipping, S269); its props are drawn as 1.1 draws them. And
-/// under any camera, **nothing a subject carries is ever faded** (<see cref="Fades"/>): a thing attached to one, at any
-/// depth, is part of it; nor **anything within <see cref="NearKeep"/> of a subject** (<see cref="Near"/>; Whacker007's idea):
+/// under any camera, <b>nothing a subject carries is ever faded</b> (<see cref="Fades"/>): a thing attached to one, at any
+/// depth, is part of it; nor <b>anything within <see cref="NearKeep"/> of a subject</b> (<see cref="Near"/>):
 /// what it stands at, sits on or lies in — the bed, the anvil, the table — belongs in the picture with it.
 /// Reported on the first public release (issue 5: the bed missing in the convent's conversation, Christof floating; the
 /// anvil; the amulet not in his hand).</para>
@@ -119,7 +121,7 @@ public sealed class SeeThrough
     public const int MostHoles = 4;
 
     /// <summary>
-    /// One soft window (ours, <see cref="SeeThroughMode.On"/>): the line from the eye to a subject's chest
+    /// One soft window (Vitomir's own, <see cref="SeeThroughMode.On"/>): the line from the eye to a subject's chest
     /// (<see cref="Axis"/>, a unit), the cosines of the angles from it at which the window is clear (<see cref="CosInner"/>)
     /// and solid again (<see cref="CosOuter"/>), and how far along the line it reaches (<see cref="Far"/>: up to the subject,
     /// so nothing beyond it is cleared).
@@ -155,7 +157,7 @@ public sealed class SeeThrough
     /// <summary>
     /// How clear the windows make a point (0 to 1), before a surface's own level: the most of any window's, each the
     /// smoothstep from its rim's cosine to its middle's of the cosine between the line from the eye to the point and the
-    /// window's line — and nothing beyond the window's reach. **The shader does the same sum** (<c>Level.hlsl</c>'s
+    /// window's line — and nothing beyond the window's reach. <b>The shader does the same sum</b> (<c>Level.hlsl</c>'s
     /// <c>Clearness</c>), so the picture and the pointer agree. Under the x-ray every point is clear.
     /// </summary>
     public float Clearness(Vector3 point)
@@ -188,7 +190,7 @@ public sealed class SeeThrough
     }
 
     /// <summary>
-    /// Whether the pointer looks through a level surface at <paramref name="point"/> on it: the surface is faded this frame and,
+    /// Returns whether the pointer looks through a level surface at <paramref name="point"/> on it: the surface is faded this frame and,
     /// at its level, at least <see cref="LookThrough"/> clear there (<see cref="Clearness"/>) — where the picture shows what
     /// is behind it more than it shows it.
     /// </summary>
@@ -213,7 +215,7 @@ public sealed class SeeThrough
         return (uint)i < (uint)levels.Length && surface >= 0 ? levels[i] : 0f;
     }
 
-    /// <summary>Whether a level surface is drawn faded this frame (its level above nothing): what the pointer passes over.</summary>
+    /// <summary>Returns whether a level surface is drawn faded this frame (its level above nothing): what the pointer passes over.</summary>
     public bool Faded(int sector, int surface) => LevelOf(sector, surface) > 0f;
 
     /// <summary>Every level surface drawn faded this frame, with its level.</summary>
@@ -242,7 +244,7 @@ public sealed class SeeThrough
     /// </summary>
     public void Frame(Location place, WorldCamera? camera, Vector3 eye, float seconds)
     {
-        if (camera is null || camera.SeeThrough == SeeThroughMode.Off || Levels.Cells.CellLevel.Of(place.Level) is not null)
+        if (camera is null || camera.SeeThrough == SeeThroughMode.Off)
         {
             if (Any) Reset();
             holes.Clear();
@@ -261,7 +263,7 @@ public sealed class SeeThrough
     }
 
     /// <summary>
-    /// Whether props in the way are faded as well as the level's surfaces: only under the game camera, and only with no
+    /// Returns whether props in the way are faded as well as the level's surfaces: only under the game camera, and only with no
     /// conversation going on. A cutscene's, a camera path's and a conversation's shots are composed; their props are kept.
     /// </summary>
     public static bool FadesThings(CameraMode mode, bool talking) => mode == CameraMode.Game && !talking;
@@ -281,7 +283,7 @@ public sealed class SeeThrough
             if (into.Count >= MostHoles) break;
             // A body drawn away from its point has its window about where it is drawn (PointsOf's middle).
             var chest = body?.Invoke(s) is { } drawn && Away(s, drawn) is { } middle ? middle
-                      : s.Position + new Vector3(0, 0, Heights[1] + s.ShownLift);
+                      : s.Position + new Vector3(0, 0, Heights[1]);
             var line = chest - eye;
             float length = line.Length();
             if (length <= SubjectMargin) continue;
@@ -291,7 +293,7 @@ public sealed class SeeThrough
     }
 
     /// <summary>
-    /// A subject framed where its body is drawn (ours): when <paramref name="body"/> lies more than <see cref="BodyAside"/>
+    /// A subject framed where its body is drawn (Vitomir's own): when <paramref name="body"/> lies more than <see cref="BodyAside"/>
     /// across from the subject's own point, or is lower than <see cref="BodyUpright"/>, three points along its longer
     /// level side at its middle height — near one end, the middle, near the other — go into <paramref name="into"/>, and true;
     /// otherwise nothing, and false (<see cref="Heights"/> above the point frame it, as ever). 1.1's opening has Christof's
@@ -328,7 +330,7 @@ public sealed class SeeThrough
     }
 
     /// <summary>
-    /// Whether a thing's body comes within <see cref="NearKeep"/> of <paramref name="point"/>: its box (turned as the thing is),
+    /// Returns whether a thing's body comes within <see cref="NearKeep"/> of <paramref name="point"/>: its box (turned as the thing is),
     /// its upright cylinder or its ball. A thing with no body, by its own point.
     /// </summary>
     public static bool Near(WorldThing t, Vector3 point, float reach = NearKeep)
@@ -371,7 +373,7 @@ public sealed class SeeThrough
     }
 
     /// <summary>
-    /// Whether <paramref name="point"/> is within a thing's body, grown by <see cref="HoldSlack"/>: its box (turned as the
+    /// Returns whether <paramref name="point"/> is within a thing's body, grown by <see cref="HoldSlack"/>: its box (turned as the
     /// thing is), its upright cylinder or its ball. A thing with no body holds nothing.
     /// </summary>
     public static bool Holds(WorldThing t, Vector3 point)
@@ -413,7 +415,7 @@ public sealed class SeeThrough
         }
         switch (camera.Mode)
         {
-            case CameraMode.Game or CameraMode.Path: Add(camera.Subject); break;
+            case CameraMode.Game: Add(camera.Subject); break;
             case CameraMode.Cutscene: Add(camera.CutsceneA); Add(camera.CutsceneB); break;
             default: return;
         }
@@ -445,7 +447,7 @@ public sealed class SeeThrough
                 for (int k = points.Count - 3; k < points.Count; k++) held.Add(points[k]);
                 continue;
             }
-            foreach (float h in Heights) points.Add(s.Position + new Vector3(0, 0, h + s.ShownLift));
+            foreach (float h in Heights) points.Add(s.Position + new Vector3(0, 0, h));
         }
         Windows(eye, who, mode, holes, Body);
         if (points.Count > 0)
@@ -495,7 +497,7 @@ public sealed class SeeThrough
         if (MathF.Abs(normal.Z) < Flat) return false;
         foreach (var s in who)
         {
-            float top = s.Position.Z + s.ShownLift + MathF.Max(s.Height, Heights[^1]) + HeadClearance;
+            float top = s.Position.Z + MathF.Max(s.Height, Heights[^1]) + HeadClearance;
             if (e.Min.Z <= top) continue;
             float dx = MathF.Max(0f, MathF.Max(e.Min.X - s.Position.X, s.Position.X - e.Max.X));
             float dy = MathF.Max(0f, MathF.Max(e.Min.Y - s.Position.Y, s.Position.Y - e.Max.Y));
@@ -514,8 +516,8 @@ public sealed class SeeThrough
     }
 
     /// <summary>
-    /// Whether a thing may be faded for being in the way of <paramref name="who"/>: only a prop or a container, never a
-    /// character, never one of the subjects, and **never what a subject carries** — a thing attached to one, at any depth
+    /// Returns whether a thing may be faded for being in the way of <paramref name="who"/>: only a prop or a container, never a
+    /// character, never one of the subjects, and <b>never what a subject carries</b> — a thing attached to one, at any depth
     /// (the amulet in Christof's hand).
     /// </summary>
     public static bool Fades(WorldThing t, IReadOnlyList<WorldThing> who)

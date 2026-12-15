@@ -8,7 +8,8 @@ namespace Vitomir.Scripting.Tests;
 
 /// <summary>
 /// The callbacks the single-player scripts answer that nothing sent earlier, each driven from
-/// where the engine sends it and answered by a shipped script: a tome's `used` (and its refusal),
+/// where the engine sends it and answered by a shipped script: a tome's `used` (and its refusal, carried back through
+/// the world's trigger),
 /// Mercurio's journal's `pickup` and `textended`, a poisoned bite's `hit` offered twice as 1.1
 /// offers it, a spider sac's `touched`, the Embrace's `videoended`, a `ClickExit`'s
 /// `exitstatechanged`, and the console's `advance`.
@@ -42,6 +43,42 @@ public class CallbackTests(Scripts s)
         Assert.Equal(UseResult.Refused, Items.Use(m.Christof, second.Item, m.Where.Milliseconds, m.Effects.File));
         Assert.Equal(amount, second.Item.Amount);
         Assert.Contains(me.Inventory.Items, i => ReferenceEquals(i, second.Item));
+    }
+
+    [Fact]
+    public void A_tome_s_use_is_the_world_s_trigger_and_its_script_s_refusal_still_comes_back()
+    {
+        using var m = Place.Enter(s, "P1_MON1");
+        var me = m.Christof.Actor!;
+        var world = m.Where.Guids.Platform;
+        // Another listener, after the Classic game's own: it hears each use once the tome's script has answered it.
+        var heard = new List<(Vitomir.Platform.Core.Trigger Trigger, int? Level)>();
+        world.Story.On(ClassicTriggers.Used, t => heard.Add((t, me.Disciplines["Celerity"]?.Level)));
+
+        var first = Carried(m, "TomeCelerity");
+        Assert.NotEqual(UseResult.Refused, Items.Use(m.Christof, first.Item!, m.Where.Milliseconds, m.Effects.File));
+        var second = Carried(m, "TomeCelerity");
+        Assert.Equal(UseResult.Refused, Items.Use(m.Christof, second.Item!, m.Where.Milliseconds, m.Effects.File));
+
+        Assert.Equal(2, heard.Count);
+        Assert.Equal((first.Entity, m.Christof.Entity, world.PlaceOf(m.Where)), (heard[0].Trigger.Subject, heard[0].Trigger.Other, heard[0].Trigger.Place));
+        Assert.Equal((second.Entity, m.Christof.Entity), (heard[1].Trigger.Subject, heard[1].Trigger.Other));
+        Assert.All(heard, h => Assert.Equal(-1, h.Level));                    // the script had begun the discipline before the listener heard
+    }
+
+    [Fact]
+    public void A_use_another_module_raises_is_told_to_the_tome_s_own_script()
+    {
+        using var m = Place.Enter(s, "P1_MON1");
+        var me = m.Christof.Actor!;
+        var world = m.Where.Guids.Platform;
+        var tome = Carried(m, "TomeCelerity");
+        Assert.False(tome.Entity.IsNone);
+        Assert.Null(me.Disciplines["Celerity"]);
+        // Raised by someone else, with no answer to carry: the game's handler finds the tome's place and tells its scripts.
+        world.Story.Raise(new Vitomir.Platform.Core.Trigger(ClassicTriggers.Used, world.PlaceOf(m.Where))
+                          { Subject = tome.Entity, Other = m.Christof.Entity });
+        Assert.Equal(-1, me.Disciplines["Celerity"]?.Level);
     }
 
     [Fact]
@@ -102,12 +139,35 @@ public class CallbackTests(Scripts s)
     }
 
     /// <summary>
-    /// **The Berserker weapon's strongest frenzy** (1.1's script throws on it; the Fix `berserker`).
+    /// The Berserker weapon's strongest frenzy (1.1's script throws on it; the Fix `berserker`).
     /// At 200 damage `ItemWeaponBerserker.hit` always goes off and always rolls level 5 (a random number
     /// plus 2), and `FRENZY_DURATIONS` has five entries: faithful, the script throws and nothing happens.
     /// With the Fix, the blow ends as written: `ef_item_frenzy` at level 5 for the table's last length,
     /// the struck spider its creator, and the red cloud shell.
     /// </summary>
+    [Fact]
+    public void A_blow_is_the_world_s_trigger_with_its_damage_and_one_another_module_raises_is_told_the_wielder_s_weapon()
+    {
+        using var m = Place.Enter(s, "P1_MON1");
+        var world = m.Where.Guids.Platform;
+        var spider = m.Where.Spawn("ghoulSpider", m.Christof)!;
+        // Another listener, after the Classic game's own: it hears the bite once the weapon's script has poisoned Christof.
+        var heard = new List<(Vitomir.Platform.Core.Trigger Trigger, bool Poisoned)>();
+        world.Story.On(ClassicTriggers.Hit, t => heard.Add((t, m.Christof.Effects.Find("ef_poison") is not null)));
+        m.Where.ItemScripts!.Hit!(spider, spider.Actor!.Weapon!, m.Christof, 200f);
+        var bite = Assert.Single(heard);
+        Assert.Equal((spider.Entity, m.Christof.Entity, 200.0), (bite.Trigger.Subject, bite.Trigger.Other, bite.Trigger.A));
+        Assert.True(bite.Poisoned);
+
+        // Raised by someone else, with no weapon to carry: the wielder's own weapon (a poisoned dagger) is the one told.
+        var dagger = Carried(m, "DaggerPoison");
+        Assert.Equal(EquipResult.Equipped, Equipment.Equip(m.Christof, dagger.Item!, Slot.None, m.Effects, m.Where.Milliseconds));
+        Assert.Null(spider.Effects.Find("ef_poison"));
+        world.Story.Raise(new Vitomir.Platform.Core.Trigger(ClassicTriggers.Hit, world.PlaceOf(m.Where))
+                          { Subject = m.Christof.Entity, Other = spider.Entity, A = 200 });
+        Assert.NotNull(spider.Effects.Find("ef_poison"));
+    }
+
     [Fact]
     public void The_Berserker_weapon_s_top_frenzy_throws_as_in_1_1_and_takes_hold_under_the_fix()
     {
@@ -155,6 +215,23 @@ public class CallbackTests(Scripts s)
     }
 
     [Fact]
+    public void A_spider_sac_s_touch_is_the_world_s_trigger_and_another_listener_hears_it_after_the_scripts()
+    {
+        using var m = Place.Enter(s, "P1_MON1");
+        var world = m.Where.Guids.Platform;
+        var sac = m.Where.Spawn("spiderSack", m.Christof)!;
+        var (sacEntity, christof) = (sac.Entity, m.Christof.Entity);
+        // Another listener, after the Classic game's own: it hears each touch once the sac's script has heard it.
+        var heard = new List<(Vitomir.Platform.Core.Trigger Trigger, bool Burst)>();
+        world.Story.On(ClassicTriggers.Touched, t => heard.Add((t, sac.Removed)));
+        Assert.True(m.RunUntil(() => sac.Removed, 5f));
+        Assert.NotEmpty(heard);
+        Assert.All(heard, h => Assert.Equal((sacEntity, christof, world.PlaceOf(m.Where)), (h.Trigger.Subject, h.Trigger.Other, h.Trigger.Place)));
+        Assert.True(heard[^1].Burst);                                              // the script burst it before the listener heard
+        Assert.All(heard.SkipLast(1), h => Assert.False(h.Burst));               // touches heard and ignored while it armed itself
+    }
+
+    [Fact]
     public void The_Embrace_film_ends_and_the_story_jumps_to_the_haven()
     {
         using var m = Place.Enter(s, "P1_OLDT", "OLDT_7_4");
@@ -182,10 +259,32 @@ public class CallbackTests(Scripts s)
         Assert.True(m.Scenes.Chronicle!.IsExitClosed("OldTown", 4));
         int locked = Locked();
         Assert.True(locked > 0);
+        // The change is the world's trigger, about the place: the exit its first number, 1 when shut; heard after the signs.
+        var world = m.Where.Guids.Platform;
+        var heard = new List<(Vitomir.Platform.Core.Trigger Trigger, int Locked)>();
+        world.Story.On(ClassicTriggers.ExitStateChanged, t => heard.Add((t, Locked())));
         Place.Call(s, "CodexSequence.OpenExit", null, "OldTown", 4);
+        var opened = Assert.Single(heard);
+        Assert.Equal((Vitomir.Platform.Core.EntityId.None, 4.0, 0.0), (opened.Trigger.Subject, opened.Trigger.A, opened.Trigger.B));
+        Assert.Equal(Locked(), opened.Locked);
         Assert.True(Locked() < locked, "no ClickExit heard `exitstatechanged`");
         Place.Call(s, "CodexSequence.CloseExit", null, "OldTown", 4);
         Assert.Equal(locked, Locked());
+    }
+
+    [Fact]
+    public void A_scene_s_beginning_for_a_player_and_its_end_are_the_world_s_triggers()
+    {
+        using var m = Place.Enter(s, "P1_MON1");
+        var world = m.Where.Guids.Platform;
+        var heard = new List<Vitomir.Platform.Core.Trigger>();
+        world.Story.On(ClassicTriggers.BeginScene, heard.Add);
+        world.Story.On(ClassicTriggers.EndScene, heard.Add);
+        // A player arriving (a network game's second beginning), then the scene's end by exit 2.
+        m.Scenes.Arrived(m.Christof.Guid, joined: true);
+        m.Scenes.Leave(2, keep: true);
+        Assert.Equal([(ClassicTriggers.BeginScene, m.Christof.Entity, 1.0), (ClassicTriggers.EndScene, Vitomir.Platform.Core.EntityId.None, 2.0)],
+                     heard.Select(t => (t.Kind, t.Subject, t.A)));
     }
 
     [Fact]

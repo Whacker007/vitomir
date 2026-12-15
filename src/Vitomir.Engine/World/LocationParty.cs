@@ -17,7 +17,7 @@ public sealed partial class Location
     /// character joins first and never leaves, and companions are made in the order they join, so
     /// this is the same list — except for somebody who leaves and later rejoins, whom the engine
     /// puts at the end and this puts back where the world has them. Steering somebody else does not
-    /// reorder it: F6 is always the first row. The player can (ours, <c>partyorder</c>: <see cref="ReorderParty"/>),
+    /// reorder it: F6 is always the first row. The player can (Vitomir's own, <c>partyorder</c>: <see cref="ReorderParty"/>),
     /// which changes the world's order of the companions and nothing else. At a scene start the scene's own player
     /// character is put in the roster, steered, and the discipline pane set on it; here that
     /// character is simply always the leader below and the default steered/selected one
@@ -79,7 +79,7 @@ public sealed partial class Location
             Props?.Moved(member, was, member.Sector);
             // The ground test (**1**) finds which ground it is over without moving it — the start's own
             // height stands, which is how the convent puts Christof in his bed rather than on the
-            // floor beside it. The walk is stopped; the order cancelled.
+            // floor beside it. The walk is stopped; the order canceled.
             if (Player is { } p && ReferenceEquals(p.Thing, member)) p.Ground(snap: false);
             else member.Mind?.Walker.Ground(snap: false);
             member.Mind?.Walker.Stop();
@@ -100,7 +100,7 @@ public sealed partial class Location
         : Player;
 
     /// <summary>
-    /// **The party's selected member** (`rpgParty+4`) — the steered character
+    /// The party's selected member (`rpgParty+4`) — the steered character
     /// (<see cref="Steered"/>) except while a possession lasts: then the
     /// possessed body is steered and the caster stays selected. The engine reads the two in
     /// different places, and the difference is how a possession hands control back. The party
@@ -125,7 +125,7 @@ public sealed partial class Location
     public const float SteerShellRamp = 0.2f;
 
     /// <summary>
-    /// **Take over a party member** — the party's select. Only a player-type character,
+    /// Take over a party member — the party's select. Only a player-type character,
     /// and nothing to do when it is already both the selected member and the steered
     /// one — so while a possession lasts, the caster's own slot takes the
     /// controls back from the body. Otherwise it must be in the party: it becomes the
@@ -144,7 +144,7 @@ public sealed partial class Location
     }
 
     /// <summary>
-    /// **The steered character, and nothing else** — `SetSteered`: the global is set,
+    /// The steered character, and nothing else — `SetSteered`: the global is set,
     /// the white shell flashes over it, and the panes turn to it. It asks nothing about the party:
     /// it is how a possession hands the controls to the body it took and back to the
     /// caster, and <see cref="Steer"/> is this and the party's own bookkeeping.
@@ -166,7 +166,7 @@ public sealed partial class Location
         slot >= 0 && PartyMembers().ElementAtOrDefault(slot) is { } member && Steer(member);
 
     /// <summary>
-    /// **The party put in a new order** (ours, <c>partyorder</c>: the portraits dragged about on the bar). 1.1 has no
+    /// The party put in a new order (Vitomir's own, <c>partyorder</c>: the portraits dragged about on the bar). 1.1 has no
     /// way to change the order: its roster keeps the members in the order they joined. Here the order is the world's own
     /// (<see cref="PartyMembers"/>), so the members are put in the new order <b>in the places in the world's list they
     /// already take</b>: nothing else in the list moves, the leader is not touched, and everything that goes by the
@@ -217,7 +217,7 @@ public sealed partial class Location
     }
 
     /// <summary>
-    /// **Nobody left standing**: the party's next-member search came up empty
+    /// Nobody left standing: the party's next-member search came up empty
     /// — every member dead, or no member at all — so it asks the main sequence for the party's end:
     /// "All coterie members are dead!" and "Press Esc to load saved game." over
     /// the world, which goes on. The search is asked when the selected member dies
@@ -232,9 +232,9 @@ public sealed partial class Location
     }
 
     /// <summary>
-    /// **Humanity's end** (single player): every member of the party is marked dead
+    /// Humanity's end (single player): every member of the party is marked dead
     /// (flag <c>0x10000000</c>), and each whose Humanity is at nothing
-    /// gets the frenzied face and their name in the headline. Answers the headline's
+    /// gets the frenzied face and their name in the headline. Returns the headline's
     /// pairs: <c>%P</c> and the names run together with nothing between them — the original appends
     /// each with a bare string copy — so two members lost at once read "ChristofWilhelm".
     /// </summary>
@@ -253,12 +253,12 @@ public sealed partial class Location
     }
 
     /// <summary>
-    /// **Tab**: the interface's click (sound 12), the next member (without
+    /// Tab: the interface's click (sound 12), the next member (without
     /// skipping the dead), and then, one time in five, the one now steered says
     /// so — <c>vox_newplayer</c> (0x94) — when it is standing still, not busy, not dead or held, and
     /// free to speak. Answers who is steered after.
     ///
-    /// **Except while steering a possessed body, when Tab ends the possession instead**
+    /// <b>Except while steering a possessed body, when Tab ends the possession instead</b>
     /// (<see cref="EndSteeredPossession"/>) and moves on to nobody: the controls come back to the
     /// caster, and the body goes back to its own team — which is how the party can then attack it.
     /// F6 to F9 and a portrait click do not end it (the party's select, which asks
@@ -278,7 +278,7 @@ public sealed partial class Location
     }
 
     /// <summary>
-    /// **Ending the possession the player is steering** — the one test Tab and a journey
+    /// Ending the possession the player is steering — the one test Tab and a journey
     /// both make before anything else: when the steered character's mind is possessed
     /// (0x10000000) and the party has a selected member with a mind, every possessing effect comes off
     /// the body (0, 999999.9) — and the possession's end hands the

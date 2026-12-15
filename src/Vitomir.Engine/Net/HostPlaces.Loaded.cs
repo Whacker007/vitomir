@@ -6,7 +6,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Net;
 
 /// <summary>
-/// **A network host ticks every place it has loaded**. The world tick's first arm, taken when
+/// A network host ticks every place it has loaded. The world tick's first arm, taken when
 /// on a host (net mode 2), walks every chronicle location and ticks the world of each that has
 /// one; a single player's game ticks only the current location's.
 /// The script timers are the same: on a host each one that falls due fires,
@@ -37,8 +37,8 @@ public sealed partial class HostPlaces
     public Func<Location, bool>? Wake { get; set; }
 
     /// <summary>
-    /// Whether a place of the host's nobody is in may be stepped: its scripts, if there are any, run for
-    /// it (a place whose scripts were never made is left still, ours — stepping it would have the host's
+    /// Returns whether a place of the host's nobody is in may be stepped: its scripts, if there are any, run for
+    /// it (a place whose scripts were never made is left still, Vitomir's own — stepping it would have the host's
     /// own place's scripts answer for it).
     /// </summary>
     bool Awake(HostPlace h) => Wake?.Invoke(h.Place) ?? true;
@@ -62,7 +62,7 @@ public sealed partial class HostPlaces
     /// <see cref="Simulate"/>, or a bare one). 1.1 has one clock for every world; a
     /// simulation started at nought put its place's clock back to nought on its first step, and a
     /// deadline a thing there carried — an effect's end, a recast — ran from the wrong time.
-    /// <para>**It ticks no conversation**: the game's one running conversation is the host's own place's, ticked by the
+    /// <para>It ticks no conversation: the game's one running conversation is the host's own place's, ticked by the
     /// run's own simulation. The place the whole game journeyed from kept the conversations it had while it was the
     /// host's, and stepped here with them it ticked the host's conversation a second time each frame — so the
     /// conversation's end reached its script while the scripts were pointed at that place, and a timer the script set
@@ -73,7 +73,7 @@ public sealed partial class HostPlaces
     {
         var sim = Simulate?.Invoke(place) ?? new Simulation(place);
         sim.Talk = null;
-        if (Home?.Place is { } home && !ReferenceEquals(home, place)) sim.Resume(home.Milliseconds / 1000f);
+        if (Home?.Place is { } home && !ReferenceEquals(home, place)) sim.ResumeAt(home.Milliseconds);
         return sim;
     }
 }

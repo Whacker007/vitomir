@@ -1,13 +1,13 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Modern/ModernDrawOrder.cs at b4185ef, reworked for the platform.
+// Adapted from the earlier build's modern renderer (its ModernDrawOrder.cs), reworked for the platform; the only copy since 2.0 (the tools draw with it too).
 using System.Numerics;
 
 namespace Vitomir.Platform.Render.Modern;
 
 /// <summary>
-/// **Ours: a frame's draws in the order its passes issue them, without making a list a
-/// frame**. The renderer used to ask LINQ each frame — which of
+/// Vitomir's own: a frame's draws in the order its passes issue them, without making a list a
+/// frame. The renderer used to ask LINQ each frame — which of
 /// the scene's draws the camera sees, those grouped by sidedness and ordered by material for the prepass and
 /// again for the surfaces, the blended ones ordered far to near, the sun's casters filtered and grouped once
 /// a cascade — and every such question made lists, groups and sort buffers of the whole town's draws: a
@@ -15,12 +15,13 @@ namespace Vitomir.Platform.Render.Modern;
 /// garbage collector. The lists here belong to the renderer, are emptied and filled again each frame and
 /// keep their room; a sort is of numbers in an array that is kept too.
 ///
-/// The orders are exactly LINQ's, so the same draws are issued in the same order:
+/// "Blended" here is every surface seen through (<see cref="GltfMaterial.SeenThrough"/>): blended by its
+/// alpha, or glass that transmits. The orders are exactly LINQ's, so the same draws are issued in the same order:
 /// <list type="bullet">
 /// <item><see cref="Opaque"/>: single-sided then double-sided, each by material, draws of one material in the
 /// scene's order (<c>GroupBy(DoubleSided).OrderBy(Key)</c>, then <c>OrderBy(Material)</c>, which is stable).</item>
 /// <item><see cref="Blended"/>: farthest first by the square of the distance from the eye to the draw's
-/// centre, draws as far as each other in the scene's order (<c>OrderByDescending</c>, stable).</item>
+/// center, draws as far as each other in the scene's order (<c>OrderByDescending</c>, stable).</item>
 /// <item><see cref="Casters"/>: the scene's casters that are not blended, in the scene's order; and for a
 /// cascade (<see cref="Within"/>) those its frustum meets, the sidedness of the first one met first
 /// (<c>GroupBy</c> yields its groups in the order their keys first appear).</item>
@@ -76,7 +77,7 @@ internal sealed class ModernDrawOrder
         for (int i = 0; i < n; i++)
         {
             var m = Material(materials, Seen[i].Material);
-            if (m.AlphaMode == GltfAlphaMode.Blend) { blended++; continue; }
+            if (m.SeenThrough) { blended++; continue; }
             keys[opaque++] = ((m.DoubleSided ? 1L : 0L) << 62) | (((long)Seen[i].Material - int.MinValue) << 30) | (long)i;
         }
         keys.AsSpan(0, opaque).Sort();
@@ -86,7 +87,7 @@ internal sealed class ModernDrawOrder
         if (far.Length < blended) far = new (float, int)[Math.Max(blended, far.Length * 2)];
         int b = 0;
         for (int i = 0; i < n; i++)
-            if (Material(materials, Seen[i].Material).AlphaMode == GltfAlphaMode.Blend)
+            if (Material(materials, Seen[i].Material).SeenThrough)
                 far[b++] = (Vector3.DistanceSquared(Seen[i].Centre, eye), i);
         far.AsSpan(0, blended).Sort(static (x, y) => x.Distance != y.Distance ? y.Distance.CompareTo(x.Distance) : x.Index.CompareTo(y.Index));
         for (int k = 0; k < blended; k++) Blended.Add(Seen[far[k].Index]);
@@ -100,7 +101,7 @@ internal sealed class ModernDrawOrder
         for (int i = 0; i < from.Count; i++)
         {
             var d = from[i];
-            if (Material(materials, d.Material).AlphaMode != GltfAlphaMode.Blend) Casters.Add(d);
+            if (!Material(materials, d.Material).SeenThrough) Casters.Add(d);
         }
         castersCurrent = true;
         return Casters;
@@ -108,7 +109,7 @@ internal sealed class ModernDrawOrder
 
     /// <summary>
     /// The draws of <paramref name="from"/> that are not blended and that the frustum meets, into
-    /// <see cref="Cascade"/> by sidedness, each in the list's order; answers the sidedness to draw first (that
+    /// <see cref="Cascade"/> by sidedness, each in the list's order; returns the sidedness to draw first (that
     /// of the first one met), or −1 for none. For a pass with a list of its own (the depth the game's own
     /// things are drawn against): the frame's casters are not touched.
     /// </summary>
@@ -120,7 +121,7 @@ internal sealed class ModernDrawOrder
         {
             var d = from[i];
             var m = Material(materials, d.Material);
-            if (m.AlphaMode == GltfAlphaMode.Blend || !ModernMath.BoxVisible(planes, d.Min, d.Max)) continue;
+            if (m.SeenThrough || !ModernMath.BoxVisible(planes, d.Min, d.Max)) continue;
             int side = m.DoubleSided ? 1 : 0;
             if (first < 0) first = side;
             Cascade[side].Add(d);
@@ -129,7 +130,7 @@ internal sealed class ModernDrawOrder
     }
 
     /// <summary>
-    /// The casters a cascade's frustum meets, into <see cref="Cascade"/>; answers the sidedness to draw first
+    /// The casters a cascade's frustum meets, into <see cref="Cascade"/>; returns the sidedness to draw first
     /// (0 single, 1 double: that of the first caster met), or −1 when the cascade meets none.
     /// </summary>
     public int Within(IReadOnlyList<ModernScene.Draw> from, GltfScene materials, ReadOnlySpan<Vector4> planes)

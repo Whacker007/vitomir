@@ -9,7 +9,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// Two behaviours of the AI that a comparison with 1.1 found in
+/// Two behaviors of the AI that a comparison with 1.1 found in
 /// 1.1 and missing from Vitomir, each a few lines: the think clearing its per-think
 /// flags word before any gate, which is what makes a frightened or dazed character's
 /// heading fresh every think; and the two script switches that stop the searches

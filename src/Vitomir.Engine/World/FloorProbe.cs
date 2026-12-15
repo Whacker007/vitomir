@@ -8,9 +8,9 @@ namespace Vitomir.Engine.World;
 public sealed partial class Location
 {
     /// <summary>
-    /// **The floor under a point, as `SpawnThingNear` looks for it** (called
+    /// The floor under a point, as `SpawnThingNear` looks for it (called
     /// with the point 60 above the anchor's feet and 60 as the reach). It starts
-    /// from what the **anchor** stands on, not from the point, and looks in at most two sectors:
+    /// from what the <b>anchor</b> stands on, not from the point, and looks in at most two sectors:
     /// <list type="number">
     /// <item><b>the anchor's own surface</b> (the walk surface its feet last
     /// found): the point over that polygon is on it, whatever the height (the probe's first loop);</item>
@@ -45,7 +45,7 @@ public sealed partial class Location
         var standing = anchor.Unsurfaced ? null
                      : ReferenceEquals(Player?.Thing, anchor) ? Player : anchor.Mind?.Walker ?? anchor.Walker;
         int surface = standing is { Node: >= 0 } s && map.IsGround(s.Node) ? s.Node : -1;
-        // A walker with no walker of ours yet — a character with no mind — was stood on its surface
+        // A walker with no walker of Vitomir's yet — a character with no mind — was stood on its surface
         // when its scene was loaded (the scene's finalize grounds every move type 1 thing); a prop
         // never was, and a thing made at run time has not been yet.
         if (standing is null && !anchor.Unsurfaced && anchor.MoveType == WorldThing.MoveWalker)

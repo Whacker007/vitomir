@@ -8,7 +8,7 @@ using Vitomir.Engine.World;
 namespace Vitomir;
 
 /// <summary>
-/// **Ours**, a diagnostic: where the keys pushed the driven character and he did not go. In play
+/// Vitomir's own, a diagnostic: where the keys pushed the driven character and he did not go. In play
 /// there were a few points where Christof got caught on places where he
 /// should not, hard to remember afterwards, so the log remembers. A push held for <see cref="After"/>
 /// seconds that moves him less than <see cref="Still"/> units writes one line with the place, the

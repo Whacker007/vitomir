@@ -2,20 +2,18 @@
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 using System.Globalization;
 using System.Numerics;
-using Vitomir.Engine.Levels.Cells;
 using Vitomir.Engine.World;
 
 namespace Vitomir;
 
 /// <summary>
-/// **Ours, a harness.** <c>--journey "exit 10@1; exit 0@4; walk -576,1138,4@7; where@12"</c> with
+/// Vitomir's own, a harness. <c>--journey "exit 10@1; exit 0@4; walk -576,1138,4@7; where@12"</c> with
 /// <c>--settle</c>: steps taken during the settle, each at its time in seconds — so a headless run can leave
 /// a place by an exit, come back and walk somewhere, and say where the party is at each step.
 /// <list type="bullet">
 /// <item><c>exit N</c>: the exit of the place the party is in, asked for as a clicked sign asks
-/// (<c>CodexSequence.TakeExit</c>) — in a cell level through <see cref="CellExits.Take"/>, the
-/// seam a sign's click calls;</item>
-/// <item><c>walk x,y,z</c> (engine units) or <c>walkm x,y,z</c> (metres): the leader is sent there;</item>
+/// (<c>CodexSequence.TakeExit</c>);</item>
+/// <item><c>walk x,y,z</c> (engine units) or <c>walkm x,y,z</c> (meters): the leader is sent there;</item>
 /// <item><c>where</c>: a line naming the place, the leader's position and facing, and the area.</item>
 /// </list>
 /// </summary>
@@ -50,8 +48,7 @@ public sealed class HarnessJourney
             switch (verb)
             {
                 case "exit" when int.TryParse(rest, out int n):
-                    if (CellLevel.Of(place.Level) is not null) CellExits.Take(place, n);
-                    else if (chronicle is null) Console.WriteLine($"journey: exit {n}: no chronicle is running here");
+                    if (chronicle is null) Console.WriteLine($"journey: exit {n}: no chronicle is running here");
                     else Console.WriteLine(chronicle.TakeExit(n)
                         ? $"journey: exit {n} of {chronicle.NameOf(chronicle.Current)} taken: to {chronicle.NameOf(chronicle.Leaving?.To ?? -1)}, entrance {chronicle.Leaving?.Entrance}"
                         : $"journey: exit {n} of {chronicle.NameOf(chronicle.Current)} does not exist, is closed, or leads nowhere");
@@ -73,15 +70,14 @@ public sealed class HarnessJourney
         }
     }
 
-    /// <summary>Where the party is, in a line: the place, the leader's position (engine units and metres) and facing, and the area of a cell level.</summary>
+    /// <summary>Where the party is, in a line: the place, the leader's position (engine units and meters) and facing.</summary>
     public static string Where(Location place, Chronicle? chronicle, float t)
     {
         var at = place.Player?.Position ?? place.StartPosition;
         float m = Vitomir.Formats.L2.L2Manifest.EngineUnitsPerMetre;
-        string area = CellLevel.Of(place.Level) is { } cells ? $", area {cells.Areas.Current?.Name ?? "none (the street)"}" : "";
         return $"at {t:0.0}s in {(chronicle is not null ? chronicle.NameOf(chronicle.Current) + " " : "")}({place.Name}), entrance {place.Entrance}: " +
                $"the leader at {at.X:0},{at.Y:0},{at.Z:0} ({at.X / m:0.00},{at.Y / m:0.00},{at.Z / m:0.00} m), " +
-               $"yaw {place.Player?.Thing.Orientation.Z ?? 0:0}{area}" + (place.Player is { Walking: true } ? ", walking" : "");
+               $"yaw {place.Player?.Thing.Orientation.Z ?? 0:0}" + (place.Player is { Walking: true } ? ", walking" : "");
     }
 
     static Vector3? Point(string text)

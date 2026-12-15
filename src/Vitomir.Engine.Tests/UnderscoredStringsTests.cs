@@ -7,7 +7,7 @@ using Vitomir.Engine.Vfs;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A mod's string table by its name alone**: as the game starts, 1.1 loads every `strings\` table whose name begins with an
+/// A mod's string table by its name alone: as the game starts, 1.1 loads every `strings\` table whose name begins with an
 /// underscore, after its four; Age of Redemption's `_aorMod.nls` is found that way, and a key the game states keeps the game's
 /// text. A table without the underscore is not loaded until a chronicle names it.
 /// </summary>

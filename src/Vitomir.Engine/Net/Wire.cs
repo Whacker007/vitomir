@@ -1,10 +1,11 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The messages of Vitomir's multiplayer and how each is written. **Ours**: 1.1's own message kinds
+// The messages of Vitomir's multiplayer and how each is written. **In Vitomir**: 1.1's own message kinds
 //  are DirectPlay payloads of at most 255 bytes whose
-// bodies are mostly unread; these carry the same things in a form of our own.
+// bodies are mostly unread; these carry the same things in a form of Vitomir's own.
 using System.Numerics;
 using System.Text;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Net;
 
@@ -80,10 +81,10 @@ public enum Msg : byte
     Cast = 60,
     /// <summary>Player → host: a move in the pack — take off, put on, move, drop, use (1.1's 0x13 … 0x17).</summary>
     Pack = 61,
-    /// <summary>Host → players: a projectile has been fired, to fly on their machines as a picture (ours; 1.1's 0x50).</summary>
+    /// <summary>Host → players: a projectile has been fired, to fly on their machines as a picture (Vitomir's own; 1.1's 0x50).</summary>
     Fired = 62,
     /// <summary>
-    /// Player → host, unreliable: the keyboard's push on their own character — `[qol] driving` (ours;
+    /// Player → host, unreliable: the keyboard's push on their own character — `[qol] driving` (Vitomir's own;
     /// 1.1 has no driving and so no message for it). The host walks the character (`GameServer`).
     /// </summary>
     Drive = 63,
@@ -129,7 +130,7 @@ public enum Msg : byte
     Shop = 120,
     /// <summary>Either way (1.1's 0x43): the shopper's purchase, sale or close, and the host's word that one went through.</summary>
     ShopDeal = 121,
-    /// <summary>Host → player: what your character has to spend, when it has changed (ours — the sheet carries no purse).</summary>
+    /// <summary>Host → player: what your character has to spend, when it has changed (Vitomir's own — the sheet carries no purse).</summary>
     Purse = 122,
     /// <summary>Host → players in the place: a strike became a throw, to be replayed with the roll skipped (1.1's 0xc with its last byte 1, replayed as a throw).</summary>
     Thrown = 123,
@@ -139,9 +140,9 @@ public enum Msg : byte
     // ---- the multiplayer tail ----
     /// <summary>Host → every other player: a player's character has gone to another place — its slot, the location's index, entrance and name (1.1's 0x3f, which the mover sends to every client; a machine not that player's reads it and takes the character out of its world).</summary>
     Went = 140,
-    /// <summary>Host → players in the place: a strike that is not a throw, to be struck again on each machine — the attacker, the target (0 for a point), the weapon's item GUID, the point, the attack, and (ours) the swapped-in weapon's template (1.1's 0xc with its last byte 0, the weapon swapped in by the weapon swap).</summary>
+    /// <summary>Host → players in the place: a strike that is not a throw, to be struck again on each machine — the attacker, the target (0 for a point), the weapon's item GUID, the point, the attack, and (Vitomir's own) the swapped-in weapon's template (1.1's 0xc with its last byte 0, the weapon swapped in by the weapon swap).</summary>
     Struck = 141,
-    /// <summary>Host → players in the place: a thing attached to another — child, parent, bone, flags and (ours) the relative matrix (1.1's 0x25: from `AttachThing` on a host, and from the newcomer's catch-up).</summary>
+    /// <summary>Host → players in the place: a thing attached to another — child, parent, bone, flags and (Vitomir's own) the relative matrix (1.1's 0x25: from `AttachThing` on a host, and from the newcomer's catch-up).</summary>
     Attached = 142,
     /// <summary>Host → players: a character's own name (1.1's 0x53: with every character announced, and in the catch-up, read into the thing's name).</summary>
     Named = 143,
@@ -149,7 +150,7 @@ public enum Msg : byte
     Vault = 180,
     /// <summary>Both ways: an item into and out of a character's haven vault — the mover, the item put in, the item taken out (1.1's 0x16: a player's machine → the host → every player, <see cref="VaultMoves"/>).</summary>
     VaultMove = 181,
-    /// <summary>Host → one player: what her character's haven vault holds, all of it (15, one message, the transport's pieces carrying it), replacing what her machine had, sent as the host opens it there (ours: 1.1's player's machine knows every item its character has, and Vitomir's sheet no longer carries the vault's; <see cref="VaultMoves.Contents"/>).</summary>
+    /// <summary>Host → one player: what her character's haven vault holds, all of it (15, one message, the transport's pieces carrying it), replacing what her machine had, sent as the host opens it there (Vitomir's own: 1.1's player's machine knows every item its character has, and Vitomir's sheet no longer carries the vault's; <see cref="VaultMoves.Contents"/>).</summary>
     VaultItems = 182,
 
     // ---- the LAN ----
@@ -159,7 +160,7 @@ public enum Msg : byte
     GameInfo = 41,
     /// <summary>A broadcast: a line said in the LAN room (`LanRoom`).</summary>
     RoomSay = 42,
-    /// <summary>A broadcast every 2 s: this player is in the LAN room — its name (1.1's 0x4e, from the lobby's pump; read into the room's player list) and (ours) the room's token, so two lobbies on one machine are two players. These numbers are 186-190.</summary>
+    /// <summary>A broadcast every 2 s: this player is in the LAN room — its name (1.1's 0x4e, from the lobby's pump; read into the room's player list) and (Vitomir's own) the room's token, so two lobbies on one machine are two players. These numbers are 186-190.</summary>
     RoomHere = 186,
 
     // ---- what a player's machine makes for itself (206-209; `Net.MadeHere`, `Net.ClientSeen`) ----
@@ -176,9 +177,9 @@ public enum Msg : byte
     /// <summary>Host → players in the place: a character revived, for each machine to revive its own copy — the weapon a death hid shown again (read, each machine revives its copy). The GUID, the health fraction and the blood fraction.</summary>
     Revived = 214,
     // ---- her own walk predicted on her machine (`OwnWalk`; 220-) ----
-    /// <summary>Host → one player: a numbered order of hers answered (ours; <see cref="NetOrder.Seq"/>, <see cref="OwnWalk"/>) — its number, what came of it (<see cref="Rpg.OrderResult"/>) and the host's time it was carried out, the snapshots' clock. Sent for every order with a number, refused ones too. A numbered cast's (protocol 22; <see cref="NetCast.Seq"/>, <see cref="OwnCast"/>) carries three more: why (<see cref="Rpg.CastWhy"/>), the discipline's recast clock left and how long the cast holds her there.</summary>
+    /// <summary>Host → one player: a numbered order of hers answered (Vitomir's own; <see cref="NetOrder.Seq"/>, <see cref="OwnWalk"/>) — its number, what came of it (<see cref="Rpg.OrderResult"/>) and the host's time it was carried out, the snapshots' clock. Sent for every order with a number, refused ones too. A numbered cast's (protocol 22; <see cref="NetCast.Seq"/>, <see cref="OwnCast"/>) carries three more: why (<see cref="Rpg.CastWhy"/>), the discipline's recast clock left and how long the cast holds her there.</summary>
     Taken = 220,
-    // ---- the game's room (ours, 230-233): the character chosen there, the host's settings changed there ----
+    // ---- the game's room (Vitomir's own, 230-233): the character chosen there, the host's settings changed there ----
     /// <summary>Player → host: the character this player brings (23; <see cref="NetCharacter"/>), chosen in the room or changed there before the player is let in. Answered by <see cref="Chose"/>.</summary>
     Choose = 230,
     /// <summary>Host → that player: the answer to its <see cref="Choose"/> — empty for accepted (everybody is told by <see cref="Joined"/>), else 1.1's refusal (`UI_MPPC_NONAME`, `UI_NET_JOINDUPLICATE`, `UI_NET_BADTEMPLATE`).</summary>
@@ -276,9 +277,20 @@ public sealed class NetReader
     }
 }
 
-/// <summary>The protocol's own version, checked by the host on every Hello (ours). 1.1's mismatch is `UI_NET_BADPROTOCOL`.</summary>
+/// <summary>The protocol's own version, checked by the host on every Hello (Vitomir's own). 1.1's mismatch is `UI_NET_BADPROTOCOL`.</summary>
 public static class Protocol
 {
+    /// <summary>Where a Hello's password proof is: its length's byte, after the kind and the protocol's four.</summary>
+    public const int HelloProofAt = 5;
+
+    /// <summary>
+    /// What the transport has to know of this game's messages (the platform's <see cref="WireRules"/>): a Hello's password
+    /// proof (<see cref="HelloProofAt"/>), zeroed on a tape; and an older Vitomir's join, on the wire's version 1, answered with 1.1's
+    /// <c>UI_NET_BADPROTOCOL</c> so the older build says what 1.1 says to a mismatched join. Set on every transport the
+    /// session runs on (<see cref="GameServer"/>, <see cref="GameClient"/>).
+    /// </summary>
+    public static readonly WireRules Wire = new((byte)Msg.Hello, HelloProofAt, new NetWriter(Msg.Refused).Str("UI_NET_BADPROTOCOL").ToArray());
+
     /// <summary>
     /// 3: the welcome and the journey carry the host's switches (<see cref="HostSwitches"/>).
     /// 4: the read pane, the quests and the advancement go to a player's machine
@@ -302,7 +314,7 @@ public static class Protocol
     /// carries the vault no longer), and the pause message names its pane.
     /// 15: the sheet, the Hello's and advancement's sheet and the vault's contents carry every item, counted in
     /// a word (the sheet's cap of 24 and the vault's parts gone), the transport sending a long reliable message in
-    /// pieces (<see cref="NetPeer.MaxReliableMessage"/>).
+    /// pieces (<see cref="NetLimits.MaxReliableMessage"/>).
     /// 16: a player's machine makes a blow's, a death's, a gib kill's and a beheading's things
     /// itself (<see cref="Msg.Gibbed"/>, <see cref="Msg.Beheaded"/>; the blow says how the death went,
     /// <see cref="SeenBlow.Whole"/>), and the host no longer sends them (<see cref="MadeHere"/>); and
@@ -320,9 +332,9 @@ public static class Protocol
     /// a character's aura, three stats and money, an item's count and flags, a weapon's two loads, a container's flags.
     /// And a thing made carries a prop's owner (<see cref="ThingMade.Owner"/>),
     /// which the network rollover names under a teleporter's end.
-    /// 20: the Hello carries the password's proof and not the password (<see cref="PasswordProof"/>), and this
+    /// 20: the Hello carries the password's proof and not the password (<see cref="INetwork.Proof"/>), and this
     /// machine's build and data (<see cref="NetIdentity"/>), and a refusal may say what differs; the wire under it is
-    /// sealed (<see cref="NetPeer.Version"/> 2, <see cref="NetSeal"/>).
+    /// sealed (<see cref="NetLimits.Version"/> 2, the platform's seal).
     /// 21: a player's machine numbers its orders (<see cref="NetOrder.Seq"/>) and the host answers each numbered one
     /// (<see cref="Msg.Taken"/>), for her own walk predicted there (<see cref="OwnWalk"/>).
     /// 22: a player's machine numbers its casts too (<see cref="NetCast.Seq"/>, from the orders' count), the host answers

@@ -1,10 +1,10 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 // What the window came to after a change of mode, said in full, and a full screen checked to be one
-// (ours; `Platform.Windowing.WindowReport` has the rules and the report that set them). This
+// (Vitomir's own; `Platform.Windowing.WindowReport` has the rules and the report that set them). This
 // file is the part that asks SDL — and, on Windows, the system itself, since what SDL believes about a
 // window and what the window is are the two things that report could not tell apart. Nothing of the
-// Windows part can be run in the cloud.
+// Windows part can run elsewhere.
 using System.Runtime.InteropServices;
 using SDL;
 using Vitomir.Platform.Windowing;
@@ -25,9 +25,9 @@ namespace Vitomir.Platform.Render.Windowing;
 /// </summary>
 static unsafe class WindowReportHost
 {
-    /// <summary>How long after a change the window is looked at again (ours): a change of video mode on several screens takes its time.</summary>
+    /// <summary>How long after a change the window is looked at again (Vitomir's own): a change of video mode on several screens takes its time.</summary>
     const long CheckMs = 1000;
-    /// <summary>How long after a change SDL's news of the displays brings the full lines again (ours).</summary>
+    /// <summary>How long after a change SDL's news of the displays brings the full lines again (Vitomir's own).</summary>
     const long RecentMs = 10000;
 
     static string what = "", asked = "", said = "";
@@ -55,7 +55,7 @@ static unsafe class WindowReportHost
     {
         if (checkAt < 0 || Window == null || Environment.TickCount64 < checkAt) return;
         var flags = SDL_GetWindowFlags(Window);
-        // Minimised (Alt+Tab out of a video mode) or hidden: nothing to look at until it is back.
+        // Minimized (Alt+Tab out of a video mode) or hidden: nothing to look at until it is back.
         if ((flags & (SDL_WindowFlags.SDL_WINDOW_MINIMIZED | SDL_WindowFlags.SDL_WINDOW_HIDDEN)) != 0) { checkAt = Environment.TickCount64 + CheckMs; return; }
         checkAt = -1;
         var (facts, _) = Write($"a second after {what}", said);

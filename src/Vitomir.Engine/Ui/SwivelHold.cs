@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The swivel's hold on the mouse, kept honest, and the swivel lock (ours).
+// The swivel's hold on the mouse, kept honest, and the swivel lock (Vitomir's own).
 namespace Vitomir.Engine.Ui;
 
 /// <summary>What the host does with the swivel's hold on the mouse this time.</summary>
@@ -15,27 +15,27 @@ public enum SwivelStep
 }
 
 /// <summary>
-/// **The swivel's hold, and the swivel lock** (ours). 1.1's swivel is read from the key
+/// The swivel's hold, and the swivel lock (Vitomir's own). 1.1's swivel is read from the key
 /// table every frame, so it is on exactly while X, the keypad's 5 or the fifth button is down; Vitomir's
 /// host starts and stops it on the key's down and up events, and <c>[qol] camera</c>'s drag swivel (the
-/// middle button) is handed on as X. So **a release could be lost**: a conversation's cutscene takes the
+/// middle button) is handed on as X. So <b>a release could be lost</b>: a conversation's cutscene takes the
 /// camera while the button is held, the release comes while the camera is not the game camera and is
 /// not read, and when the cutscene ends the swivel is still on with no button held — the mouse turning
-/// the camera by itself (seen in play). A repair of our own code, always on:
+/// the camera by itself (seen in play). A repair of Vitomir's own code, always on:
 /// <list type="bullet">
-/// <item>the swivel **ends when the game camera loses the mouse** — a cutscene, a camera path, the free
+/// <item>the swivel <b>ends when the game camera loses the mouse</b> — a cutscene, a camera path, the free
 /// camera, a menu, a shop, a document (first person keeps it, as its own look, and lets it go itself);</item>
-/// <item>and **when it comes back the swivel is re-checked against the real keys**: still held, it is on
+/// <item>and <b>when it comes back the swivel is re-checked against the real keys</b>: still held, it is on
 /// again; let go meanwhile, it stays off.</item>
 /// </list>
-/// What was worth keeping of the bug is the **swivel lock** (<see cref="KeyCommand.SwivelLock"/>, Ctrl and
+/// What was worth keeping of the bug is the <b>swivel lock</b> (<see cref="KeyCommand.SwivelLock"/>, Ctrl and
 /// the middle button by default, <c>[qol] camera</c>'s): a press turns the swivel on with nothing held,
-/// the next turns it off. While it is locked, letting go of a swivel key does not end it. **It ends
-/// itself** wherever the swivel must end — whenever the game camera loses the mouse, as above — and, with the
+/// the next turns it off. While it is locked, letting go of a swivel key does not end it. <b>It ends
+/// itself</b> wherever the swivel must end — whenever the game camera loses the mouse, as above — and, with the
 /// QoL <c>relock</c> off, is not turned back on when the camera comes back. With <c>relock</c> on (<see cref="Relock"/>)
 /// whatever took the mouse only sets the lock aside — a menu, a pane, a conversation, a cutscene, a camera path, a
 /// level's change, a load — and it comes back once the game camera has the mouse again with nothing open; only its own
-/// keys turn it off. While it is locked the look is **centred**
+/// keys turn it off. While it is locked the look is <b>centered</b>
 /// (<see cref="CentreLook"/>): the pointer at the middle of the world's view, clicking there, and
 /// a pane opening ends it (<see cref="End"/>).
 /// </summary>
@@ -47,12 +47,12 @@ public sealed class SwivelHold
     public bool Locked { get; private set; }
 
     /// <summary>
-    /// **The lock comes back** (the QoL <c>relock</c>, ours): anything that takes the mouse from the game camera — a pane
+    /// The lock comes back (the QoL <c>relock</c>, Vitomir's own): anything that takes the mouse from the game camera — a pane
     /// or a menu opening over it, a conversation, a cutscene, a camera path, the first-person look, a level's change, a
     /// load (<see cref="Carry"/>) — only sets the lock aside (<see cref="SetAside"/>), and it comes back on once the game
     /// camera has the mouse again with nothing open (<see cref="Resume"/>). Off, any of them ends it, as 1.0 did for all but
-    /// the panes and menus. Whacker007, 2026-11-30: <i>"that option always turns itself back on, not just after menus, but
-    /// also dialogs, level transitions, etc."</i>
+    /// the panes and menus. With it on, the lock always comes back, not just after menus but also after conversations,
+    /// level transitions and the rest.
     /// </summary>
     public bool Relock { get; set; }
 
@@ -78,7 +78,7 @@ public sealed class SwivelHold
 
     /// <summary>
     /// A press of the swivel lock. Only in the game camera with the mouse its (<paramref name="gameCamera"/>);
-    /// on, the swivel starts; off, **it stops**, whatever is held — the lock's own chord is the middle
+    /// on, the swivel starts; off, <b>it stops</b>, whatever is held — the lock's own chord is the middle
     /// button, which is down at that moment and whose release will not be handed on.
     /// </summary>
     public SwivelStep Toggle(bool gameCamera)
@@ -91,7 +91,7 @@ public sealed class SwivelHold
 
     /// <summary>
     /// Ends the lock from outside (<see cref="CentreLook"/>: a pane opening gives the pointer back): off,
-    /// and **the swivel stops**, whatever is held. Nothing when it is not locked.
+    /// and <b>the swivel stops</b>, whatever is held. Nothing when it is not locked.
     /// </summary>
     public SwivelStep End()
     {
@@ -103,7 +103,7 @@ public sealed class SwivelHold
 
     /// <summary>
     /// Something took the lock's mouse (a pane or a menu opened over the game camera, <see cref="CentreLook.Opened"/>; or
-    /// the game camera lost it, <see cref="Frame"/>): the lock is let go and **the swivel stops**, and with
+    /// the game camera lost it, <see cref="Frame"/>): the lock is let go and <b>the swivel stops</b>, and with
     /// <see cref="Relock"/> on it waits to come back (<see cref="Resume"/>); off, this is <see cref="End"/>. Nothing when it
     /// is not locked.
     /// </summary>

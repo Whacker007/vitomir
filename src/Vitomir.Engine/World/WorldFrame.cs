@@ -2,7 +2,6 @@
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 // What a frame does to the game around its picture (out of the old renderer).
 using System.Numerics;
-using Vitomir.Engine.Levels.Cells;
 using Vitomir.Engine.Scene;
 using Vitomir.Engine.Ui;
 using Vitomir.Formats;
@@ -10,7 +9,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.World;
 
 /// <summary>
-/// The world's picture laid out on a target (ours; until then <c>FrameRenderer.Render</c>'s own lines, FrameRenderer.cs:232-266):
+/// The world's picture laid out on a target (Vitomir's own; until then <c>FrameRenderer.Render</c>'s own lines, FrameRenderer.cs:232-266):
 /// the size the world is drawn at and its stretch (<see cref="WorldFrame.WorldSize"/>), the rows it is drawn into from the
 /// top and how far down it carries on under a fitted status bar, the columns a pane leaves it, its projection and view.
 /// </summary>
@@ -19,7 +18,7 @@ public readonly record struct FrameLayout(int TargetWidth, int TargetHeight, int
                                           Matrix4x4 Projection, Matrix4x4 ViewProjection);
 
 /// <summary>
-/// **What one frame does to the game around its picture** (ours). Earlier, the old
+/// What one frame does to the game around its picture (Vitomir's own). Earlier, the old
 /// renderer did all of this inside <c>FrameRenderer.Render</c>;  moved it here, so the renderer only
 /// reads, and <c>vitomir-tools</c> and the Classic module (which never draws) call this one copy at the same point of the
 /// frame. <see cref="Frame"/>, in the old renderer's order: the rows asked for, the rain's box on the camera, the
@@ -34,7 +33,6 @@ public readonly record struct FrameLayout(int TargetWidth, int TargetHeight, int
 public sealed class WorldFrame(Location location, Simulation sim)
 {
     readonly NilLevel level = location.Level;
-    readonly bool cellWorld = CellLevel.Of(location.Level) is not null;   // a cooked level's own world pass (ours)
     bool drawnOnce, walked;
     int lastStart = -1;
     (Vector3 Min, Vector3 Max)[]? boxes;
@@ -44,7 +42,7 @@ public sealed class WorldFrame(Location location, Simulation sim)
 
     /// <summary>
     /// Whether <see cref="Frame"/> steps <see cref="Sim"/> (it does, by default). False for a view of a place something
-    /// else steps — the host's other places, which <c>Net.HostPlaces</c> steps (ours).
+    /// else steps — the host's other places, which <c>Net.HostPlaces</c> steps (Vitomir's own).
     /// </summary>
     public bool Steps { get; set; } = true;
 
@@ -62,7 +60,7 @@ public sealed class WorldFrame(Location location, Simulation sim)
     public float ViewHeight { get; set; } = 1f;
 
     /// <summary>
-    /// Asked at the start of every <see cref="Frame"/> for **the sheet's share** the world has (1, or
+    /// Asked at the start of every <see cref="Frame"/> for <b>the sheet's share</b> the world has (1, or
     /// <see cref="StatusBar.WorldShare"/> with the status bar up), so a viewer whose status bar toggles in play does not
     /// have to keep the two in step; <see cref="ViewHeight"/> is that share laid on the frame's picture
     /// (<see cref="Asked"/>). Null leaves <see cref="ViewHeight"/> alone.
@@ -70,7 +68,7 @@ public sealed class WorldFrame(Location location, Simulation sim)
     public Func<float>? WorldView { get; set; }
 
     /// <summary>
-    /// What <see cref="WorldView"/> asks for now as a share of a picture <paramref name="width"/> by
+    /// Returns what <see cref="WorldView"/> asks for now as a share of a picture <paramref name="width"/> by
     /// <paramref name="height"/> (<see cref="UiLayout.WorldShare(float, float, float)"/>: the same number wherever the
     /// sheet is as tall as the picture; more of the picture where the sheet is shorter and sits at its bottom).
     /// <see cref="ViewHeight"/> with no <see cref="WorldView"/>.
@@ -86,16 +84,16 @@ public sealed class WorldFrame(Location location, Simulation sim)
     static int Rows(int height, float viewHeight) => Math.Clamp((int)MathF.Round(height * viewHeight), 1, height);
 
     /// <summary>
-    /// **Whether a pixel of the picture shows the world** (ours): the columns and
-    /// the rows the world is drawn into this frame, and nothing else. **The one test of whose a pointer event is once no
-    /// pane has taken it**: the hover, the left button's order, the right button's cast, a held button's walk and the
+    /// Returns whether a pixel of the picture shows the world (Vitomir's own): the columns and
+    /// the rows the world is drawn into this frame, and nothing else. <b>The one test of whose a pointer event is once no
+    /// pane has taken it</b>: the hover, the left button's order, the right button's cast, a held button's walk and the
     /// harness's aim all ask here, so none of them can take a place on the picture for the world's that another does
     /// not. Off it the picture shows no world, and a pointer there is nobody's: no pick, no order, no ring.
     /// <para>What it is, as <see cref="Lay"/> draws it: the columns a pane leaves the world (<see cref="Pick.View"/>,
     /// None of them in state 4); down them, the top <see cref="ViewHeight"/> of the rows (1.1's: the rows
     /// above the status bar's line, all of them with no bar); and, where the world is carried on down under a bar that
-    /// lies over it (<see cref="UiLayout.Overlays(float, float)"/>: <see cref="FrameLayout.Drawn"/>), the rows below those **beside
-    /// the sheet**, since inside the sheet's own columns the bar's rows are the bar's and its black
+    /// lies over it (<see cref="UiLayout.Overlays(float, float)"/>: <see cref="FrameLayout.Drawn"/>), the rows below those <b>beside
+    /// the sheet</b>, since inside the sheet's own columns the bar's rows are the bar's and its black
     /// (<c>StatusBarPass</c>). A cell level's world is not carried on, so there the rows stay 1.1's.</para>
     /// <para>Where the sheet is the picture (1.1's stretch, and the 16:9 stretch on a 16:9 picture) this is
     /// <see cref="Pick.OnWorld(float, int, int)"/> across the pane's columns, which is what the hover asked earlier;
@@ -103,10 +101,10 @@ public sealed class WorldFrame(Location location, Simulation sim)
     /// pane.</para>
     /// </summary>
     public bool Shows(float x, float y, int width, int height) =>
-        Shows(x, y, width, height, ViewHeight, cellWorld, Pick.View, UiLayout.Mode, UiLayout.Seat);
+        Shows(x, y, width, height, ViewHeight, Pick.View, UiLayout.Mode, UiLayout.Seat);
 
     /// <summary>The same with everything it reads named (a test's, which puts none in force).</summary>
-    public static bool Shows(float x, float y, int width, int height, float viewHeight, bool cellWorld,
+    public static bool Shows(float x, float y, int width, int height, float viewHeight,
                              ViewColumns columns, UiLayoutMode mode, SheetSeat seat)
     {
         if (!columns.Drawn || width <= 0 || height <= 0 || y < 0f || y >= height) return false;
@@ -114,7 +112,7 @@ public sealed class WorldFrame(Location location, Simulation sim)
         if (x < x0 || x >= x0 + cols) return false;
         if (y < Rows(height, viewHeight)) return true;
         // Below 1.1's rows: only where the world is carried on to the picture's bottom edge, and then beside the sheet.
-        if (cellWorld || viewHeight >= 1f || !UiLayout.Overlays(width, height, mode)) return false;
+        if (viewHeight >= 1f || !UiLayout.Overlays(width, height, mode)) return false;
         var map = UiLayout.On(width, height, mode, seat);
         return x < map.X || x >= map.X + UiAssets.Width * map.ScaleX;
     }
@@ -140,6 +138,9 @@ public sealed class WorldFrame(Location location, Simulation sim)
     /// <summary>How long the last frame's step took (slow frames).</summary>
     public double LastStepMs { get; private set; }
 
+    /// <summary>How long the last frame's portal walk and mirror search took, in milliseconds (Vitomir's own: <c>--frame-times</c>).</summary>
+    public double LastWalkMs { get; private set; }
+
     /// <summary>The main view's portal walk (from the eye's sector), which also says which emitters were seen.</summary>
     public PortalView View { get; } = new();
 
@@ -147,7 +148,7 @@ public sealed class WorldFrame(Location location, Simulation sim)
     public PortalView? Walked => walked ? View : null;
 
     /// <summary>
-    /// Whether the picture leaves nothing out for the walk's sake (ours): under the developer's x-ray
+    /// Whether the picture leaves nothing out for the walk's sake (Vitomir's own): under the developer's x-ray
     /// (<see cref="SeeThroughMode.XRay"/>, <see cref="WorldCamera.SeeThrough"/>) the eye may stand behind a wall, or outside the level, from where the portals
     /// do not reach whom it frames; so every sector is drawn and every animating thing posed, as with an eye in no sector.
     /// The walk itself still runs (the particles, the light blobs and the mirrors read it).
@@ -173,7 +174,7 @@ public sealed class WorldFrame(Location location, Simulation sim)
     public float InterfaceSeconds { get; private set; }
 
     /// <summary>
-    /// The size the world is drawn at when it is not the target's (ours, borderless full screen at a size of its own —
+    /// The size the world is drawn at when it is not the target's (Vitomir's own, borderless full screen at a size of its own —
     /// <c>Engine.Ui.FullScreen.WorldSizeOn</c>): the world goes into an off-screen picture this size and is stretched over the
     /// whole target; the interface is drawn after, at the target's own size. Shapes stay as they are whatever the two sizes'
     /// proportions: the projection is the target's (<see cref="Viewport"/>'s stretch). Null, or a size not smaller than the
@@ -214,9 +215,11 @@ public sealed class WorldFrame(Location location, Simulation sim)
         if (Steps) sim.Step(seconds);
         LastStepMs = System.Diagnostics.Stopwatch.GetElapsedTime(stepStart).TotalMilliseconds;
         Aim?.Invoke(camera);
-        var lay = Lay(camera, width, height, ViewHeight, cellWorld);
+        var lay = Lay(camera, width, height, ViewHeight);
         // The portal walk and the mirrors in view (the world draw's first half), only for a world drawn.
+        long walkStart = System.Diagnostics.Stopwatch.GetTimestamp();
         Mirrored = lay.Columns.Drawn && Find(camera.Position, camera.View, lay.Projection);
+        LastWalkMs = System.Diagnostics.Stopwatch.GetElapsedTime(walkStart).TotalMilliseconds;
         // The sky only exists where the level's Sky surfaces are on screen, and only then does its own animation advance.
         (int X, int Y, int W, int H) window = default;
         SkyOn = lay.Columns.Drawn && location.Sky is not null && location.SkyWindow!.ScreenRect(lay.ViewProjection, lay.Cols, lay.Drawn, out window);
@@ -228,11 +231,11 @@ public sealed class WorldFrame(Location location, Simulation sim)
             poses.Reached = !Mirrored && PoseOnlySeen && Walked is not null && !SeesAll ? Reaches : null;
             poses.Pose();
         }
-        // What is drawn see-through for being in the camera's way (ours, SeeThrough): decided once, from the eye drawn from,
+        // What is drawn see-through for being in the camera's way (Vitomir's own, SeeThrough): decided once, from the eye drawn from,
         // for the picture and the pointer both — after the poses, so a subject's body is framed where this frame draws it.
         location.SeeThrough.Body = Poses is { } posed ? posed.BodyOf : null;
         location.SeeThrough.Frame(location, sim.Camera, camera.Position, ui);
-        // The click ring, at whatever size and colour its clock has reached.
+        // The click ring, at whatever size and color its clock has reached.
         RingShown = Ring && sim.WalkTarget.Advance(ui);
         // The dynamic lights' blobs on the walk's surfaces.
         if (location.Lights?.View is not null) location.Lights.GatherBlobs();
@@ -254,9 +257,9 @@ public sealed class WorldFrame(Location location, Simulation sim)
     }
 
     /// <summary>
-    /// Whether the main view could show a thing: one in no sector, in a sector the walk reached, or near enough to one to
+    /// Returns whether the main view could show a thing: one in no sector, in a sector the walk reached, or near enough to one to
     /// reach into it — a ball of <paramref name="radius"/> about <paramref name="centre"/> against the sector's box. The engine
-    /// draws a walked sector's own things and the things on its list of those overlapping it (the sector draw's two loops); **ours**
+    /// draws a walked sector's own things and the things on its list of those overlapping it (the sector draw's two loops); <b>Vitomir's own</b>
     /// keeps no such list, and the box is the generous stand-in for it. With no walk, everything.
     /// </summary>
     public bool Reaches(long sector, Vector3 centre, float radius)
@@ -283,10 +286,9 @@ public sealed class WorldFrame(Location location, Simulation sim)
     /// <summary>
     /// The world's picture on a target <paramref name="width"/> by <paramref name="height"/> drawn from
     /// <paramref name="camera"/> with <paramref name="viewHeight"/> of the height (the one copy the walk and the renderer
-    /// share; FrameRenderer.Render's lines until then). <paramref name="cellWorld"/>: a cell level's own world pass works its
-    /// picture out from the rows it is given, so there the rows stay 1.1's.
+    /// share; FrameRenderer.Render's lines until then).
     /// </summary>
-    public static FrameLayout Lay(FreeCamera camera, int width, int height, float viewHeight, bool cellWorld)
+    public static FrameLayout Lay(FreeCamera camera, int width, int height, float viewHeight)
     {
         // The target's size is the interface's; the world's may be smaller (WorldSize).
         int targetWidth = width, targetHeight = height;
@@ -300,13 +302,14 @@ public sealed class WorldFrame(Location location, Simulation sim)
         int rows = Rows(height, viewHeight);
         // Where the sheet does not span the picture across — fitted on a picture wider than 4:3, or the 16:9 stretch on
         // one wider than 16:9 — the status bar no longer reaches the picture's sides: the world is drawn on down to the
-        // bottom edge and the bar lies over it, so what shows beside the bar is world and not black (ours; UiLayout.Overlays). **The view does not move**: its centre stays the centre of 1.1's rows and the same things
+        // bottom edge and the bar lies over it, so what shows beside the bar is world and not black (Vitomir's own; UiLayout.Overlays). **The view does not move**: its center stays the center of 1.1's rows and the same things
         // are in the same place; there is only more of it below (Viewport's `drawn`).
-        int drawn = !cellWorld && viewHeight < 1f && UiLayout.Overlays(targetWidth, targetHeight) ? height : rows;
+        int drawn = viewHeight < 1f && UiLayout.Overlays(targetWidth, targetHeight) ? height : rows;
         // The columns a pane leaves the world (`Pick.View`): all of them, one half, or none.
         var columns = Pick.View;
         var (x0, cols) = columns.Pixels(width);
-        var projection = Viewport(camera, cols, height, rows, camera.Far, columns.Magnify, stretch, drawn);
+        // The program's draw distance row (Vitomir's own; none: 1.1's own far clip): the far clip moved out, and with it the portal walk's far test.
+        var projection = Viewport(camera, cols, height, rows, DrawDistanceRow.Far(camera.Far, PlatformDoor.DrawDistance), columns.Magnify, stretch, drawn);
         return new FrameLayout(targetWidth, targetHeight, width, height, stretch, rows, drawn, columns, x0, cols,
                                projection, camera.View * projection);
     }
@@ -315,9 +318,9 @@ public sealed class WorldFrame(Location location, Simulation sim)
     /// The world's projection for a window of <paramref name="width"/> by <paramref name="height"/> when only the top
     /// <paramref name="rows"/> of it are drawn into.
     ///
-    /// **The scale does not change with the viewport; only how much fits does.** That is the engine's convention and it is
+    /// <b>The scale does not change with the viewport; only how much fits does.</b> That is the engine's convention and it is
     /// the one thing the head camera's own arithmetic states outright: the projection computes its pixels-per-unit as
-    /// <c>halfWidth / tan(fov/2)</c>, from the **width alone**, and divides it by the half-height only to turn it into a
+    /// <c>halfWidth / tan(fov/2)</c>, from the <b>width alone</b>, and divides it by the half-height only to turn it into a
     /// matrix term. So a shorter viewport shows *less* at the same size rather than the same amount smaller.
     ///
     /// This tree's own camera pins the scale to the height instead (a fixed vertical field of view, horizontal widening with
@@ -326,10 +329,10 @@ public sealed class WorldFrame(Location location, Simulation sim)
     /// the two agree: the vertical pixels-per-unit becomes <c>yScale x H/rows x rows/2</c>, which is the full window's, and
     /// the aspect keeps the horizontal one equal to it.
     /// </summary>
-    /// <param name="drawn">Ours: the rows actually drawn into when they are more than <paramref name="rows"/> — the
+    /// <param name="drawn">Vitomir's own: the rows actually drawn into when they are more than <paramref name="rows"/> — the
     /// world carried on down under a status bar that lies over it (<c>UiLayout.Overlays</c>). The view is the one
-    /// <paramref name="rows"/> gives, to the pixel, in those rows; the frustum is only taken further down, so its centre is no
-    /// longer the centre of what is drawn. 0, or the same as <paramref name="rows"/>: 1.1's.</param>
+    /// <paramref name="rows"/> gives, to the pixel, in those rows; the frustum is only taken further down, so its center is no
+    /// longer the center of what is drawn. 0, or the same as <paramref name="rows"/>: 1.1's.</param>
     public static Matrix4x4 Viewport(FreeCamera camera, int width, int height, int rows, float far, float magnify = 1f, float stretch = 1f, int drawn = 0)
     {
         float fovY = 2f * MathF.Atan(MathF.Tan(camera.VerticalFov * 0.5f) * rows / height / magnify);

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Shaders/ModernSky.hlsl at b4185ef, reworked for the platform.
+// Taken from the earlier build's modern renderer (its ModernSky.hlsl at b4185ef), reworked for the platform; the one copy since 2.0 (the tools draw with it).
 // The modern path's sky (ours): one triangle over the screen at the far depth,
 // drawn only where nothing else is, with the sky of ModernCommon.hlsli (procedural, or a look's gradient
 // with an overcast's soft cloud pattern and a dusk glow), the sun's disc, fair-weather cumulus

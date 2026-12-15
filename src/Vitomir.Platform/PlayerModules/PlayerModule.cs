@@ -8,9 +8,9 @@ using System.Text.Json.Serialization;
 namespace Vitomir.Platform.PlayerModules;
 
 /// <summary>
-/// One data file of a player module, as its import found it: its 1.1 path, the archive of the module's it is in (null: a loose file in
-/// <c>Data\</c>), its size and SHA-256, its kind, and what was read of it — a texture's size and alpha, a model's materials, and what
-/// does not decode (<see cref="Problem"/>; an error at every check until the module is mended).
+/// One data file of a player module, as its import found it: its 1.1 path, the module's archive it is in (null for a loose file in
+/// <c>Data\</c>), its size and SHA-256, its kind, and what was read from it (a texture's size and alpha, a model's materials), and
+/// what doesn't decode (<see cref="Problem"/>; an error at every check until the module is fixed).
 /// </summary>
 public sealed record ModuleFileRecord
 {
@@ -24,24 +24,24 @@ public sealed record ModuleFileRecord
     /// <summary>A texture's width and height.</summary>
     public int? Width { get; init; }
     public int? Height { get; init; }
-    /// <summary>A texture has an alpha channel (32 bits a pixel).</summary>
+    /// <summary>Whether a texture has an alpha channel (32 bits per pixel).</summary>
     public bool? Alpha { get; init; }
-    /// <summary>A texture's alpha is used: some pixel is not fully opaque.</summary>
+    /// <summary>Whether a texture's alpha is used: some pixel isn't fully opaque.</summary>
     public bool? AlphaUsed { get; init; }
     /// <summary>A model's materials, by name, in its own order.</summary>
     public List<string>? Materials { get; init; }
-    /// <summary>A film of no bytes: the pack takes 1.1's film out (the game skips it).</summary>
+    /// <summary>A movie of zero bytes: the pack takes 1.1's movie out (the game skips it).</summary>
     public bool? Empty { get; init; }
     /// <summary>
-    /// A film whose bytes are not a Bink film (a JSGME-era pack's <c>#Dummy.bik</c> text, of any size): it takes 1.1's film out as an
-    /// empty one does, since the game skips a film it cannot open; a note, never an error.
+    /// A movie whose bytes aren't a Bink movie (a JSGME-era pack's <c>#Dummy.bik</c> text, of any size): it takes 1.1's movie out as an
+    /// empty one does, since the game skips a movie it can't open. This is a note, never an error.
     /// </summary>
     public bool? NotFilm { get; init; }
-    /// <summary>Why the file does not decode, or null when it reads (or is of a kind the import does not decode).</summary>
+    /// <summary>Why the file doesn't decode, or null when it reads (or is of a kind the import doesn't decode).</summary>
     public string? Problem { get; init; }
 }
 
-/// <summary>A <c>.nob</c> archive of a player module's, kept whole in its <c>Data\</c> and mounted at the module's place in the order.</summary>
+/// <summary>A <c>.nob</c> archive of a player module, kept whole in its <c>Data\</c> and mounted at the module's place in the order.</summary>
 public sealed record ModuleArchiveRecord
 {
     /// <summary>Its file name in <c>Data\</c>.</summary>
@@ -50,24 +50,24 @@ public sealed record ModuleArchiveRecord
     public string Sha256 { get; init; } = "";
 }
 
-/// <summary>A file of the pack the import left out: refused (code, program) or kept aside as a document; with its path in the pack and why.</summary>
+/// <summary>A file of the pack that the import left out, refused (code, a program) or kept aside as a document, with its path in the pack and the reason.</summary>
 public sealed record ModuleLeftOut
 {
     public string Path { get; init; } = "";
-    /// <summary><c>code</c>, <c>program</c>, <c>document</c> or <c>twice</c> (a second file of one 1.1 path).</summary>
+    /// <summary><c>code</c>, <c>program</c>, <c>document</c> or <c>twice</c> (a second file with the same 1.1 path).</summary>
     public string Class { get; init; } = "";
     public string Why { get; init; } = "";
 }
 
 /// <summary>
-/// **A player module's import record**, <c>vitomir-module.json</c> in its folder, written last: the module it holds, where it came from,
+/// A player module's import record, <c>vitomir-module.json</c> in its folder, written last: the module it holds, where it came from,
 /// when and by what, the hash of its content (every data file's path and SHA-256) and of its manifest, its kinds, every data file
-/// (<see cref="ModuleFileRecord"/>), its archives, and what was left out of the pack and why. A module's folder without it did not finish
-/// importing, and no game uses it.
+/// (<see cref="ModuleFileRecord"/>), its archives, and what was left out of the pack and why. A module's folder without it didn't
+/// finish importing, and no game uses it.
 /// </summary>
 public sealed record ModuleRecord
 {
-    /// <summary>1: this record.</summary>
+    /// <summary>The record's format: 1 for this record.</summary>
     public int Format { get; init; } = 1;
     public string Id { get; init; } = "";
     public string Version { get; init; } = "";
@@ -75,128 +75,60 @@ public sealed record ModuleRecord
     public string Source { get; init; } = "";
     /// <summary><c>folder</c>, <c>zip</c> or <c>nob</c>.</summary>
     public string SourceKind { get; init; } = "";
-    /// <summary>The pack's own layout, when it is one the import knows (<c>jsgme</c>: a <c>MODS\&lt;name&gt;\</c> folder), else empty.</summary>
+    /// <summary>The pack's own layout, when it is one the import knows (<c>jsgme</c>: a <c>MODS\&lt;name&gt;\</c> folder), or else empty.</summary>
     public string Layout { get; init; } = "";
     public DateTime ImportedUtc { get; init; }
     public string ImportedBy { get; init; } = "";
-    /// <summary>SHA-256 over every data file's path and hash (<see cref="PlayerModule.ContentHashOf"/>), hex.</summary>
+    /// <summary>SHA-256 over every data file's path and hash (<see cref="PlayerModule.ContentHashOf"/>), in hex.</summary>
     public string ContentHash { get; init; } = "";
-    /// <summary>SHA-256 of <c>module.json</c> as written, hex (its fits and madeFor decide warnings).</summary>
+    /// <summary>SHA-256 of <c>module.json</c> as written, in hex (its fits and madeFor decide warnings).</summary>
     public string ManifestHash { get; init; } = "";
     /// <summary>The kinds of its files (<see cref="PackKindWords"/>).</summary>
     public List<string> Kinds { get; init; } = [];
     public List<ModuleFileRecord> Files { get; init; } = [];
     public List<ModuleArchiveRecord> Archives { get; init; } = [];
 
-    /// <summary>Its code's files (1.2.0, the module SDK): each under its <c>bin\</c>, with its size and SHA-256. Empty for data only.</summary>
+    /// <summary>Its code's files (since 1.2.0, the module SDK): each under its <c>bin\</c>, with its size and SHA-256. Empty for a data-only module.</summary>
     public List<ModuleArchiveRecord> Code { get; init; } = [];
     public List<ModuleLeftOut> LeftOut { get; init; } = [];
 }
 
 /// <summary>
-/// **One layer of the game's files from a player module**, as the engine's files are given it (<c>--player-module &lt;folder&gt;</c>):
-/// its id, version and content hash, whether it is a rules module, its loose files' folder (<c>Data\</c>) and its archives. Made from
-/// an imported module (<see cref="PlayerModule.Layer"/>) or read back from its folder (<see cref="Open"/>).
-/// </summary>
-public sealed record PlayerModuleLayer(string Id, string Version, string ContentHash, PackKinds Kinds, string DataFolder, IReadOnlyList<string> Archives)
-{
-    /// <summary>Its interface elements bound to Vitomir's own actions, as its manifest writes them (<see cref="InterfaceActions"/>).</summary>
-    public IReadOnlyDictionary<string, string> Actions { get; init; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-
-    /// <summary>Its code (1.2.0, the module SDK), or null for a module of data only.</summary>
-    public ModuleCode? Code { get; init; }
-
-    /// <summary>The interface actions its code provides (its manifest's <c>provides</c>).</summary>
-    public IReadOnlyDictionary<string, InterfaceAction> Provides { get; init; } = new Dictionary<string, InterfaceAction>(StringComparer.OrdinalIgnoreCase);
-
-    /// <summary>The saves folder of its own (its manifest's <c>saves</c>), or null.</summary>
-    public string? Saves { get; init; }
-
-    /// <summary>The chronicle a new game starts (its manifest's <c>chronicle</c>), or null.</summary>
-    public string? Chronicle { get; init; }
-
-    /// <summary>The module's own folder (its <c>module.json</c>, <c>bin\</c> and <c>Data\</c>).</summary>
-    public string ModuleFolder => Path.GetDirectoryName(DataFolder.TrimEnd('\\', '/')) ?? DataFolder;
-
-    /// <summary>
-    /// Whether it changes the rules or the world: a world file among its files (<see cref="PackKindWords.IsRules"/>), a binding that
-    /// opens the advancement screen or the vault where 1.1 would not (<see cref="InterfaceActions.ChangeRules"/>), or code (which can
-    /// change anything: everybody in a network game must have the same).
-    /// </summary>
-    public bool Rules => PackKindWords.IsRules(Kinds) || Code is not null || Scripts || InterfaceActions.ChangeRules(Actions, Provides);
-
-    /// <summary>Whether it has scripts (1.2.0: a <c>Codex</c> folder in its module folder, <see cref="PlayerModule.ScriptsFolderName"/>), which change the rules too.</summary>
-    public bool Scripts => Directory.Exists(Path.Combine(ModuleFolder, PlayerModule.ScriptsFolderName));
-
-    /// <summary>Its name in a network game's identity and a save: <c>id version hash</c>, the rules hash's first sixteen hex digits (<see cref="RulesHash"/>).</summary>
-    public string Stamp => $"{Id} {Version} {RulesHash[..Math.Min(16, RulesHash.Length)]}";
-
-    /// <summary>
-    /// **What decides its rules, as one hash**: its content hash when it binds no interface element (so a look-only or data-only
-    /// module's stamp is its content hash, as before bindings existed); else SHA-256, hex, over the content hash and a canonical form
-    /// of its <see cref="Actions"/> (<see cref="CanonicalActions"/>), so two machines with the same files and other bindings differ.
-    /// </summary>
-    public string RulesHash => RulesHashOf(ContentHash, Actions);
-
-    /// <summary>The rules hash of a content hash and bindings (<see cref="RulesHash"/>).</summary>
-    public static string RulesHashOf(string contentHash, IReadOnlyDictionary<string, string> actions) =>
-        actions.Count == 0 ? contentHash
-            : PlayerModule.Hash(System.Text.Encoding.UTF8.GetBytes(contentHash + "\nactions " + CanonicalActions(actions)));
-
-    /// <summary>
-    /// Bindings as one canonical text: a JSON object, the element names and the actions in lower case (both are read without regard to
-    /// case), the keys sorted by ordinal, no spaces: <c>{"sblvlup":"open-advancement","sbvault":"open-vault"}</c>.
-    /// </summary>
-    public static string CanonicalActions(IReadOnlyDictionary<string, string> actions)
-    {
-        using var stream = new MemoryStream();
-        using (var w = new System.Text.Json.Utf8JsonWriter(stream))
-        {
-            w.WriteStartObject();
-            foreach (var (element, action) in actions.Select(a => (a.Key.ToLowerInvariant(), a.Value.ToLowerInvariant())).OrderBy(a => a.Item1, StringComparer.Ordinal))
-                w.WriteString(element, action);
-            w.WriteEndObject();
-        }
-        return System.Text.Encoding.UTF8.GetString(stream.ToArray());
-    }
-
-    /// <summary>The layer of the imported module in <paramref name="folder"/>; throws when it is not one (no record, or one that does not read).</summary>
-    public static PlayerModuleLayer Open(string folder)
-    {
-        var problems = new List<string>();
-        return PlayerModule.Open(folder, problems)?.Layer
-            ?? throw new InvalidDataException($"{folder} is not an imported player module: {string.Join("; ", problems)}");
-    }
-}
-
-/// <summary>
-/// **An imported player module**: its folder in the user data (<c>&lt;user data&gt;\PlayerModules\&lt;id&gt;\</c>), with its
-/// <c>module.json</c>, its <c>Data\</c> (1.1's paths; its archives at the top), its <c>Documents\</c> (what the pack carried for people)
-/// and its record (<see cref="ModuleRecord"/>).
+/// An imported player module: its folder in the user data (<c>&lt;user data&gt;\PlayerModules\&lt;id&gt;\</c>), with its
+/// <c>module.json</c>, its <c>Data\</c> (in 1.1's paths, with its archives at the top), its <c>Documents\</c> (what the pack carried for
+/// people to read), and its record (<see cref="ModuleRecord"/>).
 /// </summary>
 public sealed class PlayerModule
 {
+    /// <summary>Opens the layer of the imported module in <paramref name="folder"/>; throws when it isn't one (no record, or one that can't be read).</summary>
+    public static PlayerModuleLayer OpenLayer(string folder)
+    {
+        var problems = new List<string>();
+        return Open(folder, problems)?.Layer
+            ?? throw new InvalidDataException($"{folder} is not an imported player module: {string.Join("; ", problems)}");
+    }
+
     /// <summary>The record's file name, written last by the import.</summary>
     public const string RecordName = "vitomir-module.json";
 
-    /// <summary>The data's folder in a module's folder: 1.1's paths under it.</summary>
+    /// <summary>The data folder in a module's folder, with 1.1's paths under it.</summary>
     public const string DataFolderName = "Data";
 
-    /// <summary>The documents' folder (readmes, settings, pictures the pack carried): never read by the game.</summary>
+    /// <summary>The documents folder (readmes, settings, pictures the pack carried): never read by the game.</summary>
     public const string DocumentsFolderName = "Documents";
 
     /// <summary>
-    /// A module's scripts (1.2.0): Java sources and compiled classes laid out as 1.1's Codex folder (its root, <c>SP</c>, <c>MP</c>,
+    /// A module's scripts (since 1.2.0): Java sources and compiled classes laid out as 1.1's Codex folder is (its root, <c>SP</c>, <c>MP</c>,
     /// <c>System</c>), run over the shipped ones in the game's script sandbox.
     /// </summary>
-    public const string ScriptsFolderName = "Codex";
+    public const string ScriptsFolderName = PlayerModuleLayer.ScriptsFolderName;
 
-    /// <summary>What a module's scripts read as the game's folder (1.2.0): its settings and archives of its own, as 1.1's mods kept them.</summary>
-    public const string ScriptFilesFolderName = "Files";
+    /// <summary>What a module's scripts read as the game's folder (since 1.2.0): its own settings and archives, as 1.1's mods kept them.</summary>
+    public const string ScriptFilesFolderName = PlayerModuleLayer.ScriptFilesFolderName;
 
     /// <summary>
-    /// The mark <see cref="VerifyAndMark"/> leaves in a module's folder when its files are not as imported (a line a file): the module is an
-    /// error at every check (<see cref="CheckWhole"/>) until it is removed and added again (an import of it takes the mark away).
+    /// The mark that <see cref="VerifyAndMark"/> leaves in a module's folder when its files aren't as imported (one line per file): the
+    /// module is an error at every check (<see cref="CheckWhole"/>) until it is removed and added again (importing it removes the mark).
     /// </summary>
     public const string DamagedName = "vitomir-module-damaged.txt";
 
@@ -223,8 +155,8 @@ public sealed class PlayerModule
     public PackKinds Kinds { get; }
 
     /// <summary>
-    /// Whether it changes the rules or the world (a network game's machines must agree on it; a save names it): a world file, or an
-    /// interface binding that opens the advancement screen or the vault where 1.1 would not.
+    /// Whether it changes the rules or the world (a network game's machines must agree on it, and a save names it): a world file, or an
+    /// interface binding that opens the advancement screen or the vault where 1.1 wouldn't.
     /// </summary>
     public bool Rules => PackKindWords.IsRules(Kinds) || Manifest.Code is not null || Scripts || RulesByActions;
 
@@ -245,12 +177,12 @@ public sealed class PlayerModule
         Actions = Manifest.Actions, Code = Manifest.Code, Provides = Manifest.Provides, Saves = Manifest.Saves, Chronicle = Manifest.Chronicle,
     };
 
-    /// <summary>The module, its version and its rules hash's first sixteen hex digits: <c>id version hash</c> (<see cref="PlayerModuleLayer.Stamp"/>).</summary>
+    /// <summary>The module, its version, and the first sixteen hex digits of its rules hash: <c>id version hash</c> (<see cref="PlayerModuleLayer.Stamp"/>).</summary>
     public string Stamp => Layer.Stamp;
 
     public override string ToString() => $"{Id} {Manifest.Version}";
 
-    /// <summary>The module in <paramref name="folder"/>, or null (and why added) when it has no record, or its manifest or record does not read.</summary>
+    /// <summary>Opens the module in <paramref name="folder"/>, or returns null (and adds the reason) when it has no record, or its manifest or record can't be read.</summary>
     public static PlayerModule? Open(string folder, List<string> problems)
     {
         folder = Path.GetFullPath(folder);
@@ -275,10 +207,10 @@ public sealed class PlayerModule
     }
 
     /// <summary>
-    /// **Whether its files are as imported**: every data file and archive there at its size, its manifest the one imported (by its hash),
-    /// and no file in <c>Data\</c> the import did not put there (one added by hand is named, and refused by its class when it is code or a
-    /// program). Answers the problems, none when it is whole. Sizes only: a file changed in place at its size is found by
-    /// <see cref="Verify"/>, which hashes.
+    /// Checks whether its files are as imported: every data file and archive is there at its size, its manifest is the one imported (by
+    /// its hash), and no file in <c>Data\</c> was put there except by the import (one added by hand is named, and refused by its class when
+    /// it is code or a program). Returns the problems, none when it is whole. This checks sizes only: a file changed in place at the same
+    /// size is found by <see cref="Verify"/>, which hashes.
     /// </summary>
     public IReadOnlyList<string> CheckWhole()
     {
@@ -312,10 +244,10 @@ public sealed class PlayerModule
         return problems;
     }
 
-    /// <summary>What <see cref="CheckWhole"/> says of a data file put in its <c>Data\</c> by hand (one that is not code or a program).</summary>
+    /// <summary>What <see cref="CheckWhole"/> says about a data file put in its <c>Data\</c> by hand (one that isn't code or a program).</summary>
     public const string AddedByHand = "put there after the import: add the module again from its source to take it in";
 
-    /// <summary>The files in its <c>Data\</c> its import did not put there (by their 1.1 paths, <c>/</c> separated, in the folder's order).</summary>
+    /// <summary>Returns the files in its <c>Data\</c> that its import didn't put there (by their 1.1 paths, separated by <c>/</c>, in the folder's order).</summary>
     public IReadOnlyList<string> NotImported()
     {
         var found = new List<string>();
@@ -330,13 +262,14 @@ public sealed class PlayerModule
     }
 
     /// <summary>
-    /// The data files put in its <c>Data\</c> by hand since its import (<see cref="NotImported"/> less code and program files, which are
-    /// refused on their own): the game does not play them, and an update from the module's own folder takes them in when they are there.
+    /// Returns the data files put in its <c>Data\</c> by hand since its import (<see cref="NotImported"/> minus code and program files,
+    /// which are refused on their own). The game doesn't play them, and an update from the module's own folder takes them in when they are
+    /// there.
     /// </summary>
     public IReadOnlyList<string> HandAdded() =>
         [.. NotImported().Where(rel => PackFiles.Classify(rel).Class is not (PackFileClass.Code or PackFileClass.Program))];
 
-    /// <summary>As <see cref="CheckWhole"/>, and every file's SHA-256 against the record's.</summary>
+    /// <summary>Checks as <see cref="CheckWhole"/> does, and also every file's SHA-256 against the record's.</summary>
     public IReadOnlyList<string> Verify()
     {
         var problems = CheckWhole().ToList();
@@ -349,9 +282,9 @@ public sealed class PlayerModule
     }
 
     /// <summary>
-    /// **Verify** as the launcher's Modules page asks it: <see cref="Verify"/>, and when anything is wrong the mark (<see cref="DamagedName"/>)
-    /// written, so the module is an error at every check until it is removed and added again. Answers the problems, none when it is as
-    /// imported; the mark of an earlier verification is not taken away by a good one (only an import of the module takes it).
+    /// Verify, as the launcher's Modules page asks for it: <see cref="Verify"/>, and when anything is wrong, writes the mark
+    /// (<see cref="DamagedName"/>), so that the module is an error at every check until it is removed and added again. Returns the
+    /// problems, none when it is as imported. A good verification doesn't remove an earlier one's mark (only importing the module does).
     /// </summary>
     public IReadOnlyList<string> VerifyAndMark()
     {
@@ -361,14 +294,14 @@ public sealed class PlayerModule
     }
 
     /// <summary>
-    /// The content hash: SHA-256, hex, over each loose data file's 1.1 path (lower case) and SHA-256 and each archive's name and SHA-256,
-    /// a line each, sorted. Two imports of the same files give the same, wherever they came from.
+    /// Returns the content hash: SHA-256, in hex, over each loose data file's 1.1 path (lower case) and SHA-256, and each archive's name and
+    /// SHA-256, one per line, sorted. Two imports of the same files give the same hash, wherever they came from.
     /// </summary>
     public static string ContentHashOf(IEnumerable<ModuleFileRecord> files, IEnumerable<ModuleArchiveRecord> archives,
                                        IEnumerable<ModuleArchiveRecord>? code = null)
     {
-        // A module's code is part of what it is (1.2.0): each of its files a line, so two machines with other code differ. With none,
-        // the hash is as it always was.
+        // A module's code is part of what it is (since 1.2.0): each of its files is a line, so two machines with different code differ. With
+        // no code, the hash is as it always was.
         var lines = files.Where(f => f.In is null).Select(f => $"{f.Path.ToLowerInvariant()}\t{f.Sha256}")
             .Concat(archives.Select(a => $"archive {a.Path.ToLowerInvariant()}\t{a.Sha256}"))
             .Concat((code ?? []).Select(c => $"code {c.Path.ToLowerInvariant()}\t{c.Sha256}"))
@@ -376,10 +309,10 @@ public sealed class PlayerModule
         return Hash(Encoding.UTF8.GetBytes(string.Join('\n', lines)));
     }
 
-    /// <summary>SHA-256 of bytes, hex.</summary>
+    /// <summary>Returns the SHA-256 of bytes, in hex.</summary>
     public static string Hash(byte[] data) => Convert.ToHexStringLower(SHA256.HashData(data));
 
-    /// <summary>SHA-256 of a file, hex.</summary>
+    /// <summary>Returns the SHA-256 of a file, in hex.</summary>
     public static string HashFile(string path)
     {
         using var s = File.OpenRead(path);

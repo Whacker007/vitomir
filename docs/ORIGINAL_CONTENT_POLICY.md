@@ -18,7 +18,7 @@ Vitomir is our own code. It holds no content of the game and none of the origina
    implementation of it.
 4. **None of the original program's code is in Vitomir**, in any form. Vitomir does what the game does, written from
    scratch.
-5. **Community mods and tools are reference points, not sources**, unless their licence is explicit and compatible and the
+5. **Community mods and tools are reference points, not sources**, unless their license is explicit and compatible and the
    borrowing is recorded in `docs/THIRD_PARTY.md`.
 6. **What Vitomir ships may be keyed to the player's files, never made of them.** Vitomir may ship its own corrections and
    conversion rules for the player's own game files — keyed to each file by its SHA-256 — which hold none of the game's
@@ -26,11 +26,11 @@ Vitomir is our own code. It holds no content of the game and none of the origina
    rather than playing something else. The setup's list of the game's files (`src/Vitomir.Platform/Setup/Manifests`) is
    the same kind of thing: the names, sizes and SHA-256s of 1.1's files, which the setup checks the player's install
    against; it holds none of their bytes.
-7. **The licence makes it a condition for everyone else too.** The Vitomir Licence (`LICENSE`, *The Original Game*)
+7. **The license makes it a condition for everyone else too.** The Vitomir Licence (`LICENSE`, *The Original Game*)
    forbids distributing any of the game's content, or files converted from it, with Vitomir, with anything made from it
-   or with a module, and using any of it to help anyone get the game other than by buying it; doing so ends the licence.
+   or with a module, and using any of it to help anyone get the game other than by buying it; doing so ends the license.
    Please keep this rule: it protects everyone's work.
-8. **Other people's mods are theirs.** The licence (*Where Vitomir Comes From*) lets a module be published only with the
+8. **Other people's mods are theirs.** The license (*Where Vitomir Comes From*) lets a module be published only with the
    publisher's own work in it, or work its owners have allowed to be shared: a mod made by someone else, made into a
    module by the launcher's import or changed, still needs its author's permission. The import itself keeps the pack in
    the player's own user folder and shares nothing.

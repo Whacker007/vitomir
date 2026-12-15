@@ -8,7 +8,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A cutscene's frame writes where it looks into the camera's own pitch and yaw** (the cutscene's look-at writes
+/// A cutscene's frame writes where it looks into the camera's own pitch and yaw (the cutscene's look-at writes
 /// them). In 1.1's new game
 /// through `3_1_Collapse` the camera swings from `pitch -26.7; yaw -134.9`
 /// to `-5.7; -46.4` and `3_3_C&A` opens at `14; 150`, where Vitomir's once stayed on the game camera's 330

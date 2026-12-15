@@ -21,6 +21,8 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Vitomir.Modules.Classic\Vitomir.Modules.Classic.csproj" LayOutAsModule="true" />
+    <!-- The platform itself: the tests load the module as the program does, and offer the platform's services at its door. -->
+    <ProjectReference Include="..\Vitomir.Platform\Vitomir.Platform.csproj" />
   </ItemGroup>
   <Import Project="..\Vitomir.ModuleLayout.targets" />
 </Project>

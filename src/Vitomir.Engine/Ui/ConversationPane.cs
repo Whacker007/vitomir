@@ -8,7 +8,7 @@
 // actually shows:
 //
 //   * `ui/subtitle.nui` — the **transcript**. 512x128 of two quads, one `textbox` called
-//     `subtitleTextBox` filling it, **no background colour**, so the lines sit straight on the
+//     `subtitleTextBox` filling it, **no background color**, so the lines sit straight on the
 //     scene. Lines are *appended* and accumulate for the whole conversation.
 //   * `ui/conversationPane.nui` — the **replies**. 512x64 of two quads, one `textlistbox` called
 //     `convResponse`, `color=255,0,0,0` — opaque black, which is the filled box a player sees when
@@ -23,7 +23,7 @@ using Vitomir.Formats;
 
 namespace Vitomir.Engine.Ui;
 
-/// <summary>One line of the transcript, with the colour the engine gave it.</summary>
+/// <summary>One line of the transcript, with the color the engine gave it.</summary>
 public readonly record struct SpokenRow(string Text, uint Colour);
 
 /// <summary>
@@ -37,8 +37,8 @@ public sealed class ConversationPane
     public const string ReplyList = "convResponse", TranscriptBox = "subtitleTextBox";
 
     /// <summary>
-    /// **Consecutive transcript lines alternate between these two**, and nothing else decides the
-    /// colour: the transcript passes <c>(-(flip != 0) &amp; 0xffafafb0) - 1</c>, which is
+    /// Consecutive transcript lines alternate between these two, and nothing else decides the
+    /// color: the transcript passes <c>(-(flip != 0) &amp; 0xffafafb0) - 1</c>, which is
     /// <c>0xffffffff</c> when the flip is clear and <c>0xffafafaf</c> when it is set, and then
     /// toggles the flip. It is per *call*, not per speaker — in a two-hander they coincide.
     /// </summary>
@@ -47,9 +47,9 @@ public sealed class ConversationPane
     public const uint Dim = 0xFFAFAFAF;
 
     /// <summary>
-    /// What a reply under the mouse turns. **Provisional**: taken from a base-game screenshot, not
+    /// What a reply under the mouse turns. <b>Provisional</b>: taken from a base-game screenshot, not
     /// from 1.1's own rules — how the `textlistbox` draw picks it is not yet known. `0xffffff00`
-    /// is the ARGB for the yellow in the screenshot and is a colour the `Ui` module uses elsewhere,
+    /// is the ARGB for the yellow in the screenshot and is a color the `Ui` module uses elsewhere,
     /// which is corroboration rather than proof. Reading 0x4d4xxx settles it.
     /// </summary>
     public const uint Highlight = 0xFFFFFF00;
@@ -119,7 +119,7 @@ public sealed class ConversationPane
     public bool Offering => offered.Count > 0;
 
     /// <summary>
-    /// Mirror what is on offer. **Idempotent**, so the frame loop can call it every tick without
+    /// Mirror what is on offer. <b>Idempotent</b>, so the frame loop can call it every tick without
     /// losing which row the mouse is on, or where the list is scrolled to: both are only dropped when
     /// the list actually changes.
     /// </summary>
@@ -134,15 +134,15 @@ public sealed class ConversationPane
     }
 
     /// <summary>
-    /// **The replies laid out as 1.1's `convResponse` lays them out**: it is the ui library's
+    /// The replies laid out as 1.1's `convResponse` lays them out: it is the ui library's
     /// `textlistbox` (<see cref="MenuList"/>), and each reply is *added* to it (through the list's add),
     /// not placed. So a reply is word-wrapped to the box
     /// (`textboxflags` 0x04), the first row sits against the box's top and each later one a font line
-    /// plus `itemspacing` under the one before — and **`itemspacing=0x04` is 0**: 1.1 reads that key
+    /// plus `itemspacing` under the one before — and <b>`itemspacing=0x04` is 0</b>: 1.1 reads that key
     /// with <c>sscanf("%d")</c>, which stops at the <c>x</c>
     /// (<c>textboxflags</c> is read with <c>"%i"</c>, so its 0x04 is 4). With
     /// `defaultFont`'s 10-pixel line in the 60-pixel box the rows sit at 50, 40, 30, 20 and 10 from the
-    /// bottom: **five replies fit**. A sixth or more: **every add scrolls the list to its end** — the last
+    /// bottom: <b>five replies fit</b>. A sixth or more: <b>every add scrolls the list to its end</b> — the last
     /// reply brought up to a quarter line above the box's bottom — and the draw cuts at the
     /// box's edges, so the first rows go off the top; the wheel over the box
     /// pages back (<see cref="Page"/>). Built once per offer, so the scroll lasts while the
@@ -170,7 +170,7 @@ public sealed class ConversationPane
     static int Spacing(UiControl control) =>
         control.Element.Get("itemspacing") is { } v && NuiPane.Ints(v) is [var n, ..] ? n : 0;
 
-    /// <summary>Whether a point in `.nui` space (origin bottom left) is on the reply list.</summary>
+    /// <summary>Returns whether a point in `.nui` space (origin bottom left) is on the reply list.</summary>
     public bool Over((int X, int Y) at)
     {
         int left = Replies.Pos[0] + List.X, bottom = Replies.Pos[1] + List.Y;
@@ -203,7 +203,7 @@ public sealed class ConversationPane
 
     /// <summary>
     /// The transcript as it would be drawn: every line word-wrapped to the box, keeping its own
-    /// colour, then clipped to the rows that fit with the **newest at the bottom**.
+    /// color, then clipped to the rows that fit with the <b>newest at the bottom</b>.
     /// </summary>
     public List<SpokenRow> Rows(NfdFont font)
     {

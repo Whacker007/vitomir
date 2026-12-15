@@ -37,7 +37,7 @@ public static class NetChat
     /// <summary>The most dice one `%` rolls (`if (0x13 < n) n = 0x14`).</summary>
     public const int MaxDice = 20;
 
-    /// <summary>The colours each kind is written in.</summary>
+    /// <summary>The colors each kind is written in.</summary>
     public static uint Colour(ChatKind kind) => kind switch
     {
         ChatKind.Say or ChatKind.Lobby => 0xffddddffu,

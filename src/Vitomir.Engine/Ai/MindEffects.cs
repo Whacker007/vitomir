@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The modes a discipline puts a mind into. Mesmerised (10), dazed (11), afraid
+// The modes a discipline puts a mind into. Mesmerized (10), dazed (11), afraid
 // (12) and frenzied (9): each has a way in, a way out and a handler, and each is short. The way in
 // is called by the effect apply with the effect's creator; the way out by the effect
 // removal, **whatever mode the mind has moved on to by then**. Pet (2), possessing (13)
@@ -29,7 +29,7 @@ public sealed partial class Minds
         mind.Target is { IsActor: true } t && t.InWorld && ReferenceEquals(t.Place, mind.Thing.Place) ? t : null;
 
     /// <summary>
-    /// Whether a character still qualifies as what this mind is after: alive, in the same
+    /// Returns whether a character still qualifies as what this mind is after: alive, in the same
     /// place, within `searchDist` when <paramref name="range"/> is asked for, noticed and in sight.
     /// </summary>
     bool Qualifies(Mind mind, WorldThing target, bool range)
@@ -111,9 +111,9 @@ public sealed partial class Minds
     // ---- mesmerized (the handler, and the way out) -----------------------------
 
     /// <summary>
-    /// Mesmerised by <paramref name="by"/> — unless <paramref name="force"/>d, refused to a
+    /// Mesmerized by <paramref name="by"/> — unless <paramref name="force"/>d, refused to a
     /// mind that is unaffected, whose class says `NOMESMERIZED`, or that is frenzied. Any daze or
-    /// fear on it ends, it takes the mesmeriser as its target, stops, and goes to mode 10.
+    /// fear on it ends, it takes the mesmerizer as its target, stops, and goes to mode 10.
     /// </summary>
     public void Mesmerize(Mind mind, WorldThing? by, bool force = false)
     {
@@ -128,8 +128,8 @@ public sealed partial class Minds
     }
 
     /// <summary>
-    /// The mesmerised handler, every 0.8 s: while it can still make out the one who
-    /// mesmerised it — **at any range** — it follows them the way a companion follows its leader;
+    /// The mesmerized handler, every 0.8 s: while it can still make out the one who
+    /// mesmerized it — <b>at any range</b> — it follows them the way a companion follows its leader;
     /// once it cannot, it is released.
     /// </summary>
     void Mesmerized(Mind mind)
@@ -140,14 +140,14 @@ public sealed partial class Minds
         Release(mind);
     }
 
-    /// <summary>The mesmerise effect ended: released, whatever mode it is in now.</summary>
+    /// <summary>The mesmerize effect ended: released, whatever mode it is in now.</summary>
     public void Unmesmerize(Mind mind) => Release(mind);
 
     // ---- dazed (the handler, and the way out) ----------------------------------
 
     /// <summary>
     /// Dazed — refused, unless forced, to a mind that is unaffected, whose class says
-    /// `NODAZED`, or that is frenzied or mesmerised. Any fear ends; it takes the target, stops, mode 11.
+    /// `NODAZED`, or that is frenzied or mesmerized. Any fear ends; it takes the target, stops, mode 11.
     /// </summary>
     public void Daze(Mind mind, WorldThing? by, bool force = false)
     {
@@ -180,7 +180,7 @@ public sealed partial class Minds
 
     /// <summary>
     /// Afraid of <paramref name="of"/> — refused, unless forced, to a mind that is
-    /// unaffected, whose class says `NOAFRAID`, or that is frenzied, mesmerised or dazed. It takes
+    /// unaffected, whose class says `NOAFRAID`, or that is frenzied, mesmerized or dazed. It takes
     /// what it fears as its target, may say so in a second and shout in a millisecond, stops, mode 12.
     /// </summary>
     public void Frighten(Mind mind, WorldThing? of, bool force = false)
@@ -250,7 +250,7 @@ public sealed partial class Minds
 
     /// <summary>
     /// Into frenzy (from `rpgActor::Frenzy`) — unless the mind is unaffected. Every
-    /// mesmerise, daze and fear on it ends, and it goes to mode 9, which is **not** its home mode.
+    /// mesmerize, daze and fear on it ends, and it goes to mode 9, which is <b>not</b> its home mode.
     /// </summary>
     public void EnterFrenzy(Mind mind)
     {
@@ -269,7 +269,7 @@ public sealed partial class Minds
     /// <summary>
     /// The frenzied handler, every two seconds once it is free. It shouts event 2 every
     /// two seconds — which the broadcast throws away (<see cref="Broadcastable"/>) — and then goes
-    /// for **the nearest creature with a mind within 500 units, friend or foe**, that it can make out
+    /// for <b>the nearest creature with a mind within 500 units, friend or foe</b>, that it can make out
     /// within its `searchDist`: nine times in ten it tries to feed on it (the feed rung, forced),
     /// and otherwise, or when the feed is refused, it attacks.
     /// </summary>
@@ -352,8 +352,8 @@ public sealed partial class Minds
     /// mean something only when the one shouting is a pedestrian at heart (home mode `pedwander`) or
     /// a guard (`searchStyle 1`). Then a listening guard with no target of its own, and not stopped by
     /// `AIMAIN_FLAG_NOGUARDSEARCH`, goes for the thing being shouted about; and a listening pedestrian
-    /// with no target is afraid of it. The gather is a flood through the sectors with **no sight
-    /// test**.
+    /// with no target is afraid of it. The gather is a flood through the sectors with <b>no sight
+    /// test</b>.
     /// </summary>
     void Witnessed(Mind me, Mind sender)
     {
@@ -406,7 +406,7 @@ public sealed partial class Minds
         by is { Type: ThingType.Projectile } shot ? Rpg.Projectiles.Owner(shot) : by;
 
     /// <summary>
-    /// **Somebody went for this character** — every swing at it, hit or miss
+    /// Somebody went for this character — every swing at it, hit or miss
     /// (and from the damage below), a feed's resist roll, an offensive discipline.
     /// It raises event 3 to everybody within 2,000 (which nobody handles); then, for an
     /// attacker that is a character — and not a player thing attacking a player thing — by mode:
@@ -419,7 +419,7 @@ public sealed partial class Minds
     /// <item><b>enemysearch</b>: badly hurt, afraid; otherwise it goes for the attacker;</item>
     /// <item><b>afraid</b>: what it fears is now the attacker.</item>
     /// </list>
-    /// And when the attacker has a mind, event 14 goes out **from the attacker** — its own mind is
+    /// And when the attacker has a mind, event 14 goes out <b>from the attacker</b> — its own mind is
     /// the sender (the broadcast is made from the attacker's mind), so a pedestrian
     /// who hears it is afraid of the one swinging, and a guard goes for them. Vitomir sent it from
     /// the victim once, which frightened the monks of whoever was being hit and would
@@ -463,12 +463,12 @@ public sealed partial class Minds
     }
 
     /// <summary>
-    /// **The Fix `wakeonhit`** (<see cref="Fixes.WakeOnHit"/>, ours; *"Yes let's
+    /// The Fix `wakeonhit` (<see cref="Fixes.WakeOnHit"/>, ours; *"Yes let's
     /// get a fix for it"*). A character a script holds (`THING_AF_AIPAUSED` — the Society of Leopold's
     /// soldiers under `ActorAIOff_TriggerOn`, until the player walks into their region) is handed its
     /// attacker by the event handler like anybody else, but 1.1's think is gated on the flag and nothing
     /// clears it on damage: it stands and is shot dead from outside its region. With the Fix on, a blow
-    /// from a **party member** that it survives lets it go — the flag comes off, and the hurt event that
+    /// from a <b>party member</b> that it survives lets it go — the flag comes off, and the hurt event that
     /// follows gives it its attacker — so it fights. Only somebody outside the party is woken, and only by
     /// the party; the scenes' own hold on the whole AI (`AIOff`, the main flags) is another word and still
     /// stops it thinking in a cutscene.
@@ -487,13 +487,13 @@ public sealed partial class Minds
     }
 
     /// <summary>
-    /// **Hurt** (from the damage path once the character has survived it). Event 4 to
+    /// Hurt (from the damage path once the character has survived it). Event 4 to
     /// everybody within 2,000, carrying the attacker — a companion that cannot see who did it reaches
     /// for a sense discipline. With no attacker, a party member off away from the one being steered
     /// runs back to them. With one, <see cref="AttackedBy"/>, and then by mode: a party member or an
-    /// enemy **changes target** to the attacker when the blow was big enough to be worth it
+    /// enemy <b>changes target</b> to the attacker when the blow was big enough to be worth it
     /// (`highDamage` of its health, scaled by stance — <see cref="WorthSwitching"/>), a party member
-    /// also rallying the others; a **mesmerised** character is shaken out of it nine times in ten —
+    /// also rallying the others; a <b>mesmerized</b> character is shaken out of it nine times in ten —
     /// a pedestrian at heart then flees, a searcher fights; an approaching one fights.
     /// </summary>
     public void Damaged(Mind mind, WorldThing? by, float damage)
@@ -550,7 +550,7 @@ public sealed partial class Minds
 
     /// <summary>
     /// Killed: event 5 to everybody within 2,000, carrying the killer — and, when the
-    /// killer is a character with a mind, event 14 **from the killer** (sent from the
+    /// killer is a character with a mind, event 14 <b>from the killer</b> (sent from the
     /// killer's mind, as the attack handler does).
     /// </summary>
     public void Died(Mind mind, WorldThing? by)
@@ -567,7 +567,7 @@ public sealed partial class Minds
 
     /// <summary>
     /// Events 4 and 5 — one of my side was hurt, or killed, by something, in
-    /// single player only. Same side means both party members, or neither. If this character **cannot notice** the one who
+    /// single player only. Same side means both party members, or neither. If this character <b>cannot notice</b> the one who
     /// did it, it reaches for a sense discipline, forced, and thinks again in a second.
     /// </summary>
     void Unseen(Mind me, Mind sender, WorldThing? by)
@@ -586,7 +586,7 @@ public sealed partial class Minds
     /// <summary>How far events 3, 4, 5 and the attacked-by event 14 carry (0x44fa0000).</summary>
     public const float AssaultShoutRange = 2000f;
 
-    /// <summary>How often a blow shakes a mesmerised character out of it (0.9 — the same 0.9 the wound ladder misuses).</summary>
+    /// <summary>How often a blow shakes a mesmerized character out of it (0.9 — the same 0.9 the wound ladder misuses).</summary>
     public const float ShakenOff = 0.9f;
 
     /// <summary>
@@ -609,7 +609,7 @@ public sealed partial class Minds
 
     /// <summary>
     /// Struck by <paramref name="by"/>'s Majesty — refused, unless <paramref name="force"/>d,
-    /// to a mind that is unaffected, whose class says `NOMAJESTY`, or that is frenzied, mesmerised,
+    /// to a mind that is unaffected, whose class says `NOMAJESTY`, or that is frenzied, mesmerized,
     /// dazed or afraid (modes 9 to 12). It takes the one with the Majesty as its target, stops
     /// walking, and goes to mode 14. Majesty itself is a script (`EffectDiscMajesty`): every two
     /// seconds it puts `ef_disc_majesty2`, five seconds long, on everybody within 384 of the caster,
@@ -627,7 +627,7 @@ public sealed partial class Minds
 
     /// <summary>
     /// The majesty handler, four times a second: it stops walking, the order it was given
-    /// is cancelled (the unforced cancel — which lets a swing or a cast already playing finish), and it turns to
+    /// is canceled (the unforced cancel — which lets a swing or a cast already playing finish), and it turns to
     /// face the one with the Majesty — unless it is being fed on, staked or held still by a script
     /// (actions 9, 12, 19 and 20). It does not attack, cast or move of its own accord;
     /// in 1.1 a Cappadocian struck mid-cast finished the cast and then stood, and could be fed on.
@@ -653,17 +653,17 @@ public sealed partial class Minds
     // ---- possession (the handler, and the way out) -----------------------------
 
     /// <summary>
-    /// **A possession takes** (from the apply of `ef_disc_possession` or
+    /// A possession takes (from the apply of `ef_disc_possession` or
     /// `ef_disc_entrancement` on the <paramref name="body"/>, with the caster's mind). Nothing
     /// happens if the caster is unaffected or itself possessed, if the body's class says
     /// `NOPOSSESSED`, or if the body is possessed already; a body that is no longer worth anything
     /// just drops the caster's target. Otherwise:
     /// <list type="bullet">
-    /// <item>if the caster is the character being steered, **the controls go to the body**: the
+    /// <item>if the caster is the character being steered, <b>the controls go to the body</b>: the
     /// steered character, the panes and the camera — but the party's
     /// selected member stays the caster;</item>
     /// <item>the body's mind lets go of its target, is marked possessed (0x10000000, which stops it
-    /// thinking), and goes back to its home mode; any mesmerise, daze or fear on it ends;</item>
+    /// thinking), and goes back to its home mode; any mesmerize, daze or fear on it ends;</item>
     /// <item>the caster takes the body as its target and goes to mode 13.</item>
     /// </list>
     /// The team change is the effect's script's (`EffectDiscPossession` gives the body the caster's
@@ -691,7 +691,7 @@ public sealed partial class Minds
 
     /// <summary>
     /// The caster's own handler while it possesses, five times a second: it stands where
-    /// it is, and **once it is badly hurt** (`verylowhealth`) the possession is ended from
+    /// it is, and <b>once it is badly hurt</b> (`verylowhealth`) the possession is ended from
     /// its side — every possessing effect on the body comes off. Otherwise the effect
     /// runs its length, or ends with the body.
     /// </summary>
@@ -707,10 +707,10 @@ public sealed partial class Minds
     public const int PossessingThink = 200;
 
     /// <summary>
-    /// **The possession ends** (from the removal of the possessing effect on
+    /// The possession ends (from the removal of the possessing effect on
     /// <paramref name="body"/> — its time up, the caster badly hurt, or the body dead). If the caster
     /// is still the party's selected member, the controls come back to it (steered, panes, camera);
-    /// the caster goes back to its home mode — **keeping the body as its target** — and the body's
+    /// the caster goes back to its home mode — <b>keeping the body as its target</b> — and the body's
     /// mind is no longer possessed, lets go of its target and goes home. In 1.1 a body taken
     /// over died after 33 seconds, and the controls were Christof's again in the same tenth.
     /// </summary>
@@ -728,7 +728,7 @@ public sealed partial class Minds
     // ---- pets (the handler, and the way out) -------------
 
     /// <summary>
-    /// **A pet joins its master** (the apply of a `pet` effect — Summon Elemental, Summon Soul, Dark
+    /// A pet joins its master (the apply of a `pet` effect — Summon Elemental, Summon Soul, Dark
     /// Hunter, Hatch the Viper, Beckoning ). The master keeps a list of four
     /// (<c>AI_MAXPETS</c>, made on the first); with it full nothing happens. The pet
     /// is marked a pet (bit 0x4, which lets it think even while steered), remembers its master,
@@ -756,9 +756,9 @@ public sealed partial class Minds
     public static int PetCount(Mind master) => master.Pets?.Count(g => g != 0) ?? 0;
 
     /// <summary>
-    /// **A pet's effect ends** (then the pet's release). The slot is emptied and the pet
+    /// A pet's effect ends (then the pet's release). The slot is emptied and the pet
     /// let go. An ordinary pet — a beckoned animal — loses the mark and goes back to its home mode
-    /// with no target. A **summoned** one (<c>THING_AF_SUMMONED</c>) runs from its master instead,
+    /// with no target. A <b>summoned</b> one (<c>THING_AF_SUMMONED</c>) runs from its master instead,
     /// afraid of it whatever it is (forced), fades out over five seconds, and is gone when it has.
     /// </summary>
     public void ReleasePet(Mind master, WorldThing pet)
@@ -813,14 +813,14 @@ public sealed partial class Minds
     public const int PetThink = 1000;
 
     /// <summary>
-    /// **The pet's fight** (the pet's own, called from nowhere else).
+    /// The pet's fight (the pet's own, called from nowhere else).
     /// Thinks again after its class's `attackRate`. A leash first: with `breakDist` set, a pet more
     /// than that far from its master drops its target (no stance to scale it). A target
     /// no longer worth it is dropped; one to leave alone, or no weapon, drops it and thinks again in
     /// a tenth. Then the discipline and item ladder, and a cast is the turn; a ranged attack with no
     /// clear shot sidesteps instead (<see cref="Sidestep"/>) and the turn goes on to the
     /// follow, since no flag is set; and otherwise the attack, the event-9 shout within 500,
-    /// and the fight marked engaged. Answers whether it cast or attacked — the two flags
+    /// and the fight marked engaged. Returns whether it cast or attacked — the two flags
     /// that end the pet's turn.
     /// </summary>
     bool PetFight(Mind mind)

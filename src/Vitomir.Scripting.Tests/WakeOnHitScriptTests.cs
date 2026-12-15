@@ -7,7 +7,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Scripting.Tests;
 
 /// <summary>
-/// **The Fix `wakeonhit` on the soldiers it was built for**: one of the Society of Leopold's second
+/// The Fix `wakeonhit` on the soldiers it was built for: one of the Society of Leopold's second
 /// level, held by the shipped `ActorAIOff_TriggerOn` (`THING_AF_AIPAUSED` from its `beginscene`), hurt by
 /// Christof with the Fix read from the place's own switches (<c>Location.Fixes</c>) — never the process's,
 /// which every other test running beside this one reads (`QolTests.No_test_in_this_assembly_installs_a_register`).

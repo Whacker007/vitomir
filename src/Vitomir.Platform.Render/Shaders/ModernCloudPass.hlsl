@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Shaders/ModernCloudPass.hlsl at b4185ef, reworked for the platform.
+// Taken from the earlier build's modern renderer (its ModernCloudPass.hlsl at b4185ef), reworked for the platform; the one copy since 2.0 (the tools draw with it).
 // The cumulus at half resolution (ours): each pixel of a half-size
 // target marches its view ray through the cloud layer (ModernClouds.hlsli) with its steps placed by a
 // per-pixel ordered dither (which turns each frame under temporal anti-aliasing), so the bands a march

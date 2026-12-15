@@ -15,7 +15,7 @@ Every switch is on the game's options page, with a line saying what it does.
 
 ## <img class="icon" src="assets/art/icons/feature-faithful.svg" alt=""> Faithful to 1.1
 
-The rules, the numbers and the behaviour are patch 1.1's, read from the original game and measured against it: the
+The rules, the numbers and the behavior are patch 1.1's, read from the original game and measured against it: the
 disciplines, the combat, the blood, the shops, the scripts, the quests and the story. The game's own Java scripts run as
 they did. When the faithful choice and a modern one differ, the faithful one is the default and the modern one is a
 switch.
@@ -23,30 +23,33 @@ switch.
 ## <img class="icon" src="assets/art/icons/feature-widescreen.svg" alt=""> Your screen
 
 - **Widescreen at any resolution.** The 3-D view fills the window and shows more at the sides, while the interface keeps
-  its original proportions, centred. The original 4:3 is one setting away.
+  its original proportions, centered. The original 4:3 is one setting away.
 - **Full screen, borderless or windowed**, at your desktop's resolution or any other.
 - **Direct3D 12 or Vulkan**, on today's graphics cards, with no compatibility layer to set up.
+- **More graphics options** (2.0): the **Advanced** button on the Display screen opens **Advanced Graphical Settings**:
+  anisotropic filtering, multisampling, FXAA, sharpening, render scale, ambient occlusion, bloom, and a draw distance up to
+  four times the original game's. Each setting's **Default** is the original game's look.
 
 ## <img class="icon" src="assets/art/icons/mark-quality-of-life.svg" alt=""> Quality of life (on by default)
 
-| Switch | What it does |
+| Setting | What it does |
 |---|---|
-| Quick Equip | Shift + right-click an inventory icon to put an item on or take it off. |
-| Driving | Steer a character with the keyboard as well as by clicking. |
-| Camera | The wheel zooms, the arrows turn and a middle-button drag swivels the camera. |
-| Keys | Your own key bindings; off, the original keys whatever they say. |
-| Held Shift | Holding Shift with the button keeps swinging the second attack. |
+| Quick Equip | Shift + right-click an item in the inventory to put it on or take it off. |
+| Driving | Steer your character with the keyboard as well as by clicking. |
+| Camera | The mouse wheel zooms, the arrow keys turn the camera and a middle-button drag swivels it. |
+| Keys | The game uses the keys you set on the Keys page. |
+| Held Shift | Holding Shift with the attack button keeps using the second attack. |
 | Party Order | Drag a companion's portrait along the bar to change the party's order. |
-| Drop Cells | An item put down in the inventory goes into the cells it covers most. |
-| Soak Pie | The soak wedge fills in even steps, full at 100. |
-| Spawn Walls | A creature made during play (a rat out of a barrel) stays on the floor plan instead of running through walls. |
-| Keep Swivel Lock | The camera's swivel lock comes back on after menus, conversations, cutscenes, level changes and loads. |
-| Whisper Echo | A whisper you send is shown to you too. |
-| Film Volume | Films follow the sound slider instead of playing at full volume. |
-| Alt+Tab | Alt+Tab leaves the game even while it holds the keyboard. |
+| Drop Cells | An item you put down in the inventory lands in the cells it covers most. |
+| Soak Pie | The soak wedge on a portrait fills evenly from 0 to 100. |
+| Spawn Walls | Creatures that appear during play (a rat out of a barrel) stay on the floor's paths. |
+| Keep Swivel Lock | The pointer lock (Ctrl + middle button) comes back on after menus, conversations, cutscenes and level changes. |
+| Whisper Echo | A whisper you send also shows in your own chat. |
+| Movie Volume | Movies play at the Sound slider's volume. |
+| Alt+Tab | Alt+Tab switches away from the game even while it has the keyboard. |
 
 Off by default, for those who want them: **Free Camera** (Ctrl+P frees the camera, once a developer's key), **Windows
-Key** (the Windows key does nothing while you play), **Skip Opening Films** and **Skip Story Films**.
+Key** (the Windows key does nothing while you play), **Skip Opening Movies** and **Skip Story Movies**.
 
 Always on, with no switch: **quick trade**. In a shop, a right click buys a shelf item at once, and a right click on one
 of your own items sells it at once, both by the shop's own rules (your purse, its stock, your pack's room, what it will
@@ -54,8 +57,8 @@ buy), with no confirmation box.
 
 ## See it in play
 
-Every control the original game had is still there, and Vitomir's own sit beside them. The clips show the default keys;
-yours are on the options page's Keys screen.
+Every control the original game had is still there, with Vitomir's own controls alongside them. The clips show the default
+keys; you can change them on the Keys screen in Options.
 
 <figure class="clip"><video class="clip" muted loop playsinline preload="none" poster="assets/media/click-to-move.jpg" aria-label="The original game: click the floor to walk there."><source src="assets/media/click-to-move.mp4" type="video/mp4"></video><figcaption>The original game: click the floor to walk there.</figcaption></figure>
 
@@ -85,26 +88,33 @@ round: the keys run, and Shift walks. Clicks are not affected.
 
 | Fix | What it changes |
 |---|---|
-| Held Attack | A held attack starts the moment the character is free, after a cast or a flinch too. |
-| Gun Reach | A gun fired from the very edge of its reach hits instead of falling just short. |
-| Berserker | The Berserker weapon's strongest frenzy takes hold, as its script meant. |
-| Wake on Hit | A character a script holds still is let go when a party member hurts it. |
-| Soaked Void | Fortitude and Skin of the Adder flash when a blow is soaked away whole, as written. |
-| Shape Torch | A character in another shape keeps its torch out of sight, so a wolf can bite. |
-| Live Rollover | A rollover's lines stay current while the pointer rests on it. |
-| Glow Colours | The hover glow in the colours the game asks for. |
-| Move Speed | A walk or run cycle's rate follows the character's speed. |
-| Matched Gait | A walk or run cycle's rate makes the feet match the ground. |
-| Body Collision | A steered character has to fit its whole body past the walls. |
-| Network Props | In a network game, other players see props such as a torch's flame. |
+| Held Attack | Holding the attack button on an enemy attacks as soon as the character can, after a cast or a stagger too. Needs Auto Repeat Attack. |
+| Gun Reach | A gun fired at the very edge of its range hits. |
+| Berserker | The Berserker weapon's strongest frenzy works. |
+| Wake on Hit | NPCs held in place by a script 'awaken' and attack when damaged by a party member, at any range. |
+| Soaked Void | Fortitude and Skin of the Adder flash white when they soak a whole blow. |
+| Shape Torch | A character who changes shape puts its torch away until the shape ends, so a wolf can bite. |
+| Live Rollover | The name box under the pointer keeps updating while you hold still (blood rising as you feed). |
+| Glow Colors | What the pointer is over glows yellow for a door or chest and red for an enemy, the colors the original asks for. |
+| Move Speed | Walk and run animations play at the speed the character is really moving. |
+| Matched Gait | Leg animation speed matches the character's movement speed - no foot sliding. |
+| Body Collision | A character moved with the keyboard stops at walls and corners instead of clipping into them. This fix can cause increased issues with driving mode and getting caught on invisible boundaries and objects. Turn this off if that behavior becomes excessive. |
+| Network Props | Objects only the host creates (such as another player's torch flame) are sent to every player. |
 
 ## <img class="icon" src="assets/art/icons/mark-repairs.svg" alt=""> Repairs (always on)
 
-A dropped item lands where it should; a patrol that ends where it began goes round again; a party member without a
-starting place stands with the leader; the control options hold after a load; a loaded pack keeps no used-up potions and
-no two items on one cell; an item without a hover picture keeps its icon; the cathedral's pendulum starts from its own
-place after a load; a wall stops an explosion's blow; an effect's glow and trail survive a load; and in a network game
-each blow is rolled once.
+These original bugs are fixed with no setting to change:
+
+- A dropped item lands where it should.
+- A patrol that ends where it began starts its route again.
+- A party member with no starting point stands with the leader.
+- Control options are kept after loading a save.
+- A loaded pack has no used-up potions, and no two items in the same cell.
+- An item without a hover image keeps its icon.
+- The cathedral's pendulum starts from its proper position after loading a save.
+- Walls block the damage of an explosion.
+- Effects keep their glow and trail after loading a save.
+- In a network game, each blow is rolled only once.
 
 ## <img class="icon" src="assets/art/icons/feature-launcher.svg" alt=""> The launcher
 
@@ -131,7 +141,8 @@ program's changes, because Vitomir is a program of its own. The three best known
 | **Crimson Edition** | Its files, not its program changes | Its textures, interface and other files are used. Its patched program is left out, and what it was for is Vitomir's own anyway: widescreen, and the vault and level-up buttons on its status bar, which open Vitomir's own vault and advancement screens. |
 | **Age of Redemption** | Yes | Its scripts, rules, strings and dialogue run, single player and its cooperative chronicle. Add it on the Modules page straight from its installer. Its own program is not needed: nothing the mod uses is in it. |
 
-Smaller packs work too: new characters and creatures, character skins, and fan-made levels.
+Smaller packs work too: new characters and creatures, character skins, and fan-made levels. Since 2.0, a module can also bring new
+models as glTF files, used by the original game's rules. The [Modding](modding.md) page has more.
 
 ## <img class="icon" src="assets/art/icons/feature-movies.svg" alt=""> Upscaled movies
 
@@ -148,9 +159,11 @@ and pick up where it left off, and every file it makes, tools included, can be r
   NAT-PMP or PCP); when it won't, the [FAQ](faq.md) says what to do.
 - **The Storyteller** runs a chronicle for the other players, as in the original.
 - **Playing far apart** stays quick: what you do yourself starts at once on your own PC.
-- **Streamer mode** hides every network address, your user name and join details wherever text is on screen, so you
+- **Streamer Mode** hides every network address, your user name and join details wherever text is on screen, so you
   can stream a session safely.
 - A **dedicated host** can run in its own window, with no player at it.
+- **Network game keys** (for the chat line and the Storyteller, including the six keys of the Storyteller's seat) can be
+  changed on the Keys screen like any other key.
 
 ## Known limitations
 

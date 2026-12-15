@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Ours: the level surfaces drawn see-through for being in the camera's way.
+// Vitomir's own: the level surfaces drawn see-through for being in the camera's way.
 using System.Numerics;
 using SDL;
 using static SDL.SDL3;
@@ -22,16 +22,16 @@ public sealed unsafe partial class WorldRenderer
     readonly List<(int Batch, int Run)> edgesOf = [];
     readonly List<int> farFirst = [];
 
-    /// <summary>How opaque a faded surface's outline is drawn at a level of 1 (ours).</summary>
+    /// <summary>How opaque a faded surface's outline is drawn at a level of 1 (Vitomir's own).</summary>
     public const float OutlineAlpha = 0.35f;
 
-    /// <summary>The outline's colour (ours): a pale grey, readable on the dark of the levels.</summary>
+    /// <summary>The outline's color (Vitomir's own): a pale gray, readable on the dark of the levels.</summary>
     public static readonly Vector3 OutlineColour = new(0.8f, 0.8f, 0.75f);
 
     // A faded surface drawn: its texture over its light, blended, writing no depth, both faces.
     static readonly RenderKindState fadedLightmapped = RenderKinds.State(RenderKind.AlphaLightmapped)! with { DepthWrite = false, Cull = Cull.None };
     static readonly RenderKindState fadedLit = RenderKinds.State(RenderKind.RgbaTexAlpha)! with { DepthWrite = false, Cull = Cull.None };
-    // Its outline: the constant colour alone, alpha from the scale, no fog.
+    // Its outline: the constant color alone, alpha from the scale, no fog.
     static readonly RenderKindState outline = new()
     {
         DepthWrite = false, Color = new(TexOp.SelectArg2, TexArg.Texture, TexArg.TextureFactor), Alpha = new(TexOp.Disable, TexArg.Texture, TexArg.Diffuse),
@@ -96,7 +96,7 @@ public sealed unsafe partial class WorldRenderer
         edgeBuffer = edges.Count > 0 ? gpu.CreateBuffer<uint>(SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_INDEX, edges.ToArray()) : null;
     }
 
-    /// <summary>Whether a level batch has surfaces seen through this frame, and where they are in the scene's list.</summary>
+    /// <summary>Returns whether a level batch has surfaces seen through this frame, and where they are in the scene's list.</summary>
     bool FadedRange(int batch, out int lo, out int hi)
     {
         (lo, hi) = (0, -1);
@@ -152,6 +152,7 @@ public sealed unsafe partial class WorldRenderer
     {
         var faded = scene.Faded;
         if (faded.Count == 0) return;
+        UseMatrix(cmd, viewProj);                                          // the level's surfaces, after the things' draws
         farFirst.Clear();
         for (int k = 0; k < faded.Count; k++) if (Shown(faded[k].Batch)) farFirst.Add(k);
         farFirst.Sort((x, y) => Vector3.DistanceSquared(batches[faded[y].Batch].Center, eye)
@@ -165,34 +166,34 @@ public sealed unsafe partial class WorldRenderer
             var mat = scene.Materials[b.Material];
             bool lit = b.Light == Lighting.Lightmap;
             var state = (lit ? fadedLightmapped : fadedLit) with { AlphaTest = mat.Traits.Masked };
-            SDL_BindGPUGraphicsPipeline(pass, Pipeline(state, true));
+            UsePipeline(pass, Pipeline(state, true));
             bindings[0] = new SDL_GPUTextureSamplerBinding
             {
                 texture = materialTextures[b.Material][scene.CurrentImage(b.Material)],
                 sampler = Sampler(state.Address == Address.Clamp, state.Mipmaps),
             };
             bindings[1] = new SDL_GPUTextureSamplerBinding { texture = lit ? lightmapTextures[b.LightmapPage] : white, sampler = clampSampler };
-            SDL_BindGPUFragmentSamplers(pass, 0, bindings, 2);
+            UseSamplers(pass, bindings);
             var prm = Params(state, (scene.Windowed ? 1f : f.Opacity) * b.AlphaScale, b.Light == Lighting.Full || mat.FullyLit);
             if (scene.Windowed) Windows(ref prm, f.Level);
-            SDL_PushGPUFragmentUniformData(cmd, 0, (nint)(&prm), (uint)sizeof(MaterialParams));
+            UseParams(cmd, prm);
             SDL_DrawGPUIndexedPrimitives(pass, run.IndexCount, 1, run.FirstIndex, 0, 0);
         }
         if (scene.Windowed) return;
         if (edgeBuffer == null || edgeRuns.Count != faded.Count) return;
         var ib = new SDL_GPUBufferBinding { buffer = edgeBuffer, offset = 0 };
         SDL_BindGPUIndexBuffer(pass, &ib, SDL_GPUIndexElementSize.SDL_GPU_INDEXELEMENTSIZE_32BIT);
-        SDL_BindGPUGraphicsPipeline(pass, Pipeline(new PipelineKey(outline.SrcBlend, outline.DestBlend, outline.BlendEnable, outline.DepthWrite,
+        UsePipeline(pass, Pipeline(new PipelineKey(outline.SrcBlend, outline.DestBlend, outline.BlendEnable, outline.DepthWrite,
                                                                    outline.DepthFunc, Cull.None, 0, Lines: true)));
         bindings[0] = new SDL_GPUTextureSamplerBinding { texture = white, sampler = clampSampler };
         bindings[1] = new SDL_GPUTextureSamplerBinding { texture = white, sampler = clampSampler };
-        SDL_BindGPUFragmentSamplers(pass, 0, bindings, 2);
+        UseSamplers(pass, bindings);
         foreach (int k in farFirst)
         {
             var (first, count) = edgeRuns[k];
             if (count == 0) continue;
             var prm = Params(outline, OutlineAlpha * faded[k].Level, fullyLit: true, factor: new Vector4(OutlineColour, 1f));
-            SDL_PushGPUFragmentUniformData(cmd, 0, (nint)(&prm), (uint)sizeof(MaterialParams));
+            UseParams(cmd, prm);
             SDL_DrawGPUIndexedPrimitives(pass, count, 1, first, 0, 0);
         }
         // The level's own index buffer back, for whatever draws next.

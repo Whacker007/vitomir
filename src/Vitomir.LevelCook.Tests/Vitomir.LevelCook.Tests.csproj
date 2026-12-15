@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The level cook's tests: scenes made in the test cooked, and what the cook wrote read back from its files and through
+       the platform's level space and navigation, as the game reads it. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>Vitomir.LevelCook.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.10.0" />
+    <PackageReference Include="xunit.v3" Version="3.2.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Vitomir.LevelCook\Vitomir.LevelCook.csproj" />
+    <!-- What the cook writes is read back as the game reads it: the platform's level space and navigation. -->
+    <ProjectReference Include="..\Vitomir.Platform\Vitomir.Platform.csproj" />
+  </ItemGroup>
+</Project>

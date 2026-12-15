@@ -139,7 +139,7 @@ public class ActorTests
     }
 
     /// <summary>
-    /// **Every base-stat write is clamped, and this is why.** A character sheet showed frenzy
+    /// Every base-stat write is clamped, and this is why. A character sheet showed frenzy
     /// at −184 and falling; `Simulation.StatDrift` named it as −2 every two seconds, which is
     /// `ef_decreasefrenzy` — the effect every vampire is born with (`Spawn.Born`) —
     /// doing exactly what `effects.ned` authors it to do. The original cannot show it because
@@ -252,11 +252,11 @@ public class ActorTests
     }
 
     /// <summary>
-    /// **Three of the eighteen shipped files ask for more than their own row allows** — Christof
+    /// Three of the eighteen shipped files ask for more than their own row allows — Christof
     /// and ChristophDa both carry `mana 0 100 110`, ChristofModern `blood 0 100 110`. The stat write writes
-    /// the value clamped against the minimum and **the pool's current value**, which the
+    /// the value clamped against the minimum and <b>the pool's current value</b>, which the
     /// sheet's own pool line does not move — only the recompute after the whole file does.
-    /// So Christof starts with **100 mana of a 110 pool**, and it fills from there: **seen in 1.1**
+    /// So Christof starts with <b>100 mana of a 110 pool</b>, and it fills from there: <b>seen in 1.1</b>
     /// (a new game: mana 100, pool 110, then 101, 102 …). An earlier build
     /// read it as 110; the later reading (Serena's blood, `CharacterSheetTests`) is the one 1.1 shows.
     /// </summary>

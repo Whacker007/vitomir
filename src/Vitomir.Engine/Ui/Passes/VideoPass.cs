@@ -9,7 +9,7 @@ namespace Vitomir.Engine.Ui;
 /// <summary>
 /// Draws the frame a <see cref="VideoClip"/> is holding, into the interface's own 640x480 space so
 /// it lands wherever the window is. The picture keeps its shape: it is fitted to the screen and
-/// centred, with black either side of it or above and below, because a film is 640x346 and the
+/// centered, with black either side of it or above and below, because a film is 640x346 and the
 /// screen is not.
 ///
 /// The picture is a streamed one of the canvas's (sent by id through the draw list's resources), made the size of
@@ -51,17 +51,17 @@ public sealed class VideoPass(UiCanvas ui) : IUiPass, IDisposable
     /// <summary>
     /// Where the film's top edge goes on the 640×480 screen, drawn at its own size from the left
     /// edge, as 1.1 copies it (`BinkCopyToBuffer(…, 480, 0, top, …)`, top 25 for a flagged
-    /// film and 0 for the logo; `StoryFilm`). Null fits it to the screen and centres it (ours).
+    /// film and 0 for the logo; `StoryFilm`). Null fits it to the screen and centers it (Vitomir's own).
     /// </summary>
     public float? Top { get; set; }
 
     /// <summary>
-    /// How many of the picture's pixels make one of 1.1's, each way (ours): a version of the film made larger on the launcher's Films page
+    /// How many of the picture's pixels make one of 1.1's, each way (Vitomir's own): a version of the film made larger on the launcher's Films page
     /// (<c>FilmVersions.TimesOf</c>) is drawn at <see cref="Top"/> at the size 1.1's own film is, its extra pixels sharpening it. 1 for 1.1's.
     /// </summary>
     public int Times { get; set; } = 1;
 
-    /// <summary>The picture over the black the screen was cleared to: at <see cref="Top"/>, or fitted and centred.</summary>
+    /// <summary>The picture over the black the screen was cleared to: at <see cref="Top"/>, or fitted and centered.</summary>
     public void Emit(int surfaceWidth, int surfaceHeight, FreeCamera camera, Simulation sim)
     {
         if (!Enabled || !shown || width <= 0 || height <= 0) return;

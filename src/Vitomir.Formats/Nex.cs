@@ -25,7 +25,7 @@
 //     MODELALPHA, MODELSCALE, WALLMARK) has no such entry, so the line is dropped. The dispatcher has
 //     a case for event kind 6 (the light's radius) that nothing can reach.
 //   * **The last line without a newline reads the line before it.** Lines go through one 0x400-byte
-//     buffer; the tokeniser stops a word at white space or a newline, *not* at the NUL
+//     buffer; the tokenizer stops a word at white space or a newline, *not* at the NUL
 //     `fgets` leaves, so a final line with no line break runs on into whatever the previous, longer
 //     line left in the buffer and picks up extra words. `alpha2.nex` ends `1010 NOP` with no
 //     newline: its NOP reads five words, a NOP wants exactly two, and it is dropped — so in 1.1 that
@@ -49,7 +49,7 @@ public enum NexCommand
     /// `CREATE repeat chance timer template distance offsetX offsetY offsetZ` — makes a thing.
     /// Six words at least. <c>repeat</c> 0 is 1; a <c>chance</c> of 0 or less is 1.0; the timer is
     /// taken as its absolute value; a distance or an offset written <c>r…</c> is drawn at random.
-    /// **The template is looked up as the file is read** (lower-cased, 31 characters) and
+    /// <b>The template is looked up as the file is read</b> (lower-cased, 31 characters) and
     /// a line naming one the game does not have is dropped.
     /// </summary>
     Create = 2,
@@ -63,7 +63,7 @@ public enum NexCommand
     /// so it does nothing.
     /// </summary>
     DynaIntensity = 5,
-    /// <summary>The light's radius. **No line can make one** — see the file comment.</summary>
+    /// <summary>The light's radius. <b>No line can make one</b> — see the file comment.</summary>
     DynaRadius = 6,
     /// <summary>`DYNACOLOR INSTANT|RAMP r g b [time]` — six words at least. No GAUSS here.</summary>
     DynaColor = 7,
@@ -127,7 +127,7 @@ public sealed class NexEvent
     public float PeakValue => F(6);
     /// <inheritdoc cref="PeakValue"/>
     public int PeakMs => I(7);
-    /// <summary>DYNACOLOR's colour (words five to seven), 0–255 a channel.</summary>
+    /// <summary>DYNACOLOR's color (words five to seven), 0–255 a channel.</summary>
     public (float R, float G, float B) Color => (F(4), F(5), F(6));
     /// <summary>DYNASTYLE's style.</summary>
     public int Style => I(3);
@@ -250,8 +250,8 @@ public sealed class NexFile
     static bool IsSpace(byte b) => b is (byte)' ' or (byte)'\t' or (byte)'\n' or (byte)'\v' or (byte)'\f' or (byte)'\r';
 
     /// <summary>
-    /// The line's tokeniser, over the whole buffer. A word runs until white space,
-    /// a newline or its 33rd character — **not** until the NUL that ends the line, which is why a
+    /// The line's tokenizer, over the whole buffer. A word runs until white space,
+    /// a newline or its 33rd character — <b>not</b> until the NUL that ends the line, which is why a
     /// last line without a newline runs on into the previous line's leftovers. The copy out of the
     /// buffer is a <c>strncpy</c>, which does stop at a NUL.
     /// </summary>

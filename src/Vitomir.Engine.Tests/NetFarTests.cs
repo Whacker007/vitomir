@@ -6,17 +6,18 @@ using System.Numerics;
 using Vitomir.Engine.Net;
 using Vitomir.Engine.Rpg;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Players far away** (friends across the US and in Australia, round trips of 150 to 250 ms;
+/// Players far away (friends across the US and in Australia, round trips of 150 to 250 ms;
 /// the round trip is in the logs): a player
 /// 200 and 250 ms from the host (the simulator on her machine, with the usual jitter and loss) joins through the whole handshake, is
 /// let in, plays and leaves with nothing timed out; the host's log and hers each say the round trip measured, its least and its
 /// most, and what the line says is what the wire did. Paced at the wall clock's 30 frames a second, as a game is (the simulator
 /// keeps the wall clock's time).
-/// <para>**Timing tests** (<c>[Trait("Category", "Timing")]</c>), every one: each holds a round trip measured at the wall clock to a
+/// <para>Timing tests (<c>[Trait("Category", "Timing")]</c>), every one: each holds a round trip measured at the wall clock to a
 /// bound, which a machine busy with the rest of the plain run's assemblies stretches (by up to 150 ms on a full run), so they run
 /// alone after it, as the other timing tests do.</para>
 /// </summary>
@@ -99,7 +100,7 @@ public sealed class NetFarTests
             var link = server.Players.Single(p => p.Name == "Anna").Link!;
             // What the transport measured is the distance, counted in this loop's turns. The simulator adds its round trip to
             // loopback's, the jitter spreading it by half its figure either way, and three waits for a turn come on top: her end
-            // reads a message on her next turn (the simulator hands over what is due when she polls), the acknowledgement she
+            // reads a message on her next turn (the simulator hands over what is due when she polls), the acknowledgment she
             // sends then leaves the simulator on her next turn after its way out is due (it lets go of what it holds only when she
             // polls; a real wire would not wait for her), and the host reads it on its next turn — a whole one, since each turn
             // polls the host just before her. So every round trip measured is a whole number of turns: at 200 ms the least is 7
@@ -132,7 +133,7 @@ public sealed class NetFarTests
     }
 
     /// <summary>
-    /// **A round trip longer than twice the first guess is learned** (a bug found at 200 ms): the transport's first guess is
+    /// A round trip longer than twice the first guess is learned (a bug found at 200 ms): the transport's first guess is
     /// 100 ms and a reliable message unanswered in twice the guess is sent again; Karn's rule measures only a message sent once, so on
     /// a wire of 200 ms and more every message was sent twice and nothing was ever measured (the host measured none of a far player's
     /// in a whole session). A resend backs the timer off (Karn's algorithm) until a round trip is measured again.
@@ -161,7 +162,7 @@ public sealed class NetFarTests
     }
 
     /// <summary>
-    /// **The line, and when it is said**: the smoothed figure, the least and the most measured and how many, over how long; none
+    /// The line, and when it is said: the smoothed figure, the least and the most measured and how many, over how long; none
     /// measured yet said so; said a minute after the connection began and each minute after, by the transport's clock.
     /// </summary>
     [Fact]

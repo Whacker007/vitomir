@@ -1,12 +1,12 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The recooked files' text (ours): `KEY = value` lines, `[section]` headers one deep, and whole-line comments.
+// The recooked files' text (Vitomir's own): `KEY = value` lines, `[section]` headers one deep, and whole-line comments.
 using System.Text;
 
 namespace Vitomir.Formats;
 
 /// <summary>
-/// **The text of a recooked file** (ours): what Vitomir writes a template, a scene or a camera path as, for a person to read and change.
+/// The text of a recooked file (Vitomir's own): what Vitomir writes a template, a scene or a camera path as, for a person to read and change.
 /// <list type="bullet">
 /// <item>A line <c>KEY = value</c>. The key is matched without regard to case; the value is everything after the first <c>=</c>, trimmed.</item>
 /// <item>A line <c>[name]</c> or <c>[name label]</c> starts a section; the lines before the first section are the file's own. One level only.</item>
@@ -38,7 +38,7 @@ public sealed class RecookText
             }
         }
 
-        /// <summary>Every value of a key, in order.</summary>
+        /// <summary>Returns every value of a key, in order.</summary>
         public IEnumerable<Entry> All(string key) => Entries.Where(e => e.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
     }
 

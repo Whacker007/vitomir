@@ -3,7 +3,7 @@ using Vitomir.Classic.Sdk;
 namespace StatusBarButtons;
 
 /// <summary>
-/// Two buttons on the status bar: one opens the advancement screen for the character you steer, the other the vault. Both are
+/// Two buttons on the status bar: one opens the advancement screen for the character you control, the other the vault. Both are
 /// Vitomir's own interface actions, so the code only places the buttons; their pictures are the module's own (Data\ui\Materials).
 /// The single-player bar has room down its left edge; a network game's bar has its portrait there, so its two sit below it,
 /// either side of the Storyteller's button.

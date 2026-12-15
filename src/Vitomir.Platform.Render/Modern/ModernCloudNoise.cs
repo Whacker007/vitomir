@@ -1,12 +1,12 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Modern/ModernCloudNoise.cs at b4185ef, reworked for the platform.
+// Adapted from the earlier build's modern renderer (its ModernCloudNoise.cs), reworked for the platform; the only copy since 2.0 (the tools draw with it too).
 using System.Numerics;
 
 namespace Vitomir.Platform.Render.Modern;
 
 /// <summary>
-/// **Ours: the clouds' shape noise**, after Schneider's Nubis
+/// Vitomir's own: the clouds' shape noise, after Schneider's Nubis
 /// ("The Real-time Volumetric Cloudscapes of Horizon Zero Dawn", SIGGRAPH 2015; GPU Pro 7). Two tiling 3D
 /// textures of four 8-bit channels, built once on the CPU from a fixed seed, so every run and every machine
 /// has the same clouds:
@@ -79,7 +79,7 @@ internal static class ModernCloudNoise
         });
         // Each channel stretched so that its 2nd to 98th percentiles span 0..1: the noises' raw ranges are
         // narrow (cellular noise rarely reaches 0, fractal noise rarely its ends), and the shapes are carved
-        // by thresholds on them, which want the whole range (ours).
+        // by thresholds on them, which want the whole range (Vitomir's own).
         for (int c = 0; c < 4; c++)
         {
             var hist = new int[256];

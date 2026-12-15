@@ -1,14 +1,14 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/CellLooks.cs at b4185ef, reworked for the platform.
+// Adapted from src/Vitomir.Render/CellLooks.cs, reworked for the platform.
 using Vitomir.Platform.Render.Level;
 using Vitomir.Platform.Render.Modern;
 
 namespace Vitomir.Platform.Render;
 
 /// <summary>
-/// **Ours.** What a cell level is seen by, beyond its manifest's sun: a look or a time of day asked for
-/// on the command line (<c>--level-l2 … --look morning|chronicle|golden|dusk|level</c> or
+/// Vitomir's own. What a cell level is seen by, beyond its manifest's sun: a look or a time of day asked for
+/// on the command line (<c>--look morning|chronicle|golden|dusk|level</c> or
 /// <c>--time-of-day h</c>, <c>--day n</c>), the graphics quality (<c>--quality</c>), the clouds' options, and the level's own torches for the
 /// modern path when its scene brings none. With no look asked for a cell level is seen in
 /// <see cref="DefaultLook"/>, the default light for new levels; <c>--look level</c> keeps the
@@ -27,10 +27,10 @@ internal sealed class CellLooks
 
     /// <summary>The hour to put the sun at (over Prague, on the level's day; <see cref="ModernSettings.TimeOfDay"/>), or null.</summary>
     public float? TimeOfDay { get; set; }
-    /// <summary>The day of the year to put the sun on whatever the level's date says (<c>--day n</c>, for testing; ours), or null.</summary>
+    /// <summary>The day of the year to put the sun on whatever the level's date says (<c>--day n</c>, for testing; Vitomir's own), or null.</summary>
     public int? Day { get; set; }
 
-    /// <summary>The clouds' cover 0..1 (<c>--clouds</c>), the wind as a bearing it blows from and metres a second (<c>--wind</c>), the sky's march steps (<c>--cloud-steps</c>); null keeps the look's.</summary>
+    /// <summary>The clouds' cover 0..1 (<c>--clouds</c>), the wind as a bearing it blows from and meters a second (<c>--wind</c>), the sky's march steps (<c>--cloud-steps</c>); null keeps the look's.</summary>
     public float? CloudCover { get; set; }
     public (float From, float Speed)? Wind { get; set; }
     public int? CloudSteps { get; set; }
@@ -46,18 +46,18 @@ internal sealed class CellLooks
     public bool? CloudsHalf { get; set; }
     /// <summary>Temporal anti-aliasing on or off whatever the preset says (<c>--taa</c>, <c>--no-taa</c>), or null.</summary>
     public bool? Taa { get; set; }
-    /// <summary>The level's light probes on or off whatever the preset says (<c>--probes on|off</c>; ours), or null.</summary>
+    /// <summary>The level's light probes on or off whatever the preset says (<c>--probes on|off</c>; Vitomir's own), or null.</summary>
     public bool? Probes { get; set; }
-    /// <summary>A scale on the probes' bounced light (<c>--probe-bounce x</c>; ours), or null.</summary>
+    /// <summary>A scale on the probes' bounced light (<c>--probe-bounce x</c>; Vitomir's own), or null.</summary>
     public float? ProbeBounce { get; set; }
-    /// <summary>The exposure whatever the look says (<c>--exposure x</c>; ours), or null.</summary>
+    /// <summary>The exposure whatever the look says (<c>--exposure x</c>; Vitomir's own), or null.</summary>
     public float? Exposure { get; set; }
     /// <summary>
-    /// The reach of the screen's ambient occlusion in metres whatever the settings say, 0 turning it off
-    /// (<c>--ao-radius m</c>; ours: for telling what the occlusion takes from the probes' light), or null.
+    /// The reach of the screen's ambient occlusion in meters whatever the settings say, 0 turning it off
+    /// (<c>--ao-radius m</c>; Vitomir's own: for telling what the occlusion takes from the probes' light), or null.
     /// </summary>
     public float? AoRadius { get; set; }
-    /// <summary>Hex tiling on or off whatever the quality says (<c>--tiling hex|plain</c>; ours), or null.</summary>
+    /// <summary>Hex tiling on or off whatever the quality says (<c>--tiling hex|plain</c>; Vitomir's own), or null.</summary>
     public bool? Tiling { get; set; }
 
     /// <summary>Works out the quality preset for this run (the option, the ini, the GPU), once.</summary>
@@ -72,6 +72,14 @@ internal sealed class CellLooks
 
     /// <summary>The look to apply: the one asked for, else the default.</summary>
     public string LookName => Look ?? DefaultLook;
+
+    /// <summary>
+    /// By night (the dusk look), the stops it lifts the picture over the day's, for a level's areas to count their night
+    /// from (<see cref="Vitomir.Formats.L2.L2Area.StopsBy"/>; Vitomir's own); 0 when an exposure is asked for outright
+    /// (<c>--exposure</c>), which no look lifts; null by day.
+    /// </summary>
+    public float? NightLift =>
+        string.Equals(LookName, "dusk", StringComparison.OrdinalIgnoreCase) ? (Exposure is null ? ModernLooks.NightLiftStops : 0f) : null;
 
     /// <summary>The day asked for, the look, then the quality preset, then the time of day and the clouds' options, over settings already read from the level (its date among them).</summary>
     public void Apply(ModernSettings settings)
@@ -93,10 +101,40 @@ internal sealed class CellLooks
         if (Exposure is { } exposure) settings.Exposure = MathF.Max(exposure, 0f);
         if (Tiling is { } hex) settings.HexTiling = hex;
         if (AoRadius is { } reach) { if (reach > 0f) settings.AoRadiusMetres = reach; else settings.AmbientOcclusion = false; }
+        Apply(settings, Graphics);   // the program's graphics choices (the advanced graphics page's) over the preset
+    }
+
+    /// <summary>The program's graphics choices over the preset (the advanced graphics page's rows; null each: the preset's own).</summary>
+    public GraphicsChoice? Graphics { get; set; }
+
+    /// <summary>
+    /// <paramref name="choice"/>'s rows on <paramref name="settings"/> (each null left as it is): what is read each picture, so a
+    /// change shows at once. The anisotropy is the scene's samplers' (<see cref="ModernScene.Anisotropy"/>), here only for a scene made after.
+    /// </summary>
+    public static void Apply(ModernSettings settings, GraphicsChoice? choice)
+    {
+        if (choice is null) return;
+        if (choice.Anisotropy is { } af) settings.Anisotropy = Math.Clamp(af, 1, 16);
+        if (choice.AmbientOcclusion is { } ao)
+        {
+            bool on = !string.Equals(ao, "off", StringComparison.OrdinalIgnoreCase);
+            (settings.AmbientOcclusion, settings.SkyOcclusion) = (on, on);
+            settings.AoFullResolution = string.Equals(ao, "full", StringComparison.OrdinalIgnoreCase);
+        }
+        if (choice.AntiAliasing is { } aa)
+        {
+            settings.Taa = string.Equals(aa, "temporal", StringComparison.OrdinalIgnoreCase);
+            settings.Fxaa = !string.Equals(aa, "off", StringComparison.OrdinalIgnoreCase);
+        }
+        if (choice.BloomPercent is { } bloom)
+        {
+            settings.Bloom = bloom > 0;
+            settings.BloomIntensity = GraphicsChoice.BloomAtFull * Math.Clamp(bloom, 0, 100) / 100f;
+        }
     }
 
     /// <summary>
-    /// The level's <c>LITE</c> lights (the cook's torches, metres) as the modern path's point lights
+    /// The level's <c>LITE</c> lights (the cook's torches, meters) as the modern path's point lights
     /// (engine units; the intensity is already the modern path's scale), when the scene's glTF brought
     /// no lights of its own — the concept street's export has none, the Old Town's has its 51.
     /// </summary>
@@ -105,6 +143,6 @@ internal sealed class CellLooks
         if (scene.Lights.Count > 0) return;
         float scale = level.Manifest.Units.EngineUnitsPerMetre;
         foreach (var l in level.Lights)
-            scene.Lights.Add(new ModernPointLight(l.Position * scale, l.Colour * l.Intensity, l.Range * scale));
+            scene.Lights.Add(new ModernPointLight(l.Position * scale, l.Colour * l.Intensity, l.Range * scale, CastsShadows: l.Shadows));
     }
 }

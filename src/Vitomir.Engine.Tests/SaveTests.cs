@@ -12,9 +12,14 @@ namespace Vitomir.Engine.Tests;
 /// <summary>
 /// Vitomir's own save (`Engine.Save`): taken, written, read and put back. The test
 /// that matters most is the round trip — a game saved, loaded into a freshly built place and saved
-/// again comes out **identical, part for part** — because it catches a field that is written and
+/// again comes out <b>identical, part for part</b> — because it catches a field that is written and
 /// never read back, and one that is read back into the wrong place, which a reader alone never does.
+/// <para>Alone, never beside another test: a save carries 1.1's one effect counter for the whole game
+/// (<see cref="Rpg.EffectRuntime.NextGuid"/>, a process-wide static), and a test beside it that applies an effect between the
+/// save and the save again moved it (one run on Windows: 3228 saved, 3230 saved again).</para>
 /// </summary>
+[Collection(nameof(SaveTests))]
+[CollectionDefinition(nameof(SaveTests), DisableParallelization = true)]
 public partial class SaveTests
 {
     sealed record Game(Location Place, Session Session, Chronicle Chronicle, EffectDefinitions Effects, DisciplineDefinitions Powers);
@@ -180,7 +185,7 @@ public partial class SaveTests
         try
         {
             SaveArchive.WritePlain(save, dir);
-            string session = Path.Combine(dir, SaveArchive.SessionPart);
+            string session = Path.Combine(dir, SaveArchive.InFile(SaveArchive.SessionPart));
             string text = File.ReadAllText(session);
             Assert.Contains("// What belongs to no one place", text);
             // A person's edit: more gold, a comment of their own, and a trailing comma.
@@ -193,7 +198,7 @@ public partial class SaveTests
         finally { Directory.Delete(dir, true); }
     }
 
-    [Fact]
+    [Fact, Trait("Category", "Tool")]
     public void Peek_writes_a_plain_save_when_asked()
     {
         string? to = Environment.GetEnvironmentVariable("VITOMIR_SAVE_PEEK");

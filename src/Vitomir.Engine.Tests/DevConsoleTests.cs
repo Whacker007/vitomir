@@ -82,7 +82,7 @@ public class DevConsoleTests
     }
 
     /// <summary>
-    /// **The command word ends at a comma as well as a space**, and the rest of the line
+    /// The command word ends at a comma as well as a space, and the rest of the line
     /// after it is the argument as typed — which is what `echo` prints and what a
     /// discipline's name with spaces in it is looked up by.
     /// </summary>

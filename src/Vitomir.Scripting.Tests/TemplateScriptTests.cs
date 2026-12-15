@@ -8,7 +8,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Scripting.Tests;
 
 /// <summary>
-/// Scripts a thing gets from its **template** rather than from its placement (tag 11 through the
+/// Scripts a thing gets from its <b>template</b> rather than from its placement (tag 11 through the
 /// template chain), and the two callbacks that came with them: `created`,
 /// at a thing's first entry into the world, and `awaken`, when a character
 /// wakes up to fight.

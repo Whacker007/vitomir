@@ -8,7 +8,7 @@ using Vitomir.Platform.Render.Windowing;
 namespace Vitomir.Platform.Render.Tests;
 
 /// <summary>
-/// **The log window as a process of its own** (<c>Windowing/LogWindow.cs</c>, <c>Windowing/LogViewer.cs</c>): what can run
+/// The log window as a process of its own (<c>Windowing/LogWindow.cs</c>, <c>Windowing/LogViewer.cs</c>): what can run
 /// on any OS. The line protocol (<see cref="LogWire"/>); the viewer's command (<see cref="LogViewer.Command"/>) and its reading of
 /// a stream it is handed (<see cref="LogViewer.Pump"/>); the bounded queue that never stalls the game and drops and counts what it
 /// cannot hold (<see cref="LogFeed"/>); and the whole round over a real named pipe with the viewer's run in a thread for its

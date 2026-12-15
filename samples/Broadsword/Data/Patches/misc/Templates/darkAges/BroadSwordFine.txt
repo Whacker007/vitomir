@@ -1,0 +1,4 @@
+; The fine broadsword: the items' broadsword at its fine level.
+MODEL = vbsword_fine.glb
+WEAPON_MODEL = vbsword_fine
+ICON = vbswordFineIcon

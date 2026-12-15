@@ -1,0 +1,6 @@
+; The plain broadsword: the items' broadsword at its plain level, in the hand and on the floor, with its own icon. The
+; blade trail's far end comes in to this blade's shorter reach (its start is 1.1's).
+MODEL = vbsword_plain.glb
+WEAPON_MODEL = vbsword_plain
+ICON = vbswordPlainIcon
+WEAPON_BLADEEND = -11, 50, 0

@@ -86,7 +86,7 @@ public sealed class ClientShops(Action<byte[]> send, Func<WorldThing?> me) : ISh
     }
 
     /// <summary>
-    /// The host's purse for this machine's character (ours): its own cash, and — as this machine's
+    /// The host's purse for this machine's character (Vitomir's own): its own cash, and — as this machine's
     /// pack pane and <see cref="Shops.CashOf"/> read a party member's from the session's purse — the
     /// session's too. A player's machine has no purse of its own; the host's is the word.
     /// </summary>

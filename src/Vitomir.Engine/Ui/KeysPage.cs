@@ -10,35 +10,35 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Ui;
 
 /// <summary>
-/// The key page (ours). **One list that scrolls** (<i>"let's make the list scrollable, so
+/// The key page (ours). <b>One list that scrolls</b> (<i>"let's make the list scrollable, so
 /// there's no need for the 'more' option"</i>): a heading for each group of commands, then the commands, each a name
 /// and three cells, one per chord. A click on a cell waits for the next key or button — with Shift, Ctrl or Alt if
-/// they are held — and binds it there; **Escape while a cell waits unmaps it** (<i>"If a person clicks on a command
+/// they are held — and binds it there; <b>Escape while a cell waits unmaps it</b> (<i>"If a person clicks on a command
 /// slot to remap it, have a tooltip at the very bottom underneath the normal key tooltip say 'press esc to unmap'"</i>;
 /// Escape is the one key never bound), and a click on the waiting cell again leaves it as it was. A chord already bound
-/// elsewhere asks whether to move it (OK) or keep it on both (Cancel). **defaults** puts back 1.1's keys. OK writes
+/// elsewhere asks whether to move it (OK) or keep it on both (Cancel). <b>defaults</b> puts back 1.1's keys. OK writes
 /// <c>[keys]</c> in the player's own <c>vitomir.ini</c> and puts the keys in force at once; Cancel and Escape keep
 /// nothing.
 /// </summary>
 public sealed class KeysPage(FrontEnd menus)
 {
-    /// <summary>The page's name as a pane (ours).</summary>
+    /// <summary>The page's name as a pane (Vitomir's own).</summary>
     public const string File = "vitomirKeys";
 
-    /// <summary>The page's title on the plate (ours): in lower case, as 1.1's own screens' titles are.</summary>
+    /// <summary>The page's title on the plate (Vitomir's own): in lower case, as 1.1's own screens' titles are.</summary>
     public const string Title = "key bindings";
 
     /// <summary>
-    /// The groups: a heading and the commands in it, in order (ours). The camera's and driving's are two since the
+    /// The groups: a heading and the commands in it, in order (Vitomir's own). The camera's and driving's are two since the
     /// swivel lock; the quick save and load are with the characters and quick items, with the full-screen
-    /// toggle; the free camera's are next, its moves and the way in and out, then its turns; the
-    /// Storyteller's. Pages of fourteen until then; one list since.
+    /// toggle; the free camera's are next, its moves and the way in and out, then its turns; the network game's chat
+    /// line, and the Storyteller's (his move, the host's two keys and the seat's six). Pages of fourteen until then; one list since.
     /// </summary>
     public static readonly (string Heading, KeyCommand[] Commands)[] Groups =
     [
         ("The Mouse", [KeyCommand.Act, KeyCommand.Cast, KeyCommand.Secondary, KeyCommand.Party, KeyCommand.Alt, KeyCommand.Hold,
                        KeyCommand.SecondaryClick, KeyCommand.PartyClick, KeyCommand.AltClick, KeyCommand.HoldClick,
-                       KeyCommand.SkipLine, KeyCommand.Pause, KeyCommand.Screenshot, KeyCommand.Console]),
+                       KeyCommand.SkipLine, KeyCommand.Pause, KeyCommand.Screenshot, KeyCommand.Console, KeyCommand.DeveloperWindow, KeyCommand.DeveloperCapture]),
         ("The Camera", [KeyCommand.TurnLeft, KeyCommand.TurnRight, KeyCommand.TiltUp, KeyCommand.TiltDown,
                        KeyCommand.ZoomOut, KeyCommand.ZoomIn, KeyCommand.FirstPerson, KeyCommand.Swivel,
                        KeyCommand.DragSwivel, KeyCommand.SwivelLock,
@@ -57,7 +57,10 @@ public sealed class KeysPage(FrontEnd menus)
                        KeyCommand.FlyUp, KeyCommand.FlyDown, KeyCommand.FlyCamera]),
         ("The Free Camera: Turning", [KeyCommand.FlyTurnLeft, KeyCommand.FlyTurnRight, KeyCommand.FlyLookDown, KeyCommand.FlyLookUp,
                        KeyCommand.FlyDrag, KeyCommand.FlyRollLeft, KeyCommand.FlyRollRight, KeyCommand.FlyLevel, KeyCommand.FlyLevelView]),
-        ("The Storyteller", [KeyCommand.StoryMove]),
+        ("The Chat Line", [KeyCommand.Chat, KeyCommand.ChatEmote, KeyCommand.ChatWhisper]),
+        ("The Storyteller", [KeyCommand.StoryMove, KeyCommand.StorySeat, KeyCommand.StoryHome, KeyCommand.StoryActors,
+                       KeyCommand.StoryObjects, KeyCommand.StoryControls, KeyCommand.StoryLocations, KeyCommand.StoryScenes,
+                       KeyCommand.StoryPossess]),
     ];
 
     /// <summary>One line of the list: a group's heading (<see cref="Command"/> null) or a command.</summary>
@@ -80,7 +83,7 @@ public sealed class KeysPage(FrontEnd menus)
     /// <summary>The lowest a row's foot may sit and still be on show: the top of the hint box.</summary>
     public const int Floor = HintY + HintH;
 
-    /// <summary>Our buttons along the bottom: **defaults** beside 1.1's Cancel and OK.</summary>
+    /// <summary>Vitomir's buttons along the bottom: <b>defaults</b> beside 1.1's Cancel and OK.</summary>
     public const string DefaultsButton = "kbdefaultsbutton", OkButton = "kbokbutton", CancelButton = "kbcancelbutton";
     /// <summary>The scroll bar and its slider: the load screen's own, where the Fixes page has them.</summary>
     public const string BarName = "kbscrollbar", SliderName = "kbscrollslider";
@@ -90,7 +93,7 @@ public sealed class KeysPage(FrontEnd menus)
     /// <summary>A row's name box (a command's name, or a heading).</summary>
     public static string Label(int row) => $"kbname{row}";
 
-    /// <summary>Where a row's foot sits with the list at its top: <see cref="RowH"/> a row, <see cref="HeadingGap"/> more over each heading but the first.</summary>
+    /// <summary>Returns where a row's foot sits with the list at its top: <see cref="RowH"/> a row, <see cref="HeadingGap"/> more over each heading but the first.</summary>
     public static int RowY(int index)
     {
         int y = TopY - index * RowH;
@@ -102,7 +105,7 @@ public sealed class KeysPage(FrontEnd menus)
     /// <summary>How far the rows are raised with the list scrolled to <paramref name="scroll"/>.</summary>
     public static int LiftAt(int scroll) => TopY - RowY(Math.Clamp(scroll, 0, Rows.Length - 1));
 
-    /// <summary>Whether a row is in the box with the list scrolled to <paramref name="scroll"/>.</summary>
+    /// <summary>Returns whether a row is in the box with the list scrolled to <paramref name="scroll"/>.</summary>
     public static bool Fits(int index, int scroll) => index >= scroll && index < Rows.Length && RowY(index) + LiftAt(scroll) >= Floor;
 
     /// <summary>How many rows are on show with the list scrolled to <paramref name="scroll"/>.</summary>
@@ -161,7 +164,7 @@ public sealed class KeysPage(FrontEnd menus)
 
     /// <summary>The keys being edited.</summary>
     public KeyBindings Editing { get; private set; } = new();
-    /// <summary>The first row on show (ours, the list scrolls a row at a time).</summary>
+    /// <summary>The first row on show (Vitomir's own, the list scrolls a row at a time).</summary>
     public int Scroll { get; private set; }
     /// <summary>The cell last chosen: its command and which of the three it is.</summary>
     public (KeyCommand Command, int Col)? Chosen { get; private set; }
@@ -172,11 +175,11 @@ public sealed class KeysPage(FrontEnd menus)
     /// <summary>The new keys, for the host to put in force (the page does not write <see cref="KeyBindings.Current"/> itself).</summary>
     public event Action<KeyBindings>? Changed;
 
-    /// <summary>What a cell says while it waits for a key (ours).</summary>
+    /// <summary>What a cell says while it waits for a key (Vitomir's own).</summary>
     public const string Waiting = "?";
-    /// <summary>What an empty cell says, so there is something to click (ours).</summary>
+    /// <summary>What an empty cell says, so there is something to click (Vitomir's own).</summary>
     public const string Empty = "-";
-    /// <summary>The line at the foot of the hint box while a cell waits (ours).</summary>
+    /// <summary>The line at the foot of the hint box while a cell waits (Vitomir's own).</summary>
     public const string Prompt = "Press a key to bind it, or Escape to unmap it.";
     /// <summary>What the hint box adds while a cell waits: how to leave it alone.</summary>
     public const string LeaveIt = "Click the cell again to leave it as it was.";
@@ -270,7 +273,7 @@ public sealed class KeysPage(FrontEnd menus)
         }
     }
 
-    /// <summary>The left button down on the page's scroll bar: the track pages, the slider is caught. Answers whether it was the bar's.</summary>
+    /// <summary>The left button down on the page's scroll bar: the track pages, the slider is caught. Returns whether it was the bar's.</summary>
     public bool Press(NuiElement control, float y)
     {
         if (Bar is not { } b) return false;
@@ -374,8 +377,8 @@ public sealed class KeysPage(FrontEnd menus)
     }
 
     /// <summary>
-    /// **Escape while a cell waits: the cell unmapped** (ours) — its chord taken off the command, the ones after
-    /// it moving up, as the **clear** button did.
+    /// Escape while a cell waits: the cell unmapped (Vitomir's own) — its chord taken off the command, the ones after
+    /// it moving up, as the <b>clear</b> button did.
     /// </summary>
     public void Unmap()
     {
@@ -421,7 +424,7 @@ public sealed class KeysPage(FrontEnd menus)
 
     static string Describe(IReadOnlyList<KeyChord> chords) => chords.Count == 0 ? "no key" : string.Join(", ", chords);
 
-    /// <summary>OK (ours): every command written to <c>[keys]</c>, put in force at once, and the page put away.</summary>
+    /// <summary>OK (Vitomir's own): every command written to <c>[keys]</c>, put in force at once, and the page put away.</summary>
     public void Ok()
     {
         try { Editing.Save(SavePath); }

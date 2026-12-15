@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Modern/GltfTilings.cs at b4185ef, reworked for the platform.
+// Adapted from the earlier build's modern renderer (its GltfTilings.cs), reworked for the platform; the only copy since 2.0 (the tools draw with it too).
 using System.Text.Json;
 using Vitomir.Formats.L2;
 using TextureKind = Vitomir.Platform.Render.Level.TextureKind;
@@ -8,7 +8,7 @@ using TextureKind = Vitomir.Platform.Render.Level.TextureKind;
 namespace Vitomir.Platform.Render.Modern;
 
 /// <summary>
-/// **Ours: the tiling flag through the formats** (the levels'
+/// Vitomir's own: the tiling flag through the formats (the levels'
 /// shared contract): a glTF material's <c>extras.tiling</c> read into <see cref="GltfTiling"/>, a decal given
 /// the tiling of the surface it lies on, and the flag into the cooked <see cref="L2Tiling"/> and back.
 /// </summary>

@@ -6,7 +6,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Black above a bottom-seated sheet while the escape menu is up** (*"a."*). The escape menu's
+/// Black above a bottom-seated sheet while the escape menu is up (*"a."*). The escape menu's
 /// ankh is cut flat at the sheet's top in the art itself (its upper quads end at 480); 1.1's screen ended there. On a
 /// picture narrower than 16:9 the sheet sits at the bottom with the world above it, so while a dialog whose art runs
 /// up to the sheet's top is drawn the rows above the sheet are black (<see cref="FrontEnd.DialogAgainstTop"/>,
@@ -26,7 +26,7 @@ public class EscapeBandTests
             Assert.True(pane.Dialog && pane.AgainstTop, against);
         }
         // The full-screen menus are the whole sheet (their own bands); the boxes and plaques stop short of the top; the
-        // panes above the bar reach it but are no dialogs (and have their own map, centred above the bar).
+        // panes above the bar reach it but are no dialogs (and have their own map, centered above the bar).
         foreach (string not in new[] { "Options", "spSave", "spLoad", "mapPragueOT", "messageBox", "inputBox", "LoadScreen",
                                        "ReadTextBox", "conversationPane", "subtitle", "statusBarSP", "inventoryPane",
                                        "characterPane", "questPane", "disciplinePane", "buySellPane", "VaultPane" })

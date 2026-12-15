@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Ours: the reach highlight drawn.
+// Vitomir's own: the reach highlight drawn.
 using System.Numerics;
 using System.Runtime.InteropServices;
 using SDL;
@@ -12,9 +12,9 @@ namespace Vitomir.Platform.Render.Overlay;
 
 /// <summary>
 /// The reach highlight's marks (<see cref="FrameView.Reach"/>) drawn in the world: each a short line along its lip,
-/// a ribbon turned to the eye, its colour the proving ground's for the move that starts there (a lip where more
-/// than one starts is dashed in each colour in turn), over a darker rim so that a yellow line reads on a yellow
-/// bench. Drawn into the finished picture after tone mapping (the colours are the course's own, as seen), before
+/// a ribbon turned to the eye, its color the proving ground's for the move that starts there (a lip where more
+/// than one starts is dashed in each color in turn), over a darker rim so that a yellow line reads on a yellow
+/// bench. Drawn into the finished picture after tone mapping (the colors are the course's own, as seen), before
 /// the overlay, tested against the scene's own depth (reversed: nearer is larger; written to nowhere), so a lip
 /// behind a wall is hidden and one in front of the body shows in first and third person alike. Its width follows
 /// the distance, so a line is a few pixels wide near and far.
@@ -86,7 +86,7 @@ internal sealed unsafe class ReachPass : IDisposable
 
     // ----- what is drawn -----
 
-    /// <summary>The proving ground's colours (make_course.py's LEGEND, sRGB), as drawn: the move's, and a faint dark grey for out of reach.</summary>
+    /// <summary>The proving ground's colors (make_course.py's LEGEND, sRGB), as drawn: the move's, and a faint dark gray for out of reach.</summary>
     internal static readonly Vector4 Hop = new(0.98f, 0.82f, 0.22f, 0.95f), Hurdle = new(0.98f, 0.55f, 0.16f, 0.95f),
                                       Vault = new(0.30f, 0.52f, 0.92f, 0.95f), Mantle = new(0.62f, 0.38f, 0.85f, 0.95f),
                                       Grab = new(0.90f, 0.25f, 0.25f, 0.95f), Out = new(0.38f, 0.38f, 0.42f, 0.5f),
@@ -96,11 +96,11 @@ internal sealed unsafe class ReachPass : IDisposable
     /// <summary>The rim under a line: near black, fainter for a faint line.</summary>
     static readonly Vector4 Rim = new(0.04f, 0.04f, 0.05f, 0.8f);
 
-    /// <summary>A line's half width at a distance (m): about two pixels either side at 720 lines, never under a centimetre; and its rim's more.</summary>
+    /// <summary>A line's half width at a distance (m): about two pixels either side at 720 lines, never under a centimeter; and its rim's more.</summary>
     internal static float HalfWidth(float distance) => MathF.Max(0.01f, 0.0045f * distance);
     internal static float RimWidth(float distance) => MathF.Max(0.006f, 0.0022f * distance);
 
-    /// <summary>The colours of a mark's moves, in a fixed order (a tap's, a sprint's, a held jump's; out of reach alone): one to each dash.</summary>
+    /// <summary>The colors of a mark's moves, in a fixed order (a tap's, a sprint's, a held jump's; out of reach alone): one to each dash.</summary>
     internal static int Colours(ReachMoves moves, Span<Vector4> into)
     {
         int n = 0;
@@ -116,7 +116,7 @@ internal sealed unsafe class ReachPass : IDisposable
     }
 
     /// <summary>
-    /// The triangles for <paramref name="marks"/> seen from <paramref name="eye"/> (metres), in the renderer's units
+    /// The triangles for <paramref name="marks"/> seen from <paramref name="eye"/> (meters), in the renderer's units
     /// (<see cref="ModernMath.UnitsPerMetre"/>): for each dash a rim and over it the line, both ribbons turned to the eye.
     /// </summary>
     internal static void Build(IReadOnlyList<ReachMark> marks, Vector3 eye, List<Vertex> into)
@@ -207,14 +207,7 @@ internal sealed unsafe class ReachPass : IDisposable
             transfer = SDL_CreateGPUTransferBuffer(gpu.Device, &tinfo);
             if (buffer == null || transfer == null) throw new SdlException("SDL_CreateGPUBuffer (reach)");
         }
-        var map = (byte*)SDL_MapGPUTransferBuffer(gpu.Device, transfer, true);
-        MemoryMarshal.AsBytes(CollectionsMarshal.AsSpan(vertices)).CopyTo(new Span<byte>(map, (int)bytes));
-        SDL_UnmapGPUTransferBuffer(gpu.Device, transfer);
-        var copy = SDL_BeginGPUCopyPass(cmd);
-        var from = new SDL_GPUTransferBufferLocation { transfer_buffer = transfer, offset = 0 };
-        var to = new SDL_GPUBufferRegion { buffer = buffer, offset = 0, size = bytes };
-        SDL_UploadToGPUBuffer(copy, &from, &to, true);
-        SDL_EndGPUCopyPass(copy);
+        gpu.UploadCycled(cmd, transfer, buffer, CollectionsMarshal.AsSpan(vertices));
     }
 
     public void Dispose()

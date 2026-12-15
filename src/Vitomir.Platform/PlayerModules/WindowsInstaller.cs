@@ -5,11 +5,11 @@ using System.Text;
 namespace Vitomir.Platform.PlayerModules;
 
 /// <summary>
-/// **A Windows Installer package (<c>.msi</c>), read without running it** (2026-12-02, Q157: read inside an installer where Vitomir
-/// can). The package is a compound file (<see cref="CompoundFile"/>) of database tables and streams; its files are in cabinets
-/// (<see cref="Cabinet"/>), inside it or beside it, keyed by the File table; where each goes is the Directory and Component
-/// tables'; how the mod is started is its shortcuts' arguments (Age of Redemption's <c>-console -user AoR -chron aor_sp</c>).
-/// What it lays out is given as the folder it installs into, so the import reads it as it reads an installed mod.
+/// Reads a Windows Installer package (<c>.msi</c>) without running it, so that Vitomir can read inside an installer where it is able to.
+/// The package is a compound file (<see cref="CompoundFile"/>) of database tables and streams. Its files are in cabinets
+/// (<see cref="Cabinet"/>), inside it or next to it, keyed by the File table; where each goes comes from the Directory and Component
+/// tables; and how the mod is started comes from its shortcuts' arguments (Age of Redemption's <c>-console -user AoR -chron aor_sp</c>).
+/// What it lays out is given as the folder it installs into, so that the import reads it as it reads an installed mod. [Q157]
 /// </summary>
 public sealed class WindowsInstaller
 {
@@ -35,7 +35,7 @@ public sealed class WindowsInstaller
         if (!streams.ContainsKey("!_StringPool") || !streams.ContainsKey("!_Columns"))
             throw new InvalidDataException($"{what} is a compound file but not a Windows Installer package");
 
-        // The string pool: entry n is string n (0 is no string); a zero length with references says the length is in the next entry.
+        // The string pool: entry n is string n (0 is no string); a zero length with references means the length is in the next entry.
         var pool = Stream("!_StringPool");
         var data = Stream("!_StringData");
         int codepage = (pool[0] | pool[1] << 8) | (pool[2] | (pool[3] & 0x7f) << 8) << 16;
@@ -78,7 +78,7 @@ public sealed class WindowsInstaller
             return dirPaths[key] = full;
         }
 
-        // The cabinets: in the package (a Media row's "#name" is its stream) or beside it.
+        // The cabinets: in the package (a Media row's "#name" is its stream) or next to it.
         var cabinets = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
         foreach (var m in Table("Media"))
             if (m["Cabinet"] is string cab && cab.Length > 0)
@@ -121,7 +121,7 @@ public sealed class WindowsInstaller
         catch (NotSupportedException) { return Encoding.Latin1; }
     }
 
-    /// <summary>A Windows Installer stream's stored name decoded (its tables are <c>!Name</c>).</summary>
+    /// <summary>Decodes a Windows Installer stream's stored name (its tables are <c>!Name</c>).</summary>
     public static string Decode(string stored)
     {
         var s = new StringBuilder();
@@ -135,7 +135,7 @@ public sealed class WindowsInstaller
         return s.ToString();
     }
 
-    /// <summary>A name as the tables write it (<c>short|long</c>): the long one.</summary>
+    /// <summary>Returns the long name from a name as the tables write it (<c>short|long</c>).</summary>
     static string LongName(string name) => name.Contains('|') ? name[(name.IndexOf('|') + 1)..] : name;
 
     byte[] Stream(string decoded) => cfb.Read(streams[decoded]);
@@ -143,7 +143,7 @@ public sealed class WindowsInstaller
     IEnumerable<Dictionary<string, object?>> Table(string name) =>
         columns.TryGetValue(name, out var list) && streams.ContainsKey("!" + name) ? Rows("!" + name, list) : [];
 
-    /// <summary>A table's rows. A table is stored column by column; a string is its number in the pool, an integer is kept with its top bit flipped.</summary>
+    /// <summary>Returns a table's rows. A table is stored column by column; a string is stored as its number in the pool, and an integer with its top bit flipped.</summary>
     List<Dictionary<string, object?>> Rows(string stream, List<(string Name, int Type)> cols)
     {
         var bytes = Stream(stream);

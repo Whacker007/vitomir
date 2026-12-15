@@ -2,14 +2,13 @@
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 // The frame's input as the host handed it in (the pushed frame).
 using Vitomir.Platform.Modules;
-using Vitomir.Platform.Render.Classic;
 
 namespace Vitomir.Classic;
 
 /// <summary>
-/// **The input the host handed in, as the controller reads it**: the tape's live side (<see cref="InputTape.Live"/>) and the
+/// The input the host handed in, as the controller reads it: the tape's live side (<see cref="InputTape.Live"/>) and the
 /// opening films' own reading. Earlier, each poll pulled the host's next event (SDL's queue, through the picture); the
-/// host gathers the events since the last frame before it runs the frame (<see cref="HostFrame.Input"/>) and they wait here, oldest
+/// host gathers the events since the last frame before it runs the frame (the program's <c>IProgram.FrameInput</c>) and they wait here, oldest
 /// first, until the frame reads them. A frame that reads none (a run's start, the title drawn once) leaves them for the next, as
 /// SDL's queue kept them. What is not an event — the buttons and keys held, the modifiers, the picture's size, the clipboard, a
 /// replay's window put to its recorded size — is still the host's, asked as before.

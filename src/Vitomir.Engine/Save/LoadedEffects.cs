@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// An effect's looks through a save and a load (ours, the repair `loadedeffects`): what every save records of
+// An effect's looks through a save and a load (Vitomir's own, the repair `loadedeffects`): what every save records of
 // them, and what a load makes again. The record kept while the game runs is
 // `World/EffectMade.cs`.
 using System.Numerics;
@@ -13,7 +13,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Save;
 
 /// <summary>
-/// **An effect's glow, pad, trail and frozen pose, kept through a save** (ours; the repair <c>loadedeffects</c>,
+/// An effect's glow, pad, trail and frozen pose, kept through a save (Vitomir's own; the repair <c>loadedeffects</c>,
 /// <see cref="Repairs.LoadedEffects"/> — always done, with no switch: it is a
 /// pure bug, so it is fixed with no option to turn it off).
 ///
@@ -29,21 +29,21 @@ namespace Vitomir.Engine.Save;
 /// it does not go through the apply, so the script is never told
 /// <c>effectstarted</c> — it hears <c>restored</c>, which no shipped effect
 /// script answers. The one thing the load does about effects' looks is the opposite: the post-load pass
-/// **takes off** Earth Meld and Mist Form, the two whose looks a character could not be left without.
-/// So in 1.1 a load leaves every other effect on with none of what its script made. **That is what
-/// 1.1 does**: in the base game the visual effects are not preserved on save and
+/// <b>takes off</b> Earth Meld and Mist Form, the two whose looks a character could not be left without.
+/// So in 1.1 a load leaves every other effect on with none of what its script made. <b>That is what
+/// 1.1 does</b>: in the base game the visual effects are not preserved on save and
 /// load; the rest of this explains why.
 ///
-/// **Every save writes what there is to make again** (<see cref="Capture"/>), as an extra 1.1's record lacks and
+/// <b>Every save writes what there is to make again</b> (<see cref="Capture"/>), as an extra 1.1's record lacks and
 /// nothing but this file reads: with each effect, the things its script made that are still there
 /// (<see cref="EffectSave.Made"/>) and the shells it set that are still on (<see cref="EffectSave.Shells"/>).
-/// **A load makes them again** (<see cref="Remake"/>): each thing from its template **under the
-/// GUID it had** — the script kept that number and removes the thing by it when the effect ends — where it was
+/// <b>A load makes them again</b> (<see cref="Remake"/>): each thing from its template <b>under the
+/// GUID it had</b> — the script kept that number and removes the thing by it when the effect ends — where it was
 /// and riding what it rode; each shell as it stood, its ramp where it was. The script is not run, and nothing
 /// is made for an effect that is no longer on. A save with no record — every one from before the record was
 /// written — loads exactly as it did.
 ///
-/// **What a load made again goes when its effect goes** (<see cref="Ended"/>). The script's own
+/// <b>What a load made again goes when its effect goes</b> (<see cref="Ended"/>). The script's own
 /// <c>effectended</c> is told first and takes what it can — it removes its pad by the number it kept and ends its
 /// shell. But not every script keeps its number: <c>EffectDiscTheftOfVitae</c> and
 /// <c>EffectDiscTongueOfTheAsp</c> hold their beam's GUID in a field and declare no <c>save</c>, so after a load
@@ -52,17 +52,17 @@ namespace Vitomir.Engine.Save;
 /// is still the effect's and would stay (<see cref="ModelFx.ShellEndsByItself"/>: a flash is left to fade) is ended. Only what a load made again: in a game that was never loaded nothing here
 /// runs, and what a script leaves behind is left.
 ///
-/// **A model the script froze is frozen again in its pose** (of Prison of Ice's pose:
+/// <b>A model the script froze is frozen again in its pose</b> (of Prison of Ice's pose:
 /// <i>"Yes."</i>). <c>FreezeAnimations</c> sets the model's bit 0x20000 — in the flag word the reader throws away —
 /// so in 1.1 a load leaves the prisoner held by the rules (<c>ef_disc_prisonofice2</c> is IMMOBILIZE, which is
 /// saved) and standing at ease under the ice. The freeze is marked the effect's as the script sets it
 /// (<see cref="ModelFx.FrozenEffect"/>), a save writes the pose the model stands in
 /// (<see cref="EffectSave.Frozen"/>, <c>ThingAnimation.KeepPose</c>), and <see cref="Remake"/> freezes the model
-/// again in it (<c>ThingAnimation.HoldPose</c>): the pose laid in with the mixer's own fade, **no channel put
-/// back**, so what the character plays and every tag it will cross are what the load gave it. The script's
+/// again in it (<c>ThingAnimation.HoldPose</c>): the pose laid in with the mixer's own fade, <b>no channel put
+/// back</b>, so what the character plays and every tag it will cross are what the load gave it. The script's
 /// <c>EndEffect</c> unfreezes it; if a script did not, <see cref="Ended"/> does.
 ///
-/// **Only what nothing can touch** (<see cref="Looks"/>): a prop no save keeps, with no collision shape, no
+/// <b>Only what nothing can touch</b> (<see cref="Looks"/>): a prop no save keeps, with no collision shape, no
 /// script of its own and no time to live. That is every lasting thing the install's effect scripts make
 /// (<c>EffectLooksTests</c>), and it is what lets the repair be declared presentation. A burst that ends by itself
 /// (<c>blueMagic</c>, a shockwave: a template with a <c>TIMER</c>) is not kept: made again it would start over.
@@ -72,7 +72,7 @@ public static class LoadedEffects
     static readonly ILogger log = Diag.For(typeof(LoadedEffects).FullName!);
 
     /// <summary>
-    /// Whether <paramref name="thing"/> is one of an effect's looks that a save records: in the world, never
+    /// Returns whether <paramref name="thing"/> is one of an effect's looks that a save records: in the world, never
     /// saved (<see cref="WorldThing.Flag.SaveNever"/>), a prop with no collision shape and no script, and not
     /// on a timer of its own (<see cref="WorldThing.ExpireAt"/>).
     /// </summary>
@@ -195,10 +195,10 @@ public static class LoadedEffects
     public static int Swept(Location place) => again.TryGetValue(place, out var made) ? made.Swept : 0;
 
     /// <summary>
-    /// **The switch point** (ours). After a load's things, links and effects are back and 1.1's post-load pass
+    /// The switch point (Vitomir's own). After a load's things, links and effects are back and 1.1's post-load pass
     /// has run (<see cref="PostLoad.FixUp"/>, which takes Earth Meld and Mist Form off): for every effect still
     /// on that <see cref="Loaded"/> kept, what its record names is made again. A thing whose parent, or a shell
-    /// whose model, is not back yet — the party comes after the place — waits for the next call. Answers how
+    /// whose model, is not back yet — the party comes after the place — waits for the next call. Returns how
     /// many things, shells and frozen poses it put back.
     /// </summary>
     public static int Remake(Location place)
@@ -235,7 +235,7 @@ public static class LoadedEffects
     }
 
     /// <summary>
-    /// One thing made again: true when it was, false when it cannot be (said in the log), null when what it
+    /// One thing made again: true when it was, false when it cannot be (logged), null when what it
     /// rides is not back yet.
     /// </summary>
     static bool? Thing(Location place, Waiting w, EffectThingSave s)

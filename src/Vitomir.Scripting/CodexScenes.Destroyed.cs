@@ -35,7 +35,7 @@ public sealed partial class CodexScenes
     /// The deletions due at the things' tick (the thing's deleting destructor), in the order the things were destroyed. 1.1 deletes each at its own place in the
     /// world's walk — this frame for a thing after the destroyer in the list, the next for one before
     /// it; Vitomir, which runs the frame stage by stage, deletes them all as the scripts' part of the
-    /// tick begins (ours). A thing destroyed in the timers' stage is deleted at the next frame's
+    /// tick begins (Vitomir's own). A thing destroyed in the timers' stage is deleted at the next frame's
     /// tick, as it is in 1.1.
     /// </summary>
     void DeleteDoomed()
@@ -69,11 +69,9 @@ public sealed partial class CodexScenes
         var own = live.Where(l => l.Thing == thing.Guid).ToArray();
         // Still found by its GUID while they hear of it: 1.1 lets the GUID go after the teardown.
         using var still = location?.Deleting(thing);
-        // The thing's own script first, with capture id 0...
-        foreach (var l in own) SayDestroyed(l.Name, l.Script, thing.Guid, 0);
-        // ...then every capture, down the thing's list, each with its id.
-        foreach (var hold in thing.Captures.ToArray())
-            if (ScriptOf(hold.Script) is { } holder) SayDestroyed(holder.Name, holder.Script, thing.Guid, hold.Id);
+        // Raised as the world's trigger, told (Heard) as before.
+        if (location is { } loc) loc.Guids.Platform.Raise(ClassicTriggers.Destroyed, loc, this, thing, null);
+        else TellDestroyed(thing);
         // Every hold on it released.
         thing.Captures.Clear();
         // Its own script freed — its timers, its holds on other things, the script.
@@ -83,6 +81,14 @@ public sealed partial class CodexScenes
             Freed(l.Guid, location);
             live.Remove(l);
         }
+    }
+
+    /// <summary>`destroyed` told: the thing's own script first, with capture id 0, then every capture down its list, each with its id.</summary>
+    void TellDestroyed(WorldThing thing)
+    {
+        foreach (var l in live.Where(l => l.Thing == thing.Guid).ToArray()) SayDestroyed(l.Name, l.Script, thing.Guid, 0);
+        foreach (var hold in thing.Captures.ToArray())
+            if (ScriptOf(hold.Script) is { } holder) SayDestroyed(holder.Name, holder.Script, thing.Guid, hold.Id);
     }
 
     /// <summary>`destroyed(thingGuid, captureId)`, class slot 16.</summary>

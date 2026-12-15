@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The ten repairs' declarations (ours): defects always corrected, with no switch.
+// The ten repairs' declarations (Vitomir's own): defects always corrected, with no switch.
 namespace Vitomir.Engine.Features;
 
 public static partial class GameFeatures
@@ -57,6 +57,13 @@ public static partial class GameFeatures
         {
             Title = "Pack Cells",
             Takes = [Points.Mend], Reads = [Data.ItemCell], Changes = [Data.ItemCell], Tolerates = ["qol.dropcells"],
+        },
+        // Stow.Repack: 1.1's repack re-places the pack largest first and leaves an item its layout cannot fit
+        // again owned and in no container. Here the pack is put back as it was. It changes what a character carries.
+        new(FeatureKind.Repair, World.Repairs.RepackKeeps, "a full pack's rearranging never loses an item: when it cannot fit everything again, the pack stays as it was")
+        {
+            Title = "Repack Keeps",
+            Takes = [Points.Repack], Changes = [Data.Worn],
         },
         // InventoryPass.Draw (and StatusBarPass.Draw): 1.1 loads `<icon>_R` beside every icon and shows
         // a null bitmap where the install has none. Here the plain icon is kept. A picture:

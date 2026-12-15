@@ -8,7 +8,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The sphere's walk down a sector's collision tree**, found by the
+/// The sphere's walk down a sector's collision tree, found by the
 /// A comparison with 1.1 in the original's surface query:
 /// the light blobs, the explosion decals and the blob shadows count a surface only when the walk
 /// marks its plane. Detail surfaces are not in the tree, so in 1.1 none of the three lands on one;

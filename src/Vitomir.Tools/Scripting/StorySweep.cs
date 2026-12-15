@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 // Part of vitomir-tools.
-// The story sweep (ours): every single-player chronicle's every place started as the game starts
+// The story sweep (Vitomir's own): every single-player chronicle's every place started as the game starts
 // it and run for a minute with nobody watching, to find what breaks in chapters nobody has played yet.
 using System.Diagnostics;
 using System.Globalization;
@@ -17,11 +17,12 @@ using Vitomir.Engine.Rpg;
 using Vitomir.Engine.Vfs;
 using Vitomir.Engine.World;
 using Vitomir.Formats;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Scripting;
 
 /// <summary>
-/// **Ours — a diagnostic, not the game.** Starts every place of every single-player chronicle
+/// Vitomir's own — a diagnostic, not the game. Starts every place of every single-player chronicle
 /// (<c>Chronicles/*.nsc</c> without the multiplayer bit) the way a new game or an arrival starts
 /// one — the level and the chronicle's scene loaded with the chronicle's player in it, the player's
 /// <c>.npc</c> sheet, kit and disciplines, the minds woken, a session and a campaign, the level's
@@ -51,9 +52,9 @@ public sealed class StorySweep(GameFiles files, CodexCompiler compiler)
     public float Buff { get; init; }
 
     /// <summary>
-    /// <c>--story-save-check</c> (ours): after the scene's run, the game is **saved, the save
-    /// written and read back, loaded as the game loads it** (the chronicle, the place built from its
-    /// record, the party, the session, the scripts armed, restored and begun) **and saved again**, and the
+    /// <c>--story-save-check</c> (Vitomir's own): after the scene's run, the game is <b>saved, the save
+    /// written and read back, loaded as the game loads it</b> (the chronicle, the place built from its
+    /// record, the party, the session, the scripts armed, restored and begun) <b>and saved again</b>, and the
     /// two saves are compared part for part. A field a save writes and a load does not put back — or puts
     /// back somewhere else — shows as a difference; so does anything a load does on purpose (a
     /// `beginscene`'s side effects), which the report names. Then the loaded game is run ten seconds, and
@@ -62,7 +63,7 @@ public sealed class StorySweep(GameFiles files, CodexCompiler compiler)
     public bool SaveCheck { get; init; }
 
     /// <summary>
-    /// <c>--story-sweep-net</c> (ours): the multiplayer chronicles' places instead of the single-player ones, each started as a
+    /// <c>--story-sweep-net</c> (Vitomir's own): the multiplayer chronicles' places instead of the single-player ones, each started as a
     /// host starts it — a game server hosting it, the network's natives in place (`Codex.NetIsConnected` true, the host's
     /// places), the host playing the sweep's player and nobody joined — so a script's network branches run, as Age of Redemption's cooperative chronicle (`newaor`)
     /// and 1.1's own multiplayer stories take them. The save check is a single player's and is not run with it.
@@ -120,7 +121,7 @@ public sealed class StorySweep(GameFiles files, CodexCompiler compiler)
 
     /// <summary>The kinds of finding, most serious first — the summary's order.</summary>
     public static readonly string[] Kinds =
-        ["exception", "save", "script-failure", "script-says", "log-error", "log-warning", "native-missing", "film", "note"];
+        ["exception", "save", "world", "script-failure", "script-says", "log-error", "log-warning", "native-missing", "film", "note"];
 
     /// <summary>Game time each scene is run for, in seconds.</summary>
     public const float DefaultSeconds = 60f;
@@ -132,7 +133,7 @@ public sealed class StorySweep(GameFiles files, CodexCompiler compiler)
     public const int GiveUpAfter = 30;
 
     /// <summary>
-    /// Every place to start: each single-player chronicle's locations in file order with the scene the
+    /// Returns every place to start: each single-player chronicle's locations in file order with the scene the
     /// line names (the one with none is started with its level's world alone), then the chapter
     /// scenes of each level no line names, on the location of that level whose own scene is of the
     /// same chapter — or the latest chapter before it, or the first. A scene is a level's when its
@@ -358,6 +359,10 @@ public sealed class StorySweep(GameFiles files, CodexCompiler compiler)
                                   + $" at {result.Seconds:0.0}s";
             }
             result.Finished = result.Seconds >= seconds - Step / 2 && inRow < GiveUpAfter;
+            // Every thing of the places loaded an entity of the game's platform world, named by its GUID, its time the clock (Vitomir's own).
+            var world = place.Guids.Platform.Check([place, .. campaign.Resident.Values], sim.Seconds);
+            foreach (var problem in world.Problems.Take(5)) result.Findings.Add(new("world", problem, ""));
+            if (world.Problems.Count > 5) result.Findings.Add(new("world", $"and {world.Problems.Count - 5} more", ""));
             result.Things = place.Things.Count(t => t.InWorld);
             result.Minds = minds.All.Length;
             result.MindsActed = minds.All.Count(m => m.Moves > 0);
@@ -537,7 +542,7 @@ public sealed class StorySweep(GameFiles files, CodexCompiler compiler)
     }
 
     /// <summary>
-    /// What a load changes **on purpose**, as 1.1's does, taken out before the comparison:
+    /// What a load changes <b>on purpose</b>, as 1.1's does, taken out before the comparison:
     /// a place's thing list comes back turned round (the load links each record at
     /// the head); and a character with a mind — not player-type — has its discipline list turned round
     /// by the load and its AI file's disciplines learnt again as its mind is made,
@@ -586,15 +591,15 @@ public sealed class StorySweep(GameFiles files, CodexCompiler compiler)
     }
 
     /// <summary>
-    /// A thing's own differences a load makes on purpose (2026-12-02, the whole game's sweep read thing by thing):
+    /// A thing's own differences a load makes on purpose (the whole game's sweep, read thing by thing):
     /// <list type="bullet">
-    /// <item>**a character on a `WalkCycle` beat faces its next point** — its `restored` sends it on, as 1.1's does, a
+    /// <item><b>a character on a `WalkCycle` beat faces its next point</b> — its `restored` sends it on, as 1.1's does, a
     /// walk being unsaved: its heading is set aside;</item>
-    /// <item>**a capture list comes back in another order** (each script made again newest first, and 1.1's `CaptureThing` keeps a
+    /// <item><b>a capture list comes back in another order</b> (each script made again newest first, and 1.1's `CaptureThing` keeps a
     /// hold where it is): compared as a set;</item>
-    /// <item>**Stephansdom's weight goes home** (the repair `pendulumhome`, `CodexScenes.Pendulum.cs`): where it is and its swing
+    /// <item><b>Stephansdom's weight goes home</b> (the repair `pendulumhome`, `CodexScenes.Pendulum.cs`): where it is and its swing
     /// are set aside;</item>
-    /// <item>**a thing made while the game ran, saved standing on nothing, is put on the floor** as its mind is made (ours: 1.1 reads
+    /// <item><b>a thing made while the game ran, saved standing on nothing, is put on the floor</b> as its mind is made (Vitomir's own: 1.1 reads
     /// it back onto no surface and its first step finds one): the lift and the home it gets are set aside.</item>
     /// </list>
     /// </summary>
@@ -714,7 +719,7 @@ public sealed class StorySweep(GameFiles files, CodexCompiler compiler)
     /// null for all), one after another, the report rewritten after each so a sweep that dies leaves
     /// everything before it — and <c>story-progress.txt</c> names the scene it died in. A scene that
     /// hangs (<see cref="HangMs"/>) is written as such and ends the sweep, since its thread cannot be
-    /// stopped; the rest can be run with <c>--story-sweep-only</c>. Answers 0, or 3 after a hang.
+    /// stopped; the rest can be run with <c>--story-sweep-only</c>. Returns 0, or 3 after a hang.
     /// </summary>
     public static int Sweep(GameFiles files, CodexCompiler compiler, string dir, string? only, float seconds, TextWriter log, float buff = 0f,
                             bool saveCheck = false, bool net = false)

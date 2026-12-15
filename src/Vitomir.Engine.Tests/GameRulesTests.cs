@@ -9,7 +9,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The rules file** (ours): the game's rule numbers as keys of a <c>rules.cfg</c>, 1.1's numbers the defaults. These tests read and
+/// The rules file (Vitomir's own): the game's rule numbers as keys of a <c>rules.cfg</c>, 1.1's numbers the defaults. These tests read and
 /// build rules without touching <see cref="GameRules.Current"/>; the ones that play a game by changed rules are
 /// <see cref="GameRulesInForceTests"/>, which run alone.
 /// </summary>
@@ -22,29 +22,59 @@ public class GameRulesTests
         return dir?.FullName ?? throw new DirectoryNotFoundException("the source tree");
     }
 
-    /// <summary>The Classic module's shipped copy, in the source tree.</summary>
-    static string Shipped => Path.Combine(Root(), "src", "Vitomir.Modules.Classic", "Data", RulesFile.FileName);
-
     /// <summary>
-    /// **The shipped <c>rules.cfg</c> is the code's**: written from the defaults, it is the checked-in file to the byte. Run with
-    /// <c>VITOMIR_WRITE_RULES=1</c> to write it again after a key changes.
+    /// The player's copy (2.0): every key listed at its default and commented out, so it resolves to the defaults with no key its
+    /// own; and the uncommented file the same text writes (the defaults written plainly) reads back to every key from it.
     /// </summary>
     [Fact]
-    public void The_shipped_rules_file_is_written_from_the_code()
+    public void The_players_copy_lists_every_key_commented_out_and_resolves_to_the_defaults()
     {
-        string made = RulesFile.Write();
-        if (Environment.GetEnvironmentVariable("VITOMIR_WRITE_RULES") == "1") File.WriteAllText(Shipped, made);
-        Assert.True(File.Exists(Shipped), $"{Shipped} is missing: run this test with VITOMIR_WRITE_RULES=1");
-        Assert.True(made == File.ReadAllText(Shipped).Replace("\r\n", "\n"),
-            "the shipped rules.cfg has drifted from the code: run this test with VITOMIR_WRITE_RULES=1 and check the file in");
+        string copy = RulesFile.Write(commented: true);
+        foreach (var key in RuleKey.All) Assert.Contains($"\n; {key.Name} = ", copy, StringComparison.Ordinal);
+        var read = RulesFile.Resolve([RulesLayer.Of(RulesFile.Classic, copy)]);
+        Assert.Empty(read.Said);
+        Assert.True(read.Rules.IsDefault);
+        Assert.All(RuleKey.All, k => Assert.Equal(RulesFile.Builtin, read.Sources[k]));
     }
 
     /// <summary>
-    /// **The defaults are today's constants, key for key**: each key's value as the file writes it (a float to the bit) is the number
-    /// the engine used before the file existed, pinned here; and the shipped file, read through the layers, gives the same.
+    /// The player's copy made once, a 1.x copy's changes carried: with no copy in the user folder, one is written; a key a player
+    /// changed in the program folder's old copy is uncommented with their number, the rest commented; a second start leaves the copy
+    /// as the player has it.
     /// </summary>
     [Fact]
-    public void The_defaults_are_todays_constants_key_for_key_and_the_shipped_file_reads_back_to_them()
+    public void The_players_copy_is_made_once_with_an_old_copys_changes_carried_over()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "vitomir-rules-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Directory.CreateDirectory(root);
+            string old = Path.Combine(root, "old.cfg"), mine = Path.Combine(root, "user", RulesFile.FileName);
+            File.WriteAllText(old, RulesFile.Write().Replace("\nCriticalMargin = ", "\nCriticalMargin = 55 ; was ", StringComparison.Ordinal));
+            string? said = RulesFile.EnsurePlayerCopy(mine, old);
+            Assert.NotNull(said);
+            Assert.Contains("Combat.CriticalMargin", said, StringComparison.Ordinal);
+            string text = File.ReadAllText(mine);
+            Assert.Contains("\nCriticalMargin = 55\n", text, StringComparison.Ordinal);
+            Assert.Contains("\n; HitMargin = ", text, StringComparison.Ordinal);
+            var read = RulesFile.Resolve(RulesFile.Layers(mine, []));
+            Assert.Equal(55, read.Rules.Combat.CriticalMargin);
+            Assert.Equal(RulesFile.Classic, read.Sources[RuleKey.Find("Combat.CriticalMargin")!]);
+            Assert.Equal(RulesFile.Builtin, read.Sources[RuleKey.Find("Combat.HitMargin")!]);
+
+            File.WriteAllText(mine, "[Combat]\nCriticalMargin = 70\n");                  // the player's own edit afterwards
+            Assert.Null(RulesFile.EnsurePlayerCopy(mine, old));                           // kept as it is
+            Assert.Equal(70, RulesFile.Resolve(RulesFile.Layers(mine, [])).Rules.Combat.CriticalMargin);
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
+
+    /// <summary>
+    /// The defaults are today's constants, key for key: each key's value as the file writes it (a float to the bit) is the number
+    /// the engine used before the file existed, pinned here; and the file written plainly, read through the layers, gives the same.
+    /// </summary>
+    [Fact]
+    public void The_defaults_are_todays_constants_key_for_key_and_the_written_file_reads_back_to_them()
     {
         var defaults = GameRules.Defaults();
         var missing = RuleKey.All.Where(k => !Expected.ContainsKey(k.Id)).Select(k => k.Id).ToList();
@@ -53,7 +83,7 @@ public class GameRulesTests
         var wrong = RuleKey.All.Where(k => k.Format(defaults) != Expected[k.Id]).Select(k => $"{k.Id} = {k.Format(defaults)}, not {Expected[k.Id]}").ToList();
         Assert.Empty(wrong);
 
-        var read = RulesFile.Resolve([RulesLayer.Of(RulesFile.Classic, File.ReadAllText(Shipped), Shipped)]);
+        var read = RulesFile.Resolve([RulesLayer.Of(RulesFile.Classic, RulesFile.Write())]);
         Assert.Empty(read.Said);
         Assert.True(read.Rules.IsDefault);
         Assert.Equal(defaults.Hash(), read.Rules.Hash());
@@ -180,7 +210,7 @@ public class GameRulesTests
     }
 
     [Fact]
-    public void The_layers_are_the_classic_modules_file_then_each_modules_in_order()
+    public void The_layers_are_the_players_file_then_each_modules_in_order()
     {
         string root = Path.Combine(Path.GetTempPath(), "vitomir-rules-" + Guid.NewGuid().ToString("N"));
         try
@@ -190,7 +220,7 @@ public class GameRulesTests
             File.WriteAllText(Path.Combine(classic, "Data", RulesFile.FileName), "[Combat]\nCriticalMargin = 60\n");
             File.WriteAllText(Path.Combine(a, RulesFile.FileName), "[Combat]\nCriticalMargin = 40\n");
             File.WriteAllText(Path.Combine(b, RulesFile.FileName), "[Combat]\nCriticalMargin = 45\n");
-            var layers = RulesFile.Layers(classic, [("a", a), ("c", none), ("b", b)]).ToList();
+            var layers = RulesFile.Layers(Path.Combine(classic, "Data", RulesFile.FileName), [("a", a), ("c", none), ("b", b)]).ToList();
             Assert.Equal([RulesFile.Classic, "a", "b"], layers.Select(l => l.Source));
             Assert.Equal(45, RulesFile.Resolve(layers).Rules.Combat.CriticalMargin);
         }
@@ -489,7 +519,7 @@ public class GameRulesTests
 }
 
 /// <summary>
-/// **A game played by changed rules** (ours): these put rules in force (<see cref="GameRules.Current"/>, the process's) and put the
+/// A game played by changed rules (Vitomir's own): these put rules in force (<see cref="GameRules.Current"/>, the process's) and put the
 /// defaults back, so they run alone.
 /// </summary>
 [Collection(nameof(GameRulesInForceTests))]

@@ -23,7 +23,7 @@ public static class DropCash
     public const string Button = "invGoldButton";
 
     /// <summary>
-    /// Whether a point of the pack is on the coin button — the test both the press and the release
+    /// Returns whether a point of the pack is on the coin button — the test both the press and the release
     /// make. The `.nui` reader lowercases every line before it splits it (as the engine's does), so
     /// the name <see cref="InventoryPane.ButtonAt"/> hands back is `invgoldbutton`, and the test has
     /// to ignore case: an exact comparison with <see cref="Button"/> never matched, and the button
@@ -87,11 +87,11 @@ public static class DropCash
 
     /// <summary>
     /// A `GoldBag` (looked up by that name) made, holding <paramref name="amount"/>,
-    /// and put down **beside** <paramref name="at"/> through the placement a death's loot
+    /// and put down <b>beside</b> <paramref name="at"/> through the placement a death's loot
     /// takes (the placement with distance 0 and flags 0xb, <see cref="Location.PlaceNear"/>) —
     /// not on the dropper's feet, which is where Vitomir's spawn put it until a comparison with 1.1
-    /// library. The bag, or null when there is no place or no such template. **Which bag is the
-    /// chronicle's**: 1.1 picks it at random from the templates its metafile's <c>CASH</c> line names
+    /// library. The bag, or null when there is no place or no such template. <b>Which bag is the
+    /// chronicle's</b>: 1.1 picks it at random from the templates its metafile's <c>CASH</c> line names
     /// (<see cref="ChronicleCash"/>) — a `GoldBag` or `goldCoins` in Prague, `cashUK` in
     /// London — and makes a `GoldBag` only when no chronicle is loaded or it named none. Until the
     /// A comparison with 1.1 this page said nothing filled that table; the metafile's reader does.

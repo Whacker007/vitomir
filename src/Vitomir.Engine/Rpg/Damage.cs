@@ -86,7 +86,7 @@ public static class Damage
                              Anim.MotionSets? motions = null)
     {
         // A player's machine in a network game hurts nobody: the host decides every blow, and its
-        // snapshot carries the health and the death (ours, after 1.1's design
+        // snapshot carries the health and the death (Vitomir's own, after 1.1's design
         // in which the client applies the host's hit and death messages, 0xd and
         // 0xf). What flies and bursts there is a picture of what the host's does.
         if (Net.NetOrders.Mode(target.Place) == Net.NetMode.Client) return new Harm(0f, false, true);
@@ -157,12 +157,12 @@ public static class Damage
     public const int ShieldMode = 0x70;
 
     /// <summary>
-    /// **The block** (read in a comparison with 1.1): a **melee** blow soaked away
-    /// entirely, on a character with something in its **off hand** (a shield or a
+    /// The block (read in a comparison with 1.1): a <b>melee</b> blow soaked away
+    /// entirely, on a character with something in its <b>off hand</b> (a shield or a
     /// torch) that is not busy, not dead and not restrained, plays <see cref="ShieldMode"/> on the
     /// action channel at thirty frames a second. Only the motion: the
     /// action, the busy time and the flinch clock are left as they were, so the character carries on
-    /// with whatever it was doing. A set without the mode plays nothing. Answers whether it played.
+    /// with whatever it was doing. A set without the mode plays nothing. Returns whether it played.
     /// </summary>
     public static bool Block(WorldThing thing, Actor actor, HitKind kind, int nowMs)
     {
@@ -327,7 +327,7 @@ public static class Damage
         // Everything this character put on anybody that is meant to die with it.
         EffectRuntime.RemoveCreatedBy(thing);
 
-        // Killing certain people costs the killer Humanity — the price on terrorising a city. The
+        // Killing certain people costs the killer Humanity — the price on terrorizing a city. The
         // **last** thing the death does in single player, so its message follows any
         // experience's; and the killer is the one **credited** with the kill
         // (the shooter of an arrow, bullet or discipline shot, the maker of a blast), not the shot
@@ -367,10 +367,10 @@ public static class Damage
 
     /// <summary>
     /// The six death modes the engine names, by the id it plays them with — indices into
-    /// <see cref="NmsMotionSet.BodyModes"/>, which is the engine's own table (its initialiser
+    /// <see cref="NmsMotionSet.BodyModes"/>, which is the engine's own table (its initializer
     /// fills its mode table, one slot per mode in index order).
     ///
-    /// **Only three of the six can ever play.** No shipped motion set contains
+    /// <b>Only three of the six can ever play.</b> No shipped motion set contains
     /// <c>deathdramatic</c>, <c>deathclawed</c> or <c>deahtsun</c> — and that last is the engine's
     /// own spelling, a typo for <c>deathsun</c>, so even a set that provided one could not be asked
     /// for it.
@@ -383,7 +383,7 @@ public static class Damage
 
     /// <summary>
     /// Above this much damage in the killing blow the character drops where it stands rather than
-    /// folding up slowly (19.0). Note which way round it is: the **big** hit gets the
+    /// folding up slowly (19.0). Note which way round it is: the <b>big</b> hit gets the
     /// quick death.
     /// </summary>
     public const float QuickDeathDamage = 19f;
@@ -422,7 +422,7 @@ public static class Damage
     /// thrown motion plays on, and the `Throwdeath` tag lays the body down (<see cref="SpecialMove.Throwdeath"/>).
     /// </summary>
     /// <returns>
-    /// The mode that actually played, or 0. **The caller needs this**, because the skeleton death
+    /// The mode that actually played, or 0. <b>The caller needs this</b>, because the skeleton death
     /// below is handed the same number: the death resolves the fallback, plays it on the body, and
     /// then passes the *resolved* mode into the skeleton death so the skeleton falls the same way.
     /// </returns>
@@ -455,7 +455,7 @@ public static class Damage
     }
 
     /// <summary>
-    /// Whether this character turns to dust rather than leaving a body: a vampire that is not a
+    /// Returns whether this character turns to dust rather than leaving a body: a vampire that is not a
     /// party/multiplayer character, without THING_AF_NOSKELDEATH, whose SKELETON_ID names a
     /// `skeleton_&lt;n&gt;` template that exists. The caller supplies the last test, because only
     /// it knows the template set; with no test the id is assumed good.
@@ -477,7 +477,7 @@ public static class Damage
         && (mind.Mode == AiMode.PedWander || mind.Class.SearchStyle == 1);
 
     /// <summary>
-    /// Whether a discipline with `TARGET DEAD` may still be cast on this body: a party member for
+    /// Returns whether a discipline with `TARGET DEAD` may still be cast on this body: a party member for
     /// ever, anybody else only while the fade clock is still running. It stops the moment the fade
     /// *begins*, which is five seconds before the body disappears.
     /// </summary>
@@ -491,7 +491,7 @@ public static class Damage
     /// <list type="bullet">
     /// <item>permanent frenzy is cleared and a frenzy is ended (<see cref="Frenzy.End"/>);</item>
     /// <item>every effect but worn gear's comes off, and the ones a character is born with go back
-    /// on — `ef_decreasefrenzy` for a vampire **or a ghoul** (the birth only gives it to a vampire),
+    /// on — `ef_decreasefrenzy` for a vampire <b>or a ghoul</b> (the birth only gives it to a vampire),
     /// the two regenerations for a human;</item>
     /// <item>frenzy to 0, health, blood and mana to their fractions of the maxima, and Humanity back
     /// up to 20 if it had fallen below;</item>
@@ -568,7 +568,7 @@ public static class Damage
     /// The revive's teleport: the twelve words of the spawn transform
     /// over the live one, the sector under the new position taken when it
     /// differs from the thing's hint, and the collide shape set to 2, a cylinder. The walker
-    /// is put back on its ground where it now stands (ours: the engine's next step finds it).
+    /// is put back on its ground where it now stands (Vitomir's own: the engine's next step finds it).
     /// </summary>
     static void GoHome(WorldThing thing)
     {
@@ -591,10 +591,10 @@ public static class Damage
     public const float HumanityFloorOnRevive = 20f;
 
     /// <summary>
-    /// Takes Humanity off a killer, the way the original does: only a **vampire** that
+    /// Takes Humanity off a killer, the way the original does: only a <b>vampire</b> that
     /// carries `THING_AF_HUMANITYTRACK` is charged — in single player, and in a network game only on
     /// the host of a game made with Track Humanity (<paramref name="tracked"/>, `Net.NetAwards`). It is
-    /// the **base** stat that moves. Returns what was actually taken.
+    /// the <b>base</b> stat that moves. Returns what was actually taken.
     /// </summary>
     public static float LoseHumanity(Actor killer, float amount, bool tracked = true)
     {
@@ -621,7 +621,7 @@ public static class Damage
 
     /// <summary>
     /// The rest of the Humanity loss once Humanity is taken: the message log says so — <c>RPG_HUMANITYLOST</c>,
-    /// "%P lost some Humanity!", in the box's own colour — when the one who lost it is being steered,
+    /// "%P lost some Humanity!", in the box's own color — when the one who lost it is being steered,
     /// and the character says so when it is free to speak.
     /// </summary>
     public static void HumanityLost(WorldThing who)
@@ -668,7 +668,7 @@ public static class Damage
     }
 
     /// <summary>
-    /// Whether a killing blow blows the body apart instead of leaving it: THING_AF_ALWAYSGIBKILL,
+    /// Returns whether a killing blow blows the body apart instead of leaving it: THING_AF_ALWAYSGIBKILL,
     /// or THING_AF_CANGIBKILL with more than <see cref="GibDamage"/> damage. A gibbed
     /// body is destroyed on the spot — no corpse, no outline, nothing to raise.
     /// </summary>
@@ -693,13 +693,13 @@ public static class Damage
 
     /// <summary>
     /// The skeleton death: the vampire's body fades out over a second and a
-    /// **skeleton stands where it fell**, lasting five seconds before it goes too. The skeleton is
+    /// <b>skeleton stands where it fell</b>, lasting five seconds before it goes too. The skeleton is
     /// an ordinary thing spawned from `skeleton_&lt;SKELETON_ID&gt;`, so it is subject to the same
     /// expiry as anything else.
     ///
     /// Then, on the body (read in a comparison with 1.1): its shadows go (render flags `&amp;= ~0xC`,
-    /// DROP SHADOW and FULL SHADOW), it plays <see cref="DustNoise"/>, and **smoke comes
-    /// off it**: for every bone of its skeleton but the root, one roll on the shared stream
+    /// DROP SHADOW and FULL SHADOW), it plays <see cref="DustNoise"/>, and <b>smoke comes
+    /// off it</b>: for every bone of its skeleton but the root, one roll on the shared stream
     /// (<c>rand × 1/32767 &lt; 0.33</c>) hangs a
     /// <see cref="DustSmoke"/> on that bone, made at the body and attached with no offset and
     /// <c>0x8001</c>, gone in <see cref="Corpse.SmokeMs"/>. With no
@@ -759,12 +759,12 @@ public static class Damage
 
     /// <summary>
     /// Gibbing, the tail of the death's looks: for each of the eight piece indices the engine asks for
-    /// `gib_&lt;ACTOR_GIBCLASS&gt;_&lt;i&gt;` **twice** — sixteen spawns — and then destroys the
-    /// body on the spot. **A gibbed body leaves nothing**: no corpse, no outline, nothing to raise.
+    /// `gib_&lt;ACTOR_GIBCLASS&gt;_&lt;i&gt;` <b>twice</b> — sixteen spawns — and then destroys the
+    /// body on the spot. <b>A gibbed body leaves nothing</b>: no corpse, no outline, nothing to raise.
     ///
     /// The loop always asks for 0 through 7 whatever the class has, and a template that is not
     /// there is simply skipped, so the real piece counts are the shipped ones: 8 for class 2, 10
-    /// for class 3, 16 for class 4, 8 for class 5 — and **none at all for class 1**, which ships no
+    /// for class 3, 16 for class 4, 8 for class 5 — and <b>none at all for class 1</b>, which ships no
     /// `gib_1_*` templates, so a class-1 actor vanishes silently. That is the original's, and it is
     /// what makes the count worth asserting rather than assuming.
     /// </summary>
@@ -796,9 +796,9 @@ public static class Damage
     // --- the gib spray ---------------------------------------
 
     /// <summary>
-    /// Whether an ordinary blow throws a loose chunk (in the hit effects).
+    /// Returns whether an ordinary blow throws a loose chunk (in the hit effects).
     ///
-    /// **This is a roll, not a threshold** — it is the death path that uses the two damage
+    /// <b>This is a roll, not a threshold</b> — it is the death path that uses the two damage
     /// thresholds, and the two were conflated in this document's first reading. What the engine
     /// tests here is `rand01 × health &lt; 2 × damage`, against the health the blow has *already*
     /// been subtracted from. So the same blow sheds a chunk more and more readily as the victim
@@ -807,7 +807,7 @@ public static class Damage
     /// path cannot reach because that target is dead.
     ///
     /// The three gates around the roll: the actor must not carry `NOGIBSPRAY` (`0x08000000`, 96
-    /// templates), the blow must be **melee or an explosion** — a shot or an effect never sheds
+    /// templates), the blow must be <b>melee or an explosion</b> — a shot or an effect never sheds
     /// anything — and the actor must have a gib class.
     /// </summary>
     public static bool SpraysOnHit(Actor actor, HitKind kind, float damage, Rng rng)
@@ -827,8 +827,8 @@ public static class Damage
         && Gore.Spray(thing, GibTemplate(actor.GibClass, 0), Gore.HeadTag, rng) is not null ? 1 : 0;
 
     /// <summary>
-    /// How many chunks the killing blow throws (in the death effects): one over
-    /// <see cref="GibSprayFirst"/> damage and **another** over <see cref="GibSpraySecond"/>, so a
+    /// Returns how many chunks the killing blow throws (in the death effects): one over
+    /// <see cref="GibSprayFirst"/> damage and <b>another</b> over <see cref="GibSpraySecond"/>, so a
     /// blow over 19 throws two and a blow over 5 throws one. No roll here, and both are the same
     /// piece — `gib_&lt;class&gt;_0` — off the head.
     ///

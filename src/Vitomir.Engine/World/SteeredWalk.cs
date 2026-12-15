@@ -3,7 +3,7 @@
 namespace Vitomir.Engine.World;
 
 /// <summary>
-/// **The steered character's route is walked by the world, like everybody else's.** In the engine
+/// The steered character's route is walked by the world, like everybody else's. In the engine
 /// a walker is part of the thing, and the thing tick runs its update for every
 /// character with a route — the one the player steers included. The player's own input only
 /// *orders* a walk (the click's move order); it never steps one.
@@ -15,7 +15,7 @@ namespace Vitomir.Engine.World;
 /// `SendActorToPos(220)`, the run into Ecaterina's region that sets off the Embrace,
 /// left Christof standing for twenty seconds while the camera path played round him.
 ///
-/// Driving with the keys (ours) is still the viewer's: it cancels the route
+/// Driving with the keys (Vitomir's own) is still the viewer's: it cancels the route
 /// (<see cref="Player.Move"/>), so there is none here to walk. A character standing still is
 /// not stepped here either — the viewer's idle step (<c>Move</c> with no push) is what puts him
 /// back on his stand while nothing is ordered, as before.

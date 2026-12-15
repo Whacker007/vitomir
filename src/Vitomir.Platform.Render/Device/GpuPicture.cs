@@ -6,7 +6,7 @@ using SDL;
 namespace Vitomir.Platform.Render;
 
 /// <summary>
-/// **A frame's picture, as the host acquired it** (until then the old program's <c>HostPicture</c>): the command
+/// A frame's picture, as the host acquired it (until then the old program's <c>HostPicture</c>): the command
 /// buffer, the window's texture and its size. A frame controller hands it to what draws (the Classic glue's <c>Draw</c>s)
 /// and back to its host to present; it never touches the GPU's handles itself, which is why they are here, on the
 /// platform's renderer, and not in the controller.

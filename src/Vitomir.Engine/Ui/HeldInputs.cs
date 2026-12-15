@@ -1,14 +1,14 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// What each held key or button was handed on as (ours): the binding layer's memory, and the letting go
+// What each held key or button was handed on as (Vitomir's own): the binding layer's memory, and the letting go
 // of it on a focus change.
 namespace Vitomir.Engine.Ui;
 
 /// <summary>
-/// The inputs held down now, each with what the binding layer handed it on as (ours: the host's
+/// The inputs held down now, each with what the binding layer handed it on as (Vitomir's own: the host's
 /// <c>KeyInput</c> keeps SDL events here), so its release and its repeats are handed on as the same.
 /// <para>
-/// **A focus change lets go of all of them**: <see cref="LetGoAll"/> gives back everything held, in
+/// A focus change lets go of all of them: <see cref="LetGoAll"/> gives back everything held, in
 /// the order it went down, for the host to release, and forgets it. SDL does the same to its own
 /// keyboard when the window loses the focus (<c>SDL_ResetKeyboard</c>: a key-up for every key down), but
 /// those key-ups can miss the binding layer — a menu up takes them as they come — and a harness's held

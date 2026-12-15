@@ -1,8 +1,8 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The rest of the Options screens in our lettering (ours): Display, Advanced Display and Sound. 1.1's words are
+// The rest of the Options screens in Vitomir's lettering (Vitomir's own): Display, Advanced Display and Sound. 1.1's words are
 // read off its art where they lie (measured off the composed tiles; the art is the same in every copy of 1.1), taken
-// off it, and written again in ours where 1.1 set them, each in the middle of the box it sits in.
+// off it, and written again in Vitomir's where 1.1 set them, each in the middle of the box it sits in.
 using Vitomir.Formats;
 
 namespace Vitomir.Engine.Ui;
@@ -12,11 +12,16 @@ public static partial class MenuLettering
     /// <summary>
     /// One of 1.1's words on a screen's tiles: its text as 1.1 wrote it, where its ink lies (columns
     /// <paramref name="Left"/> to <paramref name="Right"/> − 1 and rows <paramref name="Top"/> to <paramref name="Bottom"/> − 1
-    /// of the 640 x 480 picture, top row first), its em in ours, and its style. Ours goes where 1.1's ink was: its middle
-    /// across, and its ink's middle down — which on a bar or a plate is the bar's middle, as 1.1 centred its words.
+    /// of the 640 x 480 picture, top row first), its em in Vitomir's own, and its style. Vitomir's goes where 1.1's ink was: its middle
+    /// across, and its ink's middle down — which on a bar or a plate is the bar's middle, as 1.1 centered its words.
+    /// <paramref name="Shown"/> is a word of Vitomir's own written in its place, where the box now holds something else; null
+    /// writes 1.1's word again.
     /// </summary>
-    public readonly record struct Label(string Text, int Left, int Right, int Top, int Bottom, float Em = PanelEm, string Style = PanelStyle)
+    public readonly record struct Label(string Text, int Left, int Right, int Top, int Bottom, float Em = PanelEm, string Style = PanelStyle,
+                                        string? Shown = null)
     {
+        /// <summary>The word written in 1.1's place: <see cref="Shown"/> when there is one, else 1.1's own.</summary>
+        public string Written => Shown ?? Text;
         public float X => (Left + Right) / 2f;
         public float Middle => UiAssets.Height - (Top + Bottom) / 2f;
     }
@@ -25,7 +30,7 @@ public static partial class MenuLettering
     public const float ScaleEm = 10f, FigureEm = 13f;
 
     /// <summary>
-    /// 1.1's words taken off a screen's tiles (each label's gold and its rim, filled from round it) and ours put where
+    /// 1.1's words taken off a screen's tiles (each label's gold and its rim, filled from round it) and Vitomir's put where
     /// they were.
     /// </summary>
     static void Relabel(LiftedArt art, NuiPane nui, string prefix, IReadOnlyList<Label> labels)
@@ -36,17 +41,21 @@ public static partial class MenuLettering
         foreach (var l in labels) art.MarkGold(mask, l.Top - oy - 1, l.Bottom - oy, l.Left + ox - 1, l.Right + ox + 1);
         art.Fill(art.Grown(mask, 2), 1f, 400);
         for (int i = 0; i < labels.Count; i++)
-            nui.Elements.Add(Boxed($"{prefix}words{i}", labels[i].Text, labels[i].X, labels[i].Middle, labels[i].Style, labels[i].Em));
+            nui.Elements.Add(Boxed($"{prefix}words{i}", labels[i].Written, labels[i].X, labels[i].Middle, labels[i].Style, labels[i].Em));
     }
 
     // ---- the Display screen ---------------------------------------------------------------------------------------
 
-    /// <summary>The Display screen's words (`optionsDisplay.nui`'s tiles).</summary>
+    /// <summary>
+    /// The Display screen's words (`optionsDisplay.nui`'s tiles). The two lists' names: 1.1's
+    /// "device" list holds the display modes (Window, Borderless Window, Borderless Full Screen, Full Screen) where a window
+    /// can change, so it is "display mode", and "video mode" is "resolution".
+    /// </summary>
     public static readonly Label[] DisplayLabels =
     [
         new("display options", 259, 380, 13, 28, TitleEm, TitleStyle),
-        new("device", 297, 343, 46, 55),
-        new("video mode", 282, 359, 112, 122),
+        new("device", 297, 343, 46, 55, Shown: "display mode"),
+        new("video mode", 282, 359, 112, 122, Shown: "resolution"),
         new("detail level", 284, 357, 314, 325),
         new("brightness", 286, 355, 370, 382),
     ];
@@ -73,7 +82,7 @@ public static partial class MenuLettering
     public const int DetailTop = 284, DetailBottom = 332, DetailLeft = 233, DetailRight = 408;
 
     /// <summary>
-    /// The detail level's arrows and box taken off the Display screen's art (ours: the control is inert by
+    /// The detail level's arrows and box taken off the Display screen's art (Vitomir's own: the control is inert by
     /// decision and hidden, <see cref="OptionsMenu.InertDisplayControls"/>): each half of the row filled from the
     /// parchment beside it in the same rows, mirrored back and forth, and the seam in the middle softened.
     /// </summary>

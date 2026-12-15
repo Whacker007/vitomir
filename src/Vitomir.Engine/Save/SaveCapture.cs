@@ -26,7 +26,7 @@ public static class SaveCapture
     /// The whole game as it stands. <paramref name="here"/> is where the party is;
     /// <paramref name="campaign"/> supplies every other place still loaded and every one parked
     /// since a load; <paramref name="describe"/> turns a location's name into the words the load
-    /// list shows. The header says what the game is played with (ours): the
+    /// list shows. The header says what the game is played with (Vitomir's own): the
     /// switches in force — <paramref name="fixes"/> and <paramref name="qol"/>, the place's own or the
     /// run's when not given — as the feature registry's profile and the names of the rules features on.
     /// </summary>
@@ -238,7 +238,7 @@ public static class SaveCapture
             // **Nothing the save keeps goes unnamed.** A thing no scene placed and nothing named when it
             // was made — an item a load put back into a pack under a placed or a pack id, then dropped;
             // a companion a load made, who has since left the party — was skipped here until then,
-            // and so lost at the next load. It is named now as a thing made here (ours).
+            // and so lost at the next load. It is named now as a thing made here (Vitomir's own).
             if (ThingIds.Of(place, t) is { } id) ids[t] = id;
             else
             {
@@ -302,7 +302,7 @@ public static class SaveCapture
         if ((t.Flags & WorldThing.Flag.SaveSuspend) != 0 && Net.NetOrders.Mode(place) != Net.NetMode.Single) return false;
         if (t.Type is ThingType.Projectile or ThingType.Explosion) return false;
         // The torch on a hand is in the world and in its holder's pack; it is written with the pack
-        // and put back on the hand by the load (Rpg.Utility). Ours: 1.1's record of it is unread.
+        // and put back on the hand by the load (Rpg.Utility). Vitomir's own: 1.1's record of it is unread.
         if (t.Item is { } carried && ReferenceEquals(t.Owner?.Actor?.Utility, carried)) return false;
         if (t.Actor is { } a && t.Type == ThingType.Player && a.Has(Actor.Flag.Party)) return false;
         if (Net.NetSaves.LeftOut(place, t)) return false;                     // a network game's players
@@ -365,7 +365,7 @@ public static class SaveCapture
             s.Keyframes = [.. t.Keyframes.Select(k => new KeyframeSave { Position = k.Position, Orientation = k.Orientation })];
         if (t.Fx is { } fx)
         {
-            // A fade or a grow under way is kept where it was heading (ours: 1.1's record keeps no model
+            // A fade or a grow under way is kept where it was heading (Vitomir's own: 1.1's record keeps no model
             // alpha at all; saving it half-way left a thing half-seen for good).
             if (fx.AlphaHeading != 1f) s.Alpha = fx.AlphaHeading;
             if (fx.ScaleHeading != 1f) s.Scale = fx.ScaleHeading;

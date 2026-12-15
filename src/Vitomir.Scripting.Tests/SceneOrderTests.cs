@@ -5,7 +5,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Scripting.Tests;
 
 /// <summary>
-/// **`beginscene` and `endscene` down the world's list**. The scene's start
+/// `beginscene` and `endscene` down the world's list. The scene's start
 /// and end walk the world's thing list from its head and tell each thing's
 /// own script; a thing enters at the head, so the newest thing's script
 /// hears first. Earlier, Vitomir told the scripts in the order they were made. A test-only class,

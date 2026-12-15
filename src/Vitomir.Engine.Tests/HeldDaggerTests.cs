@@ -10,12 +10,12 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **How a dagger is held**. A 1.1 screenshot of Christof and Wilhem each
+/// How a dagger is held. A 1.1 screenshot of Christof and Wilhem each
 /// holding a dagger is what Vitomir's grip, blade, size and stance must match. What decides
 /// them is data the two games share and one rule of 1.1's that Vitomir had to get right: every
 /// dagger-class weapon names the one model, `dagger`, and a body with `SKELETONID` 0 — Christof and
 /// Wilhem both — holds `dagger_0.nod`; that model is skinned by the holder's posed bones
-/// through **its own** rest pose (the sub-model pose: the parent's bone matrix under the
+/// through <b>its own</b> rest pose (the sub-model pose: the parent's bone matrix under the
 /// thing, then the sub-model's own `RestMatrixInverse`); and a dagger is a one-handed weapon, so
 /// both stand in `stand_onehand` — Wilhem through Christof's own motion set.
 /// </summary>
@@ -25,7 +25,7 @@ public class HeldDaggerTests
         NodModel.Read(files.Read($"3d/models/{name}.nod"), name + ".nod");
 
     /// <summary>
-    /// **Every dagger is the one model, in both hands.** The eighteen dagger-class templates (the
+    /// Every dagger is the one model, in both hands. The eighteen dagger-class templates (the
     /// daggers, dirks, poignards and Moro daggers, plain to exquisite) all carry `WEAPON_MODEL
     /// dagger`, none `SPECIFIC MODELS`, so the name is `dagger` and the skeleton id;
     /// Christof and Wilhem are both `SKELETONID 0`, and Wilhem moves with `Christof.nms`.
@@ -51,11 +51,11 @@ public class HeldDaggerTests
     }
 
     /// <summary>
-    /// **The dagger sits in the hand as its own file has it**. `dagger_0` was rigged on a
+    /// The dagger sits in the hand as its own file has it. `dagger_0` was rigged on a
     /// skeleton whose root stands 7.68 lower than Christof's and Wilhem's (`RestTranslate.Z` 67.9
     /// against 75.6; every other bone's offset, and every rest turn along the arm, is the same).
     /// The sub-model pose gives the dagger's bone the holder's posed bone matrix and then undoes the
-    /// **dagger's own** rest (`RestMatrixInverse` of the sub-model's bone, not the holder's), so in the
+    /// <b>dagger's own</b> rest (`RestMatrixInverse` of the sub-model's bone, not the holder's), so in the
     /// hand bone's frame every dagger vertex is exactly where the file puts it against the rig's hand.
     /// Undoing the holder's rest instead would slide the whole dagger 7.68 down the blade's line,
     /// through the fist, which is what this pins against.
@@ -88,7 +88,7 @@ public class HeldDaggerTests
     }
 
     /// <summary>
-    /// **In the one-handed stand, the blade is up out of the fist.** Christof with a dagger stands in
+    /// In the one-handed stand, the blade is up out of the fist. Christof with a dagger stands in
     /// `stand_onehand` (`ChrisStandSword.nad`: the dagger's melee class is one-handed, as a
     /// sword's is — there is no dagger stance in the set; its `util_daggerstab` and `util_daggercut`
     /// are commented out). Posed there, the hilt is at the hand bone and the blade stands above it —
@@ -119,7 +119,7 @@ public class HeldDaggerTests
     }
 
     /// <summary>
-    /// **The hand is 1.1's own**. 1.1's Christof
+    /// The hand is 1.1's own. 1.1's Christof
     /// standing in `stand_onehand` with the dagger holds the hand bone's (bone 25's)
     /// model-space matrix (the bone record's first matrix) at the rows below while he stands.
     /// Vitomir's pose of the same clip passes through that matrix — each row within 0.02, the hand

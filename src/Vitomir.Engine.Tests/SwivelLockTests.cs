@@ -6,11 +6,11 @@ using Vitomir.Engine.Ui;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The swivel's hold, and the swivel lock** (ours). The host starts and stops the
+/// The swivel's hold, and the swivel lock (Vitomir's own). The host starts and stops the
 /// swivel on its key's down and up (1.1 reads its key table every frame, and cannot lose one),
 /// so a release that came while a conversation's cutscene had the camera was lost and the swivel stayed
 /// on with nothing held. <see cref="SwivelHold"/> ends the swivel when the game camera loses the mouse and
-/// re-checks the real keys when it comes back — a repair of our own code. And what was worth keeping of the
+/// re-checks the real keys when it comes back — a repair of Vitomir's own code. And what was worth keeping of the
 /// bug is a command of its own, <see cref="KeyCommand.SwivelLock"/> — Ctrl and the middle button by
 /// default, <c>[qol] camera</c>'s — which these tests hold to the binding layer and the ini as well.
 /// </summary>
@@ -90,7 +90,7 @@ public class SwivelLockTests
     }
 
     /// <summary>
-    /// **The lock comes back** (the QoL <c>relock</c>): with it on, a pane or a menu opening sets the lock aside — the swivel
+    /// The lock comes back (the QoL <c>relock</c>): with it on, a pane or a menu opening sets the lock aside — the swivel
     /// stops, the pointer is free — and once everything opened is closed it comes back on by itself; so does anything else
     /// that takes the game camera (a conversation, a cutscene, a level's change), and only its own keys turn it off.
     /// </summary>

@@ -78,19 +78,4 @@ public sealed class DataOverrideTests
         var leaves = JsonPointer.Leaves(JsonNode.Parse("""{ "a": [1, { "b/c": "x" }], "e": {}, "f": null }""")).Select(l => l.Pointer).ToList();
         Assert.Equal(["/a/0", "/a/1/b~1c", "/e", "/f"], leaves);
     }
-
-    [Fact]
-    public void The_light_given_is_a_level_or_steps_held_until_the_next()
-    {
-        Assert.True(LightSchedule.TryParse("0.45", out var flat, out _));
-        Assert.Equal(0.45f, flat.LevelAt(0));
-        Assert.Equal(0.45f, flat.LevelAt(100_000));
-        Assert.True(LightSchedule.TryParse("0:0.2;1:0.9;2.5:0", out var steps, out _));
-        Assert.Equal(0.2f, steps.LevelAt(119));
-        Assert.Equal(0.9f, steps.LevelAt(120));
-        Assert.Equal(0f, steps.LevelAt(300));
-        Assert.False(LightSchedule.TryParse("1.5", out _, out _));
-        Assert.False(LightSchedule.TryParse("0:0.2;0:0.3", out _, out _));
-        Assert.False(LightSchedule.TryParse("", out _, out _));
-    }
 }

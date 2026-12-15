@@ -7,7 +7,7 @@ using Vitomir.Platform.PlayerModules;
 namespace Vitomir.Platform.Tests;
 
 /// <summary>
-/// **A player module's code** (1.2.0, the module SDK), as the manifest, the checks and the import see it (the game's side is
+/// A player module's code (1.2.0, the module SDK), as the manifest, the checks and the import see it (the game's side is
 /// <c>ModsReplayTests</c>, end to end): <c>code</c> and <c>provides</c> read strictly; a binding to an action a module provides
 /// accepted, and one nobody provides refused; the import taking <c>bin\</c>'s assemblies, refusing Harmony and an assembly the
 /// manifest names but the pack has not; the code's files in the content hash; a code module a rules module; code taken only when

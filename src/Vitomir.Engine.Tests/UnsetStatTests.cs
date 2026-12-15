@@ -5,7 +5,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A stat a template does not set is 20** (the actor's constructor writes 20 into all
+/// A stat a template does not set is 20 (the actor's constructor writes 20 into all
 /// nineteen, base and current, before the template's tags are read). In 1.1
 /// (a new game to Old Town by day) every Old Town townsperson
 /// arrives with humanity, frenzy, generation, frenzy rating, mana and mana pool at 20, where Vitomir had

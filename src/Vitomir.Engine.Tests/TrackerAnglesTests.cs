@@ -7,7 +7,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A tracker turns from keyframe 0's orientation** (gap 6 of a comparison with 1.1). A track
+/// A tracker turns from keyframe 0's orientation (gap 6 of a comparison with 1.1). A track
 /// move's turn is the keyframe's orientation less the tracker's own angles,
 /// which every constructor seeds from keyframe 0 and only the tracker
 /// itself moves on (a swing leaves just its turn there). Earlier, Vitomir turned

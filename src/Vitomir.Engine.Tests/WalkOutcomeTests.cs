@@ -6,11 +6,11 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **What `--walk-to` says became of a walk** (ours, the harness's; <see cref="WalkOutcome"/>). A walk
+/// What `--walk-to` says became of a walk (Vitomir's own, the harness's; <see cref="WalkOutcome"/>). A walk
 /// whose legs are all covered used to be printed as "arrived, 0 short of the destination" on a
-/// measurement in plan alone, so a walker a storey under its goal, or 23 m under the road (the levels
+/// measurement in plan alone, so a walker a floor under its goal, or 23 m under the road (the levels
 /// session's reports), had arrived. Pinned: an ended walk is an arrival on the piece of ground it
-/// was sent to, or within half a metre of the destination in space; over or under its goal it is
+/// was sent to, or within half a meter of the destination in space; over or under its goal it is
 /// "stopped off its goal", with how far above or below; a walker that gave up or is still going reads
 /// as before; and the lines themselves, since a walk check reads them: an arrival's
 /// is word for word what it was.
@@ -45,7 +45,7 @@ public class WalkOutcomeTests
         Assert.Equal(-1656f, r.Above);
         Assert.Equal("stopped off its goal after 20.0s, 2290 units from where it started, 0 short of the destination, 1656 below it, on node 490",
                      WalkOutcome.Line(r, 20f, 2290f));
-        // And one a storey over it.
+        // And one a floor over it.
         var over = WalkOutcome.Of(false, false, Goal + new Vector3(0.5f, 0, 252), node: 7, map: null, destination: Goal, sent: 3);
         Assert.Equal(WalkOutcome.Kind.OffItsGoal, over.Kind);
         Assert.Equal("stopped off its goal after 9.1s, 800 units from where it started, 0.5 short of the destination, 252 above it, on node 7",

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Every word on a menu in our own faces (ours;:
+// Every word on a menu in Vitomir's own faces (Vitomir's own;:
 // "let's go ahead and replace all of the menu items with our new font so it looks consistent").
 using System.Text;
 using Vitomir.Formats;
@@ -8,15 +8,15 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Ui;
 
 /// <summary>
-/// **The text of a pane in our lettering** (ours): what was left in 1.1's bitmap faces — a list's rows, a text
-/// box's lines, a key's caption — drawn in our own faces instead. Two kinds of text (*"Option B"*):
+/// The text of a pane in Vitomir's lettering (Vitomir's own): what was left in 1.1's bitmap faces — a list's rows, a text
+/// box's lines, a key's caption — drawn in Vitomir's own faces instead. Two kinds of text (*"Option B"*):
 /// <list type="bullet">
-/// <item>**a name** (a row, a heading, a key, a value, a one-line box) in **Vitomir Uncial**, a capital in Vitomir
+/// <item><b>a name</b> (a row, a heading, a key, a value, a one-line box) in <b>Vitomir Uncial</b>, a capital in Vitomir
 /// Capitals (<see cref="MenuLettering.Runs"/>), as 1.1's own menu words are written;</item>
-/// <item>**a sentence** (a box that wraps its lines: a hint, a description) in **Vitomir Book**, our text face, as 1.1
+/// <item><b>a sentence</b> (a box that wraps its lines: a hint, a description) in <b>Vitomir Book</b>, Vitomir's text face, as 1.1
 /// wrote its sentences in a plainer face than its menu words.</item>
 /// </list>
-/// A control can say which it is with <c>face=name|sentence</c> (a key of ours, which no file of 1.1's has); otherwise a
+/// A control can say which it is with <c>face=name|sentence</c> (a key of Vitomir's, which no file of 1.1's has); otherwise a
 /// box that wraps is a sentence and everything else a name. The layout a click is tested against is 1.1's and is not
 /// changed: only how the words are drawn in it.
 /// </summary>
@@ -75,10 +75,10 @@ public static class MenuText
 
     public static float Measure(Kind kind, string text, float em) => Runs(kind, text, em).Sum(r => r.Face.Measure(r.Text, r.Em));
 
-    /// <summary>How far one character moves the pen (for breaking a sentence's lines).</summary>
+    /// <summary>Returns how far one character moves the pen (for breaking a sentence's lines).</summary>
     public static float Advance(Kind kind, char c, float em) => Measure(kind, c.ToString(), em);
 
-    /// <summary>A sentence's lines: 1.1's breaking (<see cref="TextBoxText"/>), measured in our face (in hundredths of a unit).</summary>
+    /// <summary>A sentence's lines: 1.1's breaking (<see cref="TextBoxText"/>), measured in Vitomir's face (in hundredths of a unit).</summary>
     public static List<string> Lines(Kind kind, string text, bool wrap, float width, float em) =>
         TextBoxText.Lines(text, wrap, (int)(width * 100f), c => (int)MathF.Round(Advance(kind, c, em) * 100f));
 

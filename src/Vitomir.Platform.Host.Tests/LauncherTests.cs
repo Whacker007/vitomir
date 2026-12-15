@@ -9,10 +9,10 @@ using Vitomir.Platform.Setup;
 namespace Vitomir.Platform.Host.Tests;
 
 /// <summary>
-/// **The launcher**, its working half with fakes: the check of the folder it runs from (each case:
+/// The launcher, its working half with fakes: the check of the folder it runs from (each case:
 /// Program Files either one by its known folder's path, a zip being browsed by Windows', 7-Zip's or WinRAR's temporary copy or the
 /// zip's own shell path, a folder it cannot write to, one that is not there, a folder of the player's own); the Setup page's flow
-/// **through <see cref="SetupService"/>** on a stand-in install (found, checked, imported with its progress, stopped and carried on,
+/// <b>through <see cref="SetupService"/></b> on a stand-in install (found, checked, imported with its progress, stopped and carried on,
 /// 1.1's saves imported and asked about before one is replaced, FFmpeg's button running winget's line); the first page; Play starting
 /// the game as a process (a fake), the launcher hidden while it runs and back after, a bad exit said with its log; the screen read
 /// without a problem and each page drawn; the Modules page.
@@ -175,7 +175,7 @@ public sealed class LauncherTests : IDisposable
     /// <summary>The Setup page's lines, as launcher.log has them.</summary>
     List<string> PageLog { get; } = [];
 
-    (Vitomir.Launcher.Launcher Launcher, FakeShell Shell, FakeImporter Importer, List<GameStart> Started, List<FakeGame> Games, string Install) Make(Func<string?>? gameDir = null, bool found = false, Func<string, FilmsPage>? films = null)
+    (Vitomir.Launcher.Launcher Launcher, FakeShell Shell, FakeImporter Importer, List<GameStart> Started, List<FakeGame> Games, string Install) Make(Func<string?>? gameDir = null, bool found = false, Func<string, FilmsPage>? films = null, bool developer = true)
     {
         string install = MakeInstall();
         if (found) Write(Path.Combine(install, InstallFinder.GogInfo), "{}");     // a GOG copy, found by its record
@@ -186,8 +186,10 @@ public sealed class LauncherTests : IDisposable
         var games = new List<FakeGame>();
         var options = new LauncherOptions
         {
-            Developer = true, UserData = User, ProgramFolder = Path.Combine(root, "Vitomir"), GameProgram = Path.Combine(root, "Vitomir", "vitomir-platform.exe"),
+            Developer = developer, UserData = User, ProgramFolder = Path.Combine(root, "Vitomir"), GameProgram = Path.Combine(root, "Vitomir", "vitomir-platform.exe"),
             GameDir = gameDir ?? (() => null), ModulesFolder = Path.Combine(AppContext.BaseDirectory, "Modules"), NewFilms = films,
+            Desktop = Path.Combine(root, "Desktop"),
+            Facts = () => new Vitomir.Platform.Reports.MachineFacts("A Test Processor", 8, 16L << 30, ["A Test Adapter (driver 1.2.3)"], "en-US"),
         };
         var service = new SetupService(User, manifest, new FakeMachine { Gog = found ? install : null }, importer, "the tests");
         var launcher = new Vitomir.Launcher.Launcher(options, new SetupPage(service, shell, line => { lock (PageLog) PageLog.Add(line); }), s =>
@@ -236,7 +238,7 @@ public sealed class LauncherTests : IDisposable
         launcher.Act("check");
         page.Wait();
         Assert.True(page.CheckReport!.GameWhole);
-        Assert.StartsWith("All 15 game files are there (", page.Result[0].Text, StringComparison.Ordinal);
+        Assert.StartsWith("All 15 game files found (", page.Result[0].Text, StringComparison.Ordinal);
         Assert.Contains(page.Result, l => l.Warn && l.Text.Contains("not a GOG or Steam copy", StringComparison.Ordinal));
 
         // The import, stopped at its first file copied: nothing used, said so.
@@ -251,7 +253,7 @@ public sealed class LauncherTests : IDisposable
         page.Wait();
         Assert.False(page.Busy);
         Assert.Null(page.ImportReport);
-        Assert.Equal("Import cancelled. Select Import to continue.", Assert.Single(page.Result).Text);
+        Assert.Equal("Import canceled - files imported so far are kept. Click 'Import' again to resume.", Assert.Single(page.Result).Text);
         Assert.False(page.Imported(developer: true));
         launcher.Recheck();
         Assert.False(launcher.CanPlay);
@@ -267,13 +269,13 @@ public sealed class LauncherTests : IDisposable
         Assert.Contains(steps, s => s.Step == SetupProgress.Copy && s.Total > 0);
         Assert.Contains(steps, s => s.Step == SetupProgress.Sizes);
         Assert.StartsWith("Imported 15 files (", page.Result[0].Text, StringComparison.Ordinal);
-        Assert.EndsWith("The game is ready: go to Play.", page.Result[0].Text, StringComparison.Ordinal);
+        Assert.EndsWith("The game is ready - go to the Play page.", page.Result[0].Text, StringComparison.Ordinal);
         Assert.All(page.Result.Skip(1), l => Assert.True(l.Detail, l.Text));     // the rest behind Details (D1), and in launcher.log
         Assert.True(page.Imported(developer: true));
         launcher.Poll();                                                        // the step's end seen: Play can now
         Assert.True(launcher.CanPlay);
         launcher.Fill();
-        Assert.Equal("Import again", launcher.Data.Text("importWord"));
+        Assert.Equal("Import Again", launcher.Data.Text("importWord"));
     }
 
     [Fact]
@@ -318,7 +320,7 @@ public sealed class LauncherTests : IDisposable
         Assert.StartsWith("SP4 \"", launcher.Notice!.Lines[0].Text, StringComparison.Ordinal);
         Assert.DoesNotContain(launcher.Notice!.Lines, l => l.Warn);                // nothing went wrong: no warning red (N1)
         Assert.Equal("This save is already imported. Replace it? The one there now is kept as a backup (.previous).", launcher.Notice!.Lines[^1].Text);
-        Assert.Equal(["Replace", "Keep the existing one", "Cancel"], launcher.Notice!.Buttons.Select(b => b.Label));
+        Assert.Equal(["Replace", "Keep Existing", "Cancel"], launcher.Notice!.Buttons.Select(b => b.Label));
         Assert.Equal("the player's own", File.ReadAllText(Path.Combine(page.Service.SavesFolder, "SP4.vsave")));
         launcher.Act("play");                                                   // a notice up: the pages wait
         Assert.Equal("replace", launcher.Notice?.Kind);
@@ -331,7 +333,7 @@ public sealed class LauncherTests : IDisposable
         Assert.Equal(["SP4"], page.Picked);
         Assert.Contains(page.SaveResult, l => l.Text == "SP4 not imported.");
 
-        // Asked again; Keep the existing one: nothing written, the save taken off the selection.
+        // Asked again; Keep Existing: nothing written, the save taken off the selection.
         launcher.Act("importsaves");
         page.Wait();
         launcher.Poll();
@@ -394,7 +396,7 @@ public sealed class LauncherTests : IDisposable
         launcher.Fill();
         Assert.False(launcher.Data.Flag("canPlay"));                            // shown, disabled, its reason said
         Assert.True(launcher.Data.Flag("toSetup"));
-        Assert.Equal("Not ready: the original game's files (below).", launcher.Data.Text("playWhy"));   // the item named; its row says what to do
+        Assert.Equal("Not ready: Original Game Files (below).", launcher.Data.Text("playWhy"));   // the item named; its row says what to do
         launcher.Screen.Layout(LauncherWindow.Metrics(1280, 800));
         var playButton = launcher.Screen.Root.Walk().OfType<Button>().Single(b => b.Id == "play");
         Assert.False(playButton.Enabled);
@@ -415,7 +417,7 @@ public sealed class LauncherTests : IDisposable
         launcher.Act("play");
         var start = Assert.Single(started);
         Assert.Equal(Path.Combine(root, "Vitomir", "vitomir-platform.exe"), start.Program);
-        Assert.Equal(["--game", "classic", "--developer"], start.Args);
+        Assert.Equal(["--game", "classic", "--developer", "--devmode"], start.Args);
         Assert.Equal(Path.Combine(User, "Logs"), Path.GetDirectoryName(start.LogPath));
         Assert.NotNull(launcher.Running);
         launcher.Act("play");
@@ -443,7 +445,7 @@ public sealed class LauncherTests : IDisposable
         Assert.DoesNotContain(notice.Lines, l => l.Text.Contains("exit code", StringComparison.Ordinal));   // the code in launcher.log, not the page (E1)
         launcher.Fill();
         Assert.Equal(launcher.Data.Text("playResult"), launcher.Data.Text("playResult").Split(" (")[0]);
-        Assert.Equal(["Open log", "Open logs folder", "Close"], notice.Buttons.Select(b => b.Label));
+        Assert.Equal(["Open Log", "Open Logs Folder", "Close"], notice.Buttons.Select(b => b.Label));
         Assert.Equal((0, 2), (notice.Default, notice.CancelAt));
         launcher.Act("notice", "a");
         launcher.Act("notice", "b");
@@ -463,7 +465,7 @@ public sealed class LauncherTests : IDisposable
         launcher.Fill();
         Assert.True(launcher.Data.Flag("notice"));
         Assert.False(launcher.Data.Flag("noNotice"));
-        Assert.Equal("Continue anyway", launcher.Data.Text("noticeB"));
+        Assert.Equal("Continue Anyway", launcher.Data.Text("noticeB"));
         var metrics = LauncherWindow.Metrics(1280, 800);
         var list = new DrawList();
         launcher.Screen.Layout(metrics);
@@ -501,6 +503,86 @@ public sealed class LauncherTests : IDisposable
         // Quit.
         launcher.Act("quit");
         Assert.True(launcher.QuitAsked);
+    }
+
+    [Fact]
+    public void Make_bug_report_asks_first_then_makes_a_package_with_the_save_and_a_desktop_copy_and_copies_the_report_alone()
+    {
+        var (launcher, shell, _, _, _, _) = Make();
+        launcher.Start([]);
+        Write(Path.Combine(User, "Modules", "classic", "Saves", "SP3.vsave"), "a save");
+        Write(Path.Combine(User, "Logs", "game-20261214-010000.log"), "game: started");
+        Directory.CreateDirectory(Path.Combine(root, "Desktop"));
+        launcher.Act("page", "about");
+
+        // Asked first: what it holds and leaves out, the two boxes, and the save the box would take.
+        launcher.Act("bugreport");
+        Assert.Equal("bugreport", launcher.Notice!.Kind);
+        Assert.Equal(["Make Package", "Copy Details", "Cancel"], launcher.Notice.Buttons.Select(b => b.Label));
+        launcher.Fill();
+        Assert.True(launcher.Data.Flag("noticeBug"));
+        Assert.True(launcher.Data.Flag("bugSaveFound"));
+        Assert.StartsWith("Most Recent Save: SP3 - ", launcher.Data.Text("bugSaveNote"), StringComparison.Ordinal);
+        launcher.Act("bugsave", "on");                                          // the notice's own boxes, while it is up
+        launcher.Act("bugdesktop", "on");
+        launcher.Act("page", "play");                                           // anything else waits for the notice
+        Assert.Equal("about", launcher.Page);
+
+        // Made on its own thread, then said: where it is, the copy, and the buttons to its folder and to GitHub.
+        launcher.Act("notice", "a");
+        Assert.Equal("bugmaking", launcher.Notice!.Kind);
+        Assert.True(SpinWait.SpinUntil(() => !launcher.MakingBugReport, 30_000));
+        launcher.Poll();
+        Assert.Equal("bugmade", launcher.Notice!.Kind);
+        var made = launcher.BugReportMade!;
+        Assert.Equal("Modules/classic/Saves/SP3.vsave", made.Save);
+        Assert.Equal(Path.Combine(root, "Desktop"), Path.GetDirectoryName(made.Copied));
+        Assert.Equal(Vitomir.Platform.Reports.BugReportPackage.FolderIn(User), Path.GetDirectoryName(made.Path));
+        Assert.Contains(launcher.Notice.Lines, l => l.Text == "A copy is on your desktop.");
+        Assert.Equal(["Open Folder", "Report Bug on GitHub", "Close"], launcher.Notice.Buttons.Select(b => b.Label));
+        launcher.Act("notice", "a");
+        Assert.Equal("folder " + Vitomir.Platform.Reports.BugReportPackage.FolderIn(User), shell.Opened[^1]);
+        launcher.Act("notice", "b");
+        Assert.Equal("link " + Vitomir.Launcher.Launcher.BugFormUrl, shell.Opened[^1]);
+        launcher.Act("notice", "c");
+        Assert.Null(launcher.Notice);
+        using (var zip = System.IO.Compression.ZipFile.OpenRead(made.Path))
+        {
+            var names = zip.Entries.Select(e => e.FullName).ToList();
+            Assert.Contains("report.txt", names);
+            Assert.Contains("Logs/game-20261214-010000.log", names);
+            Assert.Contains("Modules/classic/Saves/SP3.vsave", names);
+        }
+
+        // Copy Details: the report alone, for the form's own box; the notice closed.
+        launcher.Act("bugreport");
+        launcher.Act("notice", "b");
+        Assert.Null(launcher.Notice);
+        string report = launcher.TakeClipboard()!;
+        foreach (var line in new[] { "Version: Vitomir Platform ", ".NET: ", "Processor: A Test Processor (8 logical processors)", "Memory: 16.0 GB",
+                                     "Display Adapters: A Test Adapter (driver 1.2.3)", "Language: en-US", "Free Space: ", "Original Game Files: ",
+                                     "Enabled Player Modules: None - the original game, unmodded", "Graphics: Display Mode Default (no window file yet), VSync Enabled", "Developer Mode: " })
+            Assert.Contains(line, report, StringComparison.Ordinal);
+        launcher.Fill();
+        Assert.Equal("Copied.", launcher.Data.Text("aboutResult"));
+    }
+
+    [Fact]
+    public void The_report_says_the_graphics_settings_as_the_files_have_them()
+    {
+        // The game's window file (the Play page's and the game's own) for the window, VSync and the frame limit; the program's for the rows.
+        string file = Path.Combine(root, "settings.json"), window = Path.Combine(root, "Games", "classic", "window.json");
+        Write(file, """{ "antiAliasing": "smaa", "renderScale": 150 }""");
+        Write(window, """{ "borderless": "on", "fullscreen": "off", "width": "2560", "height": "1440", "vsync": "off", "framelimit": "120" }""");
+        Assert.Equal("Display Mode Borderless Window, Window 2560x1440, VSync Disabled, Frame Limit 120, Anti-Aliasing smaa, Render Scale 150",
+                     Vitomir.Launcher.Launcher.GraphicsWords(file, window));
+        Write(window, """{ "fullscreen": "on", "fullscreenmode": "desktop" }""");
+        Assert.StartsWith("Display Mode Borderless Full Screen, VSync Enabled, Frame Limit None",
+                          Vitomir.Launcher.Launcher.GraphicsWords(file, window), StringComparison.Ordinal);
+        Assert.Equal("Display Mode Default (no window file yet), VSync Enabled, Frame Limit None",
+                     Vitomir.Launcher.Launcher.GraphicsWords(Path.Combine(root, "none.json"), Path.Combine(root, "none-window.json")));
+        Write(file, "{ not json");
+        Assert.Contains("the program's settings not read (", Vitomir.Launcher.Launcher.GraphicsWords(file, window), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -547,7 +629,7 @@ public sealed class LauncherTests : IDisposable
         Assert.DoesNotContain(FaceId.Book, faces);
         Assert.DoesNotContain(FaceId.Uncial, faces);
         Assert.DoesNotContain(FaceId.Capitals, faces);
-        // The kit gives a style its face and colour; its size is the theme's.
+        // The kit gives a style its face and color; its size is the theme's.
         foreach (var (name, style) in CourtKit.Court.Styles)
         {
             var theme = Theme.Styles[name switch { "number" or "rules" => "note", "caution" => "warn", _ => name }];
@@ -616,7 +698,7 @@ public sealed class LauncherTests : IDisposable
         Assert.DoesNotContain(list.Pictures, q => q.Picture == Id("button_normal") && OnQuit(q));
         Assert.Contains(list.Commands, c => c.Kind == DrawKind.Text && c.Text == "Quit" && c.Colour == kit.Piece("button_quiet_normal").Text);
         Assert.Equal(CourtKit.Court.Styles["button"], ((Button)quit).Style);
-        // The chosen tab: the nav's selected ground and its mark in the kit's colour; the words' colours the kit's.
+        // The chosen tab: the nav's selected ground and its mark in the kit's color; the words' colors the kit's.
         Assert.Contains(list.Pictures, q => q.Picture == Id("nav_selected"));
         Assert.Contains(list.Commands, c => c.Kind == DrawKind.Solid && c.Colour == kit.Colour("mark_selected"));
         Assert.Contains(list.Commands, c => c.Kind == DrawKind.Text && c.Text == "Setup" && c.Colour == kit.Piece("nav_selected").Text);
@@ -658,9 +740,8 @@ public sealed class LauncherTests : IDisposable
     [Fact]
     public void The_launcher_lists_only_the_classic_game_and_never_names_the_enhanced_module_in_any_build()
     {
-        // A developer's build has the Enhanced module beside the program; the launcher lists the Classic game only.
+        // The launcher lists the Classic game only (the enhanced game's module, where it is laid out beside the program, never).
         string modulesFolder = Path.Combine(AppContext.BaseDirectory, "Modules");
-        Assert.Contains(Directory.EnumerateDirectories(modulesFolder), d => Path.GetFileName(d).Equals("enhanced", StringComparison.OrdinalIgnoreCase));   // a developer's build has it
         var modules = Vitomir.Launcher.Launcher.FindModules(modulesFolder);
         var classic = Assert.Single(modules);
         Assert.Equal("classic", classic.Id);
@@ -698,15 +779,15 @@ public sealed class LauncherTests : IDisposable
         Write(Path.Combine(install2, "Materials", "SDK", "grid.tga"), "the SDK's");
         Write(Path.Combine(install2, "Materials", "SDK", "marker.tga"), "the SDK's");
         var words = SetupPage.CheckWords(DataCheck.Run(install2, m2, CheckDepth.Sizes, cancel: TestContext.Current.CancellationToken)).Select(l => l.Text).ToList();
-        Assert.Contains("1 file from a mod in your copy is left out. Add mods on the Modules page.", words);
-        Assert.Contains("    Left out: Materials/ (1)", words);                                        // behind Details
-        Assert.Contains("    Left out, adding to the game only: 2 files (Materials/ (2))", words);
+        Assert.Contains("Skipped 1 mod file that replaces an original game file - add mods on the Modules page instead.", words);
+        Assert.Contains("    Skipped: Materials/ (1)", words);                                        // behind Details
+        Assert.Contains("    Skipped: 2 files added by a mod - Materials/ (2)", words);
         Assert.All(words, w => Assert.True(w.All(c => c < 128), w));
         Assert.NotNull(manifest);
     }
     // ---- the style guide: controls, disabled states with their reasons, notices' keys, the words ------------------------------
 
-    /// <summary>The launcher's screen laid out and drawn at 1280 x 800 as it is now; answers the drawn words.</summary>
+    /// <summary>The launcher's screen laid out and drawn at 1280 x 800 as it is now; returns the drawn words.</summary>
     static List<string> Drawn(Vitomir.Launcher.Launcher launcher)
     {
         launcher.Fill();
@@ -749,7 +830,7 @@ public sealed class LauncherTests : IDisposable
         launcher.Act("page", "setup");
         var setup = launcher.Setup;
         Drawn(launcher);
-        Assert.False(((Button)launcher.Screen.Find("check")!).Enabled);           // no copy selected: Check files and Import say so
+        Assert.False(((Button)launcher.Screen.Find("check")!).Enabled);           // no copy selected: Check Files and Import say so
         Assert.Equal("Select a copy of the game first (step 1).", ((Button)launcher.Screen.Find("import")!).WhyNot);
         Assert.Equal("", launcher.Data.Text("savesWhy"));                         // nothing to select: no reason line for buttons not shown
         setup.UseFolder(install);
@@ -761,7 +842,7 @@ public sealed class LauncherTests : IDisposable
         Assert.False(unreadable.Enabled);                                         // a save that cannot be imported: its row says why
         Assert.StartsWith("cannot be imported:", unreadable.WhyNot, StringComparison.Ordinal);
 
-        // While a step runs: Check files and Import shown disabled with the reason, Cancel there; every other control the same.
+        // While a step runs: Check Files and Import shown disabled with the reason, Cancel there; every other control the same.
         using var hold = new ManualResetEventSlim();
         setup.OnProgress = _ => hold.Wait(TimeSpan.FromSeconds(20));
         launcher.Act("import");
@@ -780,7 +861,7 @@ public sealed class LauncherTests : IDisposable
         launcher.Act("page", "setup");
         ReasonsShown(launcher, "imported");
 
-        // All selected: Select all disabled with its reason.
+        // All selected: Select All disabled with its reason.
         launcher.Act("selectall");
         Drawn(launcher);
         Assert.Equal("All the saves that can be imported are selected.", ((Button)launcher.Screen.Find("selectAll")!).WhyNot);
@@ -802,7 +883,7 @@ public sealed class LauncherTests : IDisposable
         Assert.Contains(copy.Walk().OfType<TextPiece>(), t => t.Words == Path.GetFullPath(install));
         Assert.Same(copy, launcher.Screen.HitTest(copy.Rect.Right * launcher.Screen.Metrics.Pixel - 20f, (copy.Rect.Y + copy.Rect.Height * 0.5f) * launcher.Screen.Metrics.Pixel));
 
-        // The saves: a checkbox each; Select all takes every one that can be imported, Clear selection none.
+        // The saves: a checkbox each; Select All takes every one that can be imported, Clear Selection none.
         var boxes = launcher.Screen.Find("saves")!.Children.OfType<Checkbox>().ToList();
         Assert.Equal(4, boxes.Count);
         launcher.Act("selectall");
@@ -844,7 +925,7 @@ public sealed class LauncherTests : IDisposable
         Assert.Equal("Replace the existing saves?", notice.Title);
         Assert.StartsWith("SP0 \"", notice.Lines[0].Text, StringComparison.Ordinal);
         Assert.Equal("These saves are already imported. Replace them? The ones there now are kept as backups (.previous).", notice.Lines[^1].Text);
-        Assert.Equal(["Replace", "Keep the existing ones", "Cancel"], notice.Buttons.Select(b => b.Label));
+        Assert.Equal(["Replace", "Keep Existing", "Cancel"], notice.Buttons.Select(b => b.Label));
         // Laid out: the default has the focus and is the default button; Escape works Cancel through the screen.
         Drawn(launcher);
         Assert.Equal("noticeA", launcher.TakeFocus());
@@ -907,16 +988,16 @@ public sealed class LauncherTests : IDisposable
         Assert.NotEmpty(started);
         foreach (var line in seen)
             foreach (var word in new[] { "chosen", "chose", "marked", "picked", "Stop", "Look again", "Use", "Leave" })
-                Assert.False(System.Text.RegularExpressions.Regex.IsMatch(line, $@"\b{word}\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase) && !line.Contains("Use this folder", StringComparison.Ordinal),
+                Assert.False(System.Text.RegularExpressions.Regex.IsMatch(line, $@"\b{word}\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase) && !line.Contains("Use This Folder", StringComparison.Ordinal),
                              $"\"{line}\" says \"{word}\"");
         // The buttons the table names, as named.
-        foreach (var label in new[] { "Browse\u2026", "Use this folder", "Check files", "Import again", "Select all", "Clear selection", "Import selected", "Check again", "Quit" })
+        foreach (var label in new[] { "Browse\u2026", "Use This Folder", "Check Files", "Import Again", "Select All", "Clear Selection", "Import Selected", "Check Again", "Quit" })
             Assert.Contains(label, seen);
     }
 
-    // ---- the Modules page: the player's modules, the problems list, Play anyway with these ----------------------------------------
+    // ---- the Modules page: the player's modules, the problems list, Play Anyway with these ----------------------------------------
 
-    /// <summary>A TGA of one colour, 24 bits, uncompressed.</summary>
+    /// <summary>A TGA of one color, 24 bits, uncompressed.</summary>
     static byte[] Tga(int width, int height, byte red = 200)
     {
         var data = new byte[18 + width * height * 3];
@@ -980,7 +1061,7 @@ public sealed class LauncherTests : IDisposable
     {
         var (launcher, _, _, _) = MakeModules();
         var words = Said(launcher);
-        Assert.Contains("No modules yet. Select Add a module\u2026 to add a texture pack or a mod.", words);
+        Assert.Contains("No modules yet. Click 'Add Module\u2026' to add a texture pack or a mod.", words);
         Assert.Contains("No modules are enabled.", words);
         Assert.Contains(Vitomir.Launcher.Launcher.GameName, words);                // the game's one name and its line (Q1)
         Assert.Contains(Vitomir.Launcher.Launcher.GameLine, words);
@@ -991,9 +1072,9 @@ public sealed class LauncherTests : IDisposable
         Assert.Equal("Always on, always first.", classic.WhyNot);
         ReasonsShown(launcher, "no modules");
 
-        // Add a module…: where the pack is asked first; each answer the window's picker; the picker's answer added.
+        // Add Module…: where the pack is asked first; each answer the window's picker; the picker's answer added.
         launcher.Act("addmodule");
-        Assert.Equal(["Folder\u2026", "A file\u2026", "Cancel"], launcher.Notice!.Buttons.Select(b => b.Label));
+        Assert.Equal(["Folder\u2026", "File\u2026", "Cancel"], launcher.Notice!.Buttons.Select(b => b.Label));
         launcher.Act("notice", "b");
         Assert.Equal(PickFor.ModuleFile, launcher.TakePick());
         Assert.Null(launcher.TakePick());
@@ -1006,7 +1087,7 @@ public sealed class LauncherTests : IDisposable
         var row = Assert.Single(launcher.Modules.Rows);
         Assert.Equal(("sharp-walls", true), (row.Id, row.On));
         var result = launcher.Modules.Result.Select(l => l.Text).ToList();
-        Assert.Equal("Added Sharp Walls 0.0.0: on, at the end of the list.", result[0]);
+        Assert.Equal("Added Sharp Walls 0.0.0 - enabled and placed last in the load order.", result[0]);
         Assert.Contains("1 file not used (program files Vitomir does not run).", result);   // not an error: never imported
         Assert.Contains(launcher.Modules.Result, l => l.Detail && l.Text.StartsWith("    Vampire.exe: ", StringComparison.Ordinal));   // behind Details
         Assert.Contains("Kept aside, never read by the game: 1 document (readme.txt), in its Documents folder.", result);
@@ -1040,7 +1121,7 @@ public sealed class LauncherTests : IDisposable
         words = Said(launcher);
         Assert.Contains("They were never imported: the module's folder holds only its data, so there is nothing to clean.", words);
         Assert.Contains(words, w => w.StartsWith("Vampire.exe: ", StringComparison.Ordinal));
-        Assert.Equal("Remove module\u2026", ((Button)launcher.Screen.Find("moduleRemove")!).Text);
+        Assert.Equal("Remove Module\u2026", ((Button)launcher.Screen.Find("moduleRemove")!).Text);
         ReasonsShown(launcher, "one module");
         launcher.Screen.SetFocus(launcher.Screen.Find("moduleOpen")!);
         launcher.Screen.Key(UiKey.Space);                                         // Space closes it again
@@ -1051,7 +1132,7 @@ public sealed class LauncherTests : IDisposable
     }
 
     /// <summary>
-    /// **Which module wins** (Q164): under the checks, closed at first, one line saying how many files or entries more than one module
+    /// Which module wins (Q164): under the checks, closed at first, one line saying how many files or entries more than one module
     /// changes; opened, each module's count and the clashes, every step named, and every line on asking.
     /// </summary>
     [Fact]
@@ -1064,7 +1145,7 @@ public sealed class LauncherTests : IDisposable
         Settle(launcher);
         Assert.NotNull(launcher.Modules.Overrides);
         var words = Said(launcher);
-        Assert.Contains("Which module wins", words);
+        Assert.Contains("Which Module Wins", words);
         Assert.Contains("1 file or entry more than one module changes: the lower module's is used.", words);
         Assert.Equal("closed", launcher.Data.Text("overridesChevron"));
         Assert.DoesNotContain(words, w => w.StartsWith("strings/game.nls TWO", StringComparison.Ordinal));
@@ -1120,7 +1201,7 @@ public sealed class LauncherTests : IDisposable
         var head = launcher.Screen.Find("problemList")!.Walk().OfType<TextPiece>().First(t => t.Words.StartsWith("Warning:", StringComparison.Ordinal) && Seen(t));
         Assert.Equal(CourtKit.Court.Styles["caution"], head.Style);
 
-        // Play: shown disabled, a one-line note with Go to Modules (the list on Modules only), Play anyway beside Play (Q2).
+        // Play: shown disabled, a one-line note with Go to Modules (the list on Modules only), Play Anyway beside Play (Q2).
         launcher.Act("page", "play");
         words = Said(launcher);
         var play = launcher.Screen.Root.Walk().OfType<Button>().Single(b => b.Id == "play");
@@ -1213,7 +1294,7 @@ public sealed class LauncherTests : IDisposable
         launcher.Act("play");
         Assert.Empty(started);
 
-        // The dependency added after it: an order the start moves (a note), which Sort by dependencies writes into the list.
+        // The dependency added after it: an order the start moves (a note), which Sort by Dependencies writes into the list.
         launcher.Act("page", "modules");
         launcher.Act("addfrom", Authored("lib", ""));
         Settle(launcher);
@@ -1255,7 +1336,7 @@ public sealed class LauncherTests : IDisposable
         launcher.Act("addfrom", MakePack("big", [.. Enumerable.Range(0, 4).Select(i => ($"materials/Prague/w{i}.tga", Tga(16, 16)))]));
         Assert.True(launcher.Modules.Importing);
         ReasonsShown(launcher, "importing");
-        Assert.False(Seen(launcher.Screen.Find("sortModules")!));                 // one module: Sort by dependencies not offered
+        Assert.False(Seen(launcher.Screen.Find("sortModules")!));                 // one module: Sort by Dependencies not offered
         foreach (var id in new[] { "addModule", "moduleUp", "moduleDown", "moduleRemove", "moduleOn", "moduleVerify" })
             Assert.Equal("Unavailable while a module is being imported.", ((Worked)launcher.Screen.Find(id)!).WhyNot);
         Assert.True(Seen(launcher.Screen.Find("cancelAdd")!));
@@ -1266,11 +1347,11 @@ public sealed class LauncherTests : IDisposable
         hold.Set();
         Settle(launcher);
         launcher.Modules.OnProgress = null;
-        Assert.Equal("Adding big cancelled. Add it again to carry on.", launcher.Modules.Result[0].Text);
+        Assert.Equal("Adding big canceled - files copied so far are kept. Click 'Add Module\u2026' and choose big again to resume.", launcher.Modules.Result[0].Text);
         ReasonsShown(launcher, "cancelled");
     }
 
-    // ---- the owner's tweaks: closing on start, Another folder, Verify files, the list's order, Verify of a module, a blanked film -------
+    // ---- the owner's tweaks: closing on start, Another folder, Verify Files, the list's order, Verify of a module, a blanked film -------
 
     [Fact]
     public void Close_the_launcher_when_the_game_starts_is_off_by_default_kept_in_the_settings_and_when_on_starts_the_game_alone_and_quits()
@@ -1283,7 +1364,7 @@ public sealed class LauncherTests : IDisposable
         Drawn(launcher);
         var box = (Checkbox)launcher.Screen.Find("closeOnStart")!;
         Assert.False(box.Checked);
-        Assert.Equal("Close the launcher when the game starts", box.Text);
+        Assert.Equal("Close Launcher When Game Starts", box.Text);
         launcher.Screen.SetFocus(box);
         launcher.Screen.Key(UiKey.Space);                                         // the checkbox worked as the player works it
         launcher.TakeActions();
@@ -1318,6 +1399,86 @@ public sealed class LauncherTests : IDisposable
         again.Data.Set("closeOnStart", false);                                    // the checkbox turned off again (it writes its own flag)
         again.Act("closeonstart");
         Assert.False(again.Settings.CloseOnStart);
+    }
+
+    /// <summary>
+    /// Developer mode (Q354): a checkbox at the About page's foot, off by default, kept in the launcher's settings; with it on the game
+    /// is started with <c>--developer</c> as the switch starts it, and a launcher started again has it on.
+    /// </summary>
+    [Fact]
+    public void Developer_mode_is_off_by_default_at_the_foot_of_About_and_starts_the_game_with_the_developer_switch()
+    {
+        string base1 = MakeBase();
+        var (launcher, _, _, _, _, _) = Make(() => base1, developer: false);
+        launcher.Start([]);
+        launcher.Act("page", "about");
+        Assert.False(launcher.Settings.DeveloperMode);
+        Assert.DoesNotContain("--developer", launcher.GameArgs);
+        Drawn(launcher);
+        var box = (Checkbox)launcher.Screen.Find("developerMode")!;
+        Assert.False(box.Checked);
+        Assert.Equal("Developer Mode", box.Text);
+        launcher.Screen.SetFocus(box);
+        launcher.Screen.Key(UiKey.Space);                                         // the checkbox worked as the player works it
+        launcher.TakeActions();
+        Assert.True(launcher.Settings.DeveloperMode);
+        Assert.Contains("\"developerMode\": true", File.ReadAllText(LauncherSettings.PathIn(User)), StringComparison.Ordinal);
+        Assert.Equal(["--game", "classic", "--developer", "--devmode"], launcher.GameArgs);
+
+        var (again, _, _, _, _, _) = Make(() => base1, developer: false);
+        Assert.True(again.Settings.DeveloperMode);
+        Assert.Contains("--developer", again.GameArgs);
+        again.Data.Set("developerMode", false);                                   // the checkbox turned off again (it writes its own flag)
+        again.Act("developermode");
+        Assert.False(again.Settings.DeveloperMode);
+        Assert.DoesNotContain("--developer", again.GameArgs);
+    }
+
+    [Fact]
+    public void Remove_old_program_folder_files_names_them_in_a_notice_and_removes_only_those_on_Remove()
+    {
+        var (launcher, _, _, _, _, _) = Make();
+        launcher.Start([]);
+        launcher.Act("page", "folders");
+        launcher.Fill();
+        Assert.False(launcher.Data.Flag("canOldFiles"));                           // a build without the lists: the button says why
+        Assert.StartsWith("This Vitomir has no list of its own files", launcher.Data.Text("oldFilesWhy"), StringComparison.Ordinal);
+
+        string program = Path.Combine(root, "Vitomir");
+        static string Sha(string text) => Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(text)));
+        Write(Path.Combine(program, OldProgramFiles.ListName), $"{Sha("now")}  Now.dll\n");
+        Write(Path.Combine(program, OldProgramFiles.ReleasesFolder, "1.0.0.sha256"), $"{Sha("old")}  Old.dll\n{Sha("now 1")}  Now.dll\n{Sha("old 2")}  Old2.dll\n");
+        Write(Path.Combine(program, "Now.dll"), "now");
+        Write(Path.Combine(program, "Old.dll"), "old");
+        Write(Path.Combine(program, "Old2.dll"), "changed");
+        var (again, _, _, _, _, _) = Make();
+        again.Start([]);
+        again.Act("page", "folders");
+        again.Fill();
+        Assert.True(again.Data.Flag("canOldFiles"));
+        again.Act("oldfiles");
+        var notice = again.Notice!;
+        Assert.Equal("Remove 1 old file?", notice.Title);
+        Assert.StartsWith("This file (", Assert.Single(notice.Lines).Text, StringComparison.Ordinal);
+        Assert.Equal(["Old.dll"], notice.Scrolled.Select(l => l.Text));                     // every file, in the box that scrolls
+        Assert.True(Assert.Single(notice.After).Caution);
+        Assert.Equal(["Remove", "Cancel"], notice.Buttons.Select(b => b.Label));
+        Assert.Equal(1, notice.Default);                                          // Enter cancels
+        again.Act("escape");
+        Assert.Null(again.Notice);
+        Assert.True(File.Exists(Path.Combine(program, "Old.dll")));
+        again.Act("oldfiles");
+        again.Act("notice", "a");                                                 // Remove
+        Assert.Null(again.Notice);
+        Assert.False(File.Exists(Path.Combine(program, "Old.dll")));
+        foreach (var kept in new[] { "Now.dll", "Old2.dll" }) Assert.True(File.Exists(Path.Combine(program, kept)));
+        again.Fill();
+        Assert.StartsWith("Removed 1 file no longer needed (", again.Data.Items("oldFilesResult")[0].Text("line"), StringComparison.Ordinal);
+        again.Act("oldfiles");                                                    // nothing left
+        Assert.Null(again.Notice);
+        again.Fill();
+        Assert.Equal("No unused program files from previous Vitomir versions were found.", again.Data.Items("oldFilesResult")[0].Text("line"));
+        Drawn(again);
     }
 
     [Fact]
@@ -1357,7 +1518,7 @@ public sealed class LauncherTests : IDisposable
     }
 
     /// <summary>
-    /// **VSync and the frame limit** (GitHub #2) are the game's window keys (<c>Games\classic\window.json</c>), written in place with
+    /// VSync and the frame limit (GitHub #2) are the game's window keys (<c>Games\classic\window.json</c>), written in place with
     /// the window's own keys kept: VSync on and no limit until set; an offered limit at once; another typed into Other's box (digits
     /// only, at most 1,000), Enter writing it; the line under them saying what they come to.
     /// </summary>
@@ -1423,10 +1584,10 @@ public sealed class LauncherTests : IDisposable
         var copy = (Radio)launcher.Screen.Find("copy")!;
         Assert.Equal((copy.Group, true, false), (other.Group, copy.Checked, other.Checked));
         Assert.Equal("0", launcher.Data.Text("copySelected"));
-        // The box, Browse… and Use this folder are in the radio's label: one of the choices, not a part of the copy above it.
+        // The box, Browse… and Use This Folder are in the radio's label: one of the choices, not a part of the copy above it.
         foreach (var id in new[] { "path", "browse", "useFolder", "pathHint" })
             Assert.Contains(other.Walk(), p => p.Id == id);
-        Assert.Contains(other.Walk().OfType<TextPiece>(), t => t.Words == "Another folder:");
+        Assert.Contains(other.Walk().OfType<TextPiece>(), t => t.Words == "Another Folder:");
         Assert.DoesNotContain(copy.Walk(), p => p.Id == "path");
         launcher.Screen.SetFocus(copy);
         launcher.Screen.Key(UiKey.Down);                                          // the arrows step through the group: to Another folder
@@ -1445,7 +1606,7 @@ public sealed class LauncherTests : IDisposable
         Assert.True(page.Other);
         Assert.Null(page.Chosen);
         launcher.Fill();
-        Assert.Equal("Select Use this folder first (step 1).", launcher.Data.Text("startWhy"));
+        Assert.Equal("Click 'Use This Folder' first (step 1).", launcher.Data.Text("startWhy"));
         launcher.EndEdit(commit: false, putBack: true);                           // Escape: the box as it was
         Assert.Equal("", page.Path);
         launcher.Act("choose", "0");
@@ -1508,7 +1669,7 @@ public sealed class LauncherTests : IDisposable
         page.Wait();
         launcher.Poll();
         var words = page.Result.Select(l => l.Text).ToList();
-        Assert.Equal("2 files are missing or changed: select Repair.", words[0]);
+        Assert.Equal("2 files are missing or changed - click 'Repair'.", words[0]);
         Assert.Contains("    Missing: Chronicles/Prague.nsc", words);
         Assert.Contains("    Changed: Video/intro.bik", words);
         Assert.All(page.Result.Skip(1), l => Assert.True(l.Detail, l.Text));     // each file behind Details
@@ -1518,7 +1679,7 @@ public sealed class LauncherTests : IDisposable
         launcher.Act("setupdetails");
         launcher.Fill();
         Assert.Equal(3, launcher.Data.Items("result").Count);
-        Assert.Equal("Hide details", launcher.Data.Text("resultDetailsWord"));
+        Assert.Equal("Hide Details", launcher.Data.Text("resultDetailsWord"));
         launcher.Act("setupdetails");
         Assert.Contains(PageLog, l => l.Contains("Missing: Chronicles/Prague.nsc", StringComparison.OrdinalIgnoreCase) || l.Contains("missing: Chronicles/Prague.nsc", StringComparison.Ordinal));
         launcher.Fill();
@@ -1544,7 +1705,7 @@ public sealed class LauncherTests : IDisposable
         page.Wait();
         launcher.Poll();
         Assert.True(page.Result[0].Warn);
-        Assert.Contains("is not there any more: select your copy of the game in step 1 and select Import again", page.Result[0].Text, StringComparison.Ordinal);
+        Assert.Contains("is not there any more: select your copy of the game in step 1 and import it again", page.Result[0].Text, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1563,7 +1724,7 @@ public sealed class LauncherTests : IDisposable
         // Compact rows: one line each, its handle, its checkbox and name, its version, its kinds as tags, and its arrows.
         var row = list.Children[0];
         Assert.Single(row.Walk().OfType<DragHandle>());
-        Assert.Equal(["Move up", "Move down"], row.Walk().OfType<Button>().Where(b => b.Icon is not null).Select(b => b.Text));
+        Assert.Equal(["Move Up", "Move Down"], row.Walk().OfType<Button>().Where(b => b.Icon is not null).Select(b => b.Text));
         Assert.Equal(["up", "down"], row.Walk().OfType<Button>().Where(b => b.Icon is not null).Select(b => b.Icon));
         Assert.True(row.Rect.Height < 70f, $"a row is {row.Rect.Height} units high");
 
@@ -1618,7 +1779,7 @@ public sealed class LauncherTests : IDisposable
         launcher.Act("moduleopen", "walls");
         launcher.Act("moduleverify", "walls");
         Settle(launcher);
-        Assert.Equal("Verified: its file is as imported.", launcher.Modules.VerifyResult!.Value.Lines[0].Text);
+        Assert.Equal("Verified: its file matches the imported copy.", launcher.Modules.VerifyResult!.Value.Lines[0].Text);
         Assert.Contains(launcher.Modules.VerifyResult!.Value.Lines[0].Text, Said(launcher));
 
         File.WriteAllBytes(Path.Combine(User, "PlayerModules", "walls", "Data", "materials", "Prague", "Wall.TGA"), Tga(64, 128, red: 4));
@@ -1652,7 +1813,7 @@ public sealed class LauncherTests : IDisposable
     }
 
     /// <summary>
-    /// **A pack that carries code is asked about first** (1.2.0, the module SDK): *Add X?*, saying that code runs with the player's rights
+    /// A pack that carries code is asked about first (1.2.0, the module SDK): *Add X?*, saying that code runs with the player's rights
     /// (Cancel the default, which writes nothing); Add takes it, its code said in its details, with its own saves folder and chronicle.
     /// </summary>
     [Fact]
@@ -1688,7 +1849,7 @@ public sealed class LauncherTests : IDisposable
         Assert.Null(launcher.Notice);
         var row = Assert.Single(launcher.Modules.Rows, r => r.Id == "coded");
         Assert.True(row.On);
-        Assert.Equal("Added Coded 1.0.0: on, at the end of the list.", launcher.Modules.Result[0].Text);
+        Assert.Equal("Added Coded 1.0.0 - enabled and placed last in the load order.", launcher.Modules.Result[0].Text);
         launcher.Act("moduleopen", "coded");
         var words = Said(launcher);
         Assert.Contains(words, w => w.StartsWith("Code: bin/MyMod.dll, built for the module SDK 1.0.0.", StringComparison.Ordinal));
@@ -1714,7 +1875,7 @@ public sealed class LauncherTests : IDisposable
         string record = Path.Combine(User, "PlayerModules", "texturemod", "vitomir-module.json");
         string before = File.ReadAllText(record);
 
-        // Add a module… on the other folder: the question, in the page's confirm style (Cancel the default), not the command line's refusal.
+        // Add Module… on the other folder: the question, in the page's confirm style (Cancel the default), not the command line's refusal.
         launcher.Act("addfrom", moved);
         Settle(launcher);
         var notice = launcher.Notice!;
@@ -1773,10 +1934,10 @@ public sealed class LauncherTests : IDisposable
         var error = Assert.Single(launcher.Modules.Start!.Errors);
         Assert.Equal("added", error.Kind);
         var words = Said(launcher);
-        Assert.Contains("Error: Texturemod has files Vitomir did not add.", words);
-        Assert.Contains("These files were put into Vitomir's copy of the module by hand: misc/Templates/darkAges.not, misc/game.ntt. "
-                        + "Vitomir plays only what it added, so it can check a module is the same on every machine.", words);
-        Assert.Contains("To do: put the files in the module's own folder and select Update, or turn the module off.", words);
+        Assert.Contains("Error: Texturemod has files that Vitomir didn't import.", words);
+        Assert.Contains("These files were added to Vitomir's copy of the module by hand: misc/Templates/darkAges.not, misc/game.ntt. "
+                        + "Vitomir only uses files it imported itself, so it can confirm the module is identical on every player's machine.", words);
+        Assert.Contains("To do: move the files into the module's own folder and click 'Update', or disable the module.", words);
         Assert.DoesNotContain(words, w => w.Contains("put there after the import", StringComparison.Ordinal));
 
         // Update in its details: its folder read again, the edit taken in, the hand's files taken out, its place and on kept.
@@ -1795,7 +1956,7 @@ public sealed class LauncherTests : IDisposable
         Assert.Empty(launcher.Modules.Start!.Errors);
         var result = launcher.Modules.Result.Select(l => l.Text).ToList();
         Assert.Equal("Texturemod updated: 2 files (1 changed).", result[0]);
-        Assert.Equal("Taken out of Vitomir's copy, as they are not in its folder: misc/Templates/darkAges.not, misc/game.ntt.", result[1]);
+        Assert.Equal("Removed files that are no longer in the module: misc/Templates/darkAges.not, misc/game.ntt.", result[1]);
 
         // Its folder moved away: Update disabled, with the reason in one line.
         Directory.Move(pack, pack + " (moved)");
@@ -1804,13 +1965,13 @@ public sealed class LauncherTests : IDisposable
         Drawn(launcher);
         update = (Button)launcher.Screen.Find("moduleRows")!.Walk().First(p => p.Id == "moduleUpdate" && Seen(p));
         Assert.False(update.Enabled);
-        Assert.Equal($"Its folder, {Path.GetFullPath(pack)}, is not there any more: use Add a module\u2026 with its new folder.", update.WhyNot);
+        Assert.Equal($"Folder not found: {Path.GetFullPath(pack)} - click 'Add Module\u2026' and choose its new location.", update.WhyNot);
         ReasonsShown(launcher, "update, its folder gone");
         launcher.Act("moduleupdate", "texturemod");
         Assert.False(launcher.Modules.Importing);
     }
 
-    // ---- the Films page (ours): improved films made on this PC, set film by film ---------------------------------------------------
+    // ---- the Films page (Vitomir's own): improved films made on this PC, set film by film ---------------------------------------------------
 
     /// <summary>The Films page over stand-ins: tools already there, a game's films, and programs that write what the real ones would.</summary>
     FilmsPage StandInFilms(string folder, FilmPrograms programs)
@@ -1897,7 +2058,7 @@ public sealed class LauncherTests : IDisposable
         Assert.False(launcher.Films.Versions.Ready(Vitomir.Platform.Films.FilmVersion.Best, "intro.bik"));
         Assert.Equal(Vitomir.Platform.Films.FilmVersion.Original, launcher.Films.Versions.Choice("intro.bik"));
 
-        // Cancelling the work: asked, the film in progress named and thrown away; Play while working asks too.
+        // Canceling the work: asked, the film in progress named and thrown away; Play while working asks too.
         programs.Hold = "trailer";
         launcher.Act("filmall", "fast");
         launcher.Act("filmstart");
@@ -1907,11 +2068,11 @@ public sealed class LauncherTests : IDisposable
         ReasonsShown(launcher, "films, working");
         launcher.Act("page", "play");
         launcher.Play();
-        Assert.Equal("Cancel upscaling and play?", launcher.Notice!.Title);
+        Assert.Equal("Cancel Upscaling and Play?", launcher.Notice!.Title);
         launcher.Act("escape");
         launcher.Act("page", "films");
         launcher.Act("filmstop");
-        Assert.Equal("Cancel upscaling?", launcher.Notice!.Title);
+        Assert.Equal("Cancel Upscaling?", launcher.Notice!.Title);
         Assert.Contains(launcher.Notice.Lines, l => l.Warn && l.Text.Contains("discarded", StringComparison.Ordinal));
         launcher.Act("notice", "a");
         launcher.Films.Maker.Wait(TimeSpan.FromSeconds(30));
@@ -1922,7 +2083,7 @@ public sealed class LauncherTests : IDisposable
 
         // Every film removed, then the tools: each asked first.
         launcher.Act("filmremoveall");
-        Assert.Equal("Remove all upscaled movies?", launcher.Notice!.Title);
+        Assert.Equal("Remove All Upscaled Movies?", launcher.Notice!.Title);
         launcher.Act("notice", "a");
         Assert.Empty(launcher.Films.Versions.Made());
         launcher.Act("filmremovetools");

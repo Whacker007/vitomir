@@ -10,12 +10,12 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A click in the 16:9 stretch lands on the installed panes' controls**: on pictures wider than 16:9
+/// A click in the 16:9 stretch lands on the installed panes' controls: on pictures wider than 16:9
 /// — 2560x1080, 3440x1440 and a 7680x1440 desktop — at 16:9 itself, and on pictures narrower
 /// than it, 1024x768 and 1280x800, where the sheet is shorter than the picture. A window pixel in the middle of a control
 /// goes through <see cref="StatusBar.FromWindow(float, float, int, int, UiLayoutMode, SheetSeat)"/> to that control: each
 /// discipline slot on the status bar, the pack's coin button and every cell of its grids, and a menu's OK button — in play
-/// (the sheet at the picture's bottom) and, for the menu, in the front end too (the sheet centred). The layout and the seat
+/// (the sheet at the picture's bottom) and, for the menu, in the front end too (the sheet centered). The layout and the seat
 /// are named on each call; none is put in force.
 /// </summary>
 public class WideClickTests
@@ -125,7 +125,7 @@ public class WideClickTests
         pane.Check(AlwaysRunOption.Box, true);
         var ok = pane.Element("opgpOKButton")!;
         var (x, y) = pane.At(ok);
-        // Over the world in play (the sheet at the bottom) and in the front end (centred): the same control either way.
+        // Over the world in play (the sheet at the bottom) and in the front end (centered): the same control either way.
         var at = Sheet(Pixel(x + ok.Size[0] / 2f, y + ok.Size[1] / 2f, w, h), w, h);
         Assert.Equal(at, Sheet(Pixel(x + ok.Size[0] / 2f, y + ok.Size[1] / 2f, w, h, SheetSeat.Centre), w, h, SheetSeat.Centre));
         if (UiLayout.Below16By9(w, h))

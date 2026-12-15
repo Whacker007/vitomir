@@ -64,15 +64,15 @@ public sealed class Storyteller
         Index.Read(chronicle?.Name ?? "", steps.Count);            // the list read, once a chronicle
         shortList = StoryPowers.ShortList(files, chronicle);
         // The multiplayer bar's own Storyteller button is shown on the server only.
-        // Greyed in a game made without Storyteller moderation (ours): 1.1 shows it lit and does nothing; its click still says why.
+        // Grayed in a game made without Storyteller moderation (Vitomir's own): 1.1 shows it lit and does nothing; its click still says why.
         if (hud.Bar["sbSTButton"] is { } st) { st.Shown = true; st.Greyed = !server.Flags.HasFlag(GameFlags.Moderated); }
         hud.Bar.Storyteller = () => { Take(); return "the Storyteller button"; };
     }
 
-    /// <summary>The scene index the pane greys by, which the scripts move too (the host's, `Net.SceneIndex`).</summary>
+    /// <summary>The scene index the pane grays by, which the scripts move too (the host's, `Net.SceneIndex`).</summary>
     SceneIndex Index => Powers.Server.SceneIndex;
 
-    /// <summary>The scene pane's colour for a step already reached.</summary>
+    /// <summary>The scene pane's color for a step already reached.</summary>
     public const uint ReachedRow = 0xff949494u;
 
     /// <summary>The game's advancement screen, opened on a character (`Program.cs`'s).</summary>
@@ -103,17 +103,17 @@ public sealed class Storyteller
     string Text(string key) => strings.Find(key) ?? key;
 
     /// <summary>
-    /// **Jump to Location**: the current target (in the seat) to the location
+    /// Jump to Location: the current target (in the seat) to the location
     /// in row <paramref name="row"/>, alone (<see cref="HostPlaces.JumpTo"/>). A character nobody plays goes
-    /// only while possessed, and then, being the current target, **the camera goes with it**:
+    /// only while possessed, and then, being the current target, <b>the camera goes with it</b>:
     /// the window looks into its place (<see cref="Follow"/>, `StoryView`), and the
-    /// target is its new thing there (ours: it has a new GUID). The Storyteller **goes on steering it
-    /// there** (`StoryHand`): 1.1's control is one for the whole game and stays on the body, so here
+    /// target is its new thing there (Vitomir's own: it has a new GUID). The Storyteller <b>goes on steering it
+    /// there</b> (`StoryHand`): 1.1's control is one for the whole game and stays on the body, so here
     /// the body is made the steered one of its new place and the window's clicks go to it, until Possess
     /// is asked again (or another possession, Set Ghost, the host's journey) — the host's own place is
-    /// steered by whoever it was before meanwhile (ours: steering is a place's own here).
-    /// A player's possessed body leaves the Storyteller's hands as it goes (ours: 1.1 then sets the
-    /// ghost, which is not known in detail). Answers the line to say, or nothing when nobody went.
+    /// steered by whoever it was before meanwhile (Vitomir's own: steering is a place's own here).
+    /// A player's possessed body leaves the Storyteller's hands as it goes (Vitomir's own: 1.1 then sets the
+    /// ghost, which is not known in detail). Returns the line to say, or nothing when nobody went.
     /// </summary>
     string JumpTo(int row)
     {
@@ -138,7 +138,7 @@ public sealed class Storyteller
     }
 
     /// <summary>
-    /// `/carry &lt;thing&gt; &lt;location&gt;` on the host's chat line (ours, a test aid like `/jump`): the
+    /// `/carry &lt;thing&gt; &lt;location&gt;` on the host's chat line (Vitomir's own, a test aid like `/jump`): the
     /// Storyteller's three clicks at once — the thing (a GUID, or the first character of that template in the
     /// host's place) made the target, possessed, and jumped to the location (a row of the chronicle, by
     /// number or name) as <see cref="JumpTo"/> does. Null for any other line.
@@ -163,7 +163,7 @@ public sealed class Storyteller
 
     /// <summary>
     /// The multiplayer bar's Storyteller button: only with Storyteller
-    /// moderation (game flag 0x400) — without it 1.1 does nothing; Vitomir says why (ours).
+    /// moderation (game flag 0x400) — without it 1.1 does nothing; Vitomir says why (Vitomir's own).
     /// </summary>
     public void Take()
     {
@@ -184,7 +184,7 @@ public sealed class Storyteller
 
     /// <summary>
     /// The character button: the multiplayer bar back and the target made the
-    /// one steered — and **the control is left as it is**: a body the Storyteller
+    /// one steered — and <b>the control is left as it is</b>: a body the Storyteller
     /// possessed stays his to play out of the seat, where a click on a thing is its order (the click's player
     /// arm) — attack, talk, pick up — until F6 or the seat's Possess gives the host's character back.
     /// (An earlier build let go here; this keeps the control.)
@@ -199,12 +199,23 @@ public sealed class Storyteller
     }
 
     /// <summary>
-    /// The host's keys (<see cref="SeatKeys"/>): **\** takes the seat or leaves it (as
-    /// the bar's two buttons do), **.** in the seat gives the host their own character back
-    /// (<see cref="SeatKeys.Home"/>) and redoes the panes. The caller plays the sound.
+    /// The host's keys (<see cref="SeatKeys"/>): <b>\</b> takes the seat or leaves it (as
+    /// the bar's two buttons do), <b>.</b> in the seat gives the host their own character back
+    /// (<see cref="SeatKeys.Home"/>) and redoes the panes; and in the seat <b>A, O, V, L, S</b> put the actor, object,
+    /// controls, location and scene panes up or away as their boxes on the bar do, and <b>P</b> presses the bar's Possess.
+    /// The caller plays the sound.
     /// </summary>
     public void Key(SeatKey key)
     {
+        if (SeatKeys.SeatOnly(key))
+        {
+            if (!On) return;                                                         // read only in the seat
+            if (SeatKeys.PaneBox(key) is { } box) TogglePane(box);                   // the pane up or away, as its box
+            else if (key == SeatKey.Possess) Say(Possess(Powers.Target));            // the bar's Possess pressed
+            Refresh(force: key == SeatKey.Possess);
+            Console.WriteLine($"  story: {key} key");
+            return;
+        }
         if (key == SeatKey.Seat) { if (On) Leave(); else Take(); }
         else if (key == SeatKey.Home && SeatKeys.Home(Powers, On, Camera?.Invoke()))
         {
@@ -214,7 +225,7 @@ public sealed class Storyteller
     }
 
     /// <summary>
-    /// **Tab in the seat**: the next player's character becomes the target
+    /// Tab in the seat: the next player's character becomes the target
     /// (<see cref="StoryTab.Next"/>, then the steer — the camera to it, the ghost out, as a seat click's,
     /// <see cref="StoryPowers.Clicked(WorldThing, WorldThing?, WorldCamera?)"/>); one in another of the host's
     /// places takes the camera there (<see cref="Follow"/>, as a carried body does). False out of the seat.
@@ -247,7 +258,7 @@ public sealed class Storyteller
 
     /// <summary>
     /// 1.1's control is one: when the host's place steers somebody else — F6, Tab, Set Ghost,
-    /// a possession's end — a possession the Storyteller held there is over (ours in the way of it).
+    /// a possession's end — a possession the Storyteller held there is over (Vitomir's in the way of it).
     /// </summary>
     void Steered(WorldThing who)
     {
@@ -297,7 +308,7 @@ public sealed class Storyteller
                 if (to == StoryClickTo.Thing)
                 {
                     // The click's seat branch: the target, the camera to it and the ghost out of the world
-                    // when it is not the one steered — in the host's own place too.
+                    // when it is not the steered character — in the host's own place too.
                     Powers.Clicked(thing!, Powers.Place.Steered, Camera?.Invoke());
                     Refresh(force: true);                                                // the bar refreshed
                     return true;
@@ -474,7 +485,7 @@ public sealed class Storyteller
         return on ? NetRollovers.Object(pane.Lists["stopListBox"], templateRows, Powers.Place.Templates, strings.Find) : null;
     }
 
-    /// <summary>A still's pointer (`--pointer`): the panes' pointer put there and their hover run — as a mouse movement does (ours).</summary>
+    /// <summary>A still's pointer (`--pointer`): the panes' pointer put there and their hover run — as a mouse movement does (Vitomir's own).</summary>
     public void PointAt(float x, float y)
     {
         Menus.PointerAt(x, y);
@@ -581,7 +592,7 @@ public sealed class Storyteller
     // The scene pane's show hook: the .nss steps listed "%s [%d,%d]".
     void FillScenes()
     {
-        // The steps already reached are grey (0xff949494) — by the host's index, which the
+        // The steps already reached are gray (0xff949494) — by the host's index, which the
         // scripts' SetNSSIndex moves as well as the two buttons.
         var list = Menus.Pane(SceneFile).Lists["stspListBox"];
         list.Clear();

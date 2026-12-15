@@ -40,7 +40,7 @@ Your saves, settings and logs
 Everything Vitomir keeps is in your user folder: your saves and the game's
 settings (under Modules\classic), the logs (Logs) and the imported game files
 (Imported). On the first start the launcher asks where it should be: the
-usual place, %LOCALAPPDATA%\Vitomir (a folder there from an older Vitomir
+default location, %LOCALAPPDATA%\Vitomir (a folder there from an older Vitomir
 is not used: rename or delete it first); a user folder you already
 have; or portable, UserData inside the Vitomir folder. The launcher's Folders
 page opens each of them.
@@ -51,28 +51,30 @@ Moving your data / portable
 The launcher's Folders page moves your user folder (Move...): to a folder of
 your own, or into the Vitomir folder (portable, so the folder carries
 everything). Every file is checked after it is copied, and the old folder is
-removed only then. Where the user folder is, is written in vitomir.ini, beside
-vitomir-launcher.exe. You may write it yourself:
+removed only then. The user folder's location is saved in vitomir.ini, next
+to vitomir-launcher.exe. You can also edit it yourself:
 
     [folders]
     user = D:\Vitomir-data
 
-An empty "user =" (or no vitomir.ini) is the usual place; a folder's whole
-path is that folder (%USERPROFILE% and other such names are expanded); a name
-alone, such as "user = UserData", is a folder inside the Vitomir folder. A
-line Vitomir does not know is named on the Play page, never guessed at.
-Vitomir never ships a vitomir.ini, so unzipping a new version over this
-folder keeps yours.
+An empty "user =" (or no vitomir.ini at all) means the default location. A full
+path is used as written (%USERPROFILE% and similar names are expanded). A
+name on its own, such as "user = UserData", means a folder inside the Vitomir
+folder. If Vitomir doesn't recognize a line, the Play page shows it instead
+of guessing what it meant. Vitomir never ships a vitomir.ini, so unzipping a
+new version over this folder keeps yours.
 
 Updating
 --------
 
 Unzip the new version into this same folder, letting it replace the files.
-Your saves and settings stay where they are, in your user folder. A new
-version unzipped into another folder needs your vitomir.ini copied beside its
-vitomir-launcher.exe, or, on its first start, "Use an existing one..." to
-point it at your user folder. To remove Vitomir, delete its folder (and the
-user folder too, if you want your saves gone).
+Your saves and settings stay where they are, in your user folder. Files
+from the old version that the new one no longer uses are left behind; the
+launcher's Folders page can remove them, under "Unused Program Files from
+Previous Vitomir Versions". If you unzip a new version into a different
+folder, copy your vitomir.ini next to its vitomir-launcher.exe, or choose
+"Use Existing Folder..." on its first start to point it at your user folder. To remove Vitomir, delete its
+folder (and the user folder too, if you want your saves gone).
 
 Thanks
 ------
@@ -85,13 +87,13 @@ appreciated.
   Lillian Harper
   Goat
 
-Licences
+Licenses
 --------
 
 The Vitomir platform and all of its original content are copyright (c) 2026
 Whacker007, under the Vitomir Licence 1.0 (LICENSE.txt). Its source and its
 releases are at https://github.com/Whacker007/vitomir. In plain words (the
-licence itself is what counts):
+license itself is what counts):
 
 - Free, and staying free: anyone who owns the original game may use Vitomir,
   change it and share their changes, at no cost, for any noncommercial
@@ -109,7 +111,7 @@ licence itself is what counts):
   Vitomir or anything made from it. This rule protects everyone's work.
 
 THIRD_PARTY.txt lists the other components in this package and their
-licences; the licences folder has each one's licence in full and where its
+licenses; the licenses folder has each one's license in full and where its
 source is.
 
 Vitomir needs the original game's assets from Vampire: The Masquerade -

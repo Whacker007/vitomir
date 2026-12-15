@@ -9,7 +9,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The Pause key** (in a play-test, pressing the Pause key did not pause the
+/// The Pause key (in a play-test, pressing the Pause key did not pause the
 /// game). 1.1 reads it as `DIK_PAUSE` pressed this frame and, in single player only,
 /// flips the game pause with "Game paused." or "Game resumed." in the message box. It
 /// is the one flag the escape menu and the save and load screens set too, so each carries on what the

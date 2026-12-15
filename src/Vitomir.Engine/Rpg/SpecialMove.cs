@@ -11,7 +11,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Rpg;
 
 /// <summary>
-/// **The special-move throw.** Eight weapon templates carry the attack flag `THROW`
+/// The special-move throw. Eight weapon templates carry the attack flag `THROW`
 /// (<see cref="WeaponFlag.CanSpecialMove"/>, 0x1000) and the three `WEAPON_THROW*` tags — the
 /// Vozhd's and the lesser Vozhd's claws, the advanced war ghoul's, both werewolves', the Golem's
 /// punch, Zulo's bite and the alligator ghoul's. When a strike with one of them starts against a
@@ -22,7 +22,7 @@ namespace Vitomir.Engine.Rpg;
 /// the landing are all in the victim's animation; the engine moves nobody while it plays.
 ///
 /// What the grab replaces is the swing: no attack animation, no swing noise, no war cry, and the
-/// thrower is busy for the throw rather than for the attack's reload. The **blow is still struck**
+/// thrower is busy for the throw rather than for the attack's reload. The <b>blow is still struck</b>
 /// — every shipped `throw` animation carries a `Strike` tag (the Vozhd's at frame 93 of 199, the
 /// werewolf's at 16 of 99), and the tag handler does not care what action it fires in,
 /// so the thrown victim is hit, by the same attack, from wherever it now is.
@@ -44,8 +44,8 @@ public static class SpecialMove
     /// The branch in the strike, taken after the attacker has stopped
     /// and turned to its target and before anything is played. All of these, in this order:
     /// <list type="number">
-    /// <item>the **current** attack carries `THROW` — which for the Vozhd's claw, the advanced war
-    /// ghoul's and the lesser werewolf's is the **second** attack only (the templates put the flag on
+    /// <item>the <b>current</b> attack carries `THROW` — which for the Vozhd's claw, the advanced war
+    /// ghoul's and the lesser werewolf's is the <b>second</b> attack only (the templates put the flag on
     /// `WEAPON_FLAGS2`), so those throw only when their AI picks it;</item>
     /// <item>the target is a character or a party member (thing type 0 or 7);</item>
     /// <item><c>rand() × (1/32767) &lt; WEAPON_THROWCHANCE</c> — one draw of the engine's one
@@ -55,8 +55,8 @@ public static class SpecialMove
     /// and each player's machine replays the grab with the roll skipped: `Net.NetArms`.);</item>
     /// <item>the grab itself (<see cref="Grab"/>) is taken.</item>
     /// </list>
-    /// Answers true when the strike became a throw, and the strike then does nothing more.
-    /// **A repair** (<see cref="Repairs.HostThrows"/>): on a player's machine it answers false before
+    /// Returns true when the strike became a throw, and the strike then does nothing more.
+    /// <b>A repair</b> (<see cref="Repairs.HostThrows"/>): on a player's machine it answers false before
     /// the roll. That machine strikes only what the host sends (the strike returns on a client unless
     /// the strike is replayed), and 1.1 rolls again there for a replayed ordinary strike
     /// the roll is skipped only for a replayed throw), so a player could see a
@@ -64,7 +64,7 @@ public static class SpecialMove
     /// (`Net.NetArms`'s `Thrown`, which calls <see cref="Grab"/> itself).
     /// </summary>
     /// <param name="rng">The generator to roll on; by default the place's (the engine has one). A
-    /// place with none rolls nothing, and nobody is thrown (ours).</param>
+    /// place with none rolls nothing, and nobody is thrown (Vitomir's own).</param>
     public static bool Try(WorldThing attacker, WorldThing victim, Weapon weapon, int nowMs, Rng? rng = null)
     {
         if (!weapon.Current.Is(WeaponFlag.CanSpecialMove)) return false;
@@ -79,16 +79,16 @@ public static class SpecialMove
     }
 
     /// <summary>
-    /// **The grab** (<c>thrower.Throw(victim, type, distance)</c>). Refused (1) unless both
+    /// The grab (<c>thrower.Throw(victim, type, distance)</c>). Refused (1) unless both
     /// have a motion set, neither is dead, the victim is not on its way out of the
     /// world (<c>THING_FLAG_REMOVE</c>), and the thrower's set has `throw` + type and the victim's has
     /// `thrown` + type (the lookup on each: no fallback). Then (4):
     /// <list type="number">
     /// <item>the thrower turns to the victim, and the victim to the thrower (each way);</item>
-    /// <item>the victim's action is cancelled (not forced — a victim in mid-swing keeps
+    /// <item>the victim's action is canceled (not forced — a victim in mid-swing keeps
     /// it until the mode is overwritten below), its action animation stopped, its walk
     /// stopped, and it is restrained (`ef_restrain`);</item>
-    /// <item>the victim is **put** — `SetPosition`, not walked — at the thrower's position
+    /// <item>the victim is <b>put</b> — `SetPosition`, not walked — at the thrower's position
     /// plus the distance along the thrower's facing (the matrix's row 1), at the
     /// thrower's height. Nothing asks whether a wall is in the way, and nothing does in 1.1;</item>
     /// <item>the victim goes into <see cref="ActionMode.Thrown"/> (17) and the thrower into
@@ -142,7 +142,7 @@ public static class SpecialMove
 
     /// <summary>
     /// The thrown victim's tick (ACTION_THROWN): once its motion has run out (busy time
-    /// passed) `ef_restrain` comes off and the action is cancelled (not forced),
+    /// passed) `ef_restrain` comes off and the action is canceled (not forced),
     /// which puts it back to nothing. A victim whose landing already ended the throw
     /// (<see cref="Throwdeath"/>) is no longer in this mode and never gets here.
     /// </summary>
@@ -155,11 +155,11 @@ public static class SpecialMove
 
     /// <summary>
     /// The thrower's tick (ACTION_THROWING): once the throw has played the action is
-    /// cancelled (not forced). A thrower that is dead by then is cleared outright
+    /// canceled (not forced). A thrower that is dead by then is cleared outright
     /// (action, target, pending discipline and busy time) and its death effects run again, as a
-    /// slow death (the death's looks with 10 damage). **Not reached in single player that this project has
-    /// found**: the kill cancels a dead character's action, forced, before any tick can
-    /// see it. Of the death effects Vitomir replays only the fall (ours).
+    /// slow death (the death's looks with 10 damage). <b>Not reached in single player that this project has
+    /// found</b>: the kill cancels a dead character's action, forced, before any tick can
+    /// see it. Of the death effects Vitomir replays only the fall (Vitomir's own).
     /// </summary>
     public static void ThrowingTick(WorldThing thing, Actor me, int nowMs)
     {
@@ -178,11 +178,11 @@ public static class SpecialMove
     /// party member). It marks the frame the thrown body comes to rest on — frame 154 of the 199 of
     /// `ChrisVozhdDamage`, 54 of 99 in the war ghoul's toss, 71 of 119 in the alligator's maul.
     /// <list type="bullet">
-    /// <item>**dead** — killed by the blow the throw struck, or by anything else on the way: the
+    /// <item><b>dead</b> — killed by the blow the throw struck, or by anything else on the way: the
     /// action channel is stopped where it is (the mixer's "held" bit, 0x1000), so the body lies as it
     /// landed. A victim killed in mid-air plays no death of its own, so this is the only
     /// fall it gets;</item>
-    /// <item>**alive**: `ef_restrain` comes off and, if it is still
+    /// <item><b>alive</b>: `ef_restrain` comes off and, if it is still
     /// <see cref="ActionMode.Thrown"/>, the action goes back to nothing. It stays busy for the rest
     /// of the motion — getting up — all the same.</item>
     /// </list>
@@ -200,10 +200,10 @@ public static class SpecialMove
     }
 
     /// <summary>
-    /// **A thrower killed in the throw drops its victim** — the arm of the death effects for a
+    /// A thrower killed in the throw drops its victim — the arm of the death effects for a
     /// character in <see cref="ActionMode.Throwing"/>, before its death is
     /// chosen: its own action animation is stopped, and its target, if that is still a
-    /// character or a party member, has its action animation stopped too, is cancelled **forced**
+    /// character or a party member, has its action animation stopped too, is canceled <b>forced</b>
     /// (the cancel with (0, 1)) and loses `ef_restrain`. So the victim is back on its feet, where
     /// it was put, the moment the thrower dies.
     /// </summary>

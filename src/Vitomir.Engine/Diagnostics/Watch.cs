@@ -17,7 +17,7 @@ using Vitomir.Engine.World;
 
 namespace Vitomir.Engine.Diagnostics;
 
-/// <summary>How a character reads at a glance. The overlay picks a colour from it.</summary>
+/// <summary>How a character reads at a glance. The overlay picks a color from it.</summary>
 public enum WatchTint
 {
     /// <summary>Alive, minding its own business.</summary>
@@ -175,7 +175,7 @@ public static class Watch
         return mind.Target is null ? WatchTint.Looking : WatchTint.Foe;
     }
 
-    /// <summary>What to call a thing: the name a script would know it by, else its template.</summary>
+    /// <summary>Returns what to call a thing: the name a script would know it by, else its template.</summary>
     public static string Name(WorldThing thing) =>
         thing.Actor?.Name is { Length: > 0 } named ? named
         : thing.Actor?.CastId is { Length: > 0 } cast ? cast

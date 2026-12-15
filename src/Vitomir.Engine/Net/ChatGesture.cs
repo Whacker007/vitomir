@@ -7,17 +7,17 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Net;
 
 /// <summary>
-/// **An emote's gesture** (case 3). A line typed `:bow`, `:menace`, `:taunt` or `:wave` — the line
+/// An emote's gesture (case 3). A line typed `:bow`, `:menace`, `:taunt` or `:wave` — the line
 /// beginning with the word, <see cref="NetChat.EmoteMode"/> — plays mode 0xbf … 0xc2 on the speaker (once, at
 /// 30 frames a second), the speaker being the thing the line names by its GUID when it is an actor or a player (type 0 or 7),
 /// standing (below); and the lips are then left alone (<see cref="ChatLips"/>). The chat line's display plays it, so
-/// the gesture is played **on each machine that shows the line** — the host's when it hears it (its own
+/// the gesture is played <b>on each machine that shows the line</b> — the host's when it hears it (its own
 /// send to slot 0), each player's as its message 7 arrives — and, 1.1's snapshots carrying no action
 /// motions, on no other. Here it is marked <see cref="ChatLips.Local"/>, as the lips' talk is: the host's snapshots
 /// leave it out and a player's machine does not let them replace it while it plays. Earlier, Vitomir's host played it
 /// whether or not it heard the line and its snapshot carried it to every machine that could see the speaker.
-/// <para>**On the motion channel**, as the talk is: 1.1's chat display plays it with the locomotion's own channel
-/// argument (<see cref="ChatLips"/>), so the walk replaces it. **1.1 seen (Whacker007, 2026-12-04, two machines)**:
+/// <para>On the motion channel, as the talk is: 1.1's chat display plays it with the locomotion's own channel
+/// argument (<see cref="ChatLips"/>), so the walk replaces it. <b>1.1 seen on two machines</b>:
 /// a wave or a talk is cut the moment the character moves, and it moves at once — so a speaker who is already
 /// moving (a click's route or the keys) is left walking and makes no gesture here, and one who sets off during it
 /// has it replaced by the walk. Its end brings the locomotion back where its mode has the `fidget` flag — the

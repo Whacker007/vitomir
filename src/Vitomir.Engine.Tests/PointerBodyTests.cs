@@ -6,7 +6,7 @@
 // every shape as a cylinder rising from the thing's position, and play found the consequence at
 // Golden Lane's door to Judith Bridge: the door could not always be clicked; near
 // its top it could, lower it could not. The door is a model-less
-// `tracker_thing` box centred halfway up the doorway, so the cylinder started at the door's middle.
+// `tracker_thing` box centered halfway up the doorway, so the cylinder started at the door's middle.
 using System.Numerics;
 using Vitomir.Engine.Ui;
 using Vitomir.Formats;
@@ -26,7 +26,7 @@ public class PointerBodyTests
     };
 
     /// <summary>
-    /// **The door, low and high.** From where the game's camera sits behind Christof in front of
+    /// The door, low and high. From where the game's camera sits behind Christof in front of
     /// Golden Lane's west door, the pointer at the foot of the door, its middle and its top all land
     /// on the exit (`GOLD_EXIT_DESC_4`, the `ClickExit` tracker), through the real pointer: the
     /// surface behind limits the reach (`WorldSweep.Pointer`) and the gate decides
@@ -62,10 +62,10 @@ public class PointerBodyTests
     }
 
     /// <summary>
-    /// **The pointer meets each shape where the engine does.** A box is its bounds about the thing's
-    /// position, so a box centred above the floor is met below its position; a sphere is
-    /// about its centre, met below it too; a cylinder stands on its feet and is
-    /// not met below them. The slack (<see cref="Pick.ClickSlack"/>, ours) widens each one.
+    /// The pointer meets each shape where the engine does. A box is its bounds about the thing's
+    /// position, so a box centered above the floor is met below its position; a sphere is
+    /// about its center, met below it too; a cylinder stands on its feet and is
+    /// not met below them. The slack (<see cref="Pick.ClickSlack"/>, Vitomir's own) widens each one.
     /// </summary>
     [Fact]
     public void Each_body_is_met_where_the_engine_meets_it()
@@ -93,7 +93,7 @@ public class PointerBodyTests
     }
 
     /// <summary>
-    /// **What the engine's sweep never meets, the pointer never meets.** A thing with
+    /// What the engine's sweep never meets, the pointer never meets. A thing with
     /// `THING_FLAG_DISABLECOLLIDE` is passed over by the sweep's own filter before its body
     /// is looked at, so no pointer lands on it; nor on a thing with no body at all.
     /// </summary>
@@ -108,7 +108,7 @@ public class PointerBodyTests
     }
 
     /// <summary>
-    /// **A thing with no body is not under the pointer, so the pointer reaches what stands behind it**
+    /// A thing with no body is not under the pointer, so the pointer reaches what stands behind it
     /// (*"I can't talk to the weaponsmith in Vienna. It highlights his
     /// sharpening wheel, and gives the talking skull cursor, but no conversation starts."*). Friedrich's
     /// wheel (`ViennaSmithyWheel`) is a character with `TALK TO`, no body and no script, seven units in
@@ -132,7 +132,7 @@ public class PointerBodyTests
     }
 
     /// <summary>
-    /// **A character a script has hidden cannot be pointed at.** `OLDT_Libussa` hides Libussa at half
+    /// A character a script has hidden cannot be pointed at. `OLDT_Libussa` hides Libussa at half
     /// of the Old Town's scene starts after the embrace — `THING_RENDERFLAG_DONTRENDER` and
     /// `THING_COLLIDE_NONE` — and 1.1's pointer meets only bodies. Vitomir's own fallback for a character
     /// with no body (a cylinder of its radius) found her anyway, and a play-test clicked the

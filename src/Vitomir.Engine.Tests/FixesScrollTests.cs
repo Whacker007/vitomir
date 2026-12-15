@@ -7,14 +7,14 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The Fixes page scrolls** (ours). At twenty-one rows it was full — an earlier build had shrunk the rows to
+/// The Fixes page scrolls (Vitomir's own). At twenty-one rows it was full — an earlier build had shrunk the rows to
 /// twelve pixels to keep the last above the hint box — and `soakedvoid` made twenty-two (`netprops` twenty-three). So the list
 /// scrolls a row at a time behind the load screen's own scroll bar (the page's frame is the load
 /// screen's, `spLoadScrollBar` at 441,105), driven the way the mouse drives it through the front end's
 /// own press, drag, release and wheel: the rows in the box shown and raised, the rest off the pane,
 /// the slider where the scroll says, and the check boxes and the hint box working on whatever row is
 /// under the pointer. The last row, scrolled to, sits above the hint box. A page (the wheel, a press on the
-/// track) is a box's worth. **Now** the repairs are off the page, a row is 16 high with its box level with
+/// track) is a box's worth. <b>Now</b> the repairs are off the page, a row is 16 high with its box level with
 /// it, and each heading but the first has room over it (<see cref="FixesPage.HeadingGap"/>), so how many rows are
 /// on show depends on how many headings are among them (<see cref="FixesPage.ShownAt"/>).
 /// </summary>
@@ -80,7 +80,7 @@ public class FixesScrollTests
     /// <summary>
     /// A press on the track below the slider pages a box's worth towards the end — and, the list
     /// being longer than two boxes since the Fixes became two groups, a second press reaches it: the last row
-    /// comes into the box's lowest place — **above the hint box**, check box and all — the first goes, and the
+    /// comes into the box's lowest place — <b>above the hint box</b>, check box and all — the first goes, and the
     /// slider is at the foot of its track; above the slider, back to the top.
     /// </summary>
     [Fact]
@@ -197,7 +197,7 @@ public class FixesScrollTests
     }
 
     /// <summary>
-    /// **The ticks are seen.** Multiplayer's pass drew a check box for every pane up in the front end,
+    /// The ticks are seen. Multiplayer's pass drew a check box for every pane up in the front end,
     /// with its own record of what is ticked — which knows nothing of the Options screens' or this
     /// page's — so a ticked box was drawn over, unticked, and at its place before any scroll (found in
     /// Earlier renders of this page). It draws its own panes' now; these are the front end's pass's.

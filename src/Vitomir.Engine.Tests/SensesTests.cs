@@ -14,7 +14,7 @@ namespace Vitomir.Engine.Tests;
 public class SensesTests
 {
     /// <summary>
-    /// A place with its people in it. The characters come from the **chapter** scene rather than
+    /// A place with its people in it. The characters come from the <b>chapter</b> scene rather than
     /// the level's own, so a load that does not name one gets an empty street.
     /// </summary>
     static Location Place(Vfs.GameFiles files, string level, string? player = null) =>
@@ -91,7 +91,7 @@ public class SensesTests
 
     /// <summary>
     /// The one in the fold that would not have been guessed: an effect composed `none` makes the
-    /// whole lookup return **zero**, rather than contributing its own value. 29 of the 187 shipped
+    /// whole lookup return <b>zero</b>, rather than contributing its own value. 29 of the 187 shipped
     /// effects are composed that way and are meant to be found rather than valued.
     /// </summary>
     [Fact]
@@ -125,7 +125,7 @@ public class SensesTests
 
     /// <summary>
     /// Detection is a stealth-against-perception test before anything is traced, and both start at
-    /// **zero** — the engine's actor constructor writes nothing else — so out of the box
+    /// <b>zero</b> — the engine's actor constructor writes nothing else — so out of the box
     /// everybody can see everybody. Only <c>HIDE</c> moves it, and only <c>SENSE</c> answers.
     /// </summary>
     [Fact]
@@ -183,7 +183,7 @@ public class SensesTests
     }
 
     /// <summary>
-    /// The convent knights are one of only two AI files in the game that search **style 1** — the
+    /// The convent knights are one of only two AI files in the game that search <b>style 1</b> — the
     /// Masquerade. They see Christof perfectly well and do nothing about it, because the only crime
     /// the engine knows is being caught mid-attack, and no blow can be struck yet.
     /// </summary>

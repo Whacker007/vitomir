@@ -46,7 +46,7 @@ public unsafe class CursorFrameTests(Headless gpu)
             || Math.Abs(rgba[row + 2] - 76) > 10;
     }
 
-    /// <summary>Whether anything was drawn inside a rectangle of the `.nui` space.</summary>
+    /// <summary>Returns whether anything was drawn inside a rectangle of the `.nui` space.</summary>
     static bool AnyIn(byte[] rgba, int x0, int y0, int x1, int y1)
     {
         for (int x = Math.Max(0, x0); x < Math.Min(W, x1); x++)
@@ -93,8 +93,8 @@ public unsafe class CursorFrameTests(Headless gpu)
     }
 
     /// <summary>
-    /// **Where the point is.** A top-left-anchored glyph hangs below and to the right of the
-    /// pointer in `.nui` terms; a centred one straddles it. Sampling either side of the pointer is
+    /// Where the point is. A top-left-anchored glyph hangs below and to the right of the
+    /// pointer in `.nui` terms; a centered one straddles it. Sampling either side of the pointer is
     /// what tells the two apart, and it is the thing a wrong anchor would get backwards.
     /// </summary>
     [Fact]
@@ -115,7 +115,7 @@ public unsafe class CursorFrameTests(Headless gpu)
         Assert.True(AnyIn(two, 300, 300, 314, 314), "the centred glyph is only on one side");
     }
 
-    /// <summary>An item in hand is its own icon, centred, at the size its cells measure.</summary>
+    /// <summary>An item in hand is its own icon, centered, at the size its cells measure.</summary>
     [Fact]
     public void An_item_in_hand_is_drawn_as_the_cursor()
     {

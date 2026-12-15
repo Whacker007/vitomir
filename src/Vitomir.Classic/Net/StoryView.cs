@@ -12,12 +12,12 @@ using Vitomir.Classic;
 namespace Vitomir;
 
 /// <summary>
-/// **The camera following a moved possessed body**. After the mover has stood the
+/// The camera following a moved possessed body. After the mover has stood the
 /// body in the other place and on the ground, it asks for the Storyteller's current
 /// target (in the seat, the Storyteller's chosen thing) and, when that is the body, gives the
 /// game's one camera the body to follow: it becomes the subject — the old one
 /// kept for the handover, which slides only within 1,000 units and so not across places — and takes the
-/// body's **sector** as the camera's (the body's sector given to the camera), leaving the camera's world
+/// body's <b>sector</b> as the camera's (the body's sector given to the camera), leaving the camera's world
 /// the host's. The world is drawn from that sector (the camera's sector goes to the portal
 /// walk), so the host's view is the other place, and the camera's place is not let go while it
 /// is there (the clean-up passes over it). The camera moves on (its sector from the
@@ -26,9 +26,9 @@ namespace Vitomir;
 ///
 /// Here the host's run draws one place with one renderer, so a second renderer is made for the other
 /// place and drawn in the window instead (<see cref="Draw"/>), from the camera following the body, while
-/// the host's own place goes on being stepped without being drawn. **Ours**: that place is stepped by the
+/// the host's own place goes on being stepped without being drawn. <b>Vitomir's own</b>: that place is stepped by the
 /// host's list of places (<see cref="HostPlaces.Kept"/>), as a place a player is in, and its things animate
-/// with it. **The hand goes with the camera**: a possessed body stays possessed there
+/// with it. <b>The hand goes with the camera</b>: a possessed body stays possessed there
 /// (`StoryHand.Take`), and while the view is up the window's click on the ground is the body's order in
 /// its place (<see cref="Click"/>) and the keys' push drives it (<see cref="Drive"/>), until the camera
 /// follows anybody in another place — Possess asked again, or F6, lets it go (`StoryHand.LetGo`, its own
@@ -38,18 +38,18 @@ namespace Vitomir;
 /// </summary>
 public sealed unsafe class StoryView : IDisposable
 {
-    readonly IClassicRenderer gpu;
+    readonly IClassicLook gpu;
     readonly Func<PlaceFrame> host;
     readonly WorldCamera camera;
     readonly HostPlaces places;
     PlaceFrame? view;
-    IClassicRing? ring;
+    ILookRing? ring;
     /// <summary>The glow the thing under the pointer takes on there, as the host's own place has one.</summary>
     readonly Vitomir.Engine.Ui.HoverGlow glow = new();
     (Vector3 Origin, Vector3 Direction)? ray;
     bool blocked;
 
-    public StoryView(IClassicRenderer gpu, Func<PlaceFrame> host, WorldCamera camera, HostPlaces places)
+    public StoryView(IClassicLook gpu, Func<PlaceFrame> host, WorldCamera camera, HostPlaces places)
     {
         this.gpu = gpu;
         this.host = host;
@@ -115,7 +115,7 @@ public sealed unsafe class StoryView : IDisposable
             if (Body is not { InWorld: true, Place: { } there } body || camera.Subject is not { InWorld: true } subject
                 || !ReferenceEquals(subject.Place, there) || places.Of(there) is null || ReferenceEquals(there, host().Sim.Location))
             {
-                // The camera still in the place the body has gone from: given back to whoever the host steers (ours).
+                // The camera still in the place the body has gone from: given back to whoever the host steers (Vitomir's own).
                 bool stranded = Body is not null && !ReferenceEquals(camera.Subject?.Place, host().Sim.Location);
                 Clear();
                 if (stranded && host().Sim.Location.Steered is { } mine) camera.SetSubject(mine);
@@ -130,7 +130,7 @@ public sealed unsafe class StoryView : IDisposable
     /// world advance, undrawn), then the other place drawn from the camera. False when there is no view —
     /// the caller draws its own place as ever.
     /// </summary>
-    public bool Draw(in GpuPicture picture, FreeCamera eye, float seconds)
+    public bool Draw(in LookPicture picture, FreeCamera eye, float seconds)
     {
         if (Frame is not { } seen) return false;
         int width = picture.Width, height = picture.Height;
@@ -144,7 +144,7 @@ public sealed unsafe class StoryView : IDisposable
     }
 
     /// <summary>
-    /// **The ray through a window pixel, as the view draws it**. The world is drawn into the rows above the
+    /// The ray through a window pixel, as the view draws it. The world is drawn into the rows above the
     /// status bar (`StatusBar.WorldShare`, `PlaceFrame.WorldViewport`), and the ray has to go through the
     /// same viewport or the click lands somewhere else than under the pointer (`Pick.Ray`). The host's own
     /// renderer keeps the rows it drew with at its last frame — and while the view is up the host's place is
@@ -152,13 +152,13 @@ public sealed unsafe class StoryView : IDisposable
     /// camera went with the body before its first frame. In a test (a carried drunk, the bar up),
     /// the white dot for the move location was well above the mouse pointer, as if the pick was
     /// treating the status bar at the bottom as not there. So the view's pick asks the view's own renderer, the
-    /// one that drew the picture under the pointer. The whole window with no view (ours).
+    /// one that drew the picture under the pointer. The whole window with no view (Vitomir's own).
     /// </summary>
     public (Vector3 Origin, Vector3 Direction) Ray(FreeCamera eye, float x, float y, int width, int height) =>
         Pick.Ray(eye, x, y, width, height, Rows(height));
 
     /// <summary>
-    /// Whether a window pixel is on the world the view draws: the one test of the pointer
+    /// Returns whether a window pixel is on the world the view draws: the one test of the pointer
     /// (<see cref="WorldFrame.Shows(float, float, int, int)"/>) asked of the view's own frame, whose rows
     /// they are. The whole window with no view.
     /// </summary>
@@ -198,8 +198,8 @@ public sealed unsafe class StoryView : IDisposable
     /// <summary>
     /// A left click on the world while the view is up: true when the view is up — the host's own place takes no
     /// click it cannot see — false otherwise (the caller's click, as ever). A BLOCKSELECT thing swallows it.
-    /// On a thing **in the Storyteller's seat** the thing becomes the target and the camera goes to
-    /// it there (the click's seat branch, <see cref="StoryPowers.Clicked(WorldThing, WorldThing?, WorldCamera?)"/>) — no order; **out of the seat**, which
+    /// On a thing <b>in the Storyteller's seat</b> the thing becomes the target and the camera goes to
+    /// it there (the click's seat branch, <see cref="StoryPowers.Clicked(WorldThing, WorldThing?, WorldCamera?)"/>) — no order; <b>out of the seat</b>, which
     /// keeps the control, it is the body's order on it (<see cref="StoryHand.Order"/>). On the ground
     /// it is the body's move order (<see cref="StoryHand.Walk"/>), and the ring is put where it goes
     /// (the move order's end).
@@ -281,7 +281,7 @@ public sealed unsafe class StoryView : IDisposable
         return Frame is null;
     }
 
-    /// <summary>The keys' push while the view is up (the QoL `driving`, ours): the body's when it is in hand. True when the view is up.</summary>
+    /// <summary>The keys' push while the view is up (the QoL `driving`, Vitomir's own): the body's when it is in hand. True when the view is up.</summary>
     public bool Drive(Vector2 push, bool run, float seconds)
     {
         if (Frame is null || Body is not { } body) return false;
@@ -319,5 +319,5 @@ public sealed unsafe class StoryView : IDisposable
 static class StoryViewDraws
 {
     /// <summary>The Storyteller's view of another place drawn into it, when it has one up; false when it has not.</summary>
-    public static bool Draw(this in GpuPicture picture, StoryView view, FreeCamera camera, float seconds) => view.Draw(picture, camera, seconds);
+    public static bool Draw(this in LookPicture picture, StoryView view, FreeCamera camera, float seconds) => view.Draw(picture, camera, seconds);
 }

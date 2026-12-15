@@ -14,7 +14,7 @@ namespace Vitomir.Engine.Tests;
 /// </summary>
 public class NuiKeyTests
 {
-    /// <summary>Every shipped pane, read from the install through the archives.</summary>
+    /// <summary>Returns every shipped pane, read from the install through the archives.</summary>
     static List<(string File, NuiPane Pane)> Shipped()
     {
         using var files = Install.Open();

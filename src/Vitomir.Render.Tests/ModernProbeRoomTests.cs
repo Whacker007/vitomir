@@ -2,12 +2,12 @@
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 using System.Numerics;
 using Vitomir.Formats.L2;
-using Vitomir.Render.Modern;
+using Vitomir.Platform.Render.Modern;
 
 namespace Vitomir.Render.Tests;
 
 /// <summary>
-/// The rooms in the light probes (ours; <see cref="ModernProbeRoom"/>):
+/// The rooms in the light probes (Vitomir's own; <see cref="ModernProbeRoom"/>):
 /// a surface inside an interior reads the probes where all eight round the point stand in the
 /// room's own air, a surface in the street is left alone, and the doorway's reveals slide from one to the other.
 /// The shader's <c>ProbeRoomPoint</c> is the same arithmetic.
@@ -30,8 +30,43 @@ public class ModernProbeRoomTests
         var room = Assert.Single(ModernProbeRoom.From(areas));
         Assert.Equal((new Vector3(10, 20, 0), 0.5f, new Vector3(8, 6, 5)), (room.Origin, room.RotZ, room.Size));
         Assert.Empty(ModernProbeRoom.From(null));
-        var many = Enumerable.Range(0, 7).Select(i => new L2Area { Name = $"r{i}", Box = new L2AreaBox { Origin = [i * 10, 0, 0], Size = [4, 4, 3] } }).ToList();
-        Assert.Equal(ModernProbeRoom.Most, ModernProbeRoom.From(many).Count);
+        var many = Enumerable.Range(0, 25).Select(i => new L2Area { Name = $"r{i}", Box = new L2AreaBox { Origin = [i * 10, 0, 0], Size = [4, 4, 3] } }).ToList();
+        Assert.Equal(25, ModernProbeRoom.From(many).Count);                  // every interior (a church has two dozen)
+        Assert.Equal("smithy", ModernProbeRoom.From(areas)[0].Name);
+    }
+
+    /// <summary>
+    /// The rooms a frame carries are those nearest the eye: with only a level's first four carried, St Thomas'
+    /// north aisle (its eighth interior) read the street's probes through its 1.2 m wall, a lit strip along the wall's foot.
+    /// </summary>
+    [Fact]
+    public void The_frame_carries_the_rooms_nearest_the_eye_and_the_first_holding_a_surface_takes_it()
+    {
+        var rooms = Enumerable.Range(0, 25).Select(i => new ModernProbeRoom(new Vector3(i * 10, 0, 0), 0f, new Vector3(4, 4, 3), $"r{i}")).ToList();
+        var eye = new Vector3(201, 1, 1);                                         // inside r20
+        var near = ModernProbeRoom.Nearest(rooms, eye);
+        Assert.Equal(ModernProbeRoom.Most, near.Count);
+        Assert.Equal(["r20", "r19", "r21"], near.Take(3).Select(r => r.Name));      // nearest first; of two as near, the level's order
+        Assert.DoesNotContain(near, r => r.Name == "r0");
+        Assert.Equal(0f, rooms[20].Distance(eye));
+        Assert.Equal(6f, rooms[21].Distance(new Vector3(204, 1, 1)), 4);           // r21 from 210: 6 m
+
+        // A floor by r20's wall reads inside r20; the street beside it is left alone.
+        var floor = new Vector3(200.1f, 2f, 0f);
+        var read = ModernProbeRoom.ReadThrough(near, floor, floor + new Vector3(0, 0, 0.75f), Spacing, out int which);
+        Assert.Equal("r20", near[which].Name);
+        Assert.Equal(new Vector3(201.5f, 2f, 1.5f), read);
+        var street = new Vector3(196f, 2f, 0f);
+        Assert.Equal(street + Vector3.UnitZ, ModernProbeRoom.ReadThrough(near, street, street + Vector3.UnitZ, Spacing, out which));
+        Assert.Equal(-1, which);
+
+        // Nested boxes (an aisle inside its nave's): the first carried that holds the surface takes it.
+        var nave = new ModernProbeRoom(new Vector3(0, 0, 0), 0f, new Vector3(20, 40, 18), "nave");
+        var aisle = new ModernProbeRoom(new Vector3(14, 0, 0), 0f, new Vector3(6, 40, 7), "aisle");
+        var inAisle = new Vector3(19.9f, 10f, 0.1f);
+        ModernProbeRoom.ReadThrough([nave, aisle], inAisle, inAisle + new Vector3(0, 0, 0.75f), Spacing, out which);
+        Assert.Equal(0, which);
+        Assert.True(aisle.Holds(inAisle) && nave.Holds(inAisle));
     }
 
     [Fact]

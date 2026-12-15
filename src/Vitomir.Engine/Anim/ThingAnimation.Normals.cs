@@ -12,7 +12,7 @@ public sealed partial class ThingAnimation
 
     /// <summary>
     /// The normals of <paramref name="model"/> — this skeleton's own model or one it carries — as the
-    /// last <see cref="Pose"/> left the bones, each turned by its **own** bone alone: the renderer
+    /// last <see cref="Pose"/> left the bones, each turned by its <b>own</b> bone alone: the renderer
     /// lights a vertex in the space of the bone it names (the renderer turns each light
     /// into every bone's space and reads the bone byte of each vertex), so a vertex blended
     /// towards its bone's parent is still lit as its own bone sees it. At rest, or for a model this

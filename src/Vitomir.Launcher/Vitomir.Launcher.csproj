@@ -11,7 +11,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- Vitomir's icon in the program (the platform's program carries the same). -->
     <ApplicationIcon>..\Vitomir.Platform.Render\Art\vitomir.ico</ApplicationIcon>
-    <!-- The platform's programs are published self-contained into one bin\ (tools\package-platform.ps1): a program may reference the
+    <!-- The platform's programs are published self-contained into one bin\ (tools\package.ps1): a program may reference the
          desktop one, as vitomir-platform-cli does. -->
     <ValidateExecutableReferencesMatchSelfContained>false</ValidateExecutableReferencesMatchSelfContained>
   </PropertyGroup>
@@ -24,7 +24,6 @@
     <PackageReference Include="ppy.SDL3-CS" Version="2026.722.0" />
     <!-- The modules laid out beside it as beside the platform's program, so the vitomir-platform beside a developer's launcher runs
          (and `dotnet publish` of this project alone gives a launcher that plays; the package's second layout leaves the first's files). -->
-    <ProjectReference Include="..\Vitomir.Modules.Enhanced\Vitomir.Modules.Enhanced.csproj" ReferenceOutputAssembly="false" Private="false" LayOutAsModule="true" />
     <ProjectReference Include="..\Vitomir.Modules.Classic\Vitomir.Modules.Classic.csproj" ReferenceOutputAssembly="false" Private="false" LayOutAsModule="true" />
   </ItemGroup>
   <ItemGroup>

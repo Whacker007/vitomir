@@ -19,7 +19,7 @@ namespace Vitomir.Engine.Rpg;
 /// — the low 23 bits dropped into the mantissa of 1.0, minus 1 — so a draw is exactly
 /// <c>(s &amp; 0x7fffff) / 2²³</c>, never 1.
 ///
-/// **One instance, shared**, as in the engine: the treasure roll, the shops' restock and (in the
+/// <b>One instance, shared</b>, as in the engine: the treasure roll, the shops' restock and (in the
 /// original) the particles all step the same state, which is why no sequence in 1.1 repeats. It is
 /// seeded from the wall clock when `game.ntt` loads and reseeded the same way every time a shop is
 /// built (<see cref="Clock"/>); the seed is not saved. A test sets <see cref="State"/> itself.
@@ -66,8 +66,8 @@ public sealed record TreasureAlter(string Name, int Kind, TreasureGroup? Group, 
 }
 
 /// <summary>
-/// A <c>CATEG:</c> line — a list of templates, one of which a taken line makes. **A name may
-/// appear more than once, and that is how the file weights a pick**: `baseloot` lists
+/// A <c>CATEG:</c> line — a list of templates, one of which a taken line makes. <b>A name may
+/// appear more than once, and that is how the file weights a pick</b>: `baseloot` lists
 /// `silvercoins` four times.
 /// </summary>
 /// <param name="Templates">One slot per name, resolved at load; a name that is not a template stays as a null.</param>
@@ -168,7 +168,7 @@ public sealed class Treasure
 
     /// <summary>
     /// A line at a time: comments (<c>#</c>, <c>//</c>) and blank lines are skipped, a comment after
-    /// data is **more tokens**, not a comment, and each keyword is taken only with exactly the
+    /// data is <b>more tokens</b>, not a comment, and each keyword is taken only with exactly the
     /// number of fields it wants — a line that fails its count is dropped
     /// without a word. A name defined twice keeps its first definition, because the hash insert
     /// refuses a duplicate.
@@ -260,7 +260,7 @@ public sealed class Treasure
     /// <summary>
     /// One roll of class <paramref name="cls"/>: the record to make, or null for nothing.
     ///
-    /// **A new draw for every line** — not one draw walked down a ladder of cumulative numbers:
+    /// <b>A new draw for every line</b> — not one draw walked down a ladder of cumulative numbers:
     /// line <i>i</i> is taken when its own draw is at or under its chance (a float compare,
     /// equal counting), so a later line's real odds are its chance times the misses above it, and
     /// a class whose chances do not reach 100 can give nothing. Then one template, evenly, from the
@@ -302,7 +302,7 @@ public sealed class Treasure
     }
 
     /// <summary>
-    /// The template to a record: null unless it is an item, a weapon or armour. Takes
+    /// The template to a record: null unless it is an item, a weapon or armor. Takes
     /// the next record number.
     /// </summary>
     public TreasureRecord? Build(string name)
@@ -312,12 +312,12 @@ public sealed class Treasure
     }
 
     /// <summary>
-    /// An alteration's effect. **Nothing shipped reaches this** — only the
+    /// An alteration's effect. <b>Nothing shipped reaches this</b> — only the
     /// `cashN` alterations are on any line, and they have no group — but it is the engine's and a
     /// mod may use it: one effect from the group, skipped if the item already has one of that name;
     /// its value either a random number in [min, max] (negated, then inverted, then truncated
     /// unless the effect keeps its value) or the effect's own value at a random level; and a random
-    /// duration for a <c>D</c> alteration. It goes on the **front** of the item's list.
+    /// duration for a <c>D</c> alteration. It goes on the <b>front</b> of the item's list.
     /// </summary>
     void AddEffect(Item item, TreasureAlter a, int flags)
     {

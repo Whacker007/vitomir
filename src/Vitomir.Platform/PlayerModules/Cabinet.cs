@@ -5,16 +5,16 @@ using System.Text;
 namespace Vitomir.Platform.PlayerModules;
 
 /// <summary>
-/// **A cabinet (Microsoft's <c>.cab</c>)**, read without running anything: its folders, each a run of data blocks compressed
-/// together, and its files, each a stretch of one folder. Stored and MSZIP folders are read (<see cref="Inflate"/>); LZX and
-/// Quantum are refused by name. Ours (2026-12-02, Q157): a Windows Installer package keeps its files in cabinets.
+/// Reads a cabinet (Microsoft's <c>.cab</c>) without running anything: its folders, each a run of data blocks compressed together, and
+/// its files, each a stretch of one folder. Stored and MSZIP folders are read (<see cref="Inflate"/>); LZX and Quantum are refused by
+/// name. Vitomir's own: a Windows Installer package keeps its files in cabinets. [Q157]
 /// </summary>
 public static class Cabinet
 {
-    /// <summary>Whether bytes begin as a cabinet does.</summary>
+    /// <summary>Returns whether bytes begin the way a cabinet does.</summary>
     public static bool Is(ReadOnlySpan<byte> head) => head.StartsWith("MSCF"u8);
 
-    /// <summary>Every file of a cabinet, by the name it carries (a Windows Installer package's: the file's key), with its bytes.</summary>
+    /// <summary>Returns every file of a cabinet, by the name it carries (in a Windows Installer package, the file's key), with its bytes.</summary>
     public static IEnumerable<(string Name, byte[] Data)> Read(byte[] cab, string what = "a cabinet")
     {
         if (!Is(cab)) throw new InvalidDataException($"{what} is not a cabinet");

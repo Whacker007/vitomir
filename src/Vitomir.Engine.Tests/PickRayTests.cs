@@ -9,7 +9,7 @@ namespace Vitomir.Engine.Tests;
 /// <summary>
 /// The ray through a pixel has to agree with the viewport the frame was drawn into, or the click
 /// lands somewhere other than where the player is pointing — silently, and worse the further from
-/// the centre they click. The status bar makes the world's viewport shorter than the window
+/// the center they click. The status bar makes the world's viewport shorter than the window
 /// (`StatusBar.WorldBottom`), so this is not a hypothetical.
 /// </summary>
 public class PickRayTests
@@ -20,7 +20,7 @@ public class PickRayTests
     static int Rows => (int)MathF.Round(H * StatusBar.WorldShare);
 
     /// <summary>
-    /// **The round trip.** Project a world point the way the frame projects it, then cast a ray
+    /// The round trip. Project a world point the way the frame projects it, then cast a ray
     /// through the pixel it landed on: the ray must pass through the point. This is the assertion
     /// that catches the ray and the drawn picture disagreeing at all, rather than transcribing the
     /// formula twice and asserting they are the same — and it is what the status bar broke, because
@@ -37,8 +37,8 @@ public class PickRayTests
         float fovY = 2f * MathF.Atan(MathF.Tan(cam.VerticalFov * 0.5f) * rows / H);
         var viewProj = cam.View * Matrix4x4.CreatePerspectiveFieldOfView(fovY, W / (float)rows, cam.Near, cam.Far);
 
-        // A spread of points in front of the camera, well away from the centre so a wrong scale and
-        // a wrong centre both show up. At yaw 0 the camera looks along **+X** with up **+Z**, so the
+        // A spread of points in front of the camera, well away from the center so a wrong scale and
+        // a wrong center both show up. At yaw 0 the camera looks along **+X** with up **+Z**, so the
         // first component is depth.
         foreach (var point in new[]
                  {
@@ -79,9 +79,9 @@ public class PickRayTests
     }
 
     /// <summary>
-    /// The centre of the viewport looks straight ahead — which is the assertion that would have
-    /// caught the ray and the drawn picture disagreeing, because the drawn centre moved and a ray
-    /// built from the window's centre would not have.
+    /// The center of the viewport looks straight ahead — which is the assertion that would have
+    /// caught the ray and the drawn picture disagreeing, because the drawn center moved and a ray
+    /// built from the window's center would not have.
     /// </summary>
     [Fact]
     public void The_viewport_centre_looks_straight_ahead()
@@ -90,7 +90,7 @@ public class PickRayTests
         var (_, middle) = Pick.Ray(cam, W / 2f - 0.5f, Rows / 2f - 0.5f, W, H, Rows);
         Assert.True(Vector3.Dot(middle, cam.Forward) > 0.99999f, $"{middle} is not {cam.Forward}");
 
-        // And the window's centre does not, once the bar is up.
+        // And the window's center does not, once the bar is up.
         var (_, window) = Pick.Ray(cam, W / 2f - 0.5f, H / 2f - 0.5f, W, H, Rows);
         Assert.True(Vector3.Dot(window, cam.Forward) < 0.9999f,
                     "the window's centre should no longer be the view's centre with the bar up");

@@ -59,7 +59,7 @@ public sealed class LogFolder(string root)
         }
     }
 
-    /// <summary>Whether another process is writing the file (it cannot be opened for writing alone).</summary>
+    /// <summary>Returns whether another process is writing the file (it cannot be opened for writing alone).</summary>
     public static bool InUse(string file)
     {
         try

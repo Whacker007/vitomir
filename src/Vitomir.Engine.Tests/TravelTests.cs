@@ -163,7 +163,7 @@ public class TravelTests
     }
 
     /// <summary>
-    /// **An item on the pointer through an exit is still held on the far side** — its holder the
+    /// An item on the pointer through an exit is still held on the far side — its holder the
     /// character, no owner, not in the pack — as in 1.1 (Wilhem taking the
     /// smithy's door with a quarterstaff on the pointer still has it after). Once the new body
     /// was marked owned, and a put-down there took the pack's arm.

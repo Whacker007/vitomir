@@ -14,7 +14,7 @@ namespace Vitomir.Render.Tests;
 ///
 /// These need only the UI half of an install (`ui/*.nui`, a font, four TGAs), not a level.
 ///
-/// **They join the `headless` collection rather than taking their own fixture.** There is one SDL
+/// <b>They join the `headless` collection rather than taking their own fixture.</b> There is one SDL
 /// device for the whole run and it is torn down with `SDL_Quit`; a second `IClassFixture&lt;Headless&gt;`
 /// makes a second one, and whichever finishes first quits the video subsystem out from under the
 /// other. That is exactly what happened on the first run on the laptop — these four skipped with
@@ -27,7 +27,7 @@ public unsafe class ConversationFrameTests(Headless gpu)
     /// <summary>The 640x480 the panes are authored in, drawn 1:1 so a still is comparable by eye.</summary>
     const int W = 640, H = 480;
 
-    /// <summary>A mid-grey behind everything, so white text and an opaque black box both show up.</summary>
+    /// <summary>A mid-gray behind everything, so white text and an opaque black box both show up.</summary>
     static readonly SDL_FColor Backdrop = new() { r = 0.35f, g = 0.33f, b = 0.30f, a = 1f };
 
     byte[] Draw(Action<ConversationPane> fill, string? save = null)
@@ -65,14 +65,14 @@ public unsafe class ConversationFrameTests(Headless gpu)
     }
 
     /// <summary>
-    /// Whether any pixel in a band is a colour, within a tolerance. The tolerance is there because
+    /// Returns whether any pixel in a band is a color, within a tolerance. The tolerance is there because
     /// these run on whichever backend the machine has — Direct3D 12 on the laptop, a software
-    /// Vulkan in the cloud — and a colour that is right to within a few levels is the claim.
+    /// Vulkan on Linux — and a color that is right to within a few levels is the claim.
     /// </summary>
     static bool Ink(byte[] rgba, int lowY, int highY, (int R, int G, int B) want, int slack = 6) =>
         Rows(rgba, lowY, highY, want, slack).Count > 0;
 
-    /// <summary>Which rows in a band hold a given colour, so a test can say one is above another.</summary>
+    /// <summary>Which rows in a band hold a given color, so a test can say one is above another.</summary>
     static List<int> Rows(byte[] rgba, int lowY, int highY, (int R, int G, int B) want, int slack = 6)
     {
         var rows = new List<int>();
@@ -86,7 +86,7 @@ public unsafe class ConversationFrameTests(Headless gpu)
         return rows;
     }
 
-    /// <summary>The grey the test clears to, sampled rather than computed from the float.</summary>
+    /// <summary>The gray the test clears to, sampled rather than computed from the float.</summary>
     static (int R, int G, int B) Empty(byte[] rgba) => At(rgba, 2, 2);
 
     /// <summary>Nothing is drawn at all until something has been said.</summary>
@@ -101,11 +101,11 @@ public unsafe class ConversationFrameTests(Headless gpu)
     }
 
     /// <summary>
-    /// **The transcript's two colours reach the screen.** The conversation pane alternates `0xffffff` and
+    /// The transcript's two colors reach the screen. The conversation pane alternates `0xffffff` and
     /// `0xafafaf` line by line, and both are in the frame, pixel for pixel — which is the whole
     /// claim, and the sort of thing that is laid out correctly and drawn wrong.
     ///
-    /// The transcript has **no background of its own**, so the frame above the panes is untouched:
+    /// The transcript has <b>no background of its own</b>, so the frame above the panes is untouched:
     /// the lines sit straight on the scene, exactly as they do in the original.
     /// </summary>
     [Fact]
@@ -129,12 +129,12 @@ public unsafe class ConversationFrameTests(Headless gpu)
     }
 
     /// <summary>
-    /// **The reply box is opaque black and the hovered row is yellow.** The list declares
+    /// The reply box is opaque black and the hovered row is yellow. The list declares
     /// `color=255,0,0,0`, which is what makes it a filled box over the transcript rather than more
-    /// text on the scene; the highlight is the one colour here taken from a screenshot rather than
+    /// text on the scene; the highlight is the one color here taken from a screenshot rather than
     /// from 1.1's own rules.
     ///
-    /// Row 0 is the **top** of the list, so the hovered row's yellow has to sit above the other
+    /// Row 0 is the <b>top</b> of the list, so the hovered row's yellow has to sit above the other
     /// row's white — which is the part a wrong sign would get backwards.
     /// </summary>
     [Fact]
@@ -161,7 +161,7 @@ public unsafe class ConversationFrameTests(Headless gpu)
     }
 
     /// <summary>
-    /// **Five replies stay inside the box** (in play at Unorna's shop the fifth hung
+    /// Five replies stay inside the box (in play at Unorna's shop the fifth hung
     /// under it): 1.1 reads the list's <c>itemspacing=0x04</c> as 0, so five 10-pixel rows fit its 60,
     /// the fifth 10 above the box's bottom; and more would scroll, the draw cutting at the box's edges.
     /// No reply's white reaches below the box (y 34) or above it (y 94).

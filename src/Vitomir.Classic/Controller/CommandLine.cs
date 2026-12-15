@@ -25,24 +25,26 @@
 //
 // THE WINDOW AND THE PICTURE
 //   --size 1280x720         window size
-//   --window                a window where it was left, not full screen, and nothing written to [window] (ours, after 1.1's -window)
-//   --fullscreen            full screen for this run whatever [window] says (ours; with --size, at that size as the mode)
-//   --borderless WxH|off no title bar at that size, centred on its display, for this run (ours; [window] borderless keeps it)
-//   --gpu vulkan|direct3d12 which backend; with none named, Vulkan first on Windows, else SDL's choice (ours)
-//   --frame-log <file.csv> a row a second of frame times, memory and streaming while a level is played (ours)
-//   --replay-size WxH       a replay drawn at another size than its recording's (a harness knob, ours: no clicks in the tape)
-//   --menu-lettering ours|1.1  1.1's menus' words in our own lettering, drawn by the engine (ours, the default), or
-//                           1.1's own pictures of them; [interface] lettering in vitomir.ini keeps it
-//   --ui-layout wide|fit|stretch  the interface's sheet as the 16:9 stretch: 1.1's stretch up to 16:9, 16:9's centred
-//                           beyond it (ours, the default); in its own proportions, centred; or pulled to the
+//   --window                a window where it was left, not full screen, and nothing written to [window] (Vitomir's own, after 1.1's -window)
+//   --fullscreen            full screen for this run whatever [window] says (Vitomir's own; with --size, at that size as the mode)
+//   --borderless WxH|off no title bar at that size, centered on its display, for this run (Vitomir's own; [window] borderless keeps it)
+//   --gpu vulkan|direct3d12 which backend; with none named, Vulkan first on Windows, else SDL's choice (Vitomir's own)
+//   --frame-log <file.csv> a row a second of frame times and memory while a level is played (Vitomir's own)
+//   --replay-size WxH       a replay drawn at another size than its recording's (a harness knob, Vitomir's own: no clicks in the tape)
+//   --menu-lettering ours|1.1  1.1's menus' words in our own lettering, drawn by the engine (Vitomir's own, the default), or
+//                           1.1's own pictures of them: a developer's, for a test or a recording (players no longer choose it, Q375)
+//   --ui-layout wide|fit|stretch  the interface's sheet as the 16:9 stretch: 1.1's stretch up to 16:9, 16:9's centered
+//                           beyond it (Vitomir's own, the default); in its own proportions, centered; or pulled to the
 //                           picture's shape as 1.1 does. [interface] layout in vitomir.ini keeps it
-//   --no-vsync              the picture shown without waiting for the screen's refresh (a harness knob, ours: for measuring)
+//   --no-vsync              the picture shown without waiting for the screen's refresh (a harness knob, Vitomir's own: for measuring)
+//   --threads <n>           how many threads the picture's work (poses, the things' light, the shadows' pictures) may use side
+//                           by side: 0 the machine's choice (the default), 1 one after another (Vitomir's own; nothing in the game changes)
 //   --frame-times <file.tsv> a row for every frame: its phases, the step's and the draw's parts, allocation, the collector
-//                           (ours; summed by tools/perf/frames.py)
+//                           (Vitomir's own; summed by tools/perf/frames.py)
 //   --frame-dump <folder>   the run's pictures, frame00000.png on, at --frame-dump-fps a second (30 unless given) of its
 //                           frames' steps: a headless walk's, or a window's (a replay above all: --replay a.tape --frame-dump f)
 //   --frame-dump-log <file.jsonl> with a window's dump: a line per picture of the keys, buttons, wheel, pointer, camera
-//                           and swivel lock (ours, for the web site's clips; tools/site/media.py)
+//                           and swivel lock (Vitomir's own, for the web site's clips; tools/site/media.py)
 //   --headless <out.png>    render one frame with no window and write it
 //   --frames <n>            quit after n frames (a smoke test of the windowed path)
 //   --shot <out.png>        with --frames: write the last frame (menus and all) when the run ends
@@ -69,8 +71,8 @@
 //                           each in a small window (--replay-full: at its own size), with a table (replay-folder.txt);
 //                           --rebase: a tape that diverged is given the digest of its replay (ReplayFolder.cs)
 //   --pos x,y,z  --yaw deg  --pitch deg      put the camera somewhere exactly
-//   --hold-camera           with --pos: the view stays there through cutscenes and camera paths (ours)
-//   --cell-scene-report <f.json> a cell level that carries a 1.1 scene: what became of each of its things (ours)
+//   --hold-camera           with --pos: the view stays there through cutscenes and camera paths (Vitomir's own)
+//   --cell-scene-report <f.json> a cell level that carries a 1.1 scene: what became of each of its things (Vitomir's own)
 //   --time <s>              the clock a still is rendered at (what sliding materials slide by)
 //   --gamma <g>             brightness; 1 is the frame as drawn, 1.4 is the original's own
 //   --no-fog  --no-passes   drop the fog; draw multi-pass materials as one plain pass
@@ -99,7 +101,7 @@
 //   --devmode               1.1's -devmode (the options word's 0x80): out of the Storyteller's seat, the
 //                           move command (Alt and the right button) puts the steered character at the spot
 //                           — and Ctrl+P into the free camera, as [qol] freecamera does
-//   --show-objects          headless: the show-objects key held for the still (ours); lists what it lights
+//   --show-objects          headless: the show-objects key held for the still (Vitomir's own); lists what it lights
 //   --map                   headless: the map of the place, as M opens it (--map-reveal: every place found)
 //   --menu-open options     the Options screen (also gameplay, controls, display, advanced, sound,
 //                           and Vitomir's own fixes and keys pages); --options is the same
@@ -211,7 +213,7 @@
 // Controls, with a player: the game's own camera keys — keypad 4/6 turn, 8/2 tilt, − and = zoom,
 // Z (held) looks through the character's eyes, X or keypad 5 (held) swivels, the pointer at the
 // screen's edge turns; and under [qol] camera the wheel zooms, the arrows turn and middle-drag
-// swivels. W/A/S/D walk (ours, [qol] driving), Space skips a conversation line, Ctrl+F1 prints where
+// swivels. W/A/S/D walk (Vitomir's own, [qol] driving), Space skips a conversation line, Ctrl+F1 prints where
 // things are (with --debug). With no player, the free camera's keys: W/A/S/D move, X/C
 // up/down, Shift faster, the arrows turn and tilt, right-drag turns (and middle-drag, with [qol] driving).
 // Esc opens the escape menu; the window's close button quits.

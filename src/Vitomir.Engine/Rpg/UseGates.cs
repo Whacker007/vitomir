@@ -35,18 +35,18 @@ public static class UseGates
     /// <summary>The nine paperdoll bits the icon's grid mask is tested against (<c>&amp; 0x1ff</c>).</summary>
     public const int PaperdollMask = 0x1ff;
 
-    /// <summary>Whether the weapon's current attack is thrown (the selected attack's record, bit 0x20).</summary>
+    /// <summary>Returns whether the weapon's current attack is thrown (the selected attack's record, bit 0x20).</summary>
     public static bool Thrown(Item item) => item.Weapon?.Current.Is(WeaponFlag.Thrown) == true;
 
     /// <summary>
     /// A wearable item — any type the paperdoll takes (<see cref="Item.SlotsFor"/>) — is not
-    /// used unless it is a thrown weapon. Answers true when the use is refused here.
+    /// used unless it is a thrown weapon. Returns true when the use is refused here.
     /// </summary>
     public static bool Wearable(Item item) => (item.Slots & PaperdollMask) != 0 && !Thrown(item);
 
     /// <summary>
     /// The weapon and scroll arms: the item goes into <paramref name="user"/>'s
-    /// hand when it may, with its `use` noise first. Answers whether it did; false is 1.1's silent 0.
+    /// hand when it may, with its `use` noise first. Returns whether it did; false is 1.1's silent 0.
     /// </summary>
     public static bool ToHand(WorldThing user, Item item)
     {

@@ -3,6 +3,7 @@
 using System.Numerics;
 using Vitomir.Engine.Ai;
 using Vitomir.Engine.Net;
+using Vitomir.Engine.Ui;
 using Vitomir.Engine.Rpg;
 using Vitomir.Engine.Vfs;
 using Vitomir.Engine.World;
@@ -10,8 +11,8 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Multiplayer's small remainder**.
-/// A play-test put the Storyteller's ghost on the floor and found a huge grey bald head: 1.1's
+/// Multiplayer's small remainder.
+/// A play-test put the Storyteller's ghost on the floor and found a huge gray bald head: 1.1's
 /// host draws the same head (the template hides nothing and the seat's fade is 1.0), but never tells the
 /// players' machines of it (`NO NET SYNCH`). And the rest of the notes: the seat's pointer in the
 /// host's own place offers anything but the target; 1.1's chat keys (Enter, Shift+; and
@@ -133,12 +134,17 @@ public class StoryRemainderTests
     [Fact]
     public void The_chat_line_opens_on_Enter_empty_on_Shift_and_semicolon_with_a_colon_and_on_slash_with_a_slash()
     {
-        Assert.Equal("", ChatKeys.Opens(ChatKeys.Of(enter: true, semicolon: false, slash: false, shift: false)));
-        Assert.Equal(":", ChatKeys.Opens(ChatKeys.Of(enter: false, semicolon: true, slash: false, shift: true)));
-        Assert.Null(ChatKeys.Opens(ChatKeys.Of(enter: false, semicolon: true, slash: false, shift: false)));
-        Assert.Equal("/", ChatKeys.Opens(ChatKeys.Of(enter: false, semicolon: false, slash: true, shift: false)));
-        Assert.Equal("/", ChatKeys.Opens(ChatKeys.Of(enter: false, semicolon: false, slash: true, shift: true)));
-        Assert.Null(ChatKeys.Opens(ChatKeys.Of(false, false, false, true)));
+        // 1.1's three keys, as the binding layer names them (Vitomir's to move: KeyBindings.ChatLine).
+        var keys = new KeyBindings();
+        KeyCommand? Named(int input, KeyMods held) =>
+            keys.Pressed(input, held, driving: false).Select(p => p.Command).Where(KeyBindings.IsNetwork).Select(c => (KeyCommand?)c).FirstOrDefault();
+        Assert.Equal("", ChatKeys.Opens(ChatKeys.Of(Named(KeyNames.Return, KeyMods.None))));
+        Assert.Equal(":", ChatKeys.Opens(ChatKeys.Of(Named(KeyNames.Semicolon, KeyMods.Shift))));
+        Assert.Null(ChatKeys.Opens(ChatKeys.Of(Named(KeyNames.Semicolon, KeyMods.None))));
+        Assert.Equal("/", ChatKeys.Opens(ChatKeys.Of(Named(KeyNames.Slash, KeyMods.None))));
+        Assert.Equal("/", ChatKeys.Opens(ChatKeys.Of(Named(KeyNames.Slash, KeyMods.Shift))));
+        Assert.Null(ChatKeys.Opens(ChatKeys.Of(Named(KeyNames.KeypadEnter, KeyMods.None))));         // the main Enter only
+        Assert.Null(ChatKeys.Opens(ChatKeys.Of(null)));
         Assert.Equal(0, ChatKeys.Sound);
 
         // Only while the game camera's key hook reads keys (the key handler's start).

@@ -5,7 +5,7 @@ using Vitomir.Engine.Ui;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A click on a value bar's track** (read in a comparison with 1.1's helpers): the scroll bar's release
+/// A click on a value bar's track (read in a comparison with 1.1's helpers): the scroll bar's release
 /// handler (the bar's click method) steps a quantized horizontal bar one stop toward the
 /// pointer — up right of the slider, down left of it — and then tells the bar's owner,
 /// which on the Advanced Display screen makes the level Custom. Once a click on the

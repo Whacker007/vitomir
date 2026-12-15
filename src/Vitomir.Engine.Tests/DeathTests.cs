@@ -684,7 +684,7 @@ public class DeathTests
         Assert.NotEqual(0, actor.FadingFrom);
         Assert.False(Damage.CanBeRaised(thing) && thing.Type != ThingType.Player);
 
-        // And by the end of the fade the body is invisible - but still there, because it is ours.
+        // And by the end of the fade the body is invisible - but still there, because it is Vitomir's own.
         // What is drawn is the model's alpha, ramped by the same 4.8 s.
         Assert.True(thing.ModelAlpha < 1f);
         sim.Advance(5f, 1f / 30f);
@@ -706,7 +706,7 @@ public class DeathTests
     // --- what a death leaves behind --------------------------------------------------
 
     /// <summary>
-    /// A vampire that dusts leaves a **skeleton standing where it fell**, spawned from
+    /// A vampire that dusts leaves a <b>skeleton standing where it fell</b>, spawned from
     /// `skeleton_&lt;SKELETON_ID&gt;` and lasting five seconds. The dust was once a flag
     /// on the corpse and nothing more, because nothing could make a thing at run time.
     /// </summary>
@@ -742,15 +742,15 @@ public class DeathTests
     }
 
     /// <summary>
-    /// **A gibbed body leaves nothing.** Sixteen spawns — eight piece indices, each asked for twice
+    /// A gibbed body leaves nothing. Sixteen spawns — eight piece indices, each asked for twice
     /// — and then the body itself is destroyed on the spot, so there is no corpse, no outline and
     /// nothing to raise.
     ///
-    /// **But the room is left with eighteen chunks, not sixteen**, and that is the engine's, not a
+    /// <b>But the room is left with eighteen chunks, not sixteen</b>, and that is the engine's, not a
     /// slip. The death effects run the two damage sprays *first* and only then reach the
     /// gib kill, so a blow over 19 has already thrown two `gib_&lt;class&gt;_0` off the
     /// head before the sixteen come off random bones. The two paths compose; nothing dedupes them.
-    /// This test asserts the sum **and** its parts, because the sum alone would have gone on passing
+    /// This test asserts the sum <b>and</b> its parts, because the sum alone would have gone on passing
     /// if either half quietly stopped working.
     /// </summary>
     [Fact]
@@ -786,7 +786,7 @@ public class DeathTests
 
     /// <summary>
     /// The piece counts are the shipped templates rather than the loop's eight, because a template
-    /// that is not there is skipped — and **class 1 ships none at all**, so a class-1 actor comes
+    /// that is not there is skipped — and <b>class 1 ships none at all</b>, so a class-1 actor comes
     /// apart silently. It is the sort of thing that looks like a bug in a reimplementation and is
     /// simply what the data does.
     /// </summary>

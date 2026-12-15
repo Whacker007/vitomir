@@ -25,22 +25,22 @@ public interface IFilm : IDisposable
 /// A film the story asked for (`Codex.PlayVideo`), from the moment the main sequence takes
 /// the request to the moment the script that asked hears `videoended`.
 ///
-/// **How 1.1 goes into a film.** The native only queues it (request 14). At the end of the
+/// <b>How 1.1 goes into a film.</b> The native only queues it (request 14). At the end of the
 /// frame the main sequence takes the request: with films on it
 /// opens the film — which silences the music and the ambient, switches the
-/// display to 640×480 and clears both buffers to black — then **stops every sound the mixer is
-/// playing**, lets go of the end text, and puts the whole
-/// game into **state 1** (flags 0x21), the film state. A film that will not open, or films off, and
+/// display to 640×480 and clears both buffers to black — then <b>stops every sound the mixer is
+/// playing</b>, lets go of the end text, and puts the whole
+/// game into <b>state 1</b> (flags 0x21), the film state. A film that will not open, or films off, and
 /// the script is told `videoended` at once instead.
 ///
-/// **Held.** State 1 runs no world: its frame is only the film — nothing
+/// <b>Held.</b> State 1 runs no world: its frame is only the film — nothing
 /// thinks, nothing walks, no clock moves, no interface is drawn. Each frame it asks whether
-/// **Escape or Space** was pressed this frame (the keys' stamps
+/// <b>Escape or Space</b> was pressed this frame (the keys' stamps
 /// against the frame's); if so it clears the whole key state and closes the
 /// film. Otherwise it plays the film's next frame, which closes it after the
 /// last. No other key and no click ends a story film.
 ///
-/// **How it comes back.** Closing  closes the Bink file, lifts the silence
+/// <b>How it comes back.</b> Closing  closes the Bink file, lifts the silence
 /// (which restarts the music, since the stop-everything stopped its channel; the ambient's channel
 /// is not restarted and stays silent until something starts one), puts the display mode back, and
 /// tells the script that asked `videoended(id)` (with the script and id kept
@@ -48,11 +48,11 @@ public interface IFilm : IDisposable
 /// phase long over, goes back to the game (flags 0x5f), which also
 /// forgets the listener's sector so the place's sector loops start again on the next frame.
 ///
-/// **Where it is drawn.** At its own size, at the left of the 640×480 screen: the film copies each
-/// frame with `BinkCopyToBuffer(…, 480, 0, y, …)`, `y` being **25** when the request's flag
+/// <b>Where it is drawn.</b> At its own size, at the left of the 640×480 screen: the film copies each
+/// frame with `BinkCopyToBuffer(…, 480, 0, y, …)`, `y` being <b>25</b> when the request's flag
 /// (from the main sequence) is set and 0 when not. `PlayVideo` always sets it
 /// (the request word resets it to 1 after each film), so a story film's top edge is 25 lines down,
-/// with black round the rest — not centred.
+/// with black round the rest — not centered.
 /// </summary>
 public sealed class StoryFilm(Func<string, IFilm?> open)
 {
@@ -95,7 +95,7 @@ public sealed class StoryFilm(Func<string, IFilm?> open)
 
     /// <summary>
     /// Main sequence request 14: opens the film and takes the screen.
-    /// Answers false when it cannot be opened, in which case the caller tells the script at once, as
+    /// Returns false when it cannot be opened, in which case the caller tells the script at once, as
     /// 1.1 does; true means the film is showing and <see cref="Ended"/> will be called when it is over.
     /// A film already open is closed first, and its own script told.
     /// </summary>
@@ -119,7 +119,7 @@ public sealed class StoryFilm(Func<string, IFilm?> open)
         {
             audio.Silence(true);
             audio.Mixer.StopAll();
-            // Ours: Bink played its own sound through Miles, beside the mixer; ours goes through the
+            // Vitomir's own: Bink played its own sound through Miles, beside the mixer; Vitomir's goes through the
             // mixer as an ordinary streaming channel, started after the stop so it is not stopped too —
             // under the Sound slider with the QoL `filmvolume` on, at 1.1's full volume with it off (`FilmSound`).
             channel = Vitomir.Engine.Audio.FilmSound.Play(audio.Mixer, film.Sound());

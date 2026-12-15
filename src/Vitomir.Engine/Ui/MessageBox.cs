@@ -5,21 +5,21 @@
 // `sbScrollSlider`, three of the interface library's generic controls (the text box, the bar
 // and the slider). The log itself — what has been said — is
 // `MessageLog`; this is the view of it. The bar and its slider are the library's, shared with the
-// read dialog's (`ScrollBar`, moved onto it with no change in behaviour).
+// read dialog's (`ScrollBar`, moved onto it with no change in behavior).
 using Vitomir.Formats;
 
 namespace Vitomir.Engine.Ui;
 
 /// <summary>
-/// **The message box and its scroll bar** — the text
+/// The message box and its scroll bar — the text
 /// box's layout and scroll, the bar's range, value and slider
 /// and the slider's drag (and the box's hook).
 ///
-/// Everything is in the box's own space, which **counts up** like the rest of the interface: an
+/// Everything is in the box's own space, which <b>counts up</b> like the rest of the interface: an
 /// item's <c>Y</c> is its bottom edge, 0 is the box's bottom and the box's height its top. The first
 /// line said sits against the top and each later one below it; once they run past the bottom the
 /// box is lifted by <see cref="Scroll"/> so that the newest is a quarter of a line above the bottom
-/// edge. **Every new line lifts it back to the newest**, however far up the player had scrolled —
+/// edge. <b>Every new line lifts it back to the newest</b>, however far up the player had scrolled —
 /// the add does that unconditionally — and the box keeps the last hundred.
 /// </summary>
 public sealed class MessageBox
@@ -30,8 +30,8 @@ public sealed class MessageBox
     public sealed record Item(Message Message, IReadOnlyList<string> Lines, int Y, int Height);
 
     /// <summary>
-    /// The box's own colour, which a line posted without one is drawn in: the
-    /// constructor sets it to 240 grey and `sbTextbox` has no `tbtextcolor` to change it,
+    /// The box's own color, which a line posted without one is drawn in: the
+    /// constructor sets it to 240 gray and `sbTextbox` has no `tbtextcolor` to change it,
     /// and the plain add passes it on. Not quite white.
     /// </summary>
     public const uint OwnColour = 0xFFF0F0F0u;
@@ -96,7 +96,7 @@ public sealed class MessageBox
     public void Sync()
     {
         // Streamer mode turned on or off lays the box out again, its lines hidden or shown, without scrolling it.
-        int streamer = Vitomir.Platform.Presentation.StreamerMode.Version;
+        int streamer = Streamer.Version;
         if (streamer != seenStreamer && log.Version == seenVersion)
         {
             seenStreamer = streamer;
@@ -132,7 +132,7 @@ public sealed class MessageBox
         {
             // Streamer mode: an address, the user's folder or a secret in a line of the message box (the ~ console's lines
             // among them) or the chat box is hidden as it is laid out.
-            var lines = TextBoxText.Lines(Vitomir.Platform.Presentation.StreamerMode.Shown(m.Text), Flags.HasFlag(NuiPane.TextBoxFlags.WordWrap), Box.Width,
+            var lines = TextBoxText.Lines(Streamer.Shown(m.Text), Flags.HasFlag(NuiPane.TextBoxFlags.WordWrap), Box.Width,
                                           c => Font[c].Advance);
             int h = lines.Count * Font.LineHeight;
             y -= h;
@@ -143,7 +143,7 @@ public sealed class MessageBox
 
     // ---- what is drawn --------------------------------------------------------------------------
 
-    /// <summary>Whether an item is drawn at all: its bottom below the top edge and its top not below the bottom.</summary>
+    /// <summary>Returns whether an item is drawn at all: its bottom below the top edge and its top not below the bottom.</summary>
     public bool Visible(int index)
     {
         var item = items[index];
@@ -154,7 +154,7 @@ public sealed class MessageBox
     /// <summary>
     /// Every line drawn, box-local: y the line's bottom counting up — an item's first line highest,
     /// because the box keeps an item's lines last-first and draws the first of those at the item's
-    /// bottom — and the colour, the box's own for a line posted without one.
+    /// bottom — and the color, the box's own for a line posted without one.
     /// An item partly outside the box is drawn whole; the box's own surface cuts it.
     /// </summary>
     public IEnumerable<(string Text, int Y, uint Colour)> Drawn()
@@ -262,8 +262,8 @@ public sealed class MessageBox
     void SetRange(int min, int max) => scroll?.SetRange(min, max);
 
     /// <summary>
-    /// The value set (a bar without `quanta`): **anything outside the range becomes the
-    /// range's minimum**, not its nearer end — which, for a box that fits, is every value.
+    /// The value set (a bar without `quanta`): <b>anything outside the range becomes the
+    /// range's minimum</b>, not its nearer end — which, for a box that fits, is every value.
     /// </summary>
     void SetValue(int value) => scroll?.SetValue(value);
 }

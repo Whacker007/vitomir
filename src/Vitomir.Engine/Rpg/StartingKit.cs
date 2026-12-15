@@ -33,7 +33,7 @@ public static class StartingKit
     /// <summary>
     /// Applies every `item` line, in the file's own order, and says what became of each. Nothing
     /// here throws: a template the install has not got, or an item that will not fit anywhere, is
-    /// **reported** — a mod will hit both, and a silent drop is the failure that looks like nothing.
+    /// <b>reported</b> — a mod will hit both, and a silent drop is the failure that looks like nothing.
     /// </summary>
     /// <param name="numbers">
     /// The number each made item takes, in order — a companion's, held for it as it was made

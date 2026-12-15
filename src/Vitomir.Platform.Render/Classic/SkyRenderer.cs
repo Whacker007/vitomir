@@ -39,7 +39,7 @@ public sealed unsafe class SkyRenderer : IDisposable
     /// <summary>
     /// The console's `sky off` (bit 8 of the raster options): the world frame
     /// then skips the sky's draw and clears the screen instead, so where the sky
-    /// would be there is the clear colour. A global in 1.1, so it outlasts a change of place here too.
+    /// would be there is the clear color. A global in 1.1, so it outlasts a change of place here too.
     /// </summary>
     public static bool Off { get; set; }
 
@@ -72,14 +72,7 @@ public sealed unsafe class SkyRenderer : IDisposable
     {
         if (vertexBuffer == null || transfer == null) return;
         for (int i = 0; i < vertices.Length; i++) vertices[i].Position = positions[i];
-        var map = SDL_MapGPUTransferBuffer(gpu.Device, transfer, true);
-        fixed (SceneVertex* src = vertices) Buffer.MemoryCopy(src, (void*)map, vertexBytes, vertexBytes);
-        SDL_UnmapGPUTransferBuffer(gpu.Device, transfer);
-        var copy = SDL_BeginGPUCopyPass(cmd);
-        var from = new SDL_GPUTransferBufferLocation { transfer_buffer = transfer, offset = 0 };
-        var to = new SDL_GPUBufferRegion { buffer = vertexBuffer, offset = 0, size = vertexBytes };
-        SDL_UploadToGPUBuffer(copy, &from, &to, true);
-        SDL_EndGPUCopyPass(copy);
+        gpu.UploadCycled(cmd, transfer, vertexBuffer, vertices);
     }
 
     /// <summary>

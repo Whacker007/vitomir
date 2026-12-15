@@ -1,20 +1,20 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The feature registry (ours): every declaration, and the three questions it answers.
+// The feature registry (Vitomir's own): every declaration, and the three questions it answers.
 namespace Vitomir.Engine.Features;
 
 /// <summary>
-/// **The feature registry** (ours). It holds every
+/// The feature registry (Vitomir's own). It holds every
 /// <see cref="Feature"/>'s declaration, in the order the Fixes page lists them, and answers three questions: *is
 /// this combination allowed* (<see cref="Check"/>), *if not, why* (<see cref="Blocks"/>), and *what does this game
 /// use* (<see cref="Profile"/>, <see cref="RulesOn(IEnumerable{Feature})"/> — what a save writes).
 ///
 /// The rules it applies:
 ///
-/// 1. Two features on that **take** the same switch point conflict: only one version of a place can be in force.
+/// 1. Two features on that <b>take</b> the same switch point conflict: only one version of a place can be in force.
 ///    The one way out is declared: a feature may <see cref="Feature.Refines">refine</see> another, which it then
 ///    needs on, and the two may share the point.
-/// 2. A feature that **changes** a datum another feature on **reads** is blocked, unless either declares it
+/// 2. A feature that <b>changes</b> a datum another feature on <b>reads</b> is blocked, unless either declares it
 ///    <see cref="Feature.Tolerates">tolerates</see> the other, or one refines the other.
 /// 3. A mod that does not tolerate a rules feature in force is refused, by name (<see cref="Refusals"/>).
 /// 4. A feature that takes no rules switch point and changes nothing the rules read is presentation
@@ -96,7 +96,7 @@ public sealed partial class FeatureRegistry
     public IEnumerable<Datum> Data => all.SelectMany(f => f.Reads.Concat(f.Changes)).Distinct();
 
     /// <summary>
-    /// **If not, why**: null when <paramref name="candidate"/> can be switched on beside the features
+    /// If not, why: null when <paramref name="candidate"/> can be switched on beside the features
     /// <paramref name="on"/> (and the always-on ones), else the first reason it cannot — what it needs first, then
     /// what excludes it, then a switch point shared (rule 1), then data changed under a reader (rule 2).
     /// </summary>
@@ -108,7 +108,7 @@ public sealed partial class FeatureRegistry
     }
 
     /// <summary>
-    /// **Is this combination allowed**: every conflict among the features <paramref name="on"/> (and the always-on
+    /// Is this combination allowed: every conflict among the features <paramref name="on"/> (and the always-on
     /// ones), each pair once, named from the feature later in the registry; empty when the set is allowed.
     /// </summary>
     public IReadOnlyList<Conflict> Check(IEnumerable<Feature> on)
@@ -126,7 +126,7 @@ public sealed partial class FeatureRegistry
     }
 
     /// <summary>
-    /// **A set made allowed**: of the features <paramref name="on"/>, the ones that can stay. Taken in the
+    /// A set made allowed: of the features <paramref name="on"/>, the ones that can stay. Taken in the
     /// registry's order, a feature that cannot be on beside the ones kept before it — or that needs one that is
     /// off — is switched off and the reason handed to <paramref name="refused"/> (the ini's and the command line's
     /// complaint); and again until nothing more goes, since one switched off may have been another's need. Of two
@@ -180,7 +180,7 @@ public sealed partial class FeatureRegistry
         string.Equals(written, ModdedBefore, StringComparison.OrdinalIgnoreCase) ? Modded : written ?? "";
 
     /// <summary>
-    /// **What does this game use**, in a word: <see cref="Faithful"/> when no feature that counts
+    /// What does this game use, in a word: <see cref="Faithful"/> when no feature that counts
     /// (<see cref="Feature.Counts"/>) is on, else <see cref="Modded"/>. What counts is a switch that changes the
     /// rules and is no quality-of-life switch: today the gameplay Fixes, later a mod's rules. The repairs do not
     /// count: they are in every game, and the registry lists them. Nor does a presentation feature, whatever its
@@ -189,7 +189,7 @@ public sealed partial class FeatureRegistry
     public string Profile(IEnumerable<Feature> on) => RulesFeatures(on).Count == 0 ? Faithful : Modded;
 
     /// <summary>
-    /// **What does this game use**, by name: the features that count among <paramref name="on"/>, as
+    /// What does this game use, by name: the features that count among <paramref name="on"/>, as
     /// <c>fixes.gunreach</c>, in the registry's order. What a save writes.
     /// </summary>
     public IReadOnlyList<string> RulesOn(IEnumerable<Feature> on) => [.. RulesFeatures(on).Select(f => f.Id)];
@@ -205,7 +205,7 @@ public sealed partial class FeatureRegistry
     }
 
     /// <summary>
-    /// **A save's label as today's rule reads its record** (ours): what a list of saves should show. The word a
+    /// A save's label as today's rule reads its record (Vitomir's own): what a list of saves should show. The word a
     /// save's header carries is the word of the build that wrote it, and two builds counted the
     /// quality-of-life switches: a game played as it comes was written <c>modded</c> with <c>qol.quickequip</c>,
     /// <c>qol.driving</c> and <c>qol.dropcells</c> as its rules. Read by its names instead, such a save is
@@ -227,7 +227,7 @@ public sealed partial class FeatureRegistry
     }
 
     /// <summary>
-    /// Every reason <paramref name="f"/> cannot be on: its needs judged against <paramref name="present"/> (all
+    /// Returns every reason <paramref name="f"/> cannot be on: its needs judged against <paramref name="present"/> (all
     /// that is on), the rules between two features against <paramref name="beside"/> (the ones it is weighed
     /// against). <paramref name="f"/> itself is never one of the others.
     /// </summary>
@@ -236,7 +236,7 @@ public sealed partial class FeatureRegistry
         bool Missing(Feature needed) => !present.Contains(needed) && (speaksFor is null || speaksFor(needed));
 
         if (f.Refines is { } refinedId && byId[refinedId] is var refined && Missing(refined))
-            yield return Said(FeatureRule.Refines, f, refined, null, n => $"{n(f)} needs {n(refined)}: it refines it");
+            yield return Said(FeatureRule.Refines, f, refined, null, n => $"{n(f)} needs {n(refined)} turned on");
         foreach (var id in f.Requires)
             if (byId[id] is var needed && Missing(needed))
                 yield return Said(FeatureRule.Requires, f, needed, null, n => $"{n(f)} needs {n(needed)}");
@@ -254,7 +254,7 @@ public sealed partial class FeatureRegistry
             if (refines(f, other) || refines(other, f)) continue;         // the declared way to share a point
             foreach (var point in f.Takes.Intersect(other.Takes))
                 yield return Said(FeatureRule.SwitchPoint, f, other, point.Name,
-                    n => $"{n(f)} and {n(other)} both decide {point.What}: only one can be on");
+                    n => $"{n(f)} and {n(other)} both change {point.What}, so only one can be on");
         }
         foreach (var other in all)
         {

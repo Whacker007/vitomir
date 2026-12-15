@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The launcher's Movies page (its key "films"): its actions, its notices (every removal and every start asked first, in plain words), its data.
+// The launcher's Movies page (its key is "films"): its actions, its notices (every removal and every start is confirmed first, in plain words), and its data.
 using Vitomir.Platform.Films;
 using Vitomir.Platform.Interface;
 
@@ -8,12 +8,12 @@ namespace Vitomir.Launcher;
 
 public sealed partial class Launcher
 {
-    /// <summary>The Films page: improved versions of 1.1's films, made on this machine and chosen film by film (ours).</summary>
+    /// <summary>The Movies page: improved versions of 1.1's movies, made on this machine and chosen movie by movie (Vitomir's own).</summary>
     public FilmsPage Films { get; private set; }
 
     FilmsPage NewFilms(string folder) => options.NewFilms?.Invoke(folder) ?? new FilmsPage(folder, () => Setup.FFmpeg, BaseFolder, say);
 
-    /// <summary>The warnings the page opens with, and the start asks again: long work, the machine shared, what stays until removed.</summary>
+    /// <summary>The warnings the page opens with, which a start shows again: the work is long, the machine is shared, and what stays until removed.</summary>
     static readonly PageLine[] FilmWarnings =
     [
         new("Upscaling takes a long time. On a fast graphics card, all eleven movies take about an hour in Best and 15 minutes in Fast; on a laptop or an older card it can take many hours, Best especially. Movies are made one at a time, so you can cancel at any point and continue later.", Caution: true),
@@ -21,7 +21,7 @@ public sealed partial class Launcher
         new("Upscaled movies and the tools stay on this PC until you remove them here. Switching a movie to another version keeps the old one."),
     ];
 
-    /// <summary>A Films page action; answers whether it was one.</summary>
+    /// <summary>Handles a Movies page action; returns whether it was one.</summary>
     bool HandleFilms(UiAction a)
     {
         var f = Films;
@@ -73,7 +73,7 @@ public sealed partial class Launcher
         if (missing.Count == 0) return;
         var lines = new List<PageLine> { new("Vitomir doesn't include these programs. It downloads them from their makers' official releases on GitHub, checks each one against a known fingerprint (SHA-256) so nothing else is used, and keeps only the files it needs in your user folder's Tools folder.") };
         foreach (var p in missing)
-            lines.Add(new($"{p.Name}: {FilmsPage.Megabytes(p.Bytes)} ({p.Licence} licence; {p.Home})."));
+            lines.Add(new($"{p.Name}: {FilmsPage.Megabytes(p.Bytes)} ({p.Licence} license; {p.Home})."));
         lines.Add(new($"{FilmsPage.Megabytes(bytes)} in all. They are portable: nothing is installed in Windows. They stay until you remove them on this page, which you can do safely at any time, for example once your movies are done."));
         Notice = new("filmfetch", "Download the upscaling tools?", lines,
             [("Download", () => { Notice = null; Films.Fetch(); }), ("Cancel", () => Notice = null)], Default: 0, Cancel: 1);
@@ -88,7 +88,7 @@ public sealed partial class Launcher
             new($"{string.Join(", ", jobs.Select(j => $"{j.Film.Title} ({FilmsPage.Word(j.Version)})"))}."),
             Films.EstimateAll(jobs) is { } all
                 ? new($"About {FilmsPage.Time(all)} on this PC.")
-                : new("No estimate yet: run Test this PC on this page for one."),
+                : new("No estimate yet: run Test This PC on this page for one."),
         };
         lines.AddRange(FilmWarnings.Take(2));
         lines.Add(new("Each movie plays as soon as it's done. You can cancel at any time: finished movies are kept, and the one in progress is discarded."));
@@ -105,18 +105,18 @@ public sealed partial class Launcher
         if (Films.Maker.Now is { } now && now.Step != FilmMaker.MeasuringStep)
             lines.Add(new($"{now.Job.Film.Title} ({FilmsPage.Word(now.Job.Version)}) is {(int)(now.Share * 100)}% done. That work will be discarded, and it will show as not finished.", true));
         lines.Add(new("You can start again any time. It continues with the movies not yet made, starting that one over."));
-        Notice = new("filmstop", "Cancel upscaling?", lines,
-            [("Cancel upscaling", () => { Notice = null; Films.Stop(); }), ("Keep going", () => Notice = null)], Default: 1, Cancel: 1);
+        Notice = new("filmstop", "Cancel Upscaling?", lines,
+            [("Cancel Upscaling", () => { Notice = null; Films.Stop(); }), ("Keep Going", () => Notice = null)], Default: 1, Cancel: 1);
     }
 
-    /// <summary>Play while movies are being made: asked first (the work takes the graphics card); answers whether it asked.</summary>
+    /// <summary>Play while movies are being made asks first (the work uses the graphics card); returns whether it asked.</summary>
     bool AskStopFilmsForPlay()
     {
         var lines = new List<PageLine> { new("Movies are being upscaled, which keeps the graphics card busy: the game would stutter, and the upscaling could fail.") };
         if (Films.Maker.Now is { } now && now.Step != FilmMaker.MeasuringStep)
             lines.Add(new($"Finished movies are kept. {now.Job.Film.Title} ({FilmsPage.Word(now.Job.Version)}) is {(int)(now.Share * 100)}% done: that work will be discarded. You can start again later on the Movies page.", true));
-        Notice = new("filmplay", "Cancel upscaling and play?", lines,
-            [("Cancel upscaling and play", () => { Notice = null; Films.Stop(); Films.Maker.Wait(TimeSpan.FromSeconds(15)); Play(); }), ("Keep upscaling", () => Notice = null)], Default: 1, Cancel: 1);
+        Notice = new("filmplay", "Cancel Upscaling and Play?", lines,
+            [("Cancel Upscaling and Play", () => { Notice = null; Films.Stop(); Films.Maker.Wait(TimeSpan.FromSeconds(15)); Play(); }), ("Keep Upscaling", () => Notice = null)], Default: 1, Cancel: 1);
         return true;
     }
 
@@ -134,13 +134,13 @@ public sealed partial class Launcher
     {
         var made = Films.MadeList();
         if (made.Count == 0) return;
-        Notice = new("filmremoveall", "Remove all upscaled movies?",
+        Notice = new("filmremoveall", "Remove All Upscaled Movies?",
             [
                 new($"This deletes {(made.Count == 1 ? "the upscaled version" : $"all {made.Count} upscaled versions")} ({FilmsPage.Megabytes(made.Sum(m => m.Bytes))}) from this PC, and every movie goes back to playing the original. The originals aren't affected."),
                 new("The tools are kept; you can remove them separately."),
                 new("To get them back, you would have to make them again.", Caution: true),
             ],
-            [("Remove all", () => { Notice = null; Films.RemoveAll(); }), ("Cancel", () => Notice = null)], Default: 1, Cancel: 1);
+            [("Remove All", () => { Notice = null; Films.RemoveAll(); }), ("Cancel", () => Notice = null)], Default: 1, Cancel: 1);
     }
 
     void AskRemoveTools()
@@ -189,9 +189,9 @@ public sealed partial class Launcher
             : f.Maker.Problem is { } mp ? $"The test failed: {mp}."
             : "Run a short test to estimate how long each movie takes on this PC.");
         d.Set("filmMeasuring", measuring);
-        d.Set("filmMeasureLabel", f.Maker.Speed is null ? "Test this PC" : "Test again");
+        d.Set("filmMeasureLabel", f.Maker.Speed is null ? "Test This PC" : "Test Again");
         d.Set("filmCanMeasure", f.ToolsReady && hasFFmpeg && hasGame && !working && !fetching);
-        d.Set("filmMeasureWhy", !f.ToolsReady ? "Download the tools first." : !hasFFmpeg ? "FFmpeg (with ffprobe) is needed: see Setup." : !hasGame ? "Import the game first: see Setup." : busyWhy);
+        d.Set("filmMeasureWhy", !f.ToolsReady ? "Download Tools first." : !hasFFmpeg ? "FFmpeg (with ffprobe) is needed: see Setup." : !hasGame ? "Import the game first: see Setup." : busyWhy);
         d.Set("filmMeasureWhyShown", d.Flag("filmCanMeasure") ? "" : d.Text("filmMeasureWhy"));
 
         // The rows.
@@ -232,14 +232,14 @@ public sealed partial class Launcher
             ? $"{n.Job.Film.Title} ({FilmsPage.Word(n.Job.Version)}): {n.Step.ToLowerInvariant()}, {(int)(n.Share * 100)}%" + (n.Left is { } left ? $", about {FilmsPage.Time(left)} left on it." : ".")
             : "");
         d.Set("filmCanStart", jobs.Count > 0 && f.ToolsReady && hasFFmpeg && !fetching);
-        d.Set("filmStartWhy", jobs.Count == 0 ? "Set a movie to Best or Fast first." : !f.ToolsReady ? "Download the tools first." : !hasFFmpeg ? "FFmpeg (with ffprobe) is needed: see Setup." : busyWhy);
+        d.Set("filmStartWhy", jobs.Count == 0 ? "Set a movie to Best or Fast first." : !f.ToolsReady ? "Download Tools first." : !hasFFmpeg ? "FFmpeg (with ffprobe) is needed: see Setup." : busyWhy);
         d.Set("filmStartWhyShown", d.Flag("filmCanStart") ? "" : d.Text("filmStartWhy"));
         Lines("filmResult", f.Result);
 
-        // The room.
+        // The space used.
         var made = f.MadeList();
         d.Set("filmHasMade", made.Count > 0);
-        d.Set("filmSpaceLine", $"Upscaled movies: {(made.Count == 0 ? "none" : $"{made.Count}, {FilmsPage.Megabytes(made.Sum(m => m.Bytes))}")}. Tools: {(toolsSize == 0 ? "none" : FilmsPage.Megabytes(toolsSize))}. Both are in your user folder ({UserData}).");
+        d.Set("filmSpaceLine", $"Upscaled movies: {(made.Count == 0 ? "none" : $"{made.Count} total, {FilmsPage.Megabytes(made.Sum(m => m.Bytes))}")}. Tools: {(toolsSize == 0 ? "none" : FilmsPage.Megabytes(toolsSize))}. Both are in your user folder ({UserData}).");
     }
 
     static string Cells(FilmsPage f, FilmEntry film) => f.Cell(film, FilmVersion.Best).Words + f.Cell(film, FilmVersion.Fast).Words;

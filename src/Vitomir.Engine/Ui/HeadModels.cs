@@ -11,7 +11,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Ui;
 
 /// <summary>
-/// **The party heads' models and their per-frame pass** (ours, until then inside the renderer's <c>HeadsPass.Draw</c>).
+/// The party heads' models and their per-frame pass (Vitomir's own, until then inside the renderer's <c>HeadsPass.Draw</c>).
 /// One small <see cref="SceneMesh"/> of each party member's own <c>.nod</c> head, animated by its own <c>.nms</c> motion set
 /// (<see cref="PartyHeads"/> decides what and where), and <see cref="Frame"/>, which the interface's update
 /// runs before anything is drawn — the heads made, each put on the motion its owner's state calls for, its clock
@@ -41,9 +41,9 @@ public sealed class HeadModels
     public IReadOnlyList<PartyHead> Shown { get; private set; } = [];
 
     /// <summary>
-    /// Whether the head **models** draw. The viewport's black backdrop is
+    /// Whether the head <b>models</b> draw. The viewport's black backdrop is
     /// the status bar pass's and is painted either way, which is the engine's own order:
-    /// The panel's draw makes its device call **before** it tests the `heads` console bit,
+    /// The panel's draw makes its device call <b>before</b> it tests the `heads` console bit,
     /// so switching the heads off in 1.1 leaves the black panel behind rather than a
     /// window onto the level.
     /// </summary>
@@ -62,7 +62,7 @@ public sealed class HeadModels
     public WorldThing? Alone { get; set; }
 
     /// <summary>
-    /// True while the large description box is covering the heads. The engine does **not** disable
+    /// True while the large description box is covering the heads. The engine does <b>not</b> disable
     /// them for it — `descLargeSP` is a separate pane over the identical rectangle, drawn later, so
     /// it simply paints over them. We draw in the same order for the same reason, so this is only
     /// here for the viewer to switch them off deliberately.
@@ -77,7 +77,7 @@ public sealed class HeadModels
     public float Seconds { get; set; }
 
     /// <summary>
-    /// **The heads' own clock**: the pass advances them by the frame delta of the engine's
+    /// The heads' own clock: the pass advances them by the frame delta of the engine's
     /// first timeline (<c>_DAT_006F2050</c>), whose pause counter nothing ever
     /// writes — the interface's clock, which runs on through a pause, a menu and the advancement
     /// screen, so the portraits go on breathing while the game stands still. The viewer hands it its
@@ -127,10 +127,10 @@ public sealed class HeadModels
     /// <summary>
     /// The viewport's two lights, as the engine writes them (0x48 bytes a light):
     /// a warm key from the left and a cool fill from the right, cleared and re-added for every head.
-    /// **The heads are lit by <see cref="HeadLighting"/>** (the renderer's own arithmetic,
+    /// <b>The heads are lit by <see cref="HeadLighting"/></b> (the renderer's own arithmetic,
     /// the intensities 500 and 200, no fall-off); these stand-ins are left for the portrait window.
     ///
-    /// **The positions, colours and ranges are the engine's; the falloff is ours.** The light pass turns
+    /// <b>The positions, colors and ranges are the engine's; the falloff is Vitomir's own.</b> The light pass turns
     /// a light and a range into a contribution and has not been read, so this uses the level-light
     /// curve already in this tree with a falloff chosen to reach zero at the stated range. It is the
     /// one part of the head viewport that is not a transcription, and it is the first thing to
@@ -138,15 +138,15 @@ public sealed class HeadModels
     /// </summary>
     public static readonly ChosenLight[] HeadLights = [.. PartyHeads.Lights.Select(Make)];
 
-    /// <summary>A light at a point, of a colour and a range, as a viewport of its own lights them (the portrait window's too).</summary>
+    /// <summary>A light at a point, of a color and a range, as a viewport of its own lights them (the portrait window's too).</summary>
     public static ChosenLight Light(Vector3 at, uint colour, float range) => Make((at, colour, range));
 
     static ChosenLight Make((Vector3 At, uint Colour, float Range) light)
     {
-        // A level light's colour and intensity are both in **0..255** (`ThingLight.Scale`), which is
+        // A level light's color and intensity are both in **0..255** (`ThingLight.Scale`), which is
         // the unit the engine writes these two in as well — (255, 226, 173) and (191, 226, 255).
         var colour = new Vector3((light.Colour >> 16) & 0xFF, (light.Colour >> 8) & 0xFF, light.Colour & 0xFF);
-        // Falloff is **ours**: it is chosen so the light reaches zero exactly at its stated range,
+        // Falloff is **Vitomir's**: it is chosen so the light reaches zero exactly at its stated range,
         // because the light pass — which turns a light and a range into a contribution — has not been
         // read. Everything else here is the engine's.
         var nil = new NilLight(0, false, NilLight.Point, 0, colour, ThingLight.Scale, ThingLight.Scale,
@@ -158,7 +158,7 @@ public sealed class HeadModels
 
     /// <summary>
     /// Makes sure every head in <paramref name="heads"/> has geometry, and puts each one where its
-    /// offset says. One <see cref="WorldThing"/> per head **model**, reused across frames — the
+    /// offset says. One <see cref="WorldThing"/> per head <b>model</b>, reused across frames — the
     /// heads are not world things and never enter the location.
     /// </summary>
     void Sync(IReadOnlyList<PartyHead> party)
@@ -174,12 +174,12 @@ public sealed class HeadModels
             // is the place's own. Keyed by the thing, every journey appended a new head for each of
             // them and posed the old ones for ever after (dozens of heads by the end of a play-test).
             if (heads.TryGetValue(Key(head), out var had)) { current[head.Who.Guid] = had; continue; }
-            // **An armour's head rides the owner's own head** (the wear code's type-7 half): the plain
-            // head is the thing, posed by its own motion set, and the armour's head goes into its
+            // **An armor's head rides the owner's own head** (the wear code's type-7 half): the plain
+            // head is the thing, posed by its own motion set, and the armor's head goes into its
             // sub-model slot 0 — carried on the plain head's skeleton, skinned by its own rest
             // pose — with the plain head's own geometry hidden while it holds one (the scene mesh's
             // body slot, `SceneMesh.Rearm`). One that does not load leaves the plain face showing.
-            // Drawing the armour's head as a head of its own, animated directly by the head's
+            // Drawing the armor's head as a head of its own, animated directly by the head's
             // motion set, twisted Wilhem's leather head into a sneer.
             string own = head.Own.Length > 0 ? head.Own : head.Model;
             current[head.Who.Guid] = heads[Key(head)] = Head(own, head.MotionSet,
@@ -221,7 +221,7 @@ public sealed class HeadModels
     /// state overlay would restart from frame 0 every frame if it were asked for the same way, so
     /// it is played once on the change and dropped once on the way out.
     ///
-    /// **The clock** is <see cref="Clock"/>: the pass advances the heads from the engine's frame delta,
+    /// <b>The clock</b> is <see cref="Clock"/>: the pass advances the heads from the engine's frame delta,
     /// the frame delta of the engine's *first* timeline — whose pause counter nothing in the
     /// executable ever writes, so the portraits keep moving while the game itself is paused.
     /// </summary>
@@ -247,7 +247,7 @@ public sealed class HeadModels
             else if (head.Mode != was)
             {
                 anim.Play(PartyHeads.NameOf(head.Mode), motions, onMotion: false);
-                // Ours: the bite's lunge is shorter than the body's bite opening, and a finished one-shot hands the head back to its
+                // Vitomir's own: the bite's lunge is shorter than the body's bite opening, and a finished one-shot hands the head back to its
                 // idle, so the portrait snapped to looking around before the feed began. The bite holds its last frame instead,
                 // until the bite lands (head_feed) or is let go (the head's action set back), which every way out of it does.
                 if (head.Mode == HeadMode.Bite) anim.HoldActionAtEnd();

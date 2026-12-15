@@ -1,0 +1,311 @@
+{
+  "title": "Advanced Graphical Settings",
+  "veil": "veil",
+  "back": "cancel",
+  "modal": true,
+  "pauses": true,
+  "root": {
+    "type": "anchor",
+    "at": "centre",
+    "child": {
+      "type": "panel",
+      "id": "page",
+      "framed": true,
+      "width": 1180,
+      "padding": [
+        64,
+        40,
+        64,
+        44
+      ],
+      "child": {
+        "type": "column",
+        "gap": 16,
+        "children": [
+          {
+            "type": "text",
+            "id": "title",
+            "text": "Advanced Graphical Settings",
+            "style": "title",
+            "align": "centre"
+          },
+          {
+            "type": "panel",
+            "fill": "rule",
+            "height": 2
+          },
+          {
+            "type": "text",
+            "text": "Default: the original v1.1 game's default look. The other choices: AA, AF, Sharpening, Ambient Occlusion, and other improvements over the original.",
+            "style": "hint",
+            "wrap": true
+          },
+          {
+            "type": "row",
+            "gap": 16,
+            "children": [
+              {
+                "type": "text",
+                "text": "Anisotropic Filtering",
+                "style": "label",
+                "width": "fill"
+              },
+              {
+                "type": "dropdown",
+                "id": "anisotropy",
+                "bind": "anisotropy",
+                "options": [
+                  "Off (Default)",
+                  "2x",
+                  "4x",
+                  "8x",
+                  "16x"
+                ],
+                "optionsFrom": "anisotropyOptions",
+                "action": "changed",
+                "width": 640
+              }
+            ]
+          },
+          {
+            "type": "row",
+            "gap": 16,
+            "children": [
+              {
+                "type": "text",
+                "text": "Ambient Occlusion",
+                "style": "label",
+                "width": "fill"
+              },
+              {
+                "type": "dropdown",
+                "id": "ambientOcclusion",
+                "bind": "ambientOcclusion",
+                "options": [
+                  "Off (Default)",
+                  "Half",
+                  "Full"
+                ],
+                "optionsFrom": "ambientOcclusionOptions",
+                "action": "changed",
+                "width": 640
+              }
+            ]
+          },
+          {
+            "type": "row",
+            "gap": 16,
+            "children": [
+              {
+                "type": "text",
+                "text": "Anti-Aliasing",
+                "style": "label",
+                "width": "fill"
+              },
+              {
+                "type": "dropdown",
+                "id": "antiAliasing",
+                "bind": "antiAliasing",
+                "options": [
+                  "Off (Default)",
+                  "FXAA",
+                  "Temporal"
+                ],
+                "optionsFrom": "antiAliasingOptions",
+                "action": "changed",
+                "width": 640
+              }
+            ]
+          },
+          {
+            "type": "row",
+            "gap": 16,
+            "children": [
+              {
+                "type": "text",
+                "text": "Multisampling",
+                "style": "label",
+                "width": "fill"
+              },
+              {
+                "type": "dropdown",
+                "id": "multisample",
+                "bind": "multisample",
+                "options": [
+                  "Off (Default)",
+                  "2x",
+                  "4x",
+                  "8x"
+                ],
+                "optionsFrom": "multisampleOptions",
+                "action": "changed",
+                "width": 640
+              }
+            ]
+          },
+          {
+            "type": "row",
+            "gap": 16,
+            "children": [
+              {
+                "type": "text",
+                "text": "Draw Distance",
+                "style": "label",
+                "width": "fill"
+              },
+              {
+                "type": "dropdown",
+                "id": "drawDistance",
+                "bind": "drawDistance",
+                "options": [
+                  "100% (Default)",
+                  "125%",
+                  "150%",
+                  "200%",
+                  "250%",
+                  "300%",
+                  "400%"
+                ],
+                "optionsFrom": "drawDistanceOptions",
+                "action": "changed",
+                "width": 640
+              }
+            ]
+          },
+          {
+            "type": "row",
+            "gap": 16,
+            "children": [
+              {
+                "type": "text",
+                "text": "Bloom",
+                "style": "label",
+                "width": "fill"
+              },
+              {
+                "type": "dropdown",
+                "id": "bloom",
+                "bind": "bloom",
+                "options": [
+                  "Off (Default)",
+                  "25%",
+                  "50%",
+                  "75%",
+                  "100%"
+                ],
+                "optionsFrom": "bloomOptions",
+                "action": "changed",
+                "width": 640
+              }
+            ]
+          },
+          {
+            "type": "row",
+            "gap": 16,
+            "children": [
+              {
+                "type": "text",
+                "text": "Render Scale",
+                "style": "label",
+                "width": "fill"
+              },
+              {
+                "type": "dropdown",
+                "id": "renderScale",
+                "bind": "renderScale",
+                "options": [
+                  "50%",
+                  "75%",
+                  "100% (Default)",
+                  "125%",
+                  "150%",
+                  "200%"
+                ],
+                "optionsFrom": "renderScaleOptions",
+                "action": "changed",
+                "width": 640
+              }
+            ]
+          },
+          {
+            "type": "row",
+            "gap": 16,
+            "children": [
+              {
+                "type": "text",
+                "text": "Sharpening",
+                "style": "label",
+                "width": "fill"
+              },
+              {
+                "type": "dropdown",
+                "id": "sharpen",
+                "bind": "sharpen",
+                "options": [
+                  "Off (Default)",
+                  "25%",
+                  "50%",
+                  "75%",
+                  "100%"
+                ],
+                "optionsFrom": "sharpenOptions",
+                "action": "changed",
+                "width": 640
+              }
+            ]
+          },
+          {
+            "type": "panel",
+            "fill": "rule",
+            "height": 2
+          },
+          {
+            "type": "text",
+            "id": "message",
+            "text": "{message}",
+            "style": "message",
+            "wrap": true
+          },
+          {
+            "type": "text",
+            "id": "hint",
+            "text": "{hint}",
+            "style": "hint",
+            "wrap": true
+          },
+          {
+            "type": "row",
+            "gap": 24,
+            "children": [
+              {
+                "type": "button",
+                "id": "defaults",
+                "text": "Defaults",
+                "action": "defaults",
+                "width": 240
+              },
+              {
+                "type": "space",
+                "width": "fill"
+              },
+              {
+                "type": "button",
+                "id": "cancel",
+                "text": "Cancel",
+                "action": "cancel",
+                "width": 240
+              },
+              {
+                "type": "button",
+                "id": "ok",
+                "text": "OK",
+                "action": "ok",
+                "width": 240
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -8,7 +8,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The snapshot's producer reads the game and leaves it as it was** (Engine.World.WorldSnapshot, Engine.Scene.SceneSnapshot),
+/// The snapshot's producer reads the game and leaves it as it was (Engine.World.WorldSnapshot, Engine.Scene.SceneSnapshot),
 /// fills its two frames in turn, and once its lists have grown copies the scene without allocating. No GPU: the producer is
 /// the engine's, which the Classic module and vitomir-tools call.
 /// </summary>

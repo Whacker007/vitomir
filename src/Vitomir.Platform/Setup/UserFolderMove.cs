@@ -1,26 +1,26 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The user folder set up on a first start (the usual place, an existing one, or portable), and moved to another folder: copied,
-// every file's SHA-256 checked, then vitomir.ini written and the old folder removed.
+// The user folder set up on a first start (the default location, an existing folder, or portable), and moved to another folder: copied,
+// with every file's SHA-256 checked, then vitomir.ini written and the old folder removed.
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
 
 namespace Vitomir.Platform.Setup;
 
-/// <summary>What a first start's choice or a move answered: done or not, one line in words, and the user folder now.</summary>
+/// <summary>The result of a first start's choice or a move: done or not, one line in words, and the user folder now.</summary>
 public sealed record UserFolderAnswer(bool Done, string Line, string? Folder = null);
 
 /// <summary>
-/// **A first start's choices** (no ini, and the usual place missing or empty: <see cref="UserFolderChoice.Chosen"/> false), as the
-/// launcher's Play page offers them: **Use the usual place** (it is made, and marked), **Use an existing one…** (a folder that looks like
-/// a user folder of Vitomir's, <see cref="UserFolderMarks.LooksLikeOne"/>; the ini written) and **Make portable** (<c>UserData</c> inside the
-/// Vitomir folder; the ini written). The last two need the Vitomir folder to be writable (<see cref="IniWhy"/>). Each also mends a bad ini,
-/// by writing its <c>user</c> again.
+/// A first start's choices (no ini, and the default location missing or empty: <see cref="UserFolderChoice.Chosen"/> is false), as the
+/// launcher's Play page offers them: <b>Use Default Location</b> (it is created and marked), <b>Use Existing Folder…</b> (a folder that
+/// looks like a Vitomir user folder, <see cref="UserFolderMarks.LooksLikeOne"/>; the ini is written) and <b>Make Portable</b>
+/// (<c>UserData</c> inside the Vitomir folder; the ini is written). The last two need the Vitomir folder to be writable
+/// (<see cref="IniWhy"/>). Each one also repairs a bad ini, by writing its <c>user</c> again.
 /// </summary>
 public static class UserFolderSetup
 {
-    /// <summary>Null when <c>vitomir.ini</c> can be written at the top of the Vitomir folder, else why not (Program Files; a folder it cannot write in).</summary>
+    /// <summary>Returns null when <c>vitomir.ini</c> can be written at the top of the Vitomir folder, or else the reason it can't (under Program Files, or a folder it can't write to).</summary>
     public static string? IniWhy(UserFolderPlace place, FolderPlaces places)
     {
         string top = place.TopFolder;
@@ -31,9 +31,9 @@ public static class UserFolderSetup
     }
 
     /// <summary>
-    /// **Writes <c>vitomir.ini</c>'s <c>user</c>** (<paramref name="value"/>; empty for the usual place) through a temporary file: the rest of
-    /// an ini there kept, or, when that ini has problems, a new one written and the old kept beside it as <c>vitomir.ini.previous</c>. Null
-    /// when written, else why not.
+    /// Writes <c>vitomir.ini</c>'s <c>user</c> (<paramref name="value"/>; empty for the default location) through a temporary file, keeping
+    /// the rest of an existing ini; when that ini has problems, a new one is written and the old one kept next to it as
+    /// <c>vitomir.ini.previous</c>. Returns null when written, or else the reason it wasn't.
     /// </summary>
     public static string? WriteIni(UserFolderPlace place, string value)
     {
@@ -57,21 +57,21 @@ public static class UserFolderSetup
         }
     }
 
-    /// <summary>**Use the usual place**: <c>%LOCALAPPDATA%\Vitomir</c> made and marked; an ini there with a problem or another folder has its <c>user</c> emptied.</summary>
+    /// <summary>Use Default Location: creates and marks <c>%LOCALAPPDATA%\Vitomir</c>; an ini there with a problem, or naming another folder, has its <c>user</c> emptied.</summary>
     public static UserFolderAnswer UseUsual(UserFolderPlace place, FolderPlaces places, string madeBy)
     {
-        // An older Vitomir's folder of the same name is never taken (nor deleted): the player renames or deletes it, or chooses another place.
+        // An older Vitomir's folder with the same name is never taken (nor deleted): the player renames or deletes it, or chooses another place.
         if (!UserFolderMarks.EmptyOrMissing(place.Usual) && !UserFolderMarks.HasMark(place.Usual))
             return new(false, UserFolderChoice.OlderVitomirWords + ".");
         var ini = VitomirIni.Read(place.IniPath);
         if (ini.Exists && (ini.Problems.Count > 0 || !string.IsNullOrWhiteSpace(ini.User)) && WriteIni(place, "") is { } why)
-            return new(false, $"The usual place could not be chosen: {why}.");
+            return new(false, $"The default location could not be used: {why}.");
         try { UserFolderMarks.Mark(place.Usual, madeBy); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return new(false, $"{place.Usual} could not be made ({e.Message})."); }
-        return new(true, $"Your user folder is the usual place, {place.Usual}.", place.Usual);
+        return new(true, $"Your user folder is now in the default location, {place.Usual}.", place.Usual);
     }
 
-    /// <summary>**Use an existing one…**: <paramref name="folder"/> taken when it looks like a user folder of Vitomir's and can be used; the ini written.</summary>
+    /// <summary>Use Existing Folder…: takes <paramref name="folder"/> when it looks like a Vitomir user folder and can be used, and writes the ini.</summary>
     public static UserFolderAnswer UseExisting(UserFolderPlace place, string folder, FolderPlaces places)
     {
         string full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
@@ -86,7 +86,7 @@ public static class UserFolderSetup
         return new(true, $"Your user folder is {full} (vitomir.ini names it).", full);
     }
 
-    /// <summary>**Make portable**: <c>UserData</c> inside the Vitomir folder made and marked, the ini written (<c>user = UserData</c>).</summary>
+    /// <summary>Make Portable: creates and marks <c>UserData</c> inside the Vitomir folder, and writes the ini (<c>user = UserData</c>).</summary>
     public static UserFolderAnswer MakePortable(UserFolderPlace place, FolderPlaces places, string madeBy)
     {
         if (IniWhy(place, places) is { } why) return new(false, $"Vitomir cannot be made portable: {why}.");
@@ -101,9 +101,9 @@ public static class UserFolderSetup
 }
 
 /// <summary>
-/// **The user folder in use**: a game holds <c>vitomir-in-use.lock</c> in it, shared, for its whole run (games may run side by side); a
-/// move holds it alone while it copies, so a game cannot start then and a move cannot start while a game runs. Windows' file sharing
-/// (and the advisory lock .NET takes elsewhere) does the telling; a process that ends lets go of it whatever way it ends.
+/// Marks the user folder as in use. A game holds <c>vitomir-in-use.lock</c> in it, shared, for its whole run (games may run side by side);
+/// a move holds it alone while it copies, so a game can't start then, and a move can't start while a game runs. Windows' file sharing (and
+/// the advisory lock .NET takes elsewhere) does the signaling, and a process releases it however it ends.
 /// </summary>
 public static class UserFolderLock
 {
@@ -111,8 +111,9 @@ public static class UserFolderLock
     public const string FileName = "vitomir-in-use.lock";
 
     /// <summary>
-    /// **A game's hold**, shared: the open file (dispose it at the game's end), or null when it could not be made for a reason that is not
-    /// a move (the start goes on: the folder's own problems are the readiness check's). <paramref name="moving"/> is true when a move holds it.
+    /// Takes a game's hold, shared: returns the open file (dispose of it at the game's end), or null when it couldn't be made for a reason
+    /// other than a move (the start goes on: the folder's own problems are the readiness check's job). <paramref name="moving"/> is true when
+    /// a move holds it.
     /// </summary>
     public static FileStream? HoldShared(string folder, out bool moving)
     {
@@ -126,7 +127,7 @@ public static class UserFolderLock
         catch (UnauthorizedAccessException) { return null; }
     }
 
-    /// <summary>**A move's hold**, alone: the open file, or null when a game holds it (or it cannot be made: <paramref name="why"/> says).</summary>
+    /// <summary>Takes a move's hold, alone: returns the open file, or null when a game holds it (or it can't be made: <paramref name="why"/> says).</summary>
     public static FileStream? TakeAlone(string folder, out string? why)
     {
         why = null;
@@ -136,17 +137,17 @@ public static class UserFolderLock
     }
 }
 
-/// <summary>A move asked for: from the user folder in use to <see cref="To"/> (portable: <c>UserData</c> in the Vitomir folder), its files and bytes, what is kept already from a stopped move, its warnings.</summary>
+/// <summary>A requested move: from the user folder in use to <see cref="To"/> (portable: <c>UserData</c> in the Vitomir folder), with its files and bytes, what a stopped move already copied, and its warnings.</summary>
 public sealed record UserFolderMovePlan(UserFolderChoice From, string To, bool Portable, int Files, long Bytes, bool Resuming, IReadOnlyList<string> Warnings)
 {
     /// <summary>The ini's value for the new folder.</summary>
     public string IniValue => UserFolderChoice.IniValue(From.Place, To);
 }
 
-/// <summary>A move's end: done, cancelled or failed (why, and the old folder still in use), the files copied and kept, and whether the old folder went.</summary>
+/// <summary>A move's end: done, canceled or failed (with the reason, and the old folder still in use), the files copied and kept, and whether the old folder was removed.</summary>
 public sealed record UserFolderMoveReport(bool Done, bool Cancelled, string? Failed, int Copied, int Kept, long Bytes, bool OldRemoved, string? OldKept, string? Folder)
 {
-    /// <summary>What it did, in a line.</summary>
+    /// <summary>What it did, in one line.</summary>
     public string Line =>
         Done ? $"Moved to {Folder}. "
                + (OldRemoved ? "The old folder was removed." : OldKept is null ? "The old folder was kept." : $"The old folder was kept: {OldKept}")
@@ -155,27 +156,27 @@ public sealed record UserFolderMoveReport(bool Done, bool Cancelled, string? Fai
 }
 
 /// <summary>
-/// **The user folder moved** to a folder of the player's choice or into the Vitomir folder (portable):
-/// <see cref="Plan"/> checks it first (refused for Program Files, the Vitomir folder's own <c>bin</c>, the Vitomir folder itself, a
-/// folder inside the user folder or one holding it, a folder that is not empty and is not a stopped move's to the same place, a user
-/// folder named by <c>VITOMIR_USERDATA</c>, a game running, and the room; warned for a synced folder); <see cref="Run"/> copies every
-/// file (to a <c>.partial</c>, its SHA-256 taken as it is read, moved in, read back and hashed again: a copy is accepted only when the
-/// two agree), a file already there at its size and hash kept (so a cancelled or failed move carries on), then writes <c>vitomir.ini</c>
-/// and only then removes the old folder (or keeps it when asked). Until the ini is written the old folder stays the one in use.
+/// Moves the user folder to a folder of the player's choice, or into the Vitomir folder (portable). <see cref="Plan"/> checks it first: it is
+/// refused for Program Files, the Vitomir folder's own <c>bin</c>, the Vitomir folder itself, a folder inside the user folder or one that
+/// holds it, a folder that isn't empty and isn't a stopped move's to the same place, a user folder named by <c>VITOMIR_USERDATA</c>, a
+/// running game, and lack of space, and warned for a synced folder. <see cref="Run"/> copies every file (to a <c>.partial</c>, with its
+/// SHA-256 taken as it is read, moved in, read back and hashed again: a copy is accepted only when the two agree), keeping a file already
+/// there at its size and hash (so a canceled or failed move continues), then writes <c>vitomir.ini</c>, and only then removes the old
+/// folder (or keeps it, when asked). Until the ini is written, the old folder stays the one in use.
 /// </summary>
 public static class UserFolderMove
 {
-    /// <summary>A move's own record in the folder it copies to, while it copies (which folder it moves from, when it started).</summary>
+    /// <summary>A move's own record in the folder it copies to, while it copies (which folder it moves from, and when it started).</summary>
     public const string ProgressName = "vitomir-move.json";
 
-    /// <summary>Room kept free on the target's drive after the copy.</summary>
+    /// <summary>The space kept free on the target's drive after the copy.</summary>
     public const long Reserve = 64L * 1024 * 1024;
 
-    /// <summary>What <paramref name="target"/> means: <c>portable</c> (any capitals) the Vitomir folder's <c>UserData</c>, else a folder's path.</summary>
+    /// <summary>Returns what <paramref name="target"/> means: <c>portable</c> (in any case) means the Vitomir folder's <c>UserData</c>, and anything else is a folder's path.</summary>
     public static string TargetOf(UserFolderPlace place, string target) =>
         target.Equals("portable", StringComparison.OrdinalIgnoreCase) ? place.Portable : Path.TrimEndingDirectorySeparator(Path.GetFullPath(target));
 
-    /// <summary>**The move checked before anything is written**: the plan, or null with why it is refused.</summary>
+    /// <summary>Checks the move before anything is written: returns the plan, or null with the reason it is refused.</summary>
     public static UserFolderMovePlan? Plan(UserFolderChoice from, string target, FolderPlaces places, ISetupMachine machine, out string? refused)
     {
         refused = null;
@@ -206,12 +207,12 @@ public static class UserFolderMove
         if (!UserFolderMarks.EmptyOrMissing(to))
         {
             if (ReadProgress(to) is { } was && was.Equals(old, StringComparison.OrdinalIgnoreCase)) resuming = true;
-            else if (UserFolderMarks.LooksLikeOne(to)) { refused = $"{to} is another user folder of Vitomir's already: to use it as it is, choose it with Use an existing one…"; return null; }
+            else if (UserFolderMarks.LooksLikeOne(to)) { refused = $"{to} is another user folder of Vitomir's already: to use it as it is, choose it with Use Existing Folder…"; return null; }
             else { refused = $"{to} is not empty and is not a user folder of Vitomir's: choose an empty folder or a new one"; return null; }
         }
         if (portable && UserFolderSetup.IniWhy(place, places) is { } iniWhy) { refused = $"Vitomir cannot be made portable: {iniWhy}"; return null; }
         if (!portable && UserFolderSetup.IniWhy(place, places) is { } why) { refused = $"vitomir.ini cannot be written: {why}"; return null; }
-        // A game running holds the folder: a move is refused then (and holds it alone while it copies).
+        // A running game holds the folder, so a move is refused then (and the move holds it alone while it copies).
         using (var alone = UserFolderLock.TakeAlone(old, out string? held))
             if (alone is null) { refused = held; return null; }
         var files = Files(old);
@@ -231,7 +232,7 @@ public static class UserFolderMove
         return new(from, to, portable, files.Count, bytes, resuming, warnings);
     }
 
-    /// <summary>The files of a user folder to move, in order (the in-use lock left out).</summary>
+    /// <summary>Returns the files of a user folder to move, in order (leaving out the in-use lock).</summary>
     static List<FileInfo> Files(string folder) =>
         [.. new DirectoryInfo(folder).EnumerateFiles("*", SearchOption.AllDirectories)
             .Where(f => !(f.Name.Equals(UserFolderLock.FileName, StringComparison.OrdinalIgnoreCase) && f.DirectoryName is { } d && Path.TrimEndingDirectorySeparator(d).Equals(folder, StringComparison.OrdinalIgnoreCase)))
@@ -248,10 +249,11 @@ public static class UserFolderMove
     }
 
     /// <summary>
-    /// **The move run**: every file copied and checked (above), the progress reported (<see cref="SetupProgress.Copy"/>, the file, bytes
-    /// done of all), <paramref name="cancel"/> leaving the old folder in use; then the new folder marked, the ini written, <paramref name="switched"/>
-    /// told (the launcher moves its own log there), and the old folder removed unless <paramref name="keepOld"/>. <paramref name="beforeFile"/>
-    /// is called before each file is copied (a test fails one there, as a full disk would).
+    /// Runs the move: every file is copied and checked (as above) and the progress reported (<see cref="SetupProgress.Copy"/>: the file, and
+    /// the bytes done out of all), with <paramref name="cancel"/> leaving the old folder in use. Then the new folder is marked, the ini
+    /// written, <paramref name="switched"/> told (the launcher moves its own log there), and the old folder removed unless
+    /// <paramref name="keepOld"/>. <paramref name="beforeFile"/> is called before each file is copied (a test makes one fail there, as a full
+    /// disk would).
     /// </summary>
     public static UserFolderMoveReport Run(UserFolderMovePlan plan, bool keepOld, string madeBy, IProgress<SetupProgress>? progress = null,
         CancellationToken cancel = default, Action<string>? switched = null, Action<string>? beforeFile = null)
@@ -314,7 +316,7 @@ public static class UserFolderMove
         UserFolderMoveReport Failed(string why) => new(false, false, why, copied, kept, done, false, null, null);
     }
 
-    /// <summary>A file's SHA-256 as it is read (lower-case hex), its bytes written to <paramref name="copyTo"/> on the way when given.</summary>
+    /// <summary>Returns a file's SHA-256 as it is read (in lower-case hex), writing its bytes to <paramref name="copyTo"/> on the way when given.</summary>
     static string Hash(string path, string? copyTo, CancellationToken cancel)
     {
         using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);

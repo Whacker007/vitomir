@@ -6,10 +6,10 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Rpg;
 
 /// <summary>
-/// **`CONV_XFLAG_STOPACTORS`: everybody in the place stops walking when the conversation begins.**
+/// `CONV_XFLAG_STOPACTORS`: everybody in the place stops walking when the conversation begins.
 /// A conversation started with the flag (<see cref="ConversationFlag.StopActors"/>, `0x100`) sets bit
 /// 4 of the current world's flags word (in the begin); every walker's update
-/// tests that word against 5 and **stops** and returns when it is
+/// tests that word against 5 and <b>stops</b> and returns when it is
 /// set; and the world's thing tick clears the bit once every thing in it has been ticked (the tick's
 /// tail, `&amp; 0xfffffffb`). So every walker ticked in the rest of that thing tick — or in the next
 /// one, for a conversation begun outside it — stops, whoever it belongs to: the AI's, a script's,
@@ -29,7 +29,7 @@ public static class ConversationStop
     /// <summary>The bit set.</summary>
     public static void Raise(Location place) => up.AddOrUpdate(place, Mark);
 
-    /// <summary>Whether a walker ticked now stops.</summary>
+    /// <summary>Returns whether a walker ticked now stops.</summary>
     public static bool Up(Location place) => up.TryGetValue(place, out _);
 
     /// <summary>The bit cleared, at the end of the place's thing tick.</summary>

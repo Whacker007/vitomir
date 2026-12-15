@@ -5,15 +5,16 @@ using Vitomir.Engine.Net;
 using Vitomir.Engine.Ui;
 using Vitomir.Engine.Vfs;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The Storyteller's bar, as 1.1 has it** — the differences a comparison with 1.1 found in `StoryPowers`,
+/// The Storyteller's bar, as 1.1 has it — the differences a comparison with 1.1 found in `StoryPowers`,
 /// and the seat's two leftovers:
-/// **Revive** heals any character, living or dead, and refuses only what is no character;
-/// **Delete** sets the ghost where the target stood and never deletes the control;
-/// the actor pane's pair ask less than the bar's; **Advance** from the last step runs the
+/// <b>Revive</b> heals any character, living or dead, and refuses only what is no character;
+/// <b>Delete</b> sets the ghost where the target stood and never deletes the control;
+/// the actor pane's pair ask less than the bar's; <b>Advance</b> from the last step runs the
 /// empty slot past the list; the options word's bit 0x80 (`-devmode`) takes the ground move out of the
 /// seat onto the steered character; and the seat's stealth fade reaches the renderer.
 /// </summary>

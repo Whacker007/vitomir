@@ -7,10 +7,10 @@ using Vitomir.Platform.Setup;
 namespace Vitomir.Platform.Host.Tests;
 
 /// <summary>
-/// **<c>vitomir-platform --setup</c> and the Classic game's start without <c>--oneone</c>**, the platform's program
+/// <c>vitomir-platform --setup</c> and the Classic game's start without <c>--oneone</c>, the platform's program
 /// a process a run, <c>VITOMIR_USERDATA</c> a folder of the test's own: the real check of this machine's install against the real
 /// manifest (each missing or changed file named); a real import (opt-in, <c>VITOMIR_SETUP_IMPORT_CHECK=1</c>: it copies the install's
-/// data, 0.76 GB in the cloud) and a Classic still from it with no <c>--oneone</c>, byte for byte the still from the install; a start
+/// data, 0.76 GB on a test install) and a Classic still from it with no <c>--oneone</c>, byte for byte the still from the install; a start
 /// with nothing set up saying so; 1.1's own saves listed and one imported, never over one there without <c>--replace</c>; the
 /// command line's refusals; FFmpeg.
 /// </summary>
@@ -27,7 +27,7 @@ public sealed class SetupCommandTests : IDisposable
 
     string User => Path.Combine(dir, "user");
 
-    /// <summary>The platform's program run to its end with the test's user data; <paramref name="install"/> as VTMR_GAME_DIR (null: none).</summary>
+    /// <summary>The platform's program run to its end with the test's user data; <paramref name="install"/> as VTMR_GAME_DIR (null for none).</summary>
     (int Code, string Output) Run(string? install, params string[] args)
     {
         var start = new ProcessStartInfo(Platform) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, WorkingDirectory = dir };
@@ -88,7 +88,7 @@ public sealed class SetupCommandTests : IDisposable
         Assert.False(Directory.Exists(Path.Combine(User, ImportedData.ImportedFolderName)));     // a check writes nothing
     }
 
-    /// <summary>The real manifest cut to the files this install has (the cloud's has no films): the developer's <c>--manifest</c>, named as one.</summary>
+    /// <summary>The real manifest cut to the files this install has (a test install may have no movies): the developer's <c>--manifest</c>, named as one.</summary>
     string Subset(string install)
     {
         var real = DataManifest.Builtin;
@@ -189,7 +189,7 @@ public sealed class SetupCommandTests : IDisposable
     }
 
     /// <summary>
-    /// **1.1's multiplayer character imported by the game's own code**: the install's <c>Crypt\npf000000.npf</c> (a player's own, where it
+    /// 1.1's multiplayer character imported by the game's own code: the install's <c>Crypt\npf000000.npf</c> (a player's own, where it
     /// is) listed by its name and clan, imported as <c>Crypt\&lt;name&gt;.vplayer</c> through the Classic game's <c>--import</c>, refused
     /// a second time (exit code 5), replaced with <c>--replace</c>, and imported under another name.
     /// </summary>

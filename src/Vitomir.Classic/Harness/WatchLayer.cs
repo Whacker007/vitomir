@@ -8,8 +8,8 @@ using Vitomir.Engine.World;
 
 namespace Vitomir.Classic;
 
-/// <summary>Says <see cref="Watch"/>'s report over the finished frame while <see cref="Enabled"/>; <paramref name="drawer"/> draws it.</summary>
-public sealed class WatchLayer(Overlay overlay, IClassicOverlay drawer, Location location) : IFrameLayer
+/// <summary>Says <see cref="Watch"/>'s report over the finished frame while <see cref="Enabled"/> (the 1.1 look draws it).</summary>
+public sealed class WatchLayer(Overlay overlay, Location location) : IFrameLayer
 {
     public Overlay Overlay { get; } = overlay;
 
@@ -30,9 +30,9 @@ public sealed class WatchLayer(Overlay overlay, IClassicOverlay drawer, Location
     /// How many of the window's rows the world was drawn into, from the top — fewer than the
     /// window while the status bar is up (`Ui.StatusBar.WorldBottom`). Null means all of them.
     ///
-    /// **A label has to be projected with the matrix the frame was drawn with.** When the world
+    /// <b>A label has to be projected with the matrix the frame was drawn with.</b> When the world
     /// moved into the rows above the status bar and this did not follow, every label drifted off
-    /// the character it names — correctly at dead centre and worse towards the edges, so as the
+    /// the character it names — correctly at dead center and worse towards the edges, so as the
     /// camera moved the labels slid about on their own. In play it looked like the boxes flickering, which
     /// is exactly what a label that jumps a different distance every frame looks like.
     /// </summary>
@@ -46,6 +46,6 @@ public sealed class WatchLayer(Overlay overlay, IClassicOverlay drawer, Location
         WatchOverlay.Draw(Overlay, report,
                           camera.View * PlaceFrame.WorldViewport(camera, width, height, rows, camera.Far),
                           camera.Position, width, rows);
-        into.Overlay(drawer, Overlay.Quads);
+        into.Overlay(Overlay.Quads);
     }
 }

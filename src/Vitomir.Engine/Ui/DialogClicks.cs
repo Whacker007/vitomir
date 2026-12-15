@@ -8,7 +8,7 @@
 namespace Vitomir.Engine.Ui;
 
 /// <summary>
-/// **The newest dialog takes every click**. The ui library's frame walks the on-top list
+/// The newest dialog takes every click. The ui library's frame walks the on-top list
 /// first and stops at the first pane whose flags carry the dialog bit, <c>0x02</c>
 /// (<c>dialog=1</c>), without testing the pointer at all — only when there is none does it look for
 /// a pane under the pointer. That pane is the active one: it gets the keys and

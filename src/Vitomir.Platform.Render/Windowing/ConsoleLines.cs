@@ -6,7 +6,7 @@ using System.Text;
 namespace Vitomir.Platform.Render.Windowing;
 
 /// <summary>
-/// **The lines a game in a window prints**: such a game attaches to no console, so what it writes to
+/// The lines a game in a window prints: such a game attaches to no console, so what it writes to
 /// <see cref="Console.Out"/> and <see cref="Console.Error"/> would go nowhere. Instead each whole line goes to the program's log
 /// (<see cref="Log"/>: answers false when the log cannot take a line yet, and the line waits for the next), the last
 /// <see cref="Kept"/> are kept for a log window opened later, and, while one is open (<see cref="Show"/>), each is written to it

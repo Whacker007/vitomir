@@ -12,7 +12,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Net;
 
 /// <summary>
-/// **The host's side of what each machine makes for itself.** A blow's wound effects and loose chunk,
+/// The host's side of what each machine makes for itself. A blow's wound effects and loose chunk,
 /// a death's chunks and wound effects, a gib kill's sixteen chunks and a beheading's head
 /// and neck blood are made on the host inside <see cref="Everywhere"/>, which marks every thing so made
 /// that carries `NO NET SYNCH` (0x100) as one each machine makes for itself; <see cref="NetSynch.Kept"/> then keeps
@@ -41,13 +41,13 @@ public static class MadeHere
     sealed record Death(bool Whole, bool Dusted);
 
     /// <summary>
-    /// Whether <paramref name="thing"/> was made on the host by something every player's machine does for itself
+    /// Returns whether <paramref name="thing"/> was made on the host by something every player's machine does for itself
     /// (<see cref="Everywhere"/>), so that machine has its own.
     /// </summary>
     public static bool Own(WorldThing thing) => own.TryGetValue(thing, out _);
 
     /// <summary>
-    /// Whether <paramref name="thing"/> was made flagged `NO NET SYNCH` by a script (<see cref="ByScript"/>) — a
+    /// Returns whether <paramref name="thing"/> was made flagged `NO NET SYNCH` by a script (<see cref="ByScript"/>) — a
     /// place's, a thing's, an item's or an effect's. 1.1's host sends none of them; an
     /// effect's is also <see cref="Own"/>, every player's machine making its own.
     /// </summary>
@@ -89,7 +89,7 @@ public static class MadeHere
             ? default : new(on.Place);
 
     /// <summary>
-    /// A thing <paramref name="effect"/>'s script had made, **made again by a load** under the number it had (the
+    /// A thing <paramref name="effect"/>'s script had made, <b>made again by a load</b> under the number it had (the
     /// repair <c>loadedeffects</c>, <c>Save.LoadedEffects</c>): marked as it was when the script made it — a
     /// script's (<see cref="ByScript"/>), and every machine's own when the effect goes to every machine
     /// (<see cref="ByEffect"/>) — so a host keeps it back from the players' machines exactly as before the save.
@@ -138,7 +138,7 @@ public static class MadeHere
         if (body.Place is { } place && NetOrders.Mode(place) == NetMode.Server) deaths.AddOrUpdate(body, new Death(whole, dusted));
     }
 
-    /// <summary>What <see cref="Died"/> recorded of <paramref name="body"/>'s death: whole and not dusted when nothing was.</summary>
+    /// <summary>Returns what <see cref="Died"/> recorded of <paramref name="body"/>'s death: whole and not dusted when nothing was.</summary>
     public static (bool Whole, bool Dusted) DeathOf(WorldThing body) =>
         deaths.TryGetValue(body, out var d) ? (d.Whole, d.Dusted) : (true, false);
 

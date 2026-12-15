@@ -18,16 +18,16 @@ namespace Vitomir.Engine.Net;
 /// (<c>SetActorPredefinedAura</c>), its team and original team (set with their setters),
 /// three base stats — blood (6), mana (0x11) and frenzy (8), each set through the
 /// clamped setter as from the network — and its money;</item>
-/// <item>an item or armour (1, 6): its count (which the handler writes into the same word) and its item
+/// <item>an item or armor (1, 6): its count (which the handler writes into the same word) and its item
 /// flags;</item>
 /// <item>a weapon (5): the two attack records' loads (<see cref="WeaponAttack.Ammo"/>) and its
 /// item flags — sent unreliably from the tick (the send's reliable argument 0);</item>
 /// <item>a container (8): its state word (bit 0 opened).</item>
 /// </list>
-/// **What makes it go** is 1.1's: the flags (render, thing, collide), a character's flags, aura, teams and money, and
+/// <b>What makes it go</b> is 1.1's: the flags (render, thing, collide), a character's flags, aura, teams and money, and
 /// an item's flags are what the setters mark (each setter of those marks the thing for the next message) — <see cref="Trigger"/>; the stats, the count, the loads and a
 /// container's state are not marked by what changes them (the stat setter marks second flag 0x10000000, the owner's own
-/// stats message 6, instead; the open sets the opened bit and `NO HIGHLIGHT` with no mark), so they **ride**
+/// stats message 6, instead; the open sets the opened bit and `NO HIGHLIGHT` with no mark), so they <b>ride</b>
 /// on the next message and a player's machine holds them as they stood then — as 1.1's does.
 /// </summary>
 public readonly record struct ThingFlags(int Guid, byte Kind, uint Render, uint Thing, byte Collide,
@@ -47,14 +47,14 @@ public readonly record struct ThingFlags(int Guid, byte Kind, uint Render, uint 
     /// <summary>
     /// `REFLECTION ONLY` (0x80): the first-person look puts it on the character whose eyes it looks
     /// through (<see cref="WorldThing.RenderFlags"/>), which is that machine's own business — never sent
-    /// (the send masks it off, `&amp; 0xffffff7f`), and never taken from the host (ours).
+    /// (the send masks it off, `&amp; 0xffffff7f`), and never taken from the host (Vitomir's own).
     /// </summary>
     public const uint LocalRender = 0x80;
 
     /// <summary>
     /// The thing flags that are each machine's own bookkeeping — animating, marked for removal,
-    /// targetted, finalised and the save's three "modified" bits (<see cref="WorldThing.Flag"/>) —
-    /// never sent and never taken (ours).
+    /// targetted, finalized and the save's three "modified" bits (<see cref="WorldThing.Flag"/>) —
+    /// never sent and never taken (Vitomir's own).
     /// </summary>
     public const uint LocalThing = WorldThing.Flag.Animating | WorldThing.Flag.Remove | WorldThing.Flag.Targetted
                                    | WorldThing.Flag.Finalized | WorldThing.Flag.Modified
@@ -63,7 +63,7 @@ public readonly record struct ThingFlags(int Guid, byte Kind, uint Render, uint 
     /// <summary>
     /// The second actor flags a conversation running on a player's machine sets there — in a
     /// conversation, the talking hands, speaking (<see cref="World.Actor.Flag2"/>) — which that machine
-    /// keeps (ours: 1.1 runs a player's conversation on their machine too).
+    /// keeps (Vitomir's own: 1.1 runs a player's conversation on their machine too).
     /// </summary>
     public const uint LocalActor2 = World.Actor.Flag2.Conversation | World.Actor.Flag2.UsingHands | World.Actor.Flag2.Speaking;
 

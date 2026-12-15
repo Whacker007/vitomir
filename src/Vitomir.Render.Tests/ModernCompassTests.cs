@@ -2,14 +2,14 @@
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 using System.Numerics;
 using System.Text.Json.Nodes;
-using Vitomir.Engine.Levels.Cells;
+using Vitomir.LevelCook;
 using Vitomir.Formats.L2;
-using Vitomir.Render.Modern;
+using Vitomir.Platform.Render.Modern;
 
 namespace Vitomir.Render.Tests;
 
 /// <summary>
-/// A cell level's compass in the renderer (ours; <see cref="L2North"/>,
+/// A cell level's compass in the renderer (Vitomir's own; <see cref="L2North"/>,
 /// <see cref="ModernSettings.LevelNorthYaw"/>): a level that names no
 /// north is lit exactly as before; a level's north turns the morning's sun, the time of day's and the probes'
 /// bake by the same angle and leaves the sun's height alone; a cooked level's compass reaches the renderer
@@ -25,6 +25,8 @@ public class ModernCompassTests
         Assert.True(ModernLooks.Apply(s, "morning"));
         return s;
     }
+
+    static L2Manifest Manifest(string package) => L2Package.Open(package).Manifest;
 
     static string CookFlat(string root, string name, L2North? north)
     {
@@ -84,28 +86,28 @@ public class ModernCompassTests
         try
         {
             CellLooks.Look = null; CellLooks.Day = null; CellLooks.TimeOfDay = null;
-            var turned = CellLevel.Load(CookFlat(root, "turned", L2North.FromLayout(JsonNode.Parse("""{ "frame": { "north": { "yaw": 68 } } }"""))));
-            Assert.Equal(68f, L2North.Of(turned.Manifest));
-            var s = CellWorldPass.SettingsFor(turned);
+            var turned = Manifest(CookFlat(root, "turned", L2North.FromLayout(JsonNode.Parse("""{ "frame": { "north": { "yaw": 68 } } }"""))));
+            Assert.Equal(68f, L2North.Of(turned));
+            var s = CellLooks.SettingsFor(turned);
             Assert.Equal((68f, 68f), (s.NorthYaw, s.LevelNorthYaw));
             Assert.True(Vector3.Distance(Morning(68f).ToSun, s.ToSun) < 1e-6f);
 
-            var plain = CellLevel.Load(CookFlat(root, "plain", null));
-            Assert.Null(plain.Manifest.North);
-            var p = CellWorldPass.SettingsFor(plain);
+            var plain = Manifest(CookFlat(root, "plain", null));
+            Assert.Null(plain.North);
+            var p = CellLooks.SettingsFor(plain);
             Assert.Equal((0f, 0f), (p.NorthYaw, p.LevelNorthYaw));
             Assert.True(Vector3.Distance(Morning(0f).ToSun, p.ToSun) < 1e-6f);
 
             // --time-of-day puts the real sky's sun by the level's compass too, whatever the look;
             CellLooks.TimeOfDay = 16f;
-            var afternoon = CellWorldPass.SettingsFor(turned);
+            var afternoon = CellLooks.SettingsFor(turned);
             var (az, el) = ModernMath.SunAt(16f, 243);
             Assert.True(Vector3.Distance(ModernMath.SunDirection(az, el, 68f), afternoon.ToSun) < 1e-6f);
             CellLooks.Look = "golden";
-            Assert.True(Vector3.Distance(ModernMath.SunDirection(az, el, 68f), CellWorldPass.SettingsFor(turned).ToSun) < 1e-6f);
+            Assert.True(Vector3.Distance(ModernMath.SunDirection(az, el, 68f), CellLooks.SettingsFor(turned).ToSun) < 1e-6f);
             // while a concept look's own sun stays in its scene's frame, as it was matched to the still.
             CellLooks.TimeOfDay = null;
-            var golden = CellWorldPass.SettingsFor(turned);
+            var golden = CellLooks.SettingsFor(turned);
             Assert.Equal(0f, golden.NorthYaw);
             Assert.Equal(68f, golden.LevelNorthYaw);
             var unturned = new ModernSettings();
@@ -131,10 +133,10 @@ public class ModernCompassTests
             var manifest = L2Package.Open(package).Manifest;
             manifest.Extras["modern"] = new JsonObject { ["northYaw"] = 30f };
             File.WriteAllText(file, manifest.Write());
-            Assert.Equal(30f, CellWorldPass.SettingsFor(CellLevel.Load(package)).NorthYaw);
+            Assert.Equal(30f, CellLooks.SettingsFor(Manifest(package)).NorthYaw);
             manifest.North = new L2North { Yaw = 68f };
             File.WriteAllText(file, manifest.Write());
-            var s = CellWorldPass.SettingsFor(CellLevel.Load(package));
+            var s = CellLooks.SettingsFor(Manifest(package));
             Assert.Equal((68f, 68f), (s.NorthYaw, s.LevelNorthYaw));
         }
         finally

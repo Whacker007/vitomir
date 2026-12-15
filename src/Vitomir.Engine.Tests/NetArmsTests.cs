@@ -65,7 +65,7 @@ public class NetArmsTests
     }
 
     /// <summary>
-    /// **Every strike is replayed** (the strike message with its last byte 0, replayed →
+    /// Every strike is replayed (the strike message with its last byte 0, replayed →
     /// Bob's swing at Anna on the host is struck again on her machine — his copy turned
     /// to her, swinging, busy — and the host's next snapshots do not start the swing a second time. A
     /// weapon swapped into his hands on the host (the werewolf's claws, `OverrideActorWeapon`) comes with
@@ -103,7 +103,7 @@ public class NetArmsTests
     }
 
     /// <summary>
-    /// **A player's machine does not roll its own throw** (<see cref="Repairs.HostThrows"/>). In 1.1
+    /// A player's machine does not roll its own throw (<see cref="Repairs.HostThrows"/>). In 1.1
     /// a replayed ordinary strike  goes through the special move's roll again
     /// on the player's machine (skipped only for a replayed throw), so a werewolf's swing the
     /// host did not turn into a throw could throw its victim on one player's screen and nowhere else.

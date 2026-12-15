@@ -14,19 +14,19 @@
 // ```
 //
 // The body is the ui library's text box, and the pane fills it as any other: each paragraph added in
-// its colour, then the scroll put back at the top. So it is laid out
+// its color, then the scroll put back at the top. So it is laid out
 // as the library lays out a box with `textboxflags` bit 3 clear: **a paragraph is an
 // item**, broken into lines by the library's word wrap (bit 2), the first
 // against the top and each later one `itemspacing` (8) below the one before, the lines of an item a
 // font height apart. The scroll is in pixels, from 0 (the top) to the newest item a
 // quarter line above the box's bottom; the wheel over the body turns it a page,
 // the box's height; `readScrollBar` shows it and moves it (<see cref="ScrollBar"/>).
-// Built; until then the wrap and the line scroll were ours, and the mouse could not scroll.
+// Built; until then the wrap and the line scroll were Vitomir's own, and the mouse could not scroll.
 using Vitomir.Formats;
 
 namespace Vitomir.Engine.Ui;
 
-/// <summary>One laid-out line of a document, with the colour of the paragraph it came from.</summary>
+/// <summary>One laid-out line of a document, with the color of the paragraph it came from.</summary>
 public readonly record struct ReadLine(string Text, uint Colour, int Paragraph);
 
 /// <summary>
@@ -65,7 +65,7 @@ public sealed class ReadPane
     public int LineHeight { get; set; } = 12;
 
     /// <summary>
-    /// **The pane laid out with the font it is drawn in** (ours; earlier, the read pass's constructor did it, a comparison with 1.1
+    /// The pane laid out with the font it is drawn in (Vitomir's own; earlier, the read pass's constructor did it, a comparison with 1.1
     /// section 1.3), so the wrap a test sees is the wrap the screen gets and a page is the page a click turns: each
     /// character's advance in the body's own font (the box's <c>font</c>, else <c>defaultFont10</c>), and that font's
     /// height a line. CPU metrics from the install's <c>.nfd</c>; nothing is drawn.
@@ -132,7 +132,7 @@ public sealed class ReadPane
         return laid;
     }
 
-    /// <summary>Every line of the document, top first, with its paragraph's colour.</summary>
+    /// <summary>Returns every line of the document, top first, with its paragraph's color.</summary>
     public List<ReadLine> Lines() =>
         [.. Items().SelectMany(i => i.Lines.Select(l => new ReadLine(l, i.Colour, i.Paragraph)))];
 
@@ -167,7 +167,7 @@ public sealed class ReadPane
     /// <summary>
     /// The body scrolled by <paramref name="by"/> pixels, held to 0 .. <see cref="MaxScroll"/>;
     /// the slider follows unless it is held. An empty body does not move. The arrow keys (a line)
-    /// and Page keys (a page) come here too — they are ours; 1.1's dialog has no keys but its close.
+    /// and Page keys (a page) come here too — they are Vitomir's own; 1.1's dialog has no keys but its close.
     /// </summary>
     public void ScrollBy(int by)
     {
@@ -186,7 +186,7 @@ public sealed class ReadPane
         if (turn != 0) ScrollBy(turn > 0 ? -Page : Page);
     }
 
-    /// <summary>Whether pane point (<paramref name="x"/>, <paramref name="y"/>) is on the body, edges included — where the wheel works.</summary>
+    /// <summary>Returns whether pane point (<paramref name="x"/>, <paramref name="y"/>) is on the body, edges included — where the wheel works.</summary>
     public bool OverBody(int x, int y) =>
         Control(BodyBox) is { Pos.Length: > 1, Size.Length: > 1 } box
         && x >= box.Pos[0] && x <= box.Pos[0] + box.Size[0] && y >= box.Pos[1] && y <= box.Pos[1] + box.Size[1];
@@ -194,7 +194,7 @@ public sealed class ReadPane
     /// <summary>
     /// A press at pane point (<paramref name="x"/>, <paramref name="y"/>) on the scroll bar. The
     /// slider is hit first: a press on it takes hold of it unless everything fits; a press
-    /// anywhere else on the track pages. Answers what happened, or null when the press was
+    /// anywhere else on the track pages. Returns what happened, or null when the press was
     /// not on the bar — the dialog swallows it all the same.
     /// </summary>
     public string? Press(int x, int y)

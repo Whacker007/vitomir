@@ -7,16 +7,16 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Net;
 
 /// <summary>
-/// **Tab**: the interface's click (sound 12), then the Tab arms, then the one-in-five `vox_newplayer`
+/// Tab: the interface's click (sound 12), then the Tab arms, then the one-in-five `vox_newplayer`
 /// of whoever is steered (<see cref="Location.SteerTab"/>). It has two arms and a network game reaches
 /// only the first:
 /// <list type="bullet">
-/// <item>**in the Storyteller's seat** the target moves on to **the next player's character**
+/// <item><b>in the Storyteller's seat</b> the target moves on to <b>the next player's character</b>
 /// (<see cref="Next"/>) — made the target directly, so the camera goes to it and the ghost leaves
 /// the world when it is neither the control nor the new target — and returns;</item>
 /// <item>the party's arm — a steered possession ended, else the next member  — only
-/// **outside a network game**. So a network game's Tab outside the seat steers nobody
-/// else and ends no possession: the click, and the one steered may still say `vox_newplayer`.</item>
+/// <b>outside a network game</b>. So a network game's Tab outside the seat steers nobody
+/// else and ends no possession: the click, and the steered character may still say `vox_newplayer`.</item>
 /// </list>
 /// </summary>
 public static class StoryTab
@@ -27,8 +27,8 @@ public static class StoryTab
     /// <summary>
     /// The seat's next target (the seat arm): when the target is a player's character (type 7) found in
     /// the slot table (<paramref name="slots"/>, the characters by slot), the search starts at
-    /// the slot after it, else at slot 0; the first slot from there to the last whose character is **in a place**
-    /// (not out of the world) is the answer; with none, **slot 0's character** whatever it is (the
+    /// the slot after it, else at slot 0; the first slot from there to the last whose character is <b>in a place</b>
+    /// (not out of the world) is the answer; with none, <b>slot 0's character</b> whatever it is (the
     /// search does not wrap). Null when slot 0 has none.
     /// </summary>
     public static WorldThing? Next(IReadOnlyList<WorldThing?> slots, WorldThing? target)

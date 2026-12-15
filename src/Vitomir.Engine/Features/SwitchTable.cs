@@ -1,13 +1,13 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// How a register's typed properties are tied to their declarations: by name, once (ours).
+// How a register's typed properties are tied to their declarations: by name, once (Vitomir's own).
 using System.Reflection;
 
 namespace Vitomir.Engine.Features;
 
 /// <summary>
 /// Ties a boolean property of <see cref="World.Fixes"/> or <see cref="World.Qol"/> to the feature of that name in
-/// the registry (ours). The property is what code and tests read and set (<c>fixes.GunReach</c>); the declaration
+/// the registry (Vitomir's own). The property is what code and tests read and set (<c>fixes.GunReach</c>); the declaration
 /// is everything else about the switch. <see cref="SwitchTable{T}"/> reads these once.
 /// </summary>
 [AttributeUsage(AttributeTargets.Property)]
@@ -18,7 +18,7 @@ public sealed class SwitchAttribute(string name) : Attribute
 }
 
 /// <summary>
-/// A register's switches as the registry lists them, each with the property that holds it (ours): made once for a
+/// A register's switches as the registry lists them, each with the property that holds it (Vitomir's own): made once for a
 /// register's class, from its <see cref="SwitchAttribute"/>s and the declarations of its kind. It is where
 /// <c>All</c>, the indexer and <c>Known</c> of <see cref="World.Fixes"/> and <see cref="World.Qol"/> come from, so
 /// neither keeps a list of names of its own.

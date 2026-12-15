@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 // Two harness knobs for looking at a discipline's work and a thing's use without a hand on the mouse:
-// `--cast` and `--use`. Ours: nothing in 1.1 resembles them.
+// `--cast` and `--use`. Vitomir's own: nothing in 1.1 resembles them.
 using Vitomir.Engine.Rpg;
 using Vitomir.Engine.World;
 
@@ -24,7 +24,7 @@ static class HarnessOrders
     /// <c>--cast a,b,…</c>: several casts, one after another — the first at once, each of the
     /// rest the moment the caster stops being held by the one before (<see cref="Actor.BusyUntil"/>),
     /// which is how Cloak the Gathering and Cloak of Shadows are stacked in 1.1
-    /// (<c>ObfuscateStackingTests</c>). The later ones are taken during <c>--settle</c>. Ours.
+    /// (<c>ObfuscateStackingTests</c>). The later ones are taken during <c>--settle</c>. Vitomir's own.
     /// </summary>
     public sealed class Casts(List<string> names)
     {

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Modern/ModernDevice.cs at b4185ef, reworked for the platform.
+// Adapted from the earlier build's modern renderer (its ModernDevice.cs), reworked for the platform; the only copy since 2.0 (the tools draw with it too).
 using System.Reflection;
 using System.Runtime.InteropServices;
 using SDL;
@@ -9,10 +9,10 @@ using static SDL.SDL3;
 namespace Vitomir.Platform.Render.Modern;
 
 /// <summary>
-/// The modern path's own GPU helpers over <see cref="Gpu"/>'s device (ours): shaders with more than two
+/// The modern path's own GPU helpers over <see cref="Gpu"/>'s device (Vitomir's own): shaders with more than two
 /// sampler slots, textures in any format with a mip chain, anisotropic and comparison samplers, and a
 /// batch upload. <see cref="Gpu"/> keeps the 1999 path's rules; these are the same calls with the
-/// modern path's needs. **Sampler slots stay even** for every fragment shader, for the reason
+/// modern path's needs. <b>Sampler slots stay even</b> for every fragment shader, for the reason
 /// <see cref="Gpu.FragmentSamplers"/> gives (Direct3D 12's descriptor heap).
 /// </summary>
 internal static unsafe class ModernDevice
@@ -52,7 +52,7 @@ internal static unsafe class ModernDevice
     public static int MipLevels(int width, int height) => (int)Math.Floor(Math.Log2(Math.Max(1, Math.Max(width, height)))) + 1;
 
     /// <summary>
-    /// A sampled RGBA8 texture (sRGB-encoded when <paramref name="srgb"/>, so the hardware decodes colour
+    /// A sampled RGBA8 texture (sRGB-encoded when <paramref name="srgb"/>, so the hardware decodes color
     /// to linear light before filtering) with its full mip chain made on the GPU, uploaded on
     /// <paramref name="copy"/>; the mips are generated after the copy pass by the caller
     /// (<see cref="Uploader"/>).
@@ -136,7 +136,7 @@ internal static unsafe class ModernDevice
         return b;
     }
 
-    /// <summary>Whether the device can sample a depth target of <paramref name="format"/> (ambient occlusion and sun shafts read the depth buffer).</summary>
+    /// <summary>Returns whether the device can sample a depth target of <paramref name="format"/> (ambient occlusion and sun shafts read the depth buffer).</summary>
     public static bool CanSampleDepth(Gpu gpu, SDL_GPUTextureFormat format) =>
         SDL_GPUTextureSupportsFormat(gpu.Device, format, SDL_GPUTextureType.SDL_GPU_TEXTURETYPE_2D,
             SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET | SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_SAMPLER);

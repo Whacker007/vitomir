@@ -7,10 +7,10 @@ using Vitomir.Engine.Rpg;
 namespace Vitomir.Engine.World;
 
 /// <summary>
-/// **Space stops the character you steer.** The game camera's keys test Space on the
+/// Space stops the character you steer. The game camera's keys test Space on the
 /// frame it goes down twice: first the click and, in a conversation, the
 /// line skipped; then — in a conversation or not — the click again and the stop, which
-/// cancels the steered character's order **unforced** (a character mid-swing,
+/// cancels the steered character's order <b>unforced</b> (a character mid-swing,
 /// busy, dead or held keeps what it is doing) and stops its walk whatever the cancel did.
 /// On a network client the stop first sends the host order 0 for it and then does the
 /// same on its own machine — it does not return after the send, as the other orders do.
@@ -26,7 +26,7 @@ namespace Vitomir.Engine.World;
 public static class StopKey
 {
     /// <summary>
-    /// Space went down in the game camera. Answers the character that was stopped, or
+    /// Space went down in the game camera. Returns the character that was stopped, or
     /// null when nobody is steered (1.1 asserts there is always one).
     /// </summary>
     public static WorldThing? Press(Location place)

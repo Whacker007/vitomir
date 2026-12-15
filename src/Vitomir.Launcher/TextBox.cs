@@ -1,23 +1,24 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The launcher's one piece of its own: a line of text the player types, the Setup page's folder.
+// The launcher's one piece type of its own: a line of text the player types, the Setup page's folder box.
 using System.Numerics;
 using Vitomir.Platform.Interface;
 
 namespace Vitomir.Launcher;
 
 /// <summary>
-/// **A text box** (registered as <c>textbox</c>): one line of the data's <see cref="Field"/> in the book face, in a dark cell like
-/// a key cell, its end shown when it is longer than the box. A click or Enter fires <c>edit</c> (with the field's name): the launcher then sends it what is typed (<see cref="Launcher.Type"/>) until Enter (which fires
-/// <see cref="Commit"/>), Escape, Tab or a click elsewhere. While it is being typed in (the data's <c>editing</c> is its field) a caret
-/// stands after the words. Nothing here knows SDL: the launcher's window turns its text events into <see cref="Launcher.Type"/>.
+/// A text box (registered as <c>textbox</c>): one line of the data's <see cref="Field"/> in the body text face, in a dark cell like a
+/// key cell, showing its end when the text is longer than the box. A click or Enter fires <c>edit</c> (with the field's name); the
+/// launcher then sends it what is typed (<see cref="Launcher.Type"/>) until Enter (which fires <see cref="Commit"/>), Escape, Tab or a
+/// click elsewhere. While the player types in it (the data's <c>editing</c> is its field), a caret stands after the words. Nothing here
+/// knows SDL: the launcher's window turns its text events into <see cref="Launcher.Type"/>.
 /// </summary>
 public sealed class TextBox : Worked
 {
     /// <summary>The kind's name in a screen's file.</summary>
     public const string Kind = "textbox";
 
-    /// <summary>The data's name it shows and the launcher writes.</summary>
+    /// <summary>The name of the data value it shows and the launcher writes.</summary>
     public string Field { get; set; } = "";
 
     /// <summary>What it shows, dimmed, while it is empty.</summary>
@@ -25,26 +26,26 @@ public sealed class TextBox : Worked
 
     public TextStyle Style { get; set; } = Theme.Styles["value"];
 
-    /// <summary>The data's name that holds the field being typed in.</summary>
+    /// <summary>The name of the data value that holds the field being typed in.</summary>
     public const string Editing = "editing";
 
-    /// <summary>Registers the kind with the interface's loader (once; again is harmless).</summary>
+    /// <summary>Registers the kind with the interface's loader (once; registering again is harmless).</summary>
     public static void Register() => PieceTypes.Register(Kind, (r, s) => new TextBox
     {
         Field = r.String("bind", ""), Commit = r.String("action"), Placeholder = r.String("placeholder", ""), Style = r.Style("style", "value"),
         ErrorWhen = r.String("error"), EnabledWhen = r.String("enabled"), Why = r.String("why"),
     }.Asking());
 
-    /// <summary>A name in the data that is true while what was typed is refused (the Setup page's folder: <c>pathWhy</c>), or none.</summary>
+    /// <summary>The name of a data value that is true while what was typed is refused (for the Setup page's folder, <c>pathWhy</c>), or none.</summary>
     public string? ErrorWhen { get; set; }
 
     /// <summary>Whether what was typed is refused now (the launcher's look draws the box in its error state).</summary>
     public bool Error => ErrorWhen is not null && Scope.Flag(ErrorWhen);
 
-    /// <summary>The action Enter fires while it is being typed in (the file's <c>action</c>: the Setup page's <c>usefolder</c>).</summary>
+    /// <summary>The action Enter fires while the box is being typed in (the file's <c>action</c>: the Setup page's <c>usefolder</c>).</summary>
     public string? Commit { get; set; }
 
-    /// <summary>Its own action: <c>edit</c>, its field's name the argument (the launcher then types into it).</summary>
+    /// <summary>Returns its own action: <c>edit</c>, with its field's name as the argument (the launcher then types into it).</summary>
     TextBox Asking()
     {
         Action = "edit";
@@ -71,7 +72,7 @@ public sealed class TextBox : Worked
         {
             float width = Letters.Measure(Style.Lettering, text, Style.Em);
             float caret = Typing ? 6f : 0f;
-            // Longer than the box: its end shown (where one types), the start cut off at the left.
+            // Text longer than the box shows its end (where one types), with the start cut off at the left.
             var box = width + caret > inner.Width ? inner with { X = inner.Right - width - caret, Width = width + caret } : inner;
             p.Text(text, Style, box, TextAlign.Start, Typing ? Theme.Colours["bright"] : null);
             if (Typing)
@@ -80,6 +81,6 @@ public sealed class TextBox : Worked
         p.PopClip();
     }
 
-    /// <summary>A click or Enter: the launcher is asked to type into it (<c>edit</c>, the field's name).</summary>
+    /// <summary>A click or Enter: asks the launcher to type into it (<c>edit</c>, with the field's name).</summary>
     public override void Activate(Screen screen) => Fire(screen);
 }

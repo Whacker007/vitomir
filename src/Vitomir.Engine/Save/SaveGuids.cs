@@ -21,7 +21,7 @@ public static class SaveGuids
     /// party is in and the party itself keep every number they were saved with — they were all
     /// numbered by that one place's counter, so they are distinct, and every number a script of theirs
     /// kept (a discipline's pad, a torch's flame, a companion) still names the same thing. The game's
-    /// counter starts past all of them. **Every other place the save remembers** was numbered by its
+    /// counter starts past all of them. <b>Every other place the save remembers</b> was numbered by its
     /// own counter from 1 too and cannot keep its numbers beside them: its things are given new ones
     /// from the game's counter when the party next goes there, and a number one of *its* scripts
     /// kept is left as it was — named in the notes this answers, and in the log.

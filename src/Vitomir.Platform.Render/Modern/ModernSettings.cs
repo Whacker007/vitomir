@@ -1,15 +1,15 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Modern/ModernSettings.cs at b4185ef, reworked for the platform.
+// Adapted from the earlier build's modern renderer (its ModernSettings.cs), reworked for the platform; the only copy since 2.0 (the tools draw with it too).
 using System.Numerics;
 
 namespace Vitomir.Platform.Render.Modern;
 
 /// <summary>
-/// What the modern path draws with (ours): the sun, the haze, the exposure,
+/// What the modern path draws with (Vitomir's own): the sun, the haze, the exposure,
 /// shadows and anti-aliasing. Light values are relative, not photometric: the sun's
 /// <see cref="SunIntensity"/> is the irradiance of full sunlight above the air, and everything else is
-/// scaled from it, so <see cref="Exposure"/> 1 shows a sunlit mid-grey wall as a mid tone.
+/// scaled from it, so <see cref="Exposure"/> 1 shows a sunlit mid-gray wall as a mid tone.
 /// </summary>
 internal sealed class ModernSettings
 {
@@ -18,7 +18,7 @@ internal sealed class ModernSettings
     /// <summary>Degrees above the horizon.</summary>
     public float SunElevation = 42f;
     /// <summary>
-    /// The day of the year a look that follows the date puts its sun on (ours): the level's own
+    /// The day of the year a look that follows the date puts its sun on (Vitomir's own): the level's own
     /// (<see cref="Vitomir.Formats.L2.L2Date"/>), or <c>--day</c>; mid-May when neither says.
     /// </summary>
     public int Day = Vitomir.Formats.L2.L2Date.DefaultDay;
@@ -28,7 +28,7 @@ internal sealed class ModernSettings
     /// <summary>North as an engine yaw (<see cref="ModernMath.SunDirection"/>): what the sun's bearing, the wind's and the clouds' are counted from; +X by default.</summary>
     public float NorthYaw = ModernMath.OldTownNorthYaw;
     /// <summary>
-    /// The level's own compass (ours; <see cref="Vitomir.Formats.L2.L2North"/>): where north is in the
+    /// The level's own compass (Vitomir's own; <see cref="Vitomir.Formats.L2.L2North"/>): where north is in the
     /// level, as an engine yaw. A look whose sun stands in the real sky (the morning's, <c>--time-of-day</c>)
     /// sets <see cref="NorthYaw"/> to it; the concept's looks, whose suns are given in their scene's own
     /// frame, do not. +X when the level says nothing, as.
@@ -37,12 +37,12 @@ internal sealed class ModernSettings
     /// <summary>A multiplier on the scene's light before the tone curve.</summary>
     public float Exposure = 1.2f;
     /// <summary>
-    /// How far one sees through the haze at its base, in metres (the meteorological visibility, where
+    /// How far one sees through the haze at its base, in meters (the meteorological visibility, where
     /// contrast falls to 2%); 0 turns the haze off. 3 km is a light summer haze over a town with its
     /// hearths lit.
     /// </summary>
     public float HazeVisibilityMetres = 3000f;
-    /// <summary>The height over which the haze thins by e (its scale height), in metres.</summary>
+    /// <summary>The height over which the haze thins by e (its scale height), in meters.</summary>
     public float HazeHeightMetres = 100f;
     /// <summary>The haze's base height in engine units; null: the scene's lowest point.</summary>
     public float? HazeBase;
@@ -66,7 +66,7 @@ internal sealed class ModernSettings
 
     // ----- the sun and sky of a look (ModernLooks); null or zero keeps the procedural model -----
 
-    /// <summary>The sun's colour, replacing the air's reddening (a look's, or the moon's).</summary>
+    /// <summary>The sun's color, replacing the air's reddening (a look's, or the moon's).</summary>
     public Vector3? SunColour;
     /// <summary>A gradient sky from this horizon radiance to <see cref="SkyZenith"/>, in place of the procedural one.</summary>
     public Vector3? SkyHorizon, SkyZenith;
@@ -83,7 +83,7 @@ internal sealed class ModernSettings
     public float GroundAlbedo = 0.3f;
     /// <summary>The surroundings' albedo and tint: the light walls and roofs bounce into what ambient occlusion finds blocked.</summary>
     public Vector3 BounceAlbedo = new(0.34f, 0.3f, 0.25f);
-    /// <summary>The haze's ambient colour (null: the sky's horizon) and how strongly it scatters the sun forward (Henyey-Greenstein g).</summary>
+    /// <summary>The haze's ambient color (null: the sky's horizon) and how strongly it scatters the sun forward (Henyey-Greenstein g).</summary>
     public Vector3? HazeColour;
     public float HazeAnisotropy = 0.6f;
     /// <summary>
@@ -97,31 +97,31 @@ internal sealed class ModernSettings
     // ----- ambient occlusion -----
 
     public bool AmbientOcclusion = true;
-    /// <summary>How far round a point ambient occlusion looks for what blocks the sky, in metres.</summary>
+    /// <summary>How far round a point ambient occlusion looks for what blocks the sky, in meters.</summary>
     public float AoRadiusMetres = 2.5f;
     /// <summary>A power on the visibility: above 1 darkens the occlusion.</summary>
     public float AoStrength = 1f;
     /// <summary>Directions (slices) and steps each way per pixel of the half-resolution ambient occlusion.</summary>
     public int AoSlices = 2, AoSteps = 6;
-    /// <summary>Ambient occlusion at the picture's full resolution instead of half (ours; the ultra quality's).</summary>
+    /// <summary>Ambient occlusion at the picture's full resolution instead of half (Vitomir's own; the ultra quality's).</summary>
     public bool AoFullResolution;
     /// <summary>
     /// The sky's visibility from a height map as well (the far side of a street, which screen-space
-    /// occlusion cannot see): the scene seen from straight above over a square this many metres from the
+    /// occlusion cannot see): the scene seen from straight above over a square this many meters from the
     /// camera each way, <see cref="HeightMapResolution"/> texels along a side.
     /// </summary>
     public bool SkyOcclusion = true;
     public float SkyOcclusionMetres = 80f;
     public int HeightMapResolution = 1024;
 
-    // ----- light probes (ours) -----
+    // ----- light probes (Vitomir's own) -----
 
     /// <summary>A level's baked light probes light its surfaces and characters where it has them (<see cref="ModernProbes"/>).</summary>
     public bool Probes = true;
     /// <summary>
     /// A scale on the probes' bounced light (sun's and sky's). The bake follows the light two bounces; the
     /// further ones add some tenth more in a town's streets (each bounce about a fifth of the last: albedos of
-    /// 0.3–0.4 and half the view walls and ground), so 1.1 by default (ours).
+    /// 0.3–0.4 and half the view walls and ground), so 1.1 by default (Vitomir's own).
     /// </summary>
     public float ProbeBounce = 1.1f;
 
@@ -130,7 +130,7 @@ internal sealed class ModernSettings
     public bool Lights = true;
     /// <summary>
     /// The irradiance (relative units) below which a light without a range stops, which sets its reach:
-    /// sqrt(intensity / cutoff) metres.
+    /// sqrt(intensity / cutoff) meters.
     /// </summary>
     public float LightCutoff = 0.02f;
     /// <summary>
@@ -155,18 +155,18 @@ internal sealed class ModernSettings
     public bool LensFlare = true;
     public float FlareIntensity = 1f;
 
-    // ----- surfaces, foliage, reflections and the air (ours) -----
+    // ----- surfaces, foliage, reflections and the air (Vitomir's own) -----
 
     /// <summary>Parallax occlusion mapping's most steps through a height map (0: off; the quality preset's).</summary>
     public int ParallaxSteps = 12;
     /// <summary>Whether a height map's relief shadows itself from the sun (one more march towards it).</summary>
     public bool ParallaxShadow;
-    /// <summary>The distance in metres over which parallax fades out (it is gone at this distance).</summary>
+    /// <summary>The distance in meters over which parallax fades out (it is gone at this distance).</summary>
     public float ParallaxMetres = 20f;
-    /// <summary>A large-scale variation of colour and roughness over every surface, against visible tiling.</summary>
+    /// <summary>A large-scale variation of color and roughness over every surface, against visible tiling.</summary>
     public bool MacroVariation = true;
     /// <summary>
-    /// Whether a material that asks for it (<c>extras.tiling</c> <c>hex</c>; ours) is drawn hex-tiled — its
+    /// Whether a material that asks for it (<c>extras.tiling</c> <c>hex</c>; Vitomir's own) is drawn hex-tiled — its
     /// maps shuffled in hexagonal cells so a large surface does not repeat — or as a plain repeat (the quality
     /// preset's: off at <c>low</c>).
     /// </summary>
@@ -179,7 +179,7 @@ internal sealed class ModernSettings
     /// <summary>Surfaces rougher than this reflect only the sky and their surroundings, not the screen.</summary>
     public float SsrMaxRoughness = 0.5f;
     /// <summary>
-    /// Ours: specular anti-aliasing — each surface's roughness widened by how much its normal turns
+    /// Vitomir's own: specular anti-aliasing — each surface's roughness widened by how much its normal turns
     /// within the pixel, so fine relief, waves and leaves far off show their average glint instead of sparkling
     /// (ModernPbr.hlsl). On in every preset; off only to compare.
     /// </summary>
@@ -195,7 +195,7 @@ internal sealed class ModernSettings
     // ----- tone and grade -----
 
     public ModernToneCurve ToneCurve = ModernToneCurve.Aces;
-    /// <summary>Contrast round mid-grey in the tone curve's log space (AgX's looks: 1 base, about 1.2 "medium high").</summary>
+    /// <summary>Contrast round mid-gray in the tone curve's log space (AgX's looks: 1 base, about 1.2 "medium high").</summary>
     public float Contrast = 1f;
     public float Saturation = 1f;
     /// <summary>A lift of the blacks, display values 0..1.</summary>
@@ -216,8 +216,8 @@ internal sealed class ModernSettings
 }
 
 /// <summary>
-/// The light of one moment, worked out from <see cref="ModernSettings"/>: the sun's colour after the
-/// air, and the sky's and ground's radiance for ambient light and the sky's picture (ours). A simple
+/// The light of one moment, worked out from <see cref="ModernSettings"/>: the sun's color after the
+/// air, and the sky's and ground's radiance for ambient light and the sky's picture (Vitomir's own). A simple
 /// model: the sky's brightness follows the sun's elevation, reddening towards the horizon at dawn and
 /// dusk; the ground's is sunlit earth and stone of albedo 0.3.
 /// </summary>
@@ -252,8 +252,8 @@ internal readonly record struct ModernLight(Vector3 ToSun, Vector3 SunColor, flo
     }
 
     /// <summary>
-    /// The light from the physically based atmosphere (ours; <see cref="ModernAtmosphere"/>): the sun's
-    /// colour is the air's transmittance towards it from the ground, the sky's zenith and horizon (the clouds'
+    /// The light from the physically based atmosphere (Vitomir's own; <see cref="ModernAtmosphere"/>): the sun's
+    /// color is the air's transmittance towards it from the ground, the sky's zenith and horizon (the clouds'
     /// and the haze's ambient light) its sky-view table's, all times the sun's illuminance above the air.
     /// </summary>
     static ModernLight Physically(ModernSettings s, Vector3 toSun)
@@ -277,7 +277,7 @@ internal readonly record struct ModernLight(Vector3 ToSun, Vector3 SunColor, flo
     }
 }
 
-/// <summary>What <see cref="ModernSettings.Debug"/> shows: the picture, or ambient occlusion's visibility, or the shafts' lit in-scatter, as grey.</summary>
+/// <summary>What <see cref="ModernSettings.Debug"/> shows: the picture, or ambient occlusion's visibility, or the shafts' lit in-scatter, as gray.</summary>
 internal enum ModernDebugView { None, AmbientOcclusion, Shafts }
 
 /// <summary>The curve that maps the HDR picture to the screen: ACES's filmic fit, or AgX (Blender's default since 4.0).</summary>

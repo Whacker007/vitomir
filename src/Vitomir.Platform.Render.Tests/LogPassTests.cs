@@ -8,7 +8,7 @@ namespace Vitomir.Platform.Render.Tests;
 /// <summary>
 /// The combat log's window laid out without a GPU (<c>Overlay/LogPass.cs</c>): a line wraps at spaces to the
 /// window's width (its later rows indented), a word too long for a row is cut within it; the window stands in its corner inside
-/// the picture at 1080 and 1440 lines, below the banner, above the status line; a line's colour by its subject.
+/// the picture at 1080 and 1440 lines, below the banner, above the status line; a line's color by its subject.
 /// </summary>
 public sealed class LogPassTests
 {

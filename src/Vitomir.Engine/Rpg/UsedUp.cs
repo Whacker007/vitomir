@@ -8,7 +8,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Rpg;
 
 /// <summary>
-/// **The last of a consumable is gone, not hidden.** When a spend takes an item that is
+/// The last of a consumable is gone, not hidden. When a spend takes an item that is
 /// <see cref="ItemFlags.DestroyedAtZeroCharges"/> (<c>item_flags</c> bit 1) below one charge, 1.1 does four
 /// things in a row (and the same block in the throw's spend):
 ///
@@ -20,7 +20,7 @@ namespace Vitomir.Engine.Rpg;
 /// </code>
 ///
 /// and the destructor, for an item with an owner or a holder, calls
-/// The release with no noise (<c>(0, 1)</c>): **out of the owner's inventory list**, or out of the hand. So
+/// The release with no noise (<c>(0, 1)</c>): <b>out of the owner's inventory list</b>, or out of the hand. So
 /// nothing is left anywhere — not in the pack, not on the belt, not in the save.
 ///
 /// Until then Vitomir's player use (the pack's right click, the belt's click and keys, a network
@@ -28,7 +28,7 @@ namespace Vitomir.Engine.Rpg;
 /// skip a destroyed item, so it looked gone, but it stayed in the character's list at its cell with
 /// its amount at 0. The placement search skips destroyed items too, so the next pick-up could be put
 /// on the same cell; the save wrote every listed item, and a load made the potion again, visible and
-/// usable, **on top of or under** whatever had taken its cell since. Used again, it healed again and
+/// usable, <b>on top of or under</b> whatever had taken its cell since. Used again, it healed again and
 /// went to −1, and so on (saves made then hold <c>potionminorhealth</c> at −1, −2, −4 and −5). Only the
 /// AI's use (<c>Ai.Casting</c>) took the item out of the list. Now every spend that destroys goes
 /// through <see cref="Gone"/>, and a save written before this is mended on load
@@ -38,7 +38,7 @@ public static class UsedUp
 {
     /// <summary>
     /// The destroy: marks <paramref name="item"/> <see cref="Item.Destroyed"/>, takes it out of its
-    /// keeper's list or hand (the destructor's release — no noise; ours: <paramref name="user"/> when
+    /// keeper's list or hand (the destructor's release — no noise; Vitomir's own: <paramref name="user"/> when
     /// the item has no thing to name its owner) and destroys its thing (with 0, through
     /// <see cref="Location.Remove"/>). Safe to call twice.
     /// </summary>

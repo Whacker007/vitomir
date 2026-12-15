@@ -5,10 +5,10 @@
 namespace Vitomir.Engine.Rpg;
 
 /// <summary>
-/// **A click in the world is answered by the order it gave.** Each of the four click handlers
+/// A click in the world is answered by the order it gave. Each of the four click handlers
 /// (the ground's, a thing's, and their right-button pair) returns its order's own
-/// answer, and the mouse shows the refusal cursor for exactly one of them: **1**, refused
-/// (the red cross and its noise). **2** — busy, not now — and **4**,
+/// answer, and the mouse shows the refusal cursor for exactly one of them: <b>1</b>, refused
+/// (the red cross and its noise). <b>2</b> — busy, not now — and <b>4</b>,
 /// ordered, are silence. <see cref="OrderResult"/>'s numbers are the engine's.
 ///
 /// On the ground that makes the red cross the answer to a click on nothing, on a surface
@@ -18,6 +18,6 @@ namespace Vitomir.Engine.Rpg;
 /// </summary>
 public static class ClickAnswer
 {
-    /// <summary>Whether this answer is the red cross (the answer compared with 1).</summary>
+    /// <summary>Returns whether this answer is the red cross (the answer compared with 1).</summary>
     public static bool RedCross(OrderResult answer) => answer == OrderResult.Refused;
 }

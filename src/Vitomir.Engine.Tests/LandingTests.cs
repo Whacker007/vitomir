@@ -53,7 +53,7 @@ public class LandingTests
     }
 
     /// <summary>
-    /// **A chunk dropped on the monastery floor comes to rest on it, not in it.** The sweep meets
+    /// A chunk dropped on the monastery floor comes to rest on it, not in it. The sweep meets
     /// the floor's own plane, one-sided, from the chunk's position along its move; a move that
     /// reaches it is refused and bounced, so the chunk never goes below the plane and
     /// settles within a step of it.
@@ -79,7 +79,7 @@ public class LandingTests
     }
 
     /// <summary>
-    /// **A chunk thrown at a barrel goes through it.** The sweep meets the barrel — a thing with a
+    /// A chunk thrown at a barrel goes through it. The sweep meets the barrel — a thing with a
     /// body in the chunk's way — and offers it to the chunk's `OnThingContact`, which for everything
     /// but a projectile is the base class's answer, "not finished"; so the chunk flies on through
     /// it and the floor is the first thing that stops it.
@@ -106,7 +106,7 @@ public class LandingTests
     }
 
     /// <summary>
-    /// **A gib chunk that flies into a standing character is spent on him** — unlike the sword above,
+    /// A gib chunk that flies into a standing character is spent on him — unlike the sword above,
     /// a `gib_*` is a projectile (`TYPE 4`, `PROJECT_DAMAGE 1`), so a body it meets gets
     /// `OnThingContact` (→ `Hurt`) and the chunk is destroyed. As in 1.1,
     /// where a corpse's chunks vanish early, each at the
@@ -134,7 +134,7 @@ public class LandingTests
     }
 
     /// <summary>
-    /// **A line straight down never meets a cylinder.** The cylinder test measures across the ground at
+    /// A line straight down never meets a cylinder. The cylinder test measures across the ground at
     /// <c>|d| / (d̂ · dir)</c>, and a vertical line has no direction across the ground: the divide
     /// comes out infinite (or 0/0 on the axis itself), and both fail the test that follows. So in 1.1
     /// a chunk dropped straight on to a barrel's lid, or on to a character's head, is not even
@@ -152,7 +152,7 @@ public class LandingTests
     }
 
     /// <summary>
-    /// **A physics thing that has left every sector flies on**, still filed under the last one.
+    /// A physics thing that has left every sector flies on, still filed under the last one.
     /// The sector finder never answers "nowhere" (it hands back the hint), so the guard in
     /// the physics step never fires. Vitomir refused the move until then.
     /// </summary>
@@ -208,7 +208,7 @@ public class LandingTests
     }
 
     /// <summary>
-    /// **A walker steps down as much as 90 in a single step** (the step's ray, 50 above the feet
+    /// A walker steps down as much as 90 in a single step (the step's ray, 50 above the feet
     /// and 140 long): off the edge of a piece of ground on to one that lies 30 to 90 below, the
     /// step lands on the lower one at once — no fall, no time in the air.
     /// </summary>
@@ -230,7 +230,7 @@ public class LandingTests
     }
 
     /// <summary>
-    /// **A walker whose ground runs out goes on at the height it had.** Where the ray finds nothing
+    /// A walker whose ground runs out goes on at the height it had. Where the ray finds nothing
     /// — more than 90 down, or no walk surface at all — the surface it had is kept and
     /// the height comes off that surface's plane, over nothing. There is no falling in 1.1: no
     /// character is a physics thing and the walker has no fall of its own.

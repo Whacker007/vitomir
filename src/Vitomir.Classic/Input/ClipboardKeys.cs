@@ -1,19 +1,19 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Ctrl+C and Ctrl+V in the in-game text lines: the host's clipboard (ours, always on).
+// Ctrl+C and Ctrl+V in the in-game text lines: the host's clipboard (Vitomir's own, always on).
 using Vitomir.Engine.Ui;
 using Vitomir.Platform.Modules;
 
 namespace Vitomir;
 
 /// <summary>
-/// The clipboard half of <see cref="TypedLine"/> (ours): the system clipboard read and written (the host's live side), and the
+/// The clipboard half of <see cref="TypedLine"/> (Vitomir's own): the system clipboard read and written (the host's live side), and the
 /// chord read off the key event itself — its own <c>mod</c>, not SDL's keyboard state, so a chord the
 /// harness pushes (<c>--ui-click key:Ctrl+V</c>) is read as a hand's is.
 /// </summary>
 static class ClipboardKeys
 {
-    /// <summary>Whether a key event is Ctrl with that key.</summary>
+    /// <summary>Returns whether a key event is Ctrl with that key.</summary>
     public static bool Is(in LoopInput e, int key) =>
         e.Kind == LoopInputKind.KeyDown && e.Key == key && (e.Mods & LoopMods.Ctrl) != 0;
 

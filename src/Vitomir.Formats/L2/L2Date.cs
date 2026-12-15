@@ -7,7 +7,7 @@ using System.Text.Json.Serialization;
 namespace Vitomir.Formats.L2;
 
 /// <summary>
-/// **Ours: a cell level's date** (manifest key <c>date</c>). The
+/// Vitomir's own: a cell level's date (manifest key <c>date</c>). The
 /// day of the year the level stands on, and the hour if the level asks for one: what the modern renderer's
 /// sun follows (its path over Prague on that day), and so the sky, the cook's light probes and the
 /// vegetation the generator chose for the season. The day is counted from 1 January as day 1 in today's
@@ -19,7 +19,7 @@ namespace Vitomir.Formats.L2;
 /// </summary>
 public sealed class L2Date
 {
-    /// <summary>The day a level without a date stands on: 135, 15 May (ours; the morning look's day).</summary>
+    /// <summary>The day a level without a date stands on: 135, 15 May (Vitomir's own; the morning look's day).</summary>
     public const int DefaultDay = 135;
 
     /// <summary>The day of the year, 1 (1 January) to 365.</summary>

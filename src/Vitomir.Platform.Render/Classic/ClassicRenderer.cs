@@ -1,38 +1,59 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The host's renderer for 1.1's frames on a GPU.
+// The 1.1 look on a GPU: what draws the frames a module says (the module never draws).
 using Vitomir.Platform.Presentation.Classic;
 
 namespace Vitomir.Platform.Render.Classic;
 
 /// <summary>
-/// **The host's renderer for 1.1's frames** (<see cref="IClassicRenderer"/>) on <paramref name="gpu"/>: each drawer the controller
-/// asks for is made when it asks, as the controller made its renderers until then (the order a process's GPU objects are made in
-/// is kept), and drawn from what the controller hands it.
+/// The 1.1 look on <paramref name="gpu"/> (<see cref="IClassicLook"/>): a place's drawer made when the module shows a place,
+/// the drawers of what goes over a frame made when first drawn (<see cref="Drawers"/>), and each frame drawn from what the module
+/// hands it into the picture it handed out, from <paramref name="pictures"/> (the host's window; none for a renderer that only
+/// makes stills).
 /// </summary>
-public sealed class ClassicRenderer(Gpu gpu) : IClassicRenderer
+public sealed unsafe class ClassicRenderer(Gpu gpu, IGpuPictures? pictures = null) : IClassicLook
 {
-    /// <summary>The GPU (the host's, and the tools' and the tests' that draw through this).</summary>
+    GpuPicture picture;
+    long number;
+
     public Gpu Gpu => gpu;
+
+    /// <summary>The drawers of what goes over a frame, the look's own.</summary>
+    public OverDrawers Drawers { get; } = new(gpu);
 
     public string Driver => gpu.Driver;
     public string ShaderFormatName => gpu.ShaderFormatName;
     public bool ColourIsBgra => gpu.ColourIsBgra;
     public bool SkyOff { get => SkyRenderer.Off; set => SkyRenderer.Off = value; }
 
-    public IClassicWorld World(IReadOnlyList<ClassicPicture> lightmaps, ClassicSky? sky) => new ClassicFrameRenderer(gpu, lightmaps, sky);
-
-    public IClassicScreen Screen() => new ClassicScreenRenderer(gpu);
-
-    /// <summary>The 2D backend, then its model inserts (made in that order, as the runs made them).</summary>
-    public IClassicInterface Interface()
+    public LookPicture Acquire()
     {
-        var backend = new UiRenderer(gpu);
-        backend.Models = new SceneInserts(gpu);
-        return backend;
+        picture = (pictures ?? throw new InvalidOperationException("this renderer makes stills only: it has no window to draw into")).Acquire();
+        return new LookPicture(picture.Width, picture.Height, picture.Acquired, ++number);
     }
 
-    public IClassicOverlay Overlay() => new DeveloperOverlay(gpu);
+    public void Submit(in LookPicture shown) => pictures!.Submit(Picture(shown));
 
-    public IClassicEffects Effects() => new ScreenEffectsPass(gpu);
+    /// <summary>The host's picture behind <paramref name="shown"/>, the one handed out last.</summary>
+    public GpuPicture Picture(in LookPicture shown) =>
+        shown.Number == number ? picture : throw new InvalidOperationException($"picture {shown.Number} is not the one handed out last ({number})");
+
+    public ClassicFrameRenderer Place(IReadOnlyList<ClassicPicture> lightmaps, ClassicSky? sky) => new(gpu, lightmaps, sky) { Look = this };
+
+    ILookPlace IClassicLook.Place(IReadOnlyList<ClassicPicture> lightmaps, ClassicSky? sky) => Place(lightmaps, sky);
+
+    /// <summary>The screen with no world (black, and what goes over it).</summary>
+    public ClassicScreenRenderer Screen { get; } = new(gpu);
+
+    public void Show(in LookPicture shown, ClassicOver? over)
+    {
+        var p = Picture(shown);
+        Screen.Draw(p.Commands, p.Target, p.Width, p.Height, over, Drawers);
+    }
+
+    public byte[] Still(int width, int height, ClassicOver? over) => Screen.Still(width, height, over, Drawers);
+
+    public void MakeInsert(int scene) => Drawers.Interface.MakeInsert(scene);
+
+    public void EndRun() => Drawers.Dispose();
 }

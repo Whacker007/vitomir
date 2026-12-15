@@ -6,7 +6,7 @@ using Vitomir.Engine.Ui;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A shelf row for an item with no description says "Missing description!!!"** (the
+/// A shelf row for an item with no description says "Missing description!!!" (the
 /// name, the identified description's text else the plain one's, and with neither the
 /// shelf's own fallback string). Vitomir showed the template's name until the
 /// A comparison with 1.1.

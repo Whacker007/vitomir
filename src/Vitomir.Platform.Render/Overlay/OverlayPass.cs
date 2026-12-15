@@ -1,10 +1,10 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Ours. The lettering's atlas and shader are taken from src/Vitomir.Engine/Fonts and the old renderer's
+// Vitomir's own. The lettering's atlas and shader are taken from src/Vitomir.Engine/Fonts and the old renderer's
 // UiLetters.hlsl; the layout here is new and small. The interface's
 // draw list (src/Vitomir.Platform.Interface) is drawn here too, over the rest. The freed pointer's cursor
 // is 1.1's art drawn white, as the old renderer's cursor pass drew it (255 for every
-// vertex colour), through Ui.hlsl.
+// vertex color), through Ui.hlsl.
 using System.Numerics;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -14,12 +14,13 @@ using Vitomir.Platform.Interface;
 using Vitomir.Platform.Presentation;
 using Vitomir.Platform.Render.Modern;
 using static SDL.SDL3;
+using PngDecoder = Vitomir.Formats.Png.PngDecoder;
 
 namespace Vitomir.Platform.Render.Overlay;
 
 /// <summary>
-/// What is drawn over the finished picture: the reticle at the centre, the status line in the bottom-left
-/// corner and the banner across the top, in our own lettering (the book face's distance-field atlas through
+/// What is drawn over the finished picture: the reticle at the center, the status line in the bottom-left
+/// corner and the banner across the top, in Vitomir's own lettering (the book face's distance-field atlas through
 /// the <c>UiLetters</c> shader, so it is sharp at any size and carries an outline and a shadow). Sizes follow
 /// the picture's height, so a 2560 × 1440 picture and a 640 × 360 test still look alike. Over them, a screen of
 /// the interface (<see cref="LayScreen"/>): its solid rectangles, its words in the three faces' atlases, each run
@@ -47,7 +48,7 @@ internal sealed unsafe partial class OverlayPass : IDisposable
     /// <summary>A run of the frame's vertices drawn with one texture (0 the solid white, else 1 + a face) and one style, cut to <c>Clip</c> when it has one.</summary>
     readonly record struct Run(int First, int Count, int Texture, Style Style, PixelRect? Clip = null);
 
-    /// <summary>A run's texture number for 1.1's cursor <c>id</c>: drawn by the image pipeline (Ui.hlsl), its colour as it is.</summary>
+    /// <summary>A run's texture number for 1.1's cursor <c>id</c>: drawn by the image pipeline (Ui.hlsl), its color as it is.</summary>
     const int CursorTextures = 100;
 
     /// <summary>A run's texture number for a screen's picture (<see cref="DrawKind.Picture"/>): this plus its place in <see cref="pictureTextures"/>, drawn by the image pipeline.</summary>
@@ -68,7 +69,7 @@ internal sealed unsafe partial class OverlayPass : IDisposable
     public Func<CursorId, Assets.TextureImage?>? CursorArt { get; set; }
     readonly SDL_GPUTexture* atlas, solid;
     /// <summary>
-    /// The interface's faces' atlases, by <see cref="FaceId"/> (the book face's is <see cref="atlas"/>): our three made with the
+    /// The interface's faces' atlases, by <see cref="FaceId"/> (the book face's is <see cref="atlas"/>): Vitomir's three made with the
     /// pass, the delivered faces' (the launcher's) the first time a screen sets words in one.
     /// </summary>
     readonly SDL_GPUTexture*[] faceAtlases = new SDL_GPUTexture*[Interface.Face.Count];
@@ -128,7 +129,7 @@ internal sealed unsafe partial class OverlayPass : IDisposable
         pipeline = SDL_CreateGPUGraphicsPipeline(gpu.Device, &info);
         SDL_ReleaseGPUShader(gpu.Device, vs);
         SDL_ReleaseGPUShader(gpu.Device, fs);
-        // The same vertices through Ui.hlsl, which takes the texture's colour as well as its alpha (the cursors' art).
+        // The same vertices through Ui.hlsl, which takes the texture's color as well as its alpha (the cursors' art).
         var ivs = gpu.LoadShader("Ui", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_VERTEX, samplers: 0, uniformBuffers: 1);
         var ifs = gpu.LoadShader("Ui", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, samplers: Gpu.FragmentSamplers, uniformBuffers: 0);
         info.vertex_shader = ivs;
@@ -142,7 +143,7 @@ internal sealed unsafe partial class OverlayPass : IDisposable
 
     // ----- what is drawn -----
 
-    /// <summary>The reticle's colours: light on a dark rim; a warm red when the answer is blocked.</summary>
+    /// <summary>The reticle's colors: light on a dark rim; a warm red when the answer is blocked.</summary>
     static readonly Vector4 ReticleLight = new(0.95f, 0.95f, 0.92f, 0.9f), ReticleBlocked = new(0.95f, 0.35f, 0.25f, 0.95f),
                             ReticleRim = new(0f, 0f, 0f, 0.55f);
 
@@ -283,7 +284,7 @@ internal sealed unsafe partial class OverlayPass : IDisposable
         Add(first, 0, default);
     }
 
-    /// <summary>A colour with its alpha times <paramref name="alpha"/>.</summary>
+    /// <summary>A color with its alpha times <paramref name="alpha"/>.</summary>
     internal static Vector4 Faded(Vector4 c, float alpha) => c with { W = c.W * alpha };
 
     /// <summary>A line of text with its baseline's left end at <paramref name="pen"/>, <paramref name="size"/> pixels to the em.</summary>
@@ -334,6 +335,13 @@ internal sealed unsafe partial class OverlayPass : IDisposable
     {
         int count = vertices.Count - first;
         if (count > 0) runs.Add(new Run(first, count, texture, style, clips.Count > 0 ? clips.Peek() : null));
+    }
+
+    /// <summary>Nothing laid: the next <see cref="LayScreen"/> is all that is drawn (a game that lays no frame of the program's, the Classic game's).</summary>
+    public void Clear()
+    {
+        vertices.Clear();
+        runs.Clear();
     }
 
     // ----- a screen of the interface -----
@@ -531,14 +539,7 @@ internal sealed unsafe partial class OverlayPass : IDisposable
             transfer = SDL_CreateGPUTransferBuffer(gpu.Device, &tinfo);
             if (buffer == null || transfer == null) throw new SdlException("SDL_CreateGPUBuffer (overlay)");
         }
-        var map = (byte*)SDL_MapGPUTransferBuffer(gpu.Device, transfer, true);
-        MemoryMarshal.AsBytes(CollectionsMarshal.AsSpan(vertices)).CopyTo(new Span<byte>(map, (int)bytes));
-        SDL_UnmapGPUTransferBuffer(gpu.Device, transfer);
-        var copy = SDL_BeginGPUCopyPass(cmd);
-        var from = new SDL_GPUTransferBufferLocation { transfer_buffer = transfer, offset = 0 };
-        var to = new SDL_GPUBufferRegion { buffer = buffer, offset = 0, size = bytes };
-        SDL_UploadToGPUBuffer(copy, &from, &to, true);
-        SDL_EndGPUCopyPass(copy);
+        gpu.UploadCycled(cmd, transfer, buffer, CollectionsMarshal.AsSpan(vertices));
     }
 
     public void Dispose()

@@ -14,8 +14,8 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Net;
 
 /// <summary>
-/// Where the engine's single-player code finds the network game its place belongs to — **per place,
-/// not per process**, as <see cref="NetOrders"/> is, so a test can run a host and two players side by
+/// Where the engine's single-player code finds the network game its place belongs to — <b>per place,
+/// not per process</b>, as <see cref="NetOrders"/> is, so a test can run a host and two players side by
 /// side. A host's <see cref="HostArms"/> and a player's <see cref="ClientArms"/> register themselves
 /// when made and answer for whichever place their game is playing.
 /// </summary>
@@ -68,7 +68,7 @@ public static class NetArms
     /// <summary>
     /// On a player's machine, money dropped from the pack goes to the host as an amount (the drop's
     /// client arm) and is taken from this machine's purse at once, bag or no
-    /// bag; answers true. Anywhere else answers false and the bag is made here.
+    /// bag; returns true. Anywhere else answers false and the bag is made here.
     /// </summary>
     public static bool DropCash(WorldThing who, int amount) =>
         For<ClientArms>(who.Place) is { } c && c.DropCash(who, amount);
@@ -85,7 +85,7 @@ public static class NetArms
     /// <item>what is in the hand put into the pack, as the hand is emptied anywhere (put away, then
     /// unlinked from the hand) — left in the hand when the pack has no room.</item>
     /// </list>
-    /// **Not built**: a step between the last two, which sets a field of each effect left on
+    /// <b>Not built</b>: a step between the last two, which sets a field of each effect left on
     /// the character to 1.
     /// </summary>
     public static void TidyForLeaving(WorldThing body)
@@ -119,7 +119,7 @@ public sealed class HostArms
     {
         this.server = server;
         NetArms.Register(this);
-        // A player's conversation the journey left behind and their machine never reported (ours):
+        // A player's conversation the journey left behind and their machine never reported (Vitomir's own):
         // let go when they arrive — before the scripts hear `joined` and `beginscene`, which may start
         // another (this handler is the first registered).
         server.Entered += (p, _) => p.Talking = null;
@@ -129,7 +129,7 @@ public sealed class HostArms
 
     internal Location? Place => server.Place;
 
-    /// <summary>Whether a place is one of the host's (its own or one a player has gone to alone).</summary>
+    /// <summary>Returns whether a place is one of the host's (its own or one a player has gone to alone).</summary>
     internal bool Serves(Location place) => server.Places.Of(place) is not null;
 
     /// <summary>
@@ -137,7 +137,7 @@ public sealed class HostArms
     /// attacker's GUID, the target's (0 for a strike at a point), the weapon's (its item's thing — a
     /// character's own fists have none here, and none that another machine could find in 1.1 either),
     /// the action point, the weapon's current attack and 0, to the players in
-    /// the attacker's place. **Ours**: a weapon swapped in by `OverrideActorWeapon` (the
+    /// the attacker's place. <b>Vitomir's own</b>: a weapon swapped in by `OverrideActorWeapon` (the
     /// claws) is a thing of its own in 1.1, found by its GUID; here it is made from its template, so the
     /// template rides with the message.
     /// </summary>
@@ -155,7 +155,7 @@ public sealed class HostArms
     /// <summary>
     /// Message 0xc: the thrower's and the victim's GUIDs, the weapon's, the thrower's action
     /// point, its weapon's current attack and 1 — the strike was a throw — sent to
-    /// the players in the thrower's place. **Ours**: the throw's type and distance go with
+    /// the players in the thrower's place. <b>Vitomir's own</b>: the throw's type and distance go with
     /// it, so a player's machine whose copy of the thrower does not hold the host's weapon throws alike.
     /// </summary>
     internal void Threw(WorldThing thrower, WorldThing victim, Weapon weapon)
@@ -206,7 +206,7 @@ public sealed class ClientArms
     /// party member; its weapon's current attack is put as the host's (clamped to 0 or 1, and only when
     /// the weapon has that many), and — the last byte being 1 — the strike is the throw with the roll
     /// skipped: the grab itself, the two turned to each other, the victim put in front of the thrower
-    /// and restrained, and both motions played (<see cref="SpecialMove.Grab"/>). **Ours**: the weapon is
+    /// and restrained, and both motions played (<see cref="SpecialMove.Grab"/>). <b>Vitomir's own</b>: the weapon is
     /// not swapped for the host's — the throw's type and distance come in the message.
     /// </summary>
     internal void Thrown(NetReader r, WorldMirror? mirror)
@@ -234,16 +234,16 @@ public sealed class ClientArms
     /// <summary>
     /// Message 0xc read for a strike that is not a throw (the strike replayed as a swing): the attacker must
     /// be a character; when the host's weapon is not the one this machine's copy holds, it is swapped in
-    /// (after the swap in force is cancelled, when there is one); its current
+    /// (after the swap in force is canceled, when there is one); its current
     /// attack is put as the host's (clamped to 0 or 1, and only when the weapon has that many); a
     /// target that is a character or a container is struck (and marked targetted, thing flag 0x2000000),
     /// and with none the point is. The strike is this machine's own: the walk stopped, the turn, the
-    /// swing and its noise, the war cry. **Not** the throw's roll: 1.1 rolls it again here (it
+    /// swing and its noise, the war cry. <b>Not</b> the throw's roll: 1.1 rolls it again here (it
     /// skips the roll only for a replayed throw), so a player's machine could throw where the host swung;
     /// a player's machine never rolls it (<see cref="World.Repairs.HostThrows"/> in
     /// <see cref="SpecialMove.Try"/>) and throws only when the host's throw comes (<see cref="Thrown"/>).
     /// The host's next snapshot does not start the swing again (<see cref="WorldMirror.Replayed"/>).
-    /// **Ours**: a weapon found by its item GUID — one of the character's own items, which the kit
+    /// <b>Vitomir's own</b>: a weapon found by its item GUID — one of the character's own items, which the kit
     /// already keeps in step — is put in the hand the ordinary way, not as a swap; 1.1 swaps it in with
     /// the weapon swap, which here would leave a later kit unable to change the hand (the kit follows the
     /// snapshot, where 1.1's 0x13 comes at once). A swapped-in weapon named by its template (the

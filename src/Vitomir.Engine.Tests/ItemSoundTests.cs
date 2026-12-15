@@ -13,7 +13,7 @@ namespace Vitomir.Engine.Tests;
 /// <summary>
 /// An item's own noises from the pack, each from the item's foley set and sounded on its owner
 /// (the item's own foley): `remove` as it is lifted off the pane (the removal
-/// with its sound on), `wear` **twice** as it is put down (then the drop's own), and `use`
+/// with its sound on), `wear` <b>twice</b> as it is put down (then the drop's own), and `use`
 /// when it is used.
 /// </summary>
 public class ItemSoundTests

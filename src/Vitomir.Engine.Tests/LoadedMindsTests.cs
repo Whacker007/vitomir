@@ -10,10 +10,10 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A load gives three minds back** (<see cref="LoadedMinds"/>),
+/// A load gives three minds back (<see cref="LoadedMinds"/>),
 /// through a real save and load. A save keeps no mind, so every character's comes back in its home
 /// mode — and then a character still carrying `ef_frenzy` goes into frenzy again, one carrying a
-/// fear is made afraid (of nobody) and one carrying Majesty is struck (by nobody). Mesmerised and
+/// fear is made afraid (of nobody) and one carrying Majesty is struck (by nobody). Mesmerized and
 /// dazed are not given back, in 1.1 either. Found by a comparison with 1.1:
 /// before it, a frenzy saved part-way through never ended after the load.
 /// </summary>
@@ -63,7 +63,7 @@ public class LoadedMindsTests
     }
 
     /// <summary>
-    /// **A frenzy saved part-way through is a frenzy after the load, and ends as one.** The Frenzy
+    /// A frenzy saved part-way through is a frenzy after the load, and ends as one. The Frenzy
     /// stat is down to 60 — under the 100 that starts one, over the 25 that ends one — so nothing in
     /// the stat's own check acts on the load; it is `ef_frenzy` that puts the mind back
     /// in mode 9, which takes the controls from the player. Soothed afterwards, it ends,
@@ -92,10 +92,10 @@ public class LoadedMindsTests
     }
 
     /// <summary>
-    /// **Afraid and struck come back with nobody to fear or admire; mesmerised does not come back.**
+    /// Afraid and struck come back with nobody to fear or admire; mesmerized does not come back.
     /// A fear (kind 0x19) is given back afraid of nobody and not forced (the fear set with 0, 0
     /// by the load); Majesty (kind 0x20) struck by nobody. The
-    /// mesmerised one comes up in its home mode, its effect still running: 1.1's pass has no test
+    /// mesmerized one comes up in its home mode, its effect still running: 1.1's pass has no test
     /// for kind 0x17.
     /// </summary>
     [Fact]
@@ -132,7 +132,7 @@ public class LoadedMindsTests
     }
 
     /// <summary>
-    /// **The party's own reader does the same**: the party
+    /// The party's own reader does the same: the party
     /// is read out of `!main.nsg` apart from the places (only outside a network session), and each
     /// member read is given its frenzy, fear and Majesty back as the place's things are. Here the
     /// party comes back through `SaveApply.Party` before the minds wake, so the same pass reaches it: Wilhem,

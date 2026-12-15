@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 namespace Vitomir.Platform.Tests;
 
 /// <summary>
-/// **The launcher's words** (ours): every text the launcher can show (its screen file's texts, and the string literals of the code that
+/// The launcher's words (Vitomir's own): every text the launcher can show (its screen file's texts, and the string literals of the code that
 /// makes its lines and notices, the setup's, the modules' and the movies') read for phrasings a player finds stiff or wrong, each with
 /// the word to say instead. Log lines and comments are not the player's and are left alone. A new awkward phrasing is added here once,
 /// and never comes back.

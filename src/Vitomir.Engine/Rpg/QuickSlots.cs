@@ -5,26 +5,26 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Rpg;
 
 /// <summary>
-/// **Using a quick slot, and refilling it from the pack**.
+/// Using a quick slot, and refilling it from the pack.
 ///
 /// The steered character's quick-slot use (the strip's click and the number
 /// keys): nothing for the dead; the item in the slot is found (with
-/// `0x200`) and its name copied; the item is used; and **when the use answered 1** the
-/// slot is refilled. The use answers 1 only when the item has **left the slot** — the last
+/// `0x200`) and its name copied; the item is used; and <b>when the use answered 1</b> the
+/// slot is refilled. The use answers 1 only when the item has <b>left the slot</b> — the last
 /// charge of an item destroyed at zero, or a weapon taken into the hand — and 0 when
 /// charges remain or a spent item stays behind as dead weight.
 ///
 /// The refill itself (`BackpackAutoLoad`) is <see cref="QuickRefill"/>; what counts as
 /// the use answering 1 is <see cref="QuickRefill.Left"/>.
 ///
-/// **The AI never refills.** Its item use (<c>Minds.UseItem</c>) calls the use straight; the only
+/// <b>The AI never refills.</b> Its item use (<c>Minds.UseItem</c>) calls the use straight; the only
 /// other caller of the refill is the network handler for a client's use, and that one only
 /// for the steered character. So a companion that drinks the last potion in a quick slot leaves the
 /// slot empty whatever the option says.
 /// </summary>
 public static class QuickSlots
 {
-    /// <summary>What <see cref="Use"/> answers for a dead user, which does nothing (ours: the words).</summary>
+    /// <summary>What <see cref="Use"/> answers for a dead user, which does nothing (Vitomir's own: the words).</summary>
     public const string DeadSays = "nothing: the dead use nothing";
 
     /// <summary>

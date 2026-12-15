@@ -124,9 +124,17 @@ public sealed partial class CodexScenes
             foreach (var (name, script) in CarriedScripts()) Say(name, script, "joined", "(I)V", one);
             foreach (var (name, script) in ChronicleScripts()) Say(name, script, "joined", "(I)V", one);
         }
-        foreach (var l in InListOrder()) Begin(l.Name, l.Script);                               // the world's list, newest first
-        foreach (var (name, script) in CarriedScripts()) Begin(name, script);
-        foreach (var (name, script) in ChronicleScripts()) Begin(name, script);
+        // Raised as the world's trigger (the first number 1 for a player who has just joined), the telling handed over.
+        if (location is { } loc)
+            loc.Guids.Platform.Raise(ClassicTriggers.BeginScene, loc, this, loc.Thing(playerGuid), null, joined ? 1 : 0, (Action)TellBegin);
+        else TellBegin();
+
+        void TellBegin()
+        {
+            foreach (var l in InListOrder()) Begin(l.Name, l.Script);                           // the world's list, newest first
+            foreach (var (name, script) in CarriedScripts()) Begin(name, script);
+            foreach (var (name, script) in ChronicleScripts()) Begin(name, script);
+        }
 
         void Begin(string name, object script)
         {

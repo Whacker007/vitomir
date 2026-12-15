@@ -13,7 +13,7 @@ public static class Outfit
 {
     /// <summary>
     /// The template's `ACTOR_RPGSTATS` sheet applied (stats and their bounds), its items given, its
-    /// disciplines learnt. Answers a line for the log, or null when the template names no sheet.
+    /// disciplines learnt. Returns a line for the log, or null when the template names no sheet.
     /// </summary>
     public static string? Dress(Location place, WorldThing thing)
     {

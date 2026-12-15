@@ -9,7 +9,7 @@ namespace Vitomir.Engine.Tests;
 
 /// <summary>
 /// The wanderer's two switches: `AIMAIN_FLAG_STOPPEDS`, bit 0x2000 of the AI's
-/// main flags, parks every wanderer — its action cancelled unforced, its walk stopped, a second to the
+/// main flags, parks every wanderer — its action canceled unforced, its walk stopped, a second to the
 /// next think — and a class's `mindflags` 0x1000 makes it run to its spot.
 /// Neither is set by a shipped file; the pass of a comparison with 1.1 found Vitomir reading the first
 /// from a switch of its own and walking where 1.1 runs.

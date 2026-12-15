@@ -10,7 +10,7 @@ using Vitomir.Formats.L2;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **1.1's levels converted to L2, and nothing lost** (ours). Every shipped
+/// 1.1's levels converted to L2, and nothing lost (Vitomir's own). Every shipped
 /// level is converted into the temporary folder and read back from its package, and the model it
 /// gives is compared with the `.nil`'s field by field (<see cref="ModelComparer"/>): every plane,
 /// tree node, vertex, surface, portal, light, path link and lightmap pixel. The pilot, the daytime
@@ -92,7 +92,7 @@ public class L2LosslessTests
             // The exits are Old Town's, from the Prague chronicle.
             Assert.NotEmpty(m.Exits);
             Assert.All(m.Exits, e => Assert.Equal("OldTownDay", e.Location));
-            // Metres in the manifest: the level is tens of metres across, not thousands.
+            // Meters in the manifest: the level is tens of meters across, not thousands.
             Assert.InRange(m.Bounds.Max[0] - m.Bounds.Min[0], 20, 200);
             Assert.Equal(72f, m.Units.EngineUnitsPerMetre);
             // The cell's ANCH chunk holds the same anchors.
@@ -115,7 +115,7 @@ public class L2LosslessTests
         try
         {
             var r = L2Converter.Convert(files, name, root, anchors: false);
-            // Alter the package's level (its ambient colour) and give its cell a chunk nobody knows.
+            // Alter the package's level (its ambient color) and give its cell a chunk nobody knows.
             var nil = NilLevel.Read(data, name);
             var altered = new NilLevel
             {

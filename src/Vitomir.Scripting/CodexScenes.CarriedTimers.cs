@@ -8,7 +8,7 @@ namespace Vitomir.Scripting;
 public sealed partial class CodexScenes
 {
     /// <summary>
-    /// Whether a timer come due is **thrown away unfired** because its script's thing is carried.
+    /// Returns whether a timer come due is <b>thrown away unfired</b> because its script's thing is carried.
     /// 1.1 fires a due timer only when the game is a network host, or its script has
     /// no thing (the chronicle's), or the thing is in the current world (the thing's
     /// world against the current location's) — and otherwise frees it, unfired. An item

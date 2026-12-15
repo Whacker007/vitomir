@@ -7,7 +7,7 @@ namespace Vitomir.Engine.Ai;
 public sealed partial class Minds
 {
     /// <summary>
-    /// **Mode 1 runs the party think only for a party member**: the dispatcher's case 1
+    /// Mode 1 runs the party think only for a party member: the dispatcher's case 1
     /// tests the actor's `THING_AF_PARTY` (`0x20000000` in the actor's flags) and, without it, breaks out
     /// of the switch with nothing done and nothing rescheduled — so the mind asks again every frame
     /// and gets nothing. A script that puts somebody who is not in the party into mode 1 leaves him
@@ -17,7 +17,7 @@ public sealed partial class Minds
     static bool PartyFlagged(Mind mind) => mind.Thing.Actor?.Has(World.Actor.Flag.Party) == true;
 
     /// <summary>
-    /// **The rest of the party think is a player-type's**: after the combat decision the
+    /// The rest of the party think is a player-type's: after the combat decision the
     /// chain — the Attack-stance hunt, the follow, the nurse — runs only when the thing's type is 7
     /// (`thing+4`). A party-flagged character of type 0 fights what it is handed and nothing more.
     /// Every companion the game makes is a player-type thing (its template's type), so this matters

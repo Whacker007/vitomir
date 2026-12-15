@@ -30,7 +30,7 @@ public sealed partial class CodexScenes
 
     /// <summary>
     /// `actorworn(actorGuid, itemGuid, captureId)` — class slot 46: the
-    /// **wearer's** scripts told an item went on, right after the item's own `worn` (the wear sends the
+    /// <b>wearer's</b> scripts told an item went on, right after the item's own `worn` (the wear sends the
     /// item's message, then this one). The wearer's own script with capture 0,
     /// then every script holding the wearer with its id.
     /// </summary>
@@ -38,7 +38,7 @@ public sealed partial class CodexScenes
 
     /// <summary>
     /// `actorcanuse(actorGuid, itemGuid, captureId) → boolean` — class slot 53:
-    /// the **user's** scripts asked whether it may use or wear the item, in the use
+    /// the <b>user's</b> scripts asked whether it may use or wear the item, in the use
     /// test once the item's own `canuse` has said yes. The shape every boolean
     /// sender shares (<see cref="Ask"/>): true to begin with; the user's own script with capture 0,
     /// and a false ends it; then each script holding the user, with its id, while the
@@ -48,17 +48,17 @@ public sealed partial class CodexScenes
 
     /// <summary>
     /// `actorunworn(actorGuid, itemGuid, captureId) → boolean` — class slot 47:
-    /// the **wearer's** scripts asked, in the take-off, once the
+    /// the <b>wearer's</b> scripts asked, in the take-off, once the
     /// item's own `unworn` has said yes; a false keeps it on. The wearer's own script is asked with
     /// capture 0, and a false ends it.
     ///
-    /// **The second loop carries the original game's mistake**, which we reproduce: a holder is
+    /// <b>The second loop carries the original game's mistake</b>, which we reproduce: a holder is
     /// picked for declaring `actorunworn`, but what is called is the method id of
-    /// the holder's **`actorworn`** — through `CallBooleanMethod`. So a holding script
+    /// the holder's <b>`actorworn`</b> — through `CallBooleanMethod`. So a holding script
     /// never hears `actorunworn`: it hears `actorworn(actorGuid, itemGuid, captureId)` instead, as the
     /// item comes off, and cannot keep it on. What a `void` method answers through
-    /// `CallBooleanMethod` is whatever the Java VM leaves behind; Vitomir takes it as **true**
-    /// (ours), so the walk goes on to every holder and the item comes off. A holder declaring
+    /// `CallBooleanMethod` is whatever the Java VM leaves behind; Vitomir takes it as <b>true</b>
+    /// (Vitomir's own), so the walk goes on to every holder and the item comes off. A holder declaring
     /// `actorunworn` but not `actorworn` has a null method called in 1.1, which crashes; that is
     /// logged and skipped.
     /// </summary>
@@ -89,9 +89,9 @@ public sealed partial class CodexScenes
     /// milliseconds (its frames over the rate, times 1000), −1 when the motion set has
     /// neither the swing nor `swordslash`, 0 with no model.
     ///
-    /// The swinger's own script with capture 0. Then **the original game's mistake**, the one
+    /// The swinger's own script with capture 0. Then <b>the original game's mistake</b>, the one
     /// `hit` carries, which we reproduce: for each script holding the swinger whose class declares `beginswing`, the
-    /// **swinger's own script is called again**, with that hold's id. With no script of its own,
+    /// <b>swinger's own script is called again</b>, with that hold's id. With no script of its own,
     /// 1.1 dereferences null there; that is logged and skipped.
     /// </summary>
     void BeginSwing(WorldThing actor, WorldThing target, int swingMs)

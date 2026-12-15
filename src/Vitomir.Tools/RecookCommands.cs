@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The recooked base game from the tools (ours): made from an install or the imported data, and a template shown with what it inherits.
+// The recooked base game from the tools (Vitomir's own): made from an install or the imported data, and a template shown with what it inherits.
 using Vitomir.Engine.Vfs;
 using Vitomir.Formats;
 
@@ -29,6 +29,34 @@ static class RecookCommands
     /// inherits, each value with the template it comes from, as the game reads them (the recooked text over the original, and a template
     /// file of the era's over <c>Global</c>'s, as the game looks a parent up).
     /// </summary>
+    /// <summary>
+    /// A model's shape slice by slice (Vitomir's own, 2.0, for a module's new model: the modules guide's *A new model*):
+    /// its vertices in slices along its Y, each slice's count and how far it reaches across (X) and up (Z), and its bones. A
+    /// sword lying as a thing reads pommel, grip, cross and blade, which is where a new model's grip goes.
+    /// </summary>
+    public static int ModelProfile(string? name, string? slice, string? game)
+    {
+        if (name is null || name.StartsWith("--")) { Console.Error.WriteLine("model-profile: name the model (swordBroad.nod)"); return 2; }
+        if ((game ?? GameFiles.Locate()) is not { } from) { Console.Error.WriteLine("model-profile: no game files (--game <folder>)"); return 2; }
+        using var files = new GameFiles(from);
+        string file = name.Contains('.') ? name : name + ".nod";
+        if (!files.TryRead("3d/models/" + file, out var data)) { Console.Error.WriteLine($"model-profile: no model {file}"); return 1; }
+        var model = NodModel.Read(data, file);
+        float step = float.TryParse(slice, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var s) && s > 0 ? s : 2f;
+        var v = model.Vertices;
+        Console.WriteLine($"{file}: {v.Length} vertices, {model.NumFaces} faces, {model.Bones.Length} bones, on bones {string.Join(", ", v.Select(x => x.Bone).Distinct())}; " +
+                          $"box {model.BoundsMin} to {model.BoundsMax}");
+        if (v.Length == 0) return 0;
+        float y0 = MathF.Floor(v.Min(x => x.Position.Y) / step) * step, y1 = v.Max(x => x.Position.Y);
+        for (float y = y0; y <= y1; y += step)
+        {
+            var band = v.Where(x => x.Position.Y >= y && x.Position.Y < y + step).Select(x => x.Position).ToArray();
+            if (band.Length == 0) continue;
+            Console.WriteLine(FormattableString.Invariant($"  y {y,7:0.0} to {y + step,7:0.0}: {band.Length,4}  x {band.Min(p => p.X),7:0.0} to {band.Max(p => p.X),7:0.0}  z {band.Min(p => p.Z),7:0.0} to {band.Max(p => p.Z),7:0.0}"));
+        }
+        return 0;
+    }
+
     public static int Template(string? name, string? era, string? game, string? recookedFolder)
     {
         if (name is null || name.StartsWith("--")) { Console.Error.WriteLine("template: name the template"); return 2; }

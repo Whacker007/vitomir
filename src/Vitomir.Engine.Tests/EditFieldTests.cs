@@ -5,8 +5,8 @@ using Vitomir.Engine.Ui;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// The edit field's two keys beyond typing: **Ctrl+V** pastes the clipboard's first line,
-/// control characters dropped and the field's character mode not asked; **Tab** moves the keyboard
+/// The edit field's two keys beyond typing: <b>Ctrl+V</b> pastes the clipboard's first line,
+/// control characters dropped and the field's character mode not asked; <b>Tab</b> moves the keyboard
 /// round the pane's focus ring of edit fields, skipping hidden ones, with Shift+Tab's odd start.
 /// </summary>
 public class EditFieldTests

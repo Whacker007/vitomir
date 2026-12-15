@@ -9,7 +9,7 @@ namespace Vitomir.Engine.Tests;
 
 /// <summary>
 /// Moving items with the mouse. The *rules* under this are the engine's and were read; the
-/// *gesture* is ours, and these tests pin it so a change to it is deliberate.
+/// *gesture* is Vitomir's own, and these tests pin it so a change to it is deliberate.
 /// </summary>
 public class InventoryHandsTests
 {
@@ -27,7 +27,7 @@ public class InventoryHandsTests
         """;
 
     /// <summary>
-    /// **The quick-use belt is an ordinary icon grid.** The status bar gives `sbQuickUse` grid
+    /// The quick-use belt is an ordinary icon grid. The status bar gives `sbQuickUse` grid
     /// id `0x200` and registers the grid's drop handler on binding 0 — the same handler every inventory grid
     /// gets — so a left click on it lifts and drops just like the pack. An earlier build had wired a left
     /// click to *use*, which invented a gesture the original does not have and lost the one it
@@ -58,7 +58,7 @@ public class InventoryHandsTests
     }
 
     /// <summary>
-    /// **An item put down on a taken belt cell swaps with the one there**, as on every item grid
+    /// An item put down on a taken belt cell swaps with the one there, as on every item grid
     /// (the drop counts the overlaps: one covered is a swap). In play:
     /// a Bottle of Vitae dropped on the Rat went on top of it — six items on a five-cell belt — because
     /// the overlap was asked of the grids the inventory pane draws, and the belt is drawn on the status
@@ -100,12 +100,12 @@ public class InventoryHandsTests
     }
 
     /// <summary>
-    /// **The hand is outside the inventory list, and what goes down has to go back into it.**
+    /// The hand is outside the inventory list, and what goes down has to go back into it.
     /// Putting an item in the hand removes it from its owner before it writes the hand link, so an item on the
     /// cursor is in nobody's list — and every put-down therefore has to add it back.
     ///
     /// Play found the half that was missing, in the one gesture that exercised it: alt-click a
-    /// letter off the floor, drop it in the quick-use belt, and **it vanished**. The take had
+    /// letter off the floor, drop it in the quick-use belt, and <b>it vanished</b>. The take had
     /// taken it out of the list and the pane's put-down never put it back, so the strip drew an
     /// inventory the letter was no longer in. The last assertion here is that strip.
     /// </summary>
@@ -197,7 +197,7 @@ public class InventoryHandsTests
     };
 
     /// <summary>
-    /// **`.nui` space counts up and cells count down**, so the top-left cell of the pack is at the
+    /// `.nui` space counts up and cells count down, so the top-left cell of the pack is at the
     /// grid's highest y. The hit test has to make the same flip the drawing does, and this is where
     /// a mismatch between them would show.
     /// </summary>
@@ -236,7 +236,7 @@ public class InventoryHandsTests
     }
 
     /// <summary>
-    /// **Where its picture is, and not off the grid** (<c>DropCellTests</c> has the
+    /// Where its picture is, and not off the grid (<c>DropCellTests</c> has the
     /// edges). Earlier, Vitomir took the cell under the pointer as the top-left and pulled a footprint
     /// that hung off the grid back onto it; 1.1 refuses it and the item stays in hand.
     /// </summary>
@@ -297,7 +297,7 @@ public class InventoryHandsTests
 
     /// <summary>Right-click is the shortcut: on, then off again, with no carrying in between.</summary>
     /// <summary>
-    /// **Right-click uses the item.** The letter is read by a right click, and
+    /// Right-click uses the item. The letter is read by a right click, and
     /// a right click on a usable item uses it (scrolls, potions and the like): the original's own
     /// gesture, which an earlier build had unknowingly replaced with an equip shortcut.
     /// </summary>
@@ -319,7 +319,7 @@ public class InventoryHandsTests
     }
 
     /// <summary>
-    /// **While a shop is up a right click on an item does nothing** (the right click tests the shop's flag
+    /// While a shop is up a right click on an item does nothing (the right click tests the shop's flag
     /// first): it is not used, and with <c>quickequip</c> off the shortcut does not equip it either
     /// (with it on, see <see cref="Shift_right_click_equips_and_unequips_while_shopping_and_a_plain_one_still_sells"/>).
     /// </summary>
@@ -343,7 +343,7 @@ public class InventoryHandsTests
         Assert.Equal(HandAction.Used, hands.RightClick(346 + 5, 145 + 127 - 5).What);
     }
 
-    /// <summary>The shortcut kept its behaviour and took a modifier, because right-click is spoken for.</summary>
+    /// <summary>The shortcut kept its behavior and took a modifier, because right-click is spoken for.</summary>
     [Fact]
     public void Shift_right_click_equips_from_the_pack_and_unequips_back_into_it()
     {
@@ -377,7 +377,7 @@ public class InventoryHandsTests
     }
 
     /// <summary>
-    /// **The weargrid link**, as the original's pane and its drop handler have it: a
+    /// The weargrid link, as the original's pane and its drop handler have it: a
     /// one-handed sword dropped on the off-hand lands in the sword hand. So it is in the
     /// base game; the two weapon slots and the two arm slots are the only linked pairs.
     /// </summary>
@@ -409,7 +409,7 @@ public class InventoryHandsTests
     }
 
     /// <summary>
-    /// **The other half of the link, and the one that was wrong.** A drop that lands in the slot it
+    /// The other half of the link, and the one that was wrong. A drop that lands in the slot it
     /// was aimed at says nothing about moving. The redirect test alone passed while the report said
     /// "moved from" on every equip, because `ReferenceEquals` on a record struct is always false.
     /// </summary>
@@ -455,7 +455,7 @@ public class InventoryHandsTests
     }
 
     /// <summary>
-    /// The drop counts the overlaps and switches on the count: **one** is the swap,
+    /// The drop counts the overlaps and switches on the count: <b>one</b> is the swap,
     /// and the displaced item ends up on the cursor (right after the removal allows it).
     /// </summary>
     [Fact]
@@ -510,7 +510,7 @@ public class InventoryHandsTests
 
     /// <summary>
     /// The icon click's own first test: a character who is mid-action or restrained cannot move items,
-    /// and the click is answered with the negative cursor rather than ignored. **The dead pass**:
+    /// and the click is answered with the negative cursor rather than ignored. <b>The dead pass</b>:
     /// the gate tests the dead bit again on its own and skips the refusal for it — the
     /// A comparison with 1.1; this test had pinned Vitomir's refusal of the dead.
     /// </summary>
@@ -523,14 +523,22 @@ public class InventoryHandsTests
         thing.Actor!.Inventory.Add(Sword());
 
         thing.Actor.BusyUntil = 5_000;
+        thing.Actor.Action = ActionMode.Swing;
         hands.NowMs = 1_000;
-        Assert.Equal(HandAction.Refused, hands.Click(346 + 5, 145 + 127 - 5).What);
+        var refused = hands.Click(346 + 5, 145 + 127 - 5);
+        Assert.Equal(HandAction.Refused, refused.What);
         Assert.Null(hands.Carrying);
         Assert.Equal(1, cursor.Refusals);
+        // The log says whose pack and what holds them (Vitomir's own, GitHub #13): the same words as a refused move's.
+        Assert.Equal($"{thing.Template} is busy (Swing) for 4000 ms", refused.Say);
+        thing.Actor.Action = ActionMode.None;
+        Assert.EndsWith("is still playing an animation for 4000 ms", hands.Click(346 + 5, 145 + 127 - 5).Say);
 
         thing.Actor.BusyUntil = 0;
         thing.Actor.Flags2 |= Actor.Flag2.Restrained;
-        Assert.Equal(HandAction.Refused, hands.Click(346 + 5, 145 + 127 - 5).What);
+        refused = hands.Click(346 + 5, 145 + 127 - 5);
+        Assert.Equal(HandAction.Refused, refused.What);
+        Assert.Equal($"{thing.Template} is held", refused.Say);
         Assert.Null(hands.Carrying);
         thing.Actor.Flags2 &= ~Actor.Flag2.Restrained;
 
@@ -540,7 +548,7 @@ public class InventoryHandsTests
     }
 
     /// <summary>
-    /// **Only an icon's click is gated.** A click on an empty cell is the grid's own, the drop
+    /// Only an icon's click is gated. A click on an empty cell is the grid's own, the drop
     /// The drop has no busy test: a character mid-swing can still put down what it carries.
     /// A click on an icon while carrying is the icon click, and that one is refused. (A comparison with 1.1.)
     /// </summary>
@@ -568,10 +576,10 @@ public class InventoryHandsTests
     }
 
     /// <summary>
-    /// **A right click uses the item whatever the character is doing**: the right click goes from the
+    /// A right click uses the item whatever the character is doing: the right click goes from the
     /// shop test and the two casts straight to the use with no busy test, so a character
     /// mid-swing drinks from its pack. Vitomir answered it with the red cross until a comparison with 1.1.
-    /// The shift quick-equip, which is ours, keeps the gate.
+    /// The shift quick-equip, which is Vitomir's own, keeps the gate.
     /// </summary>
     [Fact]
     public void A_busy_character_still_uses_an_item_from_its_pack()
@@ -590,7 +598,7 @@ public class InventoryHandsTests
         Assert.Equal(HandAction.Refused, hands.RightClick(346 + 5, 145 + 127 - 5, InputModifier.Shift).What);
     }
     /// <summary>
-    /// **Lifting the sword off the hand under Feral Claws ends the claws**. The icon click takes the
+    /// Lifting the sword off the hand under Feral Claws ends the claws. The icon click takes the
     /// item out of its keeper's keeping first, and the removal's first step ends a
     /// weapon swap when the item is the keeper's weapon or the one the
     /// swap put aside; the take-off then finds no swap to refuse it and
@@ -647,7 +655,7 @@ public class InventoryHandsTests
     }
 
     /// <summary>
-    /// **A lift the removal refuses is no lift at all**: the icon click tests its answer
+    /// A lift the removal refuses is no lift at all: the icon click tests its answer
     /// and returns with no red cross and nothing on the pointer. A character in another
     /// shape is one such refusal. Vitomir lifted it anyway until then.
     /// </summary>
@@ -683,7 +691,7 @@ public class InventoryHandsTests
     }
 
     /// <summary>
-    /// **A click on the other half of a pair lifts the pair** (a weargrid with an item clicks
+    /// A click on the other half of a pair lifts the pair (a weargrid with an item clicks
     /// that item's icon), and putting it back puts it where it was worn.
     /// </summary>
     [Fact]
@@ -700,9 +708,9 @@ public class InventoryHandsTests
     }
 
     /// <summary>
-    /// **With something in hand, a click on either half drops on the half the gloves were put in**
+    /// With something in hand, a click on either half drops on the half the gloves were put in
     /// (the icon click finds the weargrid holding the item whose mask is the icon's own
-    /// grid), so a bracelet clicked onto the left glove swaps onto the **right** arm; the overlap count
+    /// grid), so a bracelet clicked onto the left glove swaps onto the <b>right</b> arm; the overlap count
     /// there is one (a bracelet is not two-handed), so it is a swap and not a refusal.
     /// </summary>
     [Fact]
@@ -740,7 +748,7 @@ public class InventoryHandsTests
         Assert.Equal(2, pane.Placed().Count(p => p.Item == gauntlets));
     }
 
-    // ---- While a shop is up (ours, under `quickequip`): a dragged press lifts, a still one offers ----
+    // ---- While a shop is up (Vitomir's own, under `quickequip`): a dragged press lifts, a still one offers ----
 
     // The pack's top-left cell, the sword hand, the head, and a point that puts a 2 x 3 icon at the pack's (4, 0).
     const int PackX = 346 + 5, PackY = 145 + 127 - 5, HandX = 353 + 10, HandY = 300 + 10;

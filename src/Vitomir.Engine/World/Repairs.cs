@@ -5,16 +5,16 @@
 //
 // It exists because the two categories the project already had could not hold one. A **Fix**
 // (`Fixes.cs`) is faithful by default and optional, so that
-// whoever plays can recognise the game and call out what looks off against it.
-// That argument is about **recognising** the game, and it is
-// strongest for behaviour you can see and weakest for a defect that quietly destroys something you
+// whoever plays can recognize the game and call out what looks off against it.
+// That argument is about **recognizing** the game, and it is
+// strongest for behavior you can see and weakest for a defect that quietly destroys something you
 // owned. A **quality-of-life** switch is the opposite default and is about convenience, which this
 // is not.
 //
 // The rule for admission: things that outright break the game,
 // like causing item loss, are kept track of here with no option to turn them off. And
 // the constraint that comes with it: what goes in is chosen with care, and it
-// is kept minimal. Widened with the second entry: behaviour that is
+// is kept minimal. Widened with the second entry: behavior that is
 // *"clearly ... overlooked/broken"* in the original, which nobody would want to turn back on.
 //
 // **A repair is a feature of the registry like any other** (`Features.GameFeatures.Repairs`),
@@ -30,12 +30,12 @@ namespace Vitomir.Engine.World;
 public static class Repairs
 {
     /// <summary>
-    /// **droplanding** — a space-held drop past arm's reach lands fifty units away, not fifty
+    /// droplanding — a space-held drop past arm's reach lands fifty units away, not fifty
     /// times as far.
     ///
     /// The throw order measures the vector from the character to the clicked point and,
     /// beyond the fifty-unit reach, computes the landing point as `delta * 50 + origin` — the
-    /// **same constant** (50.0) serving as the threshold it just compared against
+    /// <b>same constant</b> (50.0) serving as the threshold it just compared against
     /// *and* as the multiplier. The author meant `normalize(delta) * 50 + origin`; the
     /// code is three multiplications by that constant with no division anywhere.
     ///
@@ -44,34 +44,34 @@ public static class Repairs
     /// rejected — but the ones that find a surface put the item in another room, still saved,
     /// owned by nobody, and gone. A sword was lost in a real 1.1 save this way.
     ///
-    /// **The first entry, and the one the category was created for.**
+    /// <b>The first entry, and the one the category was created for.</b>
     /// </summary>
     public const string DropLanding = "droplanding";
 
     /// <summary>
-    /// **closedround** — a patrol whose round ends where it began goes round again instead of
+    /// closedround — a patrol whose round ends where it began goes round again instead of
     /// stopping.
     ///
     /// Every patrol in the game is a script (`WalkCycle`, `WalkCycleLawmen`) that sends its
     /// character to the next keyframe from `arrived` and wraps from the last to the first. 30 of the
-    /// 143 shipped rounds end **on** their first keyframe, so the order after the first lap is a walk
+    /// 143 shipped rounds end <b>on</b> their first keyframe, so the order after the first lap is a walk
     /// to where the character already stands — and the walker takes a leg under a tenth of a unit as
     /// no leg at all (`StartWalk`: length 0, answer 0), sends no `arrived`, and nothing ever asks
     /// again. The round stops for good on its first keyframe; London's police are the case seen in play.
     ///
-    /// The repair: a script's `SendActorToPos` to where the character already stands **counts as
-    /// arriving there** — `arrived` goes out on the next step, as it would at the end of any walk.
+    /// The repair: a script's `SendActorToPos` to where the character already stands <b>counts as
+    /// arriving there</b> — `arrived` goes out on the next step, as it would at the end of any walk.
     /// Everything else about the order is the engine's.
     ///
     /// Admitted on a wider reading of the bar than the first entry's:
-    /// it is clearly overlooked or broken behaviour in the original game, with no
+    /// it is clearly overlooked or broken behavior in the original game, with no
     /// reason to turn it off: guards and police should patrol instead of just standing
     /// there.
     /// </summary>
     public const string ClosedRound = "closedround";
 
     /// <summary>
-    /// **hostthrows** — a player's machine does not roll its own throw when it replays the host's
+    /// hostthrows — a player's machine does not roll its own throw when it replays the host's
     /// strike.
     ///
     /// In a network game the host decides every strike: its roll turns a `THROW` attack into a grab,
@@ -79,7 +79,7 @@ public static class Repairs
     /// its last byte 1 for a throw); the damage is its too (the damage applies nothing on a client but a
     /// blow that came from the net). A player's machine strikes only what the host sends (the strike
     /// returns at once on a client unless the strike is replayed) and replays a throw with the roll
-    /// skipped (the replay with 1, 1) — but an **ordinary** strike it replays with
+    /// skipped (the replay with 1, 1) — but an <b>ordinary</b> strike it replays with
     /// 1, 0, and the strike then rolls the throw chance again on that machine's own
     /// generator. A win there grabs the victim and throws it on that one screen (the grab
     /// sends nothing) while on the host it was a swing: a throw that never happened, until the
@@ -91,30 +91,30 @@ public static class Repairs
     public const string HostThrows = "hostthrows";
 
     /// <summary>
-    /// **memberstart** — a party member with no start of its own at the entrance stands on the
+    /// memberstart — a party member with no start of its own at the entrance stands on the
     /// leader, not at the map's origin.
     ///
     /// Arriving in a place, each member in turn asks the entrance for the
     /// start numbered one past its slot (by group with <c>i + 1</c>); when there is none
     /// it is given the identity matrix with position (0, 0, 0), entered into the world at the
-    /// entrance's sector and its ground looked for from there — the **map's origin**, which is
+    /// entrance's sector and its ground looked for from there — the <b>map's origin</b>, which is
     /// usually inside a wall, under the floor or in another room. An entrance with fewer starts than
     /// the party has members is a data slip, and the member it strands is lost to the player.
     ///
-    /// Vitomir keeps its own fallback: such a member arrives **where the leader arrived**. Everything
+    /// Vitomir keeps its own fallback: such a member arrives <b>where the leader arrived</b>. Everything
     /// else about the arrival is the engine's. Admitted when a comparison with 1.1
     /// showed 1.1's: the fallback in case there is no spawn point is a good fail-closed catch.
     /// </summary>
     public const string MemberStart = "memberstart";
 
     /// <summary>
-    /// **keepcontrols** — the Control Options' four casting boxes and two quick-slot boxes hold after a
+    /// keepcontrols — the Control Options' four casting boxes and two quick-slot boxes hold after a
     /// load and after a quit to the menu.
     ///
     /// The six boxes are bits of one AI word. 1.1 folds them in at start-up
     /// and when the Controls page is applied — and nowhere
     /// else — while every load and every quit to the menu tears the game down
-    /// through the load's reset, which writes the word to **zero**. So after any load the party casts every
+    /// through the load's reset, which writes the word to <b>zero</b>. So after any load the party casts every
     /// kind of discipline and draws on the whole pack whatever the boxes say, until the player happens
     /// to open the Controls page and press OK: the long-known "companions ignore the Control Options"
     /// bug.
@@ -126,7 +126,7 @@ public static class Repairs
     public const string KeepControls = "keepcontrols";
 
     /// <summary>
-    /// **packcells** — a loaded pack keeps no used-up consumable and puts no two items on one cell.
+    /// packcells — a loaded pack keeps no used-up consumable and puts no two items on one cell.
     ///
     /// 1.1 takes a loaded item's cell on trust and does not resolve a collision: two records on one
     /// cell are drawn one over the other and a click finds whichever its list meets first. 1.1 never
@@ -142,7 +142,17 @@ public static class Repairs
     public const string PackCells = "packcells";
 
     /// <summary>
-    /// **hoverpicture** — an item whose icon has no red-outlined picture keeps its plain one while the
+    /// repackkeeps — a full pack's rearranging never loses an item. When a pick-up or a hand-over finds no room, 1.1
+    /// empties the pack and lays everything down again largest first; the walk is greedy, so a pack that held
+    /// everything can come out one short, and that item is left owned and in no container, never shown again. With
+    /// one left out, the pack is put back as it was (<c>Rpg.Stow.Repack</c>), and the item that wanted room goes to the hand or is
+    /// refused as before. Found by the random gestures of GitHub #16, about once in three thousand runs. Admitted as a
+    /// repair: *"that's just a hard plain bug, no reason to keep it."*
+    /// </summary>
+    public const string RepackKeeps = "repackkeeps";
+
+    /// <summary>
+    /// hoverpicture — an item whose icon has no red-outlined picture keeps its plain one while the
     /// pointer is on it. 1.1 loads <c>&lt;icon&gt;_R</c> beside every icon and, where the install
     /// has none, keeps a null bitmap that the hover then shows: the item vanishes
     /// under the pointer. Only quest items lack one (Ecaterina's vitae, the locket of St Jude, Lucretia's
@@ -152,7 +162,7 @@ public static class Repairs
     public const string HoverPicture = "hoverpicture";
 
     /// <summary>
-    /// **pendulumhome** — the cathedral's swinging weight (`STE1_Pendulum`) is put back at its own place
+    /// pendulumhome — the cathedral's swinging weight (`STE1_Pendulum`) is put back at its own place
     /// before its script starts again after a load, so the swing does not begin from wherever the save
     /// caught it and its switch parks it out of the way (<c>Scripting.CodexScenes.PendulumHome</c>;
     /// `RotatePivot`'s start, the load's order). By reading: not observed in 1.1.
@@ -160,7 +170,7 @@ public static class Repairs
     public const string PendulumHome = "pendulumhome";
 
     /// <summary>
-    /// **blastsight** — a wall stops an explosion's blow.
+    /// blastsight — a wall stops an explosion's blow.
     ///
     /// An explosion hurts what it can see: a sweep toward the body, and
     /// failing that a second one meant for the top of the body. The second was written with the
@@ -176,7 +186,7 @@ public static class Repairs
     public const string BlastSight = "blastsight";
 
     /// <summary>
-    /// **loadedeffects** — an effect's pad, trail, glow and frozen pose are still there after a load.
+    /// loadedeffects — an effect's pad, trail, glow and frozen pose are still there after a load.
     ///
     /// A discipline's effect script makes its looks as the effect starts (`effectstarted`): a pad or a trail
     /// spawned and attached to the character, a shell set on its model. Every such thing is flagged `SAVE

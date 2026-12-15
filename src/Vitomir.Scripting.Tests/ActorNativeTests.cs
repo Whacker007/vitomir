@@ -141,7 +141,7 @@ public class ActorNativeTests(Scripts s)
     }
 
     /// <summary>
-    /// **Health set below one point is a death** (1.1's native kills under 1.0, with nobody to blame), which is how AoR's
+    /// Health set below one point is a death (1.1's native kills under 1.0, with nobody to blame), which is how AoR's
     /// clinging spider ends when its bite wears off; left alive at nought it could neither die nor be killed.
     /// </summary>
     [Fact]
@@ -227,7 +227,7 @@ public class ActorNativeTests(Scripts s)
         s.Ready();
         // ActorAIOff_TriggerOn is the fifth most used class in the game: it takes a CodexActor as
         // its first CODEXPARAM and sets THING_AF_AIPAUSED on it in beginscene. Nothing about this
-        // test is ours — the class, the parameter and the flag are all the game's.
+        // test is Vitomir's own — the class, the parameter and the flag are all the game's.
         var (scenes, where, files) = Enter(s, "P1_MON1");
         var paused = where.Things.Where(t => t.Actor is { } a && a.Has(Actor.Flag.AiPaused)).ToList();
         Assert.NotEmpty(paused);
@@ -430,7 +430,7 @@ public class ActorNativeTests(Scripts s)
         // Where this came from: a play-test's log of this level had eight
         // `script called CodexActor.SendActorToPos, which the engine does not implement yet` lines
         // at scene start, and nobody in the monastery wandered anywhere. The callers are the
-        // generic behaviour classes — `WalkCycle` is the second most placed class in the game, 90
+        // generic behavior classes — `WalkCycle` is the second most placed class in the game, 90
         // things — so this one native is most of what makes a level look inhabited.
         s.Ready();
         var (scenes, where, files) = Enter(s, "P1_MON2", player: true, minds: true);
@@ -474,14 +474,14 @@ public class ActorNativeTests(Scripts s)
     }
 
     /// <summary>
-    /// **London's police go round — a repair** (`Repairs.ClosedRound`). Their rounds end on the
+    /// London's police go round — a repair (`Repairs.ClosedRound`). Their rounds end on the
     /// keyframe they start on, so after one lap the script's next order is a walk of no length,
     /// which 1.1's walker refuses without an `arrived` (under a tenth of a unit) — and
     /// nothing asks again, so 1.1's bobbies stop for good on their first keyframe.
     /// In play the police in London do not keep patrolling; and on the question of
     /// keeping it, guards and police should patrol instead of just standing there.
     ///
-    /// The third bobbie is a different defect and is **not** repaired: his third keyframe is 240
+    /// The third bobbie is a different defect and is <b>not</b> repaired: his third keyframe is 240
     /// units under the street, where `SendActorToPos` finds no ground (the ground lookup looks down, never
     /// up), so he walks one leg and stands — as 1.1's does.
     /// </summary>
@@ -532,6 +532,27 @@ public class ActorNativeTests(Scripts s)
         Assert.Equal(1, heard);
         scenes.Step(1f / 30f);
         Assert.Equal(1, heard);                   // once
+        scenes.Leave();
+        files.Dispose();
+    }
+
+    /// <summary>An arrival is the world's trigger: the walker its subject, the frame its first number.</summary>
+    [Fact]
+    public void An_arrival_is_the_world_s_trigger_with_its_frame()
+    {
+        s.Ready();
+        var (scenes, where, files) = Enter(s, "P1_OTDY", player: true, minds: true);
+        var thing = where.Player!.Thing;
+        var self = s.Runtime!.NewThingRef("CodexActor", thing.Guid);
+        var world = where.Guids.Platform;
+        var heard = new List<Vitomir.Platform.Core.Trigger>();
+        world.Story.On(ClassicTriggers.Arrived, t => { if (t.Subject == thing.Entity) heard.Add(t); });
+        float[] here = [thing.Position.X, thing.Position.Y, thing.Position.Z];
+
+        Assert.True(Bln(Call(s, "CodexActor.SendActorToPos", self, here, 90f)));
+        scenes.Step(1f / 30f);
+        var arrival = Assert.Single(heard);
+        Assert.Equal((world.PlaceOf(where), Vitomir.Platform.Core.EntityId.None, 0.0), (arrival.Place, arrival.Other, arrival.A));
         scenes.Leave();
         files.Dispose();
     }
@@ -707,10 +728,10 @@ public class ActorNativeTests(Scripts s)
     }
 
     /// <summary>
-    /// **The scripts' "current player" is whoever is steered**, and the party
+    /// The scripts' "current player" is whoever is steered, and the party
     /// natives read the roster. With Wilhem taken over
     /// in the Monastery and talking to people, as in 1.1, a region answering only `causeGUID ==
-    /// GetCurrentPlayer()` and an enemy told `AISetTarget(GetCurrentPlayer())` follow the one steered.
+    /// GetCurrentPlayer()` and an enemy told `AISetTarget(GetCurrentPlayer())` follow the steered character.
     /// `SetCurrentPlayer` is the party's own take-over, which three shipped scenes use to hand the
     /// controls back to Christof.
     /// </summary>
@@ -767,10 +788,10 @@ public class ActorNativeTests(Scripts s)
     }
 
     /// <summary>
-    /// **The type verbs, which are how Christof stops being a vampire.** `darkAges.not` gives him
+    /// The type verbs, which are how Christof stops being a vampire. `darkAges.not` gives him
     /// `ACTOR_TYPE 0 VAMPIRE` and the first scene of the game, `CNVT_3_1`, calls
     /// `SetActorType(ACTOR_TYPE_HUMAN)` under the comment *"make him a human"* — the only
-    /// `SetActorType` call in all 467 shipped scripts. So the contract matters: the setter **rejects**
+    /// `SetActorType` call in all 467 shipped scripts. So the contract matters: the setter <b>rejects</b>
     /// anything outside 0..3 and leaves the stored type alone, and both verbs answer -1 rather than
     /// 0 when the thing is not a character — 0 being VAMPIRE, which is a wrong answer and not an
     /// error code.

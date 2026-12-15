@@ -10,13 +10,13 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Rpg;
 
 /// <summary>
-/// **Held fire with an automatic weapon.** 35 shipped attack animations — every one a modern-day
+/// Held fire with an automatic weapon. 35 shipped attack animations — every one a modern-day
 /// gun, flamethrower or chainsaw for Christof, Lily, Pink, Samuel, the Nosferatu gunmen and the
 /// London Giovanni — carry two tags around their `Fire` (or `Strike`): `RepeatTo` just before it and
 /// `Repeat` just after (Christof's Uzi: `RepeatTo` at frame 9, `Fire` at 10.67, `Repeat` at 19, of
 /// 39). When the play head reaches `Repeat` with the button still down and a
 /// <see cref="WeaponFlag.Repeatable"/> attack in hand, the steered character turns to what is under
-/// the pointer and the animation **jumps back to `RepeatTo`**, so the `Fire` tag comes round again:
+/// the pointer and the animation <b>jumps back to `RepeatTo`</b>, so the `Fire` tag comes round again:
 /// one shot a loop, for as long as the button is held, with the aim following the mouse. Let go and
 /// the animation plays out and the attack ends as any other does.
 ///
@@ -37,7 +37,7 @@ public static class HeldFire
     /// the input layer leave it on the steered character each frame (<see cref="Actor.Pointing"/>)
     /// instead, as it does for <see cref="SwingRepeat"/>.
     /// </summary>
-    /// <param name="Held">The **left** button (the first binding) **or** the middle one
+    /// <param name="Held">The <b>left</b> button (the first binding) <b>or</b> the middle one
     /// (the third) is down.</param>
     /// <param name="Under">What the pointer is resting on — the rollover pass's own answer,
     /// so exactly what the cursor offers.</param>
@@ -61,34 +61,34 @@ public static class HeldFire
     public const float NoTag = -1f;
 
     /// <summary>
-    /// **The `Repeat` tag** (the dispatcher sends only a character or a party member).
+    /// The `Repeat` tag (the dispatcher sends only a character or a party member).
     /// Nothing happens unless all of these hold:
     /// <list type="bullet">
     /// <item>the character is the one being steered (`GetCurrentControl`);</item>
     /// <item>it is in the attack (<see cref="ActionMode.Swing"/>, 5);</item>
     /// <item>it is answering to orders — not the party's selected member with its mind in charge
     /// (<see cref="CastInput.Refused"/>);</item>
-    /// <item>the weapon's **current** attack is <see cref="WeaponFlag.Repeatable"/> (0x4) — the 26
+    /// <item>the weapon's <b>current</b> attack is <see cref="WeaponFlag.Repeatable"/> (0x4) — the 26
     /// automatic templates: the pistols and revolvers, the Uzis, the assault rifles, the chainguns,
     /// the flamethrowers and the chainsaws. The shotgun, the rifles and the rocket launcher are not;</item>
     /// <item>the left or the middle button is down (<see cref="Pointer.Held"/>).</item>
     /// </list>
     /// Then the aim:
     /// <list type="bullet">
-    /// <item>an attack **on a thing** goes on only while the pointer is still on **that** thing
+    /// <item>an attack <b>on a thing</b> goes on only while the pointer is still on <b>that</b> thing
     /// (the target is the thing under the pointer) — sweep off it and the loop stops, the animation playing out.
     /// The character turns to it;</item>
-    /// <item>an attack **on a point** (no target thing) takes the ground under the pointer
+    /// <item>an attack <b>on a point</b> (no target thing) takes the ground under the pointer
     /// as its new point and turns to it — so the stream of fire follows the
     /// mouse across the floor. No ground under the pointer, no loop.</item>
     /// </list>
     /// And the loop: the action channel's play head goes back to the animation's `RepeatTo` frame
     /// (an animation without one does not loop), and the character is busy for the attack's
     /// `RELOADTIME` from now — which is what keeps the attack from ending under it
-    /// (the swing's end waits for the busy time). **The turn comes first and happens whatever the frame
-    /// turns out to be.** A player's machine in a network game, having jumped back itself, sends the
+    /// (the swing's end waits for the busy time). <b>The turn comes first and happens whatever the frame
+    /// turns out to be.</b> A player's machine in a network game, having jumped back itself, sends the
     /// host order 0x1e with the target and the point, and the host jumps its own copy back
-    /// (<see cref="JumpBack"/>). **Ours** on a player's machine: the attack is the host's, so
+    /// (<see cref="JumpBack"/>). <b>Vitomir's own</b> on a player's machine: the attack is the host's, so
     /// the loop there does not ask for <see cref="ActionMode.Swing"/> — the tag crossed on the action
     /// channel stands for it (the host's strike message 0xc does put this machine's character in the
     /// swing, `Net.NetArms`, as 1.1's).
@@ -107,7 +107,7 @@ public static class HeldFire
 
         Vector3 at;
         // The target is looked up by id; one that has left the world is nobody, and the
-        // attack is on the point. **Ours:** Vitomir holds the thing rather than its id, so a gone
+        // attack is on the point. **Vitomir's own:** Vitomir holds the thing rather than its id, so a gone
         // target is let go here, which is what every later look-up of the id would have found.
         if (me.Target is { InWorld: false }) me.Target = null;
         if (me.Target is { } target)
@@ -136,7 +136,7 @@ public static class HeldFire
     /// The host's arm of order 0x1e when the character is already in the attack
     /// (<see cref="ActionMode.Swing"/>): the action channel's play head back to the `RepeatTo` frame
     /// (tag type 0x11, the tags passed forgotten), so the `Fire` tag comes round again on the
-    /// host. Unlike the tag's own loop it sets **no** busy time. False when nothing is playing or the
+    /// host. Unlike the tag's own loop it sets <b>no</b> busy time. False when nothing is playing or the
     /// animation has no `RepeatTo`.
     /// </summary>
     public static bool JumpBack(WorldThing thing)

@@ -8,11 +8,11 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A drop on a worn weapon slot, read to the end** (a comparison with 1.1's first gap;
+/// A drop on a worn weapon slot, read to the end (a comparison with 1.1's first gap;
 /// <see cref="WearDrop"/>). The weargrids' count sees a two-handed weapon in both weapon
 /// grids, and the swap takes the displaced item off before the carried one is equipped —
 /// so a torch dropped beside a two-hander, and a two-hander dropped
-/// beside a torch, are **swaps** in 1.1, where Vitomir had refused both. "I can't wear that"
+/// beside a torch, are <b>swaps</b> in 1.1, where Vitomir had refused both. "I can't wear that"
 /// (`vox_cannotwear`) is kept for an equip that still refuses once the drop's own tests
 /// have passed; a character who may not use the item at all is refused first, with no word.
 /// Real templates, because the two-hand rule reads the weapon in the hand.

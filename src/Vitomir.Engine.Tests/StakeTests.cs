@@ -10,7 +10,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The stake**: a staking critical on a vampire (melee or shot) rolls
+/// The stake: a staking critical on a vampire (melee or shot) rolls
 /// against `STAKEPROTECTION` and stakes instead of harming; the stake comes out by itself
 /// after twenty seconds; and a friend can pull it out sooner
 /// (its tick and the pull). Earlier, a staking critical simply landed doubled
@@ -70,7 +70,7 @@ public class StakeTests
     }
 
     /// <summary>
-    /// The roll is a whole number out of a hundred, and it must be **above** the protection
+    /// The roll is a whole number out of a hundred, and it must be <b>above</b> the protection
     /// (strictly): a roll of 0 never stakes, and a protection of 100 is
     /// proof against everything.
     /// </summary>
@@ -147,7 +147,7 @@ public class StakeTests
     }
 
     /// <summary>
-    /// **Pulling it out**: the friend walks up, is put 60 in front
+    /// Pulling it out: the friend walks up, is put 60 in front
     /// of the victim, and the stake comes out at once. Refused on somebody not staked (1) and on
     /// oneself (0).
     /// </summary>

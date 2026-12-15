@@ -7,7 +7,7 @@ using Vitomir.Engine.Rpg;
 namespace Vitomir.Engine.World;
 
 /// <summary>
-/// **The stealth fade** (from the thing draw, in the world and in the mirror
+/// The stealth fade (from the thing draw, in the world and in the mirror
 /// alike): how a thing looks to the viewer — the character the player is steering.
 /// The thing's stealth right now (<see
 /// cref="Sight.StealthOf"/>) against the viewer's perception:
@@ -39,7 +39,7 @@ public static class StealthFade
 
     /// <summary>
     /// The fade <paramref name="viewer"/> sees <paramref name="thing"/> with, or null when he cannot
-    /// see it at all. <b>Ours:</b> with no viewer (the engine asserts one) everything is drawn.
+    /// see it at all. <b>Vitomir's own:</b> with no viewer (the engine asserts one) everything is drawn.
     /// </summary>
     public static float? Of(WorldThing thing, WorldThing? viewer, bool storyteller = false)
     {
@@ -54,7 +54,7 @@ public static class StealthFade
     }
 
     /// <summary>
-    /// Whether the thing draw draws nothing of <paramref name="thing"/> in <paramref name="place"/>: the
+    /// Returns whether the thing draw draws nothing of <paramref name="thing"/> in <paramref name="place"/>: the
     /// steered character cannot see it — or cannot see what it rides (a torch in a hidden hand goes
     /// with the hand: the draw of a thing's children is skipped with it).
     /// </summary>
@@ -75,7 +75,7 @@ public static class StealthFade
     }
 
     /// <summary>
-    /// Whether the Storyteller's seat is taken (the host's `Session.Seated`) — then every hidden
+    /// Returns whether the Storyteller's seat is taken (the host's `Session.Seated`) — then every hidden
     /// character is drawn whole (1.0), past the viewer's own half and a friend's (as in 1.1, and the
     /// renderer was not told the seat).
     /// </summary>

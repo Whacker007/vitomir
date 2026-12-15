@@ -26,22 +26,22 @@ public sealed partial class Location
     /// <summary>The scene's range moved by <paramref name="by"/>, its things having been given their saved numbers.</summary>
     internal void ShiftScene(int by) => SceneGuids = (SceneGuids.First + by, SceneGuids.End + by);
 
-    /// <summary>Whether <paramref name="guid"/> is one the scene numbered as it was read.</summary>
+    /// <summary>Returns whether <paramref name="guid"/> is one the scene numbered as it was read.</summary>
     public bool FromScene(int guid) => guid >= SceneGuids.First && guid < SceneGuids.End;
 
     /// <summary>
     /// Numbers a place's things as 1.1 makes them, from the one counter.
     ///
-    /// **The player first, when one is being made.** 1.1 makes a new game's player at the
+    /// <b>The player first, when one is being made.</b> 1.1 makes a new game's player at the
     /// chronicle's start, before any place is read, and its making
     /// takes the kit first — each `.NPC` `item` line is made and an equipped
     /// sword hangs its blade trail — then the fallback
     /// weapon (<see cref="SpendFallback"/>), then the player: `CuthbertLetter` 1, broadsword 2,
-    /// Christof **5**, as in every game and save of 1.1. The kit is given later here (the harness gives it
+    /// Christof <b>5</b>, as in every game and save of 1.1. The kit is given later here (the harness gives it
     /// once the place stands), so its numbers are held for it (<see cref="ThingGuids.Hold"/>). A
     /// player arriving by a journey keeps the number it has (<see cref="ThingGuids.Arriving"/>).
     ///
-    /// **Then the scene, in its order** (the world scene's things, then the chapter's),
+    /// <b>Then the scene, in its order</b> (the world scene's things, then the chapter's),
     /// each character first spending a number on its fallback weapon.
     /// </summary>
     static (int First, int End) NumberThings(WorldThing[] things, int playerAt, ThingGuids guids,
@@ -94,9 +94,9 @@ public sealed partial class Location
     /// <summary>
     /// A character's fallback weapon is a thing in 1.1: the template tag 0x5d (`WEAPON` on an actor)
     /// is read by the weapon tag, which makes a thing of the template it names — unless a save
-    /// is being read — while the character is still being built, so it takes the number **before**
+    /// is being read — while the character is still being built, so it takes the number <b>before</b>
     /// its character's own. Vitomir keeps the fallback weapon as the actor's
-    /// <see cref="Actor.DefaultWeapon"/> and makes no thing of it (ours), but spends the number, which
+    /// <see cref="Actor.DefaultWeapon"/> and makes no thing of it (Vitomir's own), but spends the number, which
     /// is what keeps every GUID after it where 1.1 has it: the convent's szlachta are 99 and 101, their
     /// claws 98 and 100, and Old Town's knights 271 and 273.
     /// </summary>

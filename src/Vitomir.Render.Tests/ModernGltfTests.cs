@@ -5,14 +5,14 @@ using System.Numerics;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Vitomir.Render.Modern;
+using Vitomir.Platform.Render.Modern;
 
 namespace Vitomir.Render.Tests;
 
 /// <summary>
-/// The modern path's glTF reader (<see cref="GltfReader"/>, ours) on small files written here: the node
+/// The modern path's glTF reader (<see cref="GltfReader"/>, Vitomir's own) on small files written here: the node
 /// tree's transforms and the change to the engine's axes and units, accessors of every shape it meets
-/// (strided, normalised, sparse, missing), materials with every field, embedded PNGs and the binary
+/// (strided, normalized, sparse, missing), materials with every field, embedded PNGs and the binary
 /// <c>.glb</c> container. No GPU and no game files.
 /// </summary>
 public class ModernGltfTests
@@ -313,9 +313,31 @@ public class ModernGltfTests
     }
 
     [Fact]
+    public void Glass_reads_KHR_materials_transmission_its_factor_and_map_and_a_file_that_requires_it_is_not_warned_of()
+    {
+        var b = Textured();
+        var mat = (JsonObject)b.Root["materials"]![0]!;
+        mat["extensions"]!["KHR_materials_transmission"] = new JsonObject
+        {
+            ["transmissionFactor"] = 0.85, ["transmissionTexture"] = new JsonObject { ["index"] = 0, ["texCoord"] = 1 },
+        };
+        b.Root["extensionsRequired"] = new JsonArray("KHR_materials_transmission");
+        var scene = Read(b.Gltf());
+        var m = Assert.Single(scene.Materials);
+        Assert.Equal(0.85f, m.Transmission);
+        Assert.Equal(new GltfTextureSlot(0, 1), m.TransmissionTexture);
+        Assert.Equal(GltfAlphaMode.Mask, m.AlphaMode);   // its alpha mode is the file's: coverage
+        Assert.True(m.SeenThrough);
+        Assert.DoesNotContain(scene.Warnings, w => w.Contains("required extension"));
+        // Without the extension: no transmission, and a MASK material is not seen through.
+        var plain = Assert.Single(Read(Textured().Gltf()).Materials);
+        Assert.Equal((0f, false, false), (plain.Transmission, plain.TransmissionTexture.Present, plain.SeenThrough));
+    }
+
+    [Fact]
     public void A_glb_read_with_its_images_deferred_has_the_same_triangles_and_decodes_the_same_pixels_when_asked()
     {
-        // Ours (the cook's way): the binary chunk read a view at a time, the PNG left undecoded until wanted.
+        // Vitomir's (the cook's way): the binary chunk read a view at a time, the PNG left undecoded until wanted.
         var path = Path.Combine(Path.GetTempPath(), $"vitomir-deferred-{Guid.NewGuid():N}.glb");
         File.WriteAllBytes(path, Textured().Glb());
         try

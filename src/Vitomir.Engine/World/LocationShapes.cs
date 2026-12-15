@@ -6,7 +6,7 @@ namespace Vitomir.Engine.World;
 public sealed partial class Location
 {
     /// <summary>
-    /// Whether a model of that name can be loaded here — what the engine's model cache would answer.
+    /// Returns whether a model of that name can be loaded here — what the engine's model cache would answer.
     /// With no files to look in (a place built for a test), every name can.
     /// </summary>
     public bool CanLoadModel(string model) => Files is null || Mesh.Model(model, Files) is not null;
@@ -14,12 +14,12 @@ public sealed partial class Location
     /// <summary>
     /// The thing's geometry made again from its <see cref="WorldThing.Model"/> and
     /// <see cref="WorldThing.MotionSet"/> as they are now — the shape change's swap of the render model
-    /// and the motion set. Unlike <see cref="SetModel"/>, **nothing it was
-    /// playing carries over**: the engine's shape change puts a freshly loaded model in, whose mixer
+    /// and the motion set. Unlike <see cref="SetModel"/>, <b>nothing it was
+    /// playing carries over</b>: the engine's shape change puts a freshly loaded model in, whose mixer
     /// is empty, and then chooses the locomotion, which the caller does.
     ///
     /// The mesh is one per place, so the old geometry's slot in <see cref="Drawn"/> is retired and the
-    /// new geometry appended, as <see cref="SetModel"/> does (ours: the engine draws each thing on
+    /// new geometry appended, as <see cref="SetModel"/> does (Vitomir's own: the engine draws each thing on
     /// its own and needs no such step).
     /// </summary>
     public void Reshape(WorldThing thing)

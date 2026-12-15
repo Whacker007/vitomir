@@ -5,7 +5,7 @@ using Vitomir.Engine.Ui;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A script's floating text as 1.1 puts it up** (`Codex.DisplayFloatText`): the native passes the
+/// A script's floating text as 1.1 puts it up (`Codex.DisplayFloatText`): the native passes the
 /// floating text one number short, so the script's x is the pane's lines, its y where the pane stands across, its scroll
 /// speed where it stands up the screen, and nothing rises. Age of Redemption's lines are written against exactly that.
 /// </summary>
@@ -16,7 +16,7 @@ public class ScriptedCaptionTests
     [Fact]
     public void Age_of_Redemptions_lines_stand_at_the_left_one_under_another_and_do_not_rise()
     {
-        // `DisplayFloatText(me, "Blood Type: …", 0, 0, 10, 1000, 0, 0, 180)` and its neighbours at 200 and 170.
+        // `DisplayFloatText(me, "Blood Type: …", 0, 0, 10, 1000, 0, 0, 180)` and its neighbors at 200 and 170.
         var top = Captions.Scripted("Blood Attributes", 0, 0, 10, 1000, 0, 0, 200, Measure, nowMs: 5000)!;
         var next = Captions.Scripted("Blood Type: A", 0, 0, 10, 1000, 0, 0, 180, Measure, nowMs: 5000)!;
         Assert.Equal((10f, 200f), (top.X, top.Y));

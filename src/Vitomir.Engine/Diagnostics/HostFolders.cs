@@ -5,12 +5,12 @@
 namespace Vitomir.Engine.Diagnostics;
 
 /// <summary>
-/// **The folders a host gives the game for its run**: the player's own folder (settings, saves, the multiplayer
+/// The folders a host gives the game for its run: the player's own folder (settings, saves, the multiplayer
 /// characters, logs, screenshots), the folder its installed <c>vitomir.ini</c> layer is read from, and the folder for what
 /// can be made again (the scripts' compiled cache). <c>vitomir-tools</c> gives none, and everything stays where it always was
 /// (<see cref="Diag.UserDataFolder"/>: <c>%LOCALAPPDATA%\Vitomir</c> or <c>VITOMIR_USERDATA</c>; the installed layer beside
 /// the program; the cache in the Vitomir home). The Classic module under the platform's program gives the module's own
-/// (its user folder, its own read-only folder, its cache folder: the platform's <c>LoopContext</c>), once, before the
+/// (its user folder, its own read-only folder, its cache folder: the program's <c>IProgram.Folders</c>), once, before the
 /// controller's first run; the engine's every reader of those places asks here first.
 /// </summary>
 public static class HostFolders

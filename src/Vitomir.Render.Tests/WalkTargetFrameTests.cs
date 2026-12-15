@@ -47,7 +47,7 @@ public class WalkTargetFrameTests(Headless h)
 
     /// <summary>
     /// A fresh ring adds light to the frame, and an old one adds less: the fade is the vertex
-    /// colour going to black under an additive blend, so brightness is the thing to measure.
+    /// color going to black under an additive blend, so brightness is the thing to measure.
     /// </summary>
     [Fact]
     public void The_ring_lights_the_floor_and_dims_as_it_goes()
@@ -69,7 +69,7 @@ public class WalkTargetFrameTests(Headless h)
     /// <summary>
     /// Once its second is up it adds nothing at all.
     ///
-    /// Measured against the device's **own** noise rather than byte for byte: this container's
+    /// Measured against the device's <b>own</b> noise rather than byte for byte: this container's
     /// software Vulkan does not draw the first frame of a device quite like the rest (see
     /// `FrameTests.A_level_draws_the_same_frame_twice`), so two renders of the same view can differ
     /// by a handful of levels for reasons that have nothing to do with the ring. The baseline is

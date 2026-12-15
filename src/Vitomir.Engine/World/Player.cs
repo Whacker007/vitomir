@@ -16,7 +16,7 @@
 // There are two ways to drive the character. **Click-to-move** is the original's: a point and a
 // piece of ground go to <see cref="WalkTo"/>, which searches the path graph and leaves a route
 // behind, and <see cref="Follow"/> then walks it a leg at a time the way the engine's walker does.
-// **Free movement** is ours — <see cref="Move"/>, driven by the keyboard — and it cancels any route
+// **Free movement** is Vitomir's own — <see cref="Move"/>, driven by the keyboard — and it cancels any route
 // the moment it is used, because two things steering one character is how a walker gets stuck.
 using System.Numerics;
 using Vitomir.Engine.Anim;
@@ -48,13 +48,13 @@ public sealed class Player
     public float Speed { get; private set; }
 
     /// <summary>
-    /// Walked by a player's keyboard from another machine (`GameServer.Steer`, ours): its follow, which has no route, leaves the
+    /// Walked by a player's keyboard from another machine (`GameServer.Steer`, Vitomir's own): its follow, which has no route, leaves the
     /// walk to the push (<see cref="Follow"/>).
     /// </summary>
     public bool Driven { get; set; }
 
     /// <summary>
-    /// How far the character actually got last step, as a speed. Ours, for the walk reports: a
+    /// How far the character actually got last step, as a speed. Vitomir's own, for the walk reports: a
     /// walker grinding along a wall covers less ground than it was told to, and this is the number
     /// that says so. The engine keeps no such field.
     /// </summary>
@@ -159,16 +159,16 @@ public sealed class Player
     }
 
     /// <summary>
-    /// Which sector it is standing in — the sector of its **feet**, as `SetPosition` finds it
+    /// Which sector it is standing in — the sector of its <b>feet</b>, as `SetPosition` finds it
     /// (<see cref="SectorSearch"/>), which is the thing's own sector:
     /// what it is lit from, and where the body tests start looking. Earlier, this was
-    /// the sector of a point 16 units up (ours), which put a character standing where a sector ends a
+    /// the sector of a point 16 units up (Vitomir's own), which put a character standing where a sector ends a
     /// few units over the floor into the one above — the monastery's corridors, where 1.1's save has
     /// the party in the lower one.
     /// </summary>
     public int Sector { get; private set; } = -1;
 
-    /// <summary>Whether the character's body is clear of everything solid if it stands here.</summary>
+    /// <summary>Returns whether the character's body is clear of everything solid if it stands here.</summary>
     public bool Fits(Vector3 feet) => Solid?.Fits(feet, Radius, Sector) ?? true;
 
     /// <summary>
@@ -176,8 +176,8 @@ public sealed class Player
     /// dimensions, as <c>StartWalk</c> sets it and a slide re-aims it. The
     /// thing test needs it, because a thing only blocks when it is ahead of the move —
     /// which is how you walk back out of something you are already standing in. The slide's own
-    /// step does **not** change it: the engine asks about the slid-to point with the leg's direction
-    /// (until then this was the slide's). The keyboard's step, which is ours, sets it flat.
+    /// step does <b>not</b> change it: the engine asks about the slid-to point with the leg's direction
+    /// (until then this was the slide's). The keyboard's step, which is Vitomir's own, sets it flat.
     /// </summary>
     Vector3 moveDirection;
 
@@ -193,7 +193,7 @@ public sealed class Player
     public Action? Jammed { get; set; }
 
     /// <summary>
-    /// Whether the character can stand here: clear of the level, and clear of everything placed in
+    /// Returns whether the character can stand here: clear of the level, and clear of everything placed in
     /// it. This is the predicate the walk map slides against, so a barrel turns a straight walk into
     /// a walk along the barrel rather than a stop.
     /// </summary>
@@ -205,19 +205,19 @@ public sealed class Player
         // edges are tight (link flags 1 and 2, which pull the crossing point in by the walker's own
         // radius). Nor is the ground: a route step goes where the leg goes (`WalkMap.Stride`),
         // so what keeps a walker out of a wall is the route itself. The keyboard's step, which is
-        // ours, still stops where the ground runs out (`WalkMap.Move`).
+        // Vitomir's own, still stops where the ground runs out (`WalkMap.Move`).
         //
         // The keyboard used to test the body as well. Measured, that refuses 42.5% of the walkable
         // ground in the game — every staircase among it, because the test rings the feet at radius
         // 32 and a stair's own riser is inside that ring — while the walk graph alone puts a
-        // walker's centre inside solid geometry 0.8% of the time. It is available as a Fix for
+        // walker's center inside solid geometry 0.8% of the time. It is available as a Fix for
         // anyone who wants the margin, its body standing on the steps (DriveBody).
         if (!onRoute && Fixes.Current.BodyCollision && Solid is not null && !DriveBody.Fits(Solid, Thing.Position, feet, Radius, Sector)) return false;
         if (Props is null) return true;
         // The flood starts from the sector **the new feet** are in (the body test's sector search, then
         // The walker's own when its planes still hold the point, else the first in the
         // level's order that does, else its own again — `SectorSearch.Of`. Earlier, this asked
-        // `Collision.SectorAt` sixteen units up, which is ours and in the first monastery's hall
+        // `Collision.SectorAt` sixteen units up, which is Vitomir's and in the first monastery's hall
         // answers a sector whose flood never reaches the one both characters stand in — so a
         // Cappadocian walked straight through Christof and stood inside him (a play-test).
         var blocker = Ahead(feet);
@@ -227,7 +227,7 @@ public sealed class Player
 
     /// <summary>
     /// The engine's body test on its own: the nearest thing that would stop the walker
-    /// at <paramref name="feet"/> — ahead of where it stands **now** along its move direction — with
+    /// at <paramref name="feet"/> — ahead of where it stands <b>now</b> along its move direction — with
     /// the flood started from the sector those feet are in.
     /// </summary>
     WorldThing? Ahead(Vector3 feet)
@@ -245,7 +245,7 @@ public sealed class Player
     public Vector3 Destination { get; private set; }
 
     /// <summary>
-    /// How many times this walker, made with no ground under it, looked for a route once it found its feet (ours, the
+    /// How many times this walker, made with no ground under it, looked for a route once it found its feet (Vitomir's own, the
     /// quality of life <c>spawnwalls</c>, <see cref="Qol.SpawnWalls"/>); 1.1 walks on along its straight leg. For the tests and the reports.
     /// </summary>
     public int Replanned { get; private set; }
@@ -256,9 +256,9 @@ public sealed class Player
     /// </summary>
     public bool Walking => leg > 0f || retryIn > 0f;
     /// <summary>
-    /// **Moving at all** — what the engine's own test asks (a walk in progress, or a
+    /// Moving at all — what the engine's own test asks (a walk in progress, or a
     /// physics velocity): a route (<see cref="Walking"/>), or the keyboard driving the character,
-    /// which is ours and has no route (<see cref="Move"/> sets <see cref="Speed"/> while a key is
+    /// which is Vitomir's and has no route (<see cref="Move"/> sets <see cref="Speed"/> while a key is
     /// held). The idle flourish is refused while this is true.
     /// </summary>
     public bool Moving => Walking || Speed > 0f;
@@ -291,17 +291,17 @@ public sealed class Player
     int stalls;
 
     /// <summary>
-    /// How many half-second waits it takes to give up on a route. **The engine has no such number**
+    /// How many half-second waits it takes to give up on a route. <b>The engine has no such number</b>
     /// — a walker it cannot get anywhere stands and retries for ever, which is what an enemy that
-    /// never reaches you is doing. This one is ours, so that a test finishes — and it is the player's:
+    /// never reaches you is doing. This one is Vitomir's own, so that a test finishes — and it is the player's:
     /// a click, the held button and the host's order for a client's character give up after six (the
     /// decision).
     /// </summary>
     public const int GiveUpAfter = 6;
 
     /// <summary>
-    /// How many half-second waits an **AI's** walk takes to give up — every walk a mind orders through
-    /// the move order (<see cref="Ai.Minds"/>' <c>Go</c>, which passes <c>mind: true</c>). **Ours**:
+    /// How many half-second waits an <b>AI's</b> walk takes to give up — every walk a mind orders through
+    /// the move order (<see cref="Ai.Minds"/>' <c>Go</c>, which passes <c>mind: true</c>). <b>Vitomir's own</b>:
     /// 1.1's walker never gives up, and Vitomir's gives up at ten
     /// over the player's six until an overhauled AI, a switch for later, settles it.
     /// </summary>
@@ -318,7 +318,7 @@ public sealed class Player
     public int Patience => patience;
 
     /// <summary>
-    /// A walk that never gives up, which is every walk to the engine. Ours only for the walks a
+    /// A walk that never gives up, which is every walk to the engine. Vitomir's only for the walks a
     /// script orders (`SendActorToPos`): nothing else will ever order that walk again, so giving up
     /// on it stops a patrol for good where 1.1's would stand and retry until whatever was in the
     /// way moved. The AI's walks and the player's clicks keep <see cref="GiveUpAfter"/>, because
@@ -336,7 +336,7 @@ public sealed class Player
     /// A persistent walk that has lost its route — a detour it could not come back from — stands
     /// for half a second (the engine's own wait) and orders itself again from
     /// wherever it is, for as long as it takes. The engine's exact bookkeeping at that point is not
-    /// read; "stand, and try again" is its behaviour everywhere else a walker cannot get on.
+    /// read; "stand, and try again" is its behavior everywhere else a walker cannot get on.
     /// </summary>
     void StandAndRetry()
     {
@@ -367,18 +367,18 @@ public sealed class Player
     /// free-spot test, the ground under a walker that has none and the clamp — and then the
     /// walker's own `simWalker::WalkTo` (<see cref="Walk"/>). Three outcomes, all the
     /// original's: the goal is on the ground the character already stands on, so it walks straight
-    /// at it; a route came back; or nothing came back, and **nothing is touched** — the character
+    /// at it; a route came back; or nothing came back, and <b>nothing is touched</b> — the character
     /// goes on doing whatever it was doing, the route it was walking included.
     ///
     /// <paramref name="run"/> overrides the 300-unit rule (<see cref="RunBeyond"/>): the
     /// move order's own flags decide instead.
     ///
-    /// <paramref name="refuseOccupied"/> is **off by default, which is what the engine's own WalkTo
-    /// does**: it asserts, gates on the walker's state, runs the search and starts the leg, and it
+    /// <paramref name="refuseOccupied"/> is <b>off by default, which is what the engine's own WalkTo
+    /// does</b>: it asserts, gates on the walker's state, runs the search and starts the leg, and it
     /// never asks whether anything is standing at the destination. That question belongs one level
-    /// up, in the action code's **move order**: asked when the caller does **not** set flag
+    /// up, in the action code's <b>move order</b>: asked when the caller does <b>not</b> set flag
     /// `0x100`, a body query at the point (<see cref="FreeSpot"/>)
-    /// whose nearest hit, if it is not the walker, refuses the order **before anything is touched**.
+    /// whose nearest hit, if it is not the walker, refuses the order <b>before anything is touched</b>.
     /// Flag `0x8`, which this comment once had as the test, only turns the character to face the
     /// point. Of the sixteen callers of the move order only the approach
     /// carries `0x100`; every other one asks (the AI's walks through
@@ -394,7 +394,7 @@ public sealed class Player
     /// the script. Zero means "the usual rule".
     ///
     /// <paramref name="mind"/> says a mind ordered the walk, which gives up after
-    /// <see cref="MindGiveUpAfter"/> waits rather than the player's <see cref="GiveUpAfter"/> (ours).
+    /// <see cref="MindGiveUpAfter"/> waits rather than the player's <see cref="GiveUpAfter"/> (Vitomir's own).
     /// </summary>
     public bool WalkTo(Vector3 point, int node, bool? run = null, bool refuseOccupied = false,
                        float speed = 0f, bool clamp = true, bool persist = false, bool mind = false)
@@ -404,7 +404,7 @@ public sealed class Player
         // its last route (FreeSpot). It is asked at the order's own point, not the clamped one.
         Occupant = refuseOccupied ? FreeSpot.Taken(this, point) : null;
         if (Occupant is not null) return false;
-        // A client's move order goes to the host instead (kind 1). **Ours**: on a player's machine
+        // A client's move order goes to the host instead (kind 1). **In Vitomir**: on a player's machine
         // that predicts its own character (Net.OwnWalk), the same walk is started here too, at once, along the path the host will
         // find from the same place; the host's snapshots correct it (the host still decides where she is).
         if (Net.NetOrders.Forward(Thing, Net.OrderKind.Move, point: point, flags: run == true ? Net.ServerOrders.MoveRun : 0))
@@ -461,19 +461,19 @@ public sealed class Player
     /// `simWalker::WalkTo` itself: the search from where the walker stands, and the
     /// walk it starts. The order matters, and was Vitomir's own until then:
     /// <list type="bullet">
-    /// <item>**the speed is written first**, before anything is known;</item>
+    /// <item><b>the speed is written first</b>, before anything is known;</item>
     /// <item>a walker with no ground under it walks straight at the point, the waypoint and detour
     /// bits cleared (`&amp; ~0x2a`);</item>
-    /// <item>otherwise the search: **no way there answers 0 and touches nothing else**
+    /// <item>otherwise the search: <b>no way there answers 0 and touches nothing else</b>
     /// — the walker goes on along the route it had, at the new speed. Vitomir stopped the
     /// walker before it searched, so every refused order stood the character still: an enemy
     /// re-ordered every half second at a target on ground it cannot reach, a click at a place with
     /// no way to it;</item>
     /// <item>a goal on the ground it stands on is walked at straight, the waypoint and detour bits
     /// cleared (`&amp; ~0xa`);</item>
-    /// <item>a route **sets the waypoint bit and leaves the detour bit** — and the goal the
+    /// <item>a route <b>sets the waypoint bit and leaves the detour bit</b> — and the goal the
     /// detour holds — so a route ordered while the walker is stepping round
-    /// something ends by walking it **back to the goal it had been detouring towards**
+    /// something ends by walking it <b>back to the goal it had been detouring towards</b>
     /// (the step's tail, <see cref="Arrive"/>). A straight walk forgets it.</item>
     /// </list>
     /// The detour's own walk (<see cref="Detour"/>) and the return from it (<see cref="Resume"/>)
@@ -565,8 +565,8 @@ public sealed class Player
     }
 
     /// <summary>
-    /// **Stopped from outside** — by a script, the AI, a conversation, a teleport or the kill: drops
-    /// whatever route there was, and a character that was moving stands **at once**. 1.1's stop
+    /// Stopped from outside — by a script, the AI, a conversation, a teleport or the kill: drops
+    /// whatever route there was, and a character that was moving stands <b>at once</b>. 1.1's stop
     /// reselects the locomotion there and then when the walker was moving.
     /// So a conversation a script starts straight after its `Stop()` puts its talking
     /// animation over a standing character, and nothing puts the stand back over it a frame later.
@@ -595,7 +595,7 @@ public sealed class Player
         // Not `waitedForSomeone`: the engine's stop (`flags & 0xffffdfd0`) and WalkTo
         // both leave bit 0x40, and only a step that goes where it was aimed clears it
         // — so a walker that has waited for somebody once does not wait for them again
-        // under a fresh order until it has moved (ours cleared it on every order).
+        // under a fresh order until it has moved (Vitomir's cleared it on every order).
         wait = 0f; detouring = false; detourNode = -1;
         Destination = Thing.Position;
     }
@@ -629,12 +629,12 @@ public sealed class Player
     /// there — the engine's own threshold is a tenth of a unit.
     ///
     /// The distance and the direction are both worked out in three dimensions, as the engine does
-    /// (`StartWalk` normalises the full vector), and what is kept is the **flat part** of
+    /// (`StartWalk` normalizes the full vector), and what is kept is the <b>flat part</b> of
     /// that unit direction. That matters on stairs: a leg that climbs 16 units over 8 of ground is
     /// 17.9 long but only has 8 of ground to cover, and a flattened direction would walk the
     /// character straight past the step it was aiming at.
     ///
-    /// **It also turns the character to face where it is going, at once** — `StartWalk` calls the
+    /// <b>It also turns the character to face where it is going, at once</b> — `StartWalk` calls the
     /// same instant turn every "face" in the engine uses, and turns nothing
     /// afterwards: a walker faces each leg as it starts it and keeps that heading to the end of the
     /// leg. In 1.1 (Old Town by day) every walker and every
@@ -698,7 +698,7 @@ public sealed class Player
     /// <summary>
     /// How many times this walker has been held up — the engine's wait, called for a
     /// person in the way, for anything else, and for the tenth of a second after a detour's end.
-    /// **Each one scuffs**: a wait begun while walking says `stopmove` and the floor's scuff
+    /// <b>Each one scuffs</b>: a wait begun while walking says `stopmove` and the floor's scuff
     /// (then the surface's sound offset by 46), and its end says no
     /// `startmove`, because the walk bit stays set through it (`StartWalk` plays that only when the
     /// bit is clear). <see cref="Simulation"/>'s footfalls hear the count change (a comparison with 1.1;
@@ -748,7 +748,7 @@ public sealed class Player
         {
             // A character a player drives from another machine has no route: the push walks it (`GameServer.Steer`, by
             // `Move`) and its walk is the push's to start and stop. Put back to standing here, every frame, before the push
-            // walked it again, its walk started over each frame and it slid (ours, seen in play).
+            // walked it again, its walk started over each frame and it slid (Vitomir's own, seen in play).
             if (Driven) return;
             Speed = 0; Animate(); return;
         }
@@ -765,7 +765,7 @@ public sealed class Player
             // A walker that has waited starts its leg again from where it stands (the step calls
             // StartWalk on the leg's own goal once the wait runs out) — so it faces
             // the leg again, and a leg with nothing left of it is over. The waits already counted
-            // towards giving up (ours) still count: the fresh aim would otherwise forget them.
+            // towards giving up (Vitomir's own) still count: the fresh aim would otherwise forget them.
             int waited = stalls;
             if (!Aim(Target)) { if (Arrive() && Thing.Place is { } here) here.Arrived?.Invoke(Thing, 0); return; }
             stalls = waited;
@@ -815,7 +815,7 @@ public sealed class Player
     /// <summary>
     /// One tick of a flight: the walker's own step — the position plus the leg's unit
     /// direction times the distance, tested against the things in the way and nothing else — with no
-    /// ground to land on. Answers whether that was the end of the flight.
+    /// ground to land on. Returns whether that was the end of the flight.
     /// </summary>
     bool Fly(float distance, float seconds)
     {
@@ -861,9 +861,9 @@ public sealed class Player
     /// is; wait for a person to move; end a detour that has run its course; go round the long way;
     /// and failing all of that, wait half a second and try the whole thing again.
     ///
-    /// **The engine never gives up.** A walker that cannot get there stands and retries for ever,
+    /// <b>The engine never gives up.</b> A walker that cannot get there stands and retries for ever,
     /// which is what an enemy that never reaches you is doing. <see cref="GiveUpAfter"/> (a mind's walk
-    /// <see cref="MindGiveUpAfter"/>) is ours, so that a test finishes and a player is not left
+    /// <see cref="MindGiveUpAfter"/>) is Vitomir's own, so that a test finishes and a player is not left
     /// standing in the street.
     /// </summary>
     void Stuck(float distance, float seconds)
@@ -961,7 +961,7 @@ public sealed class Player
             // Nothing in the way one unit out that way, nor at the spot: the walker's own body test
             // twice, with the blocked leg's direction still in
             // direction — so what counts is what the walker counts, ahead of it. Earlier, this asked
-            // the move order's "is anybody standing there" (ours here), which a corpse or a dropped
+            // the move order's "is anybody standing there" (Vitomir's here), which a corpse or a dropped
             // sword behind the walker failed as surely as a man in front of it.
             var oneStep = Thing.Position + new Vector3(sideways, legRise);
             if (Ahead(oneStep) is not null || Ahead(candidate) is not null) continue;
@@ -1020,7 +1020,7 @@ public sealed class Player
     /// cross to the next waypoint while there is one; otherwise pick the real route up
     /// again if this was a detour; otherwise the walk is over and the character stops.
     /// </summary>
-    /// Answers whether that was the end of the walk — which is when the scripts hear about it.
+    /// Returns whether that was the end of the walk — which is when the scripts hear about it.
     bool Arrive()
     {
         // A flight has landed: find out what, if anything, is under it — without moving it, since a
@@ -1035,7 +1035,7 @@ public sealed class Player
 
     /// <summary>
     /// One tick of walking. <paramref name="direction"/> is where the player is pushing, in world
-    /// XY; it is normalised here, so holding two keys is not faster than one. The character turns
+    /// XY; it is normalized here, so holding two keys is not faster than one. The character turns
     /// towards where it is going at <see cref="TurnRate"/> rather than snapping, and its animation
     /// follows its speed.
     /// </summary>
@@ -1057,18 +1057,18 @@ public sealed class Player
             // that is not linked to where it started, and is refused, every frame, for good.
             // In driving mode at a sprint, Christof sometimes got stuck
             // on the lip of that doorway. Click-to-move never did, because a route's legs end on
-            // the shared edges. Driving is ours, so this is ours too.
+            // the shared edges. Driving is Vitomir's own, so this is Vitomir's too.
             var unit = Vector2.Normalize(direction);
             float left = want * seconds;
             int strides = Math.Max(1, (int)MathF.Ceiling(left / DriveStride));
             float each = left / strides;
             moveDirection = new Vector3(unit, 0f);
-            // Driving turns the character gradually, at TurnRate: ours, like driving itself. A route
+            // Driving turns the character gradually, at TurnRate: Vitomir's own, like driving itself. A route
             // turns it all at once as each leg starts (Aim).
             Turn(MathF.Atan2(-unit.X, unit.Y) * (180f / MathF.PI), seconds);
             for (int i = 0; i < strides; i++)
                 if (Advance(unit, each, seconds / strides, 0f) < each * 0.01f) break;   // nowhere to go
-            // A companion in the way steps aside (ours: Ai.Minds.MakeWay).
+            // A companion in the way steps aside (Vitomir's own: Ai.Minds.MakeWay).
             if (Blocked && BlockedBy is { } inTheWay) Thing.Place?.Minds?.MakeWay(Thing, inTheWay, unit);
         }
         Animate();
@@ -1089,7 +1089,7 @@ public sealed class Player
         var from = Thing.Position;
         var to = from + new Vector3(direction * distance, rise);
         // A route is walked the engine's way — to wherever the leg goes, the ground kept or found
-        // underneath by the engine's ray (WalkMap.Stride). Only the keyboard, which is ours, keeps to the ground.
+        // underneath by the engine's ray (WalkMap.Stride). Only the keyboard, which is Vitomir's own, keeps to the ground.
         var step = onRoute ? Map.Stride(Node, from, to, Clear, (int)Thing.Sector) : Map.Move(Node, from, to, Clear);
         // A route step is written whatever the ground (the step sets the position with no surface test
         // before it): a walker with no surface whose ray still finds none moves all the same, on
@@ -1145,7 +1145,7 @@ public sealed class Player
     /// Above this commanded speed a character plays its <c>run</c> cycle rather than its <c>walk</c>
     /// — 200 units a second, a double constant. It is an absolute
     /// number, not a comparison with the character's own walk speed, and that has consequences:
-    /// **129 of the 662 templates that have both a motion set and speeds run at 200 or less**, so
+    /// <b>129 of the 662 templates that have both a motion set and speeds run at 200 or less</b>, so
     /// they play their walking animation while running — every zombie (80), the old men (40), the
     /// half-corpse (15). One template, <c>ahzra</c>, walks at 220 and so plays its run cycle while
     /// walking. Christof walks 115 and runs 250, which is why the number is invisible on him.
@@ -1165,8 +1165,8 @@ public sealed class Player
     /// <summary>
     /// Which mode the character's stance adds to the one below. Each of the locomotion families is
     /// sixteen wide (<c>walk</c>, <c>walk_onehand</c>, <c>walk_axe2</c>…), and the engine takes the
-    /// offset from the weapon in the hand — its carry class — **but only for a
-    /// player-type character, one with no mind, or one whose mind is fighting** (AI mode 3,
+    /// offset from the weapon in the hand — its carry class — <b>but only for a
+    /// player-type character, one with no mind, or one whose mind is fighting</b> (AI mode 3,
     /// the locomotion's choice). So Christof and his companions (the party are player things) walk with their
     /// swords, and a knight on his rounds walks plain and takes up his halberd stance only once he
     /// is in a fight, exactly as in 1.1 (`stand` and `walk` in
@@ -1188,7 +1188,7 @@ public sealed class Player
     }
 
     /// <summary>
-    /// The carry class the **utility stance** replaces the weapon's with in the locomotion:
+    /// The carry class the <b>utility stance</b> replaces the weapon's with in the locomotion:
     /// no weapon, or one carried as class 0, is `util` (13); class 1 (one-handed) `util_onehand`
     /// (14); class 5 (a gun) `util_gun` (15); any other class stays what <see cref="Stance"/> says —
     /// which is 0 for a character that is not a player, has a mind and is not fighting, even though
@@ -1224,12 +1224,12 @@ public sealed class Player
     /// finally plain <c>walk</c>.
     ///
     /// <para>
-    /// **It is not run every frame.** Thirteen places call the locomotion's choice, and
+    /// It is not run every frame. Thirteen places call the locomotion's choice, and
     /// every one of them is an event: the walker starting, stopping or changing
     /// speed, a weapon going into the hand, the end of a conversation, a
     /// revive, a mind waking up, and a few more. So whatever else is on the
     /// motion channel — `listen` and `talk` in a conversation, and every motion a script plays with
-    /// `PlayActorMotion` — **stays there until the character's locomotion actually changes**.
+    /// `PlayActorMotion` — <b>stays there until the character's locomotion actually changes</b>.
     /// Vitomir used to call this on every frame, which put `stand` straight back over all of them:
     /// during the conversation, Christof and Wilhem did not animate their
     /// conversation modes. This now plays only when what it would choose changes (which is
@@ -1290,7 +1290,7 @@ public sealed class Player
     /// </summary>
     public void Reanimate() => Animate(force: true);
 
-    /// <summary>Whether <paramref name="mode"/> is one of the locomotion's moving modes: the walk, run and limp families, sixteen each (their weapons' and the utility stances).</summary>
+    /// <summary>Returns whether <paramref name="mode"/> is one of the locomotion's moving modes: the walk, run and limp families, sixteen each (their weapons' and the utility stances).</summary>
     public static bool Gait(int mode) =>
         mode is >= ModeWalk and < ModeWalk + 16
              or >= ModeRun and < ModeRun + 16
@@ -1299,7 +1299,7 @@ public sealed class Player
     /// <summary>
     /// The idle flourish: the character's <c>idle</c> — or its weapon's own,
     /// <c>idle_onehand</c> and the rest, sixteen modes on from <see cref="ModeIdle"/> by the same
-    /// <see cref="Stance"/> the locomotion uses — on the **motion** channel at 30 frames a second.
+    /// <see cref="Stance"/> the locomotion uses — on the <b>motion</b> channel at 30 frames a second.
     /// Nothing happens to a character that is moving, or whose set has no idle; 74 of the 214
     /// shipped sets have one, every one <c>noloop fidget</c>, and the fidget flag is what brings
     /// the stand back when it runs out (<see cref="ThingAnimation.FidgetTagType"/>). The utility
@@ -1323,7 +1323,7 @@ public sealed class Player
     }
 
     /// <summary>
-    /// How far either gait fix may move a rate: half speed to double. **Ours**, and chosen from the
+    /// How far either gait fix may move a rate: half speed to double. <b>Vitomir's own</b>, and chosen from the
     /// measurement rather than picked — <c>vitomir --gait</c> puts 97.7% of the game's walk modes
     /// and 82.5% of its run modes inside it. What falls outside is not a bad measurement but a
     /// shipped shortcut: 53 templates run at 250 on one animation drawn for 207, and a handful of
@@ -1350,7 +1350,7 @@ public sealed class Player
     /// </summary>
     /// <param name="switches">
     /// Which fixes are in force. Null takes <see cref="Fixes.Current"/>, which is what the game
-    /// does; a **test passes its own**, because installing the global would change what every other
+    /// does; a <b>test passes its own</b>, because installing the global would change what every other
     /// test running beside it sees.
     /// </param>
     public float RateFor(NmsMode mode, NadAnimation animation, int gait, float speed,

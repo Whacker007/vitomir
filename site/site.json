@@ -10,10 +10,14 @@
     { "file": "features", "menu": "Features", "description": "What Vitomir keeps of the original game, and what it adds." },
     { "file": "modding", "menu": "Modding", "description": "Mods and modules for Vitomir: what works now, the SDK, and what carries forward." },
     { "file": "faq", "menu": "FAQ", "description": "Questions players ask about Vitomir." },
-    { "file": "roadmap", "menu": "What's next", "description": "Where Vitomir is going after its first release." },
+    { "file": "roadmap", "menu": "What's next", "description": "Where Vitomir goes from here: the original game finished, and the reimagined campaign under way." },
     { "file": "support", "menu": "Support", "description": "How to support Vitomir: buy the game first." },
     { "file": "credits", "menu": "Credits", "description": "Who made Vitomir, and who helped." },
     { "file": "changelog", "menu": "Changes", "description": "What changed in each release of Vitomir." },
-    { "file": "licence", "menu": "Licence", "description": "Vitomir's licence, in plain words." }
+    { "file": "license", "menu": "License", "description": "Vitomir's license, in plain words." }
+  ],
+  // Pages that moved: the old address sends a visitor on to the new one (licence.html was the page's name until 2.0).
+  "moved": [
+    { "from": "licence", "to": "license" }
   ]
 }

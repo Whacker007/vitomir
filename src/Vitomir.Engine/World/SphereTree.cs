@@ -8,26 +8,26 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.World;
 
 /// <summary>
-/// **Which of a sector's planes a sphere counts against** — the tree
+/// Which of a sector's planes a sphere counts against — the tree
 /// walk, which the sphere's surface query (the light blobs, the explosion decals
 /// and the blob shadows) runs on each sector of its flood before
 /// it tests one surface. Its whole loop, which a first reading missed:
 /// <list type="number">
-/// <item>a sector with **no collision tree**  is passed over — no
+/// <item>a sector with <b>no collision tree</b>  is passed over — no
 /// shipped sector without a tree has a drawn surface (145 of 7,712, measured), so this never
 /// shows;</item>
 /// <item>the tree is walked from the root with the sphere: a leaf answers its solid bit;
 /// at a node the sphere wholly in front goes to the front child, wholly behind to the back child (the
-/// centre's distance from the node's plane against the radius); a sphere that
-/// straddles the plane walks **both**, front first, and each child that answers solid **marks the
-/// node's plane and its flip** (<c>plane ^ 1</c>) with the query's byte stamp (a table
+/// center's distance from the node's plane against the radius); a sphere that
+/// straddles the plane walks <b>both</b>, front first, and each child that answers solid <b>marks the
+/// node's plane and its flip</b> (<c>plane ^ 1</c>) with the query's byte stamp (a table
 /// a plane, the stamp bumped for each sector). A walk that answers nothing solid passes
 /// the sector over;</item>
 /// <item>then only a surface whose plane was marked is looked at — before the
 /// distance and the circle tests Vitomir already had.</item>
 /// </list>
 /// So a surface counts only when its plane splits the tree somewhere the sphere reaches, with solid
-/// on a side of it within the sphere. **Detail** surfaces are not in the collision tree: 69,554 of
+/// on a side of it within the sphere. <b>Detail</b> surfaces are not in the collision tree: 69,554 of
 /// the game's 83,519 drawn detail surfaces have a plane that is no node of their sector's tree
 /// (with 1,734 others, 71,288 of 835,193 drawn surfaces; measured), and in 1.1 a torch's
 /// light blob, an explosion's scorch and a character's blob shadow never land on them. Vitomir laid

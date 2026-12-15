@@ -13,7 +13,7 @@ namespace Vitomir.Classic;
 
 /// <summary>
 /// The host's half of <see cref="StoryFilm"/>: it opens the films with the player's FFmpeg, and while
-/// one shows it **is** the frame — the game loop hands it each frame whole and runs nothing of its own
+/// one shows it <b>is</b> the frame — the game loop hands it each frame whole and runs nothing of its own
 /// (state 1: no world, no interface). Escape or Space closes the film; the window's close
 /// ends the run. The picture is drawn on black at its own size, its top edge 25 lines down the
 /// 640×480 screen, through a <see cref="ScreenFrame"/> — the same black-and-a-pass
@@ -23,6 +23,7 @@ namespace Vitomir.Classic;
 sealed unsafe class FilmScreen : IDisposable
 {
     readonly IClassicHost host;
+    readonly IClassicLook gpu;
     readonly VideoPass pass;
     readonly ScreenFrame screen;
     readonly AudioOutput speakers;
@@ -44,16 +45,17 @@ sealed unsafe class FilmScreen : IDisposable
     /// <summary>Whether this run is a network game's (the host's or a player's), where `skipstoryfilms` does nothing.</summary>
     public Func<bool> Networked { get; set; } = () => false;
 
-    public FilmScreen(IClassicHost host, IClassicRenderer gpu, IClassicInterface backend, UiCanvas ui, GameFiles files, FFmpegTool? ffmpeg, GameAudio audio,
+    public FilmScreen(IClassicHost host, IClassicLook gpu, UiCanvas ui, GameFiles files, FFmpegTool? ffmpeg, GameAudio audio,
                       AudioOutput speakers, SoundTape? tape)
     {
         this.host = host;
+        this.gpu = gpu;
         this.files = files;
         this.ffmpeg = ffmpeg;
         this.speakers = speakers;
         this.tape = tape;
         pass = new VideoPass(ui);
-        screen = new ScreenFrame(gpu.Screen()) { After = backend.Of(pass) };
+        screen = new ScreenFrame(gpu) { After = new ListLayer(pass) };
         Film = new StoryFilm(name => Open(files, ffmpeg, name)) { Audio = audio };
     }
 
@@ -78,7 +80,7 @@ sealed unsafe class FilmScreen : IDisposable
     /// </summary>
     public bool Start(string name)
     {
-        // The QoL `skipstoryfilms` (ours): the film ends as it is asked for, as Escape on its first frame ends it — single
+        // The QoL `skipstoryfilms` (Vitomir's own): the film ends as it is asked for, as Escape on its first frame ends it — single
         // player only (Networked), a network game's films as they always were.
         if (Films.StorySkipped(Vitomir.Engine.World.Qol.Current, Networked()))
         {
@@ -91,7 +93,7 @@ sealed unsafe class FilmScreen : IDisposable
             waitingName = name;
             return true;
         }
-        // Ours: a second request in the same frame, or during a film, is not reachable in 1.1 (one
+        // Vitomir's own: a second request in the same frame, or during a film, is not reachable in 1.1 (one
         // request word, and state 1 runs no scripts); it is refused so its script hears at once.
         return false;
     }
@@ -106,7 +108,7 @@ sealed unsafe class FilmScreen : IDisposable
         pass.Top = Film.Top;
         pass.Times = film is VideoClip clip ? Films.TimesOf(clip.Source) : 1;   // a version made larger is drawn at 1.1's size (ours)
         pass.Enabled = true;
-        // The film is the whole frame, no world behind it: a sheet shorter than the picture is centred (ours).
+        // The film is the whole frame, no world behind it: a sheet shorter than the picture is centered (Vitomir's own).
         UiLayout.Seat = SheetSeat.Centre;
         begin = previous = InputTape.Clock(now);   // a tape's clock, from the frame's time
         var info = film.Info;
@@ -118,7 +120,7 @@ sealed unsafe class FilmScreen : IDisposable
     /// the window ends the run — anything else is swallowed, as 1.1's state 1 reads no other input),
     /// the picture brought up to the clock, drawn, and the mixer run for the film's sound — its
     /// channels only, with no listener and no sector, since the world is not running.
-    /// Answers false when the window was closed. <paramref name="now"/> is the frame's time (the host's clock as the frame
+    /// Returns false when the window was closed. <paramref name="now"/> is the frame's time (the host's clock as the frame
     /// began, handed in; read from the host here until then).
     /// </summary>
     public bool Frame(ulong now)
@@ -128,7 +130,7 @@ sealed unsafe class FilmScreen : IDisposable
         while (InputTape.Poll(out var e))
         {
             if (e.Kind == LoopInputKind.Quit) open = false;
-            // Alt+Enter over a film in a game too, as over the opening films and the menus (ours, "anywhere").
+            // Alt+Enter over a film in a game too, as over the opening films and the menus (Vitomir's own, "anywhere").
             else if (KeyInput.FullScreenKey(e, capturing: false)) continue;
             // The Escape and Space key stamps against this frame's.
             else if (e.Kind == LoopInputKind.KeyDown && !e.Repeat
@@ -141,9 +143,9 @@ sealed unsafe class FilmScreen : IDisposable
         if (Film.Playing)
         {
             pass.Show((VideoClip)Film.Film!);
-            var picture = host.Acquire();
+            var picture = gpu.Acquire();
             if (picture.Acquired) picture.Draw(screen);
-            host.Submit(picture);
+            gpu.Submit(picture);
         }
         else
         {

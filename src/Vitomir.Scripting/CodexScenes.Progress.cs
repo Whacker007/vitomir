@@ -62,7 +62,7 @@ public sealed partial class CodexScenes
             CodexHost.Box(ItemOf(self, a) is { } i ? Quests!.SetItemStep(i, CodexHost.Int(a, 1)) : -1));
 
         // ---- CodexSequence: moving the story on ------------------------------------------------
-        // A name the chronicle does not have does nothing, as in 1.1; **ours**, it is said in the log, since what a player
+        // A name the chronicle does not have does nothing, as in 1.1; **Vitomir's**, it is logged, since what a player
         // meets is a screen faded to black that never comes back (Age of Redemption's convent, its scripts once given 1.1's Prague).
         Engine.On("CodexSequence.Jump", (_, a) =>
         {
@@ -101,7 +101,7 @@ public sealed partial class CodexScenes
     }
 
     /// <summary>
-    /// `SaveGame()` from a script — the haven's coffin (`HavenSave`) — which opens the **save screen**
+    /// `SaveGame()` from a script — the haven's coffin (`HavenSave`) — which opens the <b>save screen</b>
     /// (request 2, outside a network game); it is not an autosave.
     /// </summary>
     public Action? SaveRequested { get; set; }

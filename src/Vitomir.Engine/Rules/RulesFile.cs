@@ -1,7 +1,8 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The rules file (ours): rules.cfg, an ini file of [Section] Key = value lines read by the settings' own reader (IniFile), laid
-// in layers — the defaults in code, the Classic module's shipped copy, then each player module's, the later winning.
+// The rules file (Vitomir's own): rules.cfg, an ini file of [Section] Key = value lines read by the settings' own reader (IniFile), laid
+// in layers — the defaults in code, the player's own copy in the user folder (2.0; the Classic module's shipped copy until then), then
+// each player module's, the later winning.
 using System.Globalization;
 using System.Text;
 using Vitomir.Engine.Diagnostics;
@@ -22,8 +23,9 @@ public sealed record RulesLayer(string Source, string? Path, IniFile Ini)
 public sealed record ResolvedRules(GameRules Rules, IReadOnlyDictionary<RuleKey, string> Sources, IReadOnlyList<string> Said);
 
 /// <summary>
-/// **The rules file**: its name (<see cref="FileName"/>, in a module's <c>Data\</c>), the layers resolved (<see cref="Resolve"/>), the
-/// shipped copy written (<see cref="Write"/>), and the rules as a tape line (<see cref="TapeFields"/>, <see cref="FromTape"/>).
+/// The rules file: its name (<see cref="FileName"/>, in a module's <c>Data\</c> and in the Classic game's user folder), the layers
+/// resolved (<see cref="Resolve"/>), the player's copy written (<see cref="Write"/>, <see cref="EnsurePlayerCopy"/>), and the rules as a
+/// tape line (<see cref="TapeFields"/>, <see cref="FromTape"/>).
 /// </summary>
 public static class RulesFile
 {
@@ -33,14 +35,14 @@ public static class RulesFile
     /// <summary>The source of a key nobody's file changed: the defaults in code, 1.1's.</summary>
     public const string Builtin = "1.1";
 
-    /// <summary>The Classic module's own layer's source name.</summary>
+    /// <summary>The Classic game's own layer's source name: the player's copy in the user folder.</summary>
     public const string Classic = "classic";
 
     /// <summary>The keys said once a process: an unknown key or a refused value is warned the first time, not at every run of a session.</summary>
     static readonly HashSet<string> warned = [];
 
     /// <summary>
-    /// **The rules of the layers, in order, the later winning**, over the defaults. A key the game does not have is said once and
+    /// The rules of the layers, in order, the later winning, over the defaults. A key the game does not have is said once and
     /// passed over; a value that does not read as the key's type (or is out of its range) is said and the layer below kept; a fixed
     /// key's (<see cref="RuleAttribute.Fixed"/>) other value is said and refused.
     /// </summary>
@@ -97,54 +99,115 @@ public static class RulesFile
     }
 
     /// <summary>
-    /// **The layers a game reads**: the Classic module's own file (<paramref name="installed"/>'s <c>Data\rules.cfg</c>, when the module's
-    /// folder is known and has it), then each player module's (<paramref name="modules"/>: its id and its <c>Data\</c> folder), in load order.
+    /// The layers a game reads: the Classic game's own file (<paramref name="player"/>, the player's copy in the user folder, when it
+    /// is there), then each player module's (<paramref name="modules"/>: its id and its <c>Data\</c> folder), in load order.
     /// </summary>
-    public static IEnumerable<RulesLayer> Layers(string? installed, IEnumerable<(string Id, string DataFolder)> modules)
+    public static IEnumerable<RulesLayer> Layers(string? player, IEnumerable<(string Id, string DataFolder)> modules)
     {
-        if (installed is not null && RulesLayer.Read(Classic, System.IO.Path.Combine(installed, "Data", FileName)) is { } own) yield return own;
+        if (player is not null && RulesLayer.Read(Classic, player) is { } own) yield return own;
         foreach (var (id, data) in modules)
             if (RulesLayer.Read(id, System.IO.Path.Combine(data, FileName)) is { } layer) yield return layer;
     }
 
     /// <summary>
-    /// The Classic module's own folder, whose <c>Data\rules.cfg</c> is the shipped layer: the one the platform's program gave
-    /// (<see cref="HostFolders.Installed"/>), else the module laid out beside the program (<c>Modules\Classic\</c>, as
-    /// <c>vitomir-tools</c> has it), else none.
+    /// The player's copy (2.0: nothing in the Vitomir folder a player could change is read as a setting): the
+    /// Classic game's <c>rules.cfg</c> in its user folder (<see cref="Diag.UserDataFolder"/>: <c>%LOCALAPPDATA%\Vitomir\Modules\classic</c>
+    /// under the program).
     /// </summary>
-    public static string? ClassicFolder()
+    public static string PlayerFile => System.IO.Path.Combine(Diag.UserDataFolder, FileName);
+
+    /// <summary>
+    /// The copy 1.x shipped and read in the Classic module's folder (<c>Modules\Classic\Data\rules.cfg</c> beside the program, or the
+    /// module folder the host gave): no longer read, only looked at once to carry a player's changes into their own copy.
+    /// </summary>
+    public static string? OldProgramFile()
     {
-        if (HostFolders.Installed is { } given) return given;
-        string beside = System.IO.Path.Combine(AppContext.BaseDirectory, "Modules", "Classic");
-        return Directory.Exists(beside) ? beside : null;
+        string? folder = HostFolders.Installed ?? (Directory.Exists(System.IO.Path.Combine(AppContext.BaseDirectory, "Modules", "Classic"))
+            ? System.IO.Path.Combine(AppContext.BaseDirectory, "Modules", "Classic") : null);
+        return folder is null ? null : System.IO.Path.Combine(folder, "Data", FileName);
     }
 
     /// <summary>
-    /// **The run's rules**: the layers of <see cref="ClassicFolder"/> and <paramref name="modules"/> resolved
-    /// (<see cref="Resolve"/>) and put in force (<see cref="GameRules.Current"/>), what was refused said on <paramref name="say"/>.
+    /// The player's copy made when it is not there: every key listed at its default and commented out (<see cref="Write"/> with
+    /// <c>commented</c>), so only what a player uncomments is theirs and a key they never touched follows the game's default in a later
+    /// version. A copy 1.x kept in the program's folder (<paramref name="old"/>) with keys a player changed has those keys carried over,
+    /// uncommented, once. Returns what was done, for the log, or null when the copy was already there (or could not be written).
+    /// </summary>
+    public static string? EnsurePlayerCopy(string path, string? old)
+    {
+        if (File.Exists(path)) return null;
+        var carried = new GameRules();
+        var changed = new HashSet<RuleKey>();
+        if (old is not null && File.Exists(old))
+        {
+            var resolved = Resolve([RulesLayer.Read(Classic, old)!]);
+            var defaults = GameRules.Defaults();
+            foreach (var key in RuleKey.All)
+                if (key.Format(resolved.Rules) != key.Format(defaults)) changed.Add(key);
+            carried = resolved.Rules;
+        }
+        string temp = path + "." + Guid.NewGuid().ToString("N")[..8] + ".writing";
+        try
+        {
+            Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
+            File.WriteAllText(temp, Write(carried, commented: true, keep: changed));
+            File.Move(temp, path, overwrite: false);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            try { File.Delete(temp); } catch (Exception again) when (again is IOException or UnauthorizedAccessException) { }
+            // Another start (a second game at once) made it first: theirs is the copy.
+            return File.Exists(path) ? null : $"rules: {path} could not be written ({e.Message}); the defaults are in force";
+        }
+        return changed.Count == 0
+            ? $"rules: your rules file is {path} (every key at its default, commented out)"
+            : $"rules: your rules file is {path}; the {changed.Count} key(s) changed in {old} carried over: "
+              + string.Join(", ", changed.Select(k => k.Id)) + $"; {old} is no longer read";
+    }
+
+    /// <summary>
+    /// The run's rules: the player's copy (<see cref="PlayerFile"/>, made first when it is not there: <see cref="EnsurePlayerCopy"/>)
+    /// and <paramref name="modules"/>' resolved (<see cref="Resolve"/>) and put in force (<see cref="GameRules.Current"/>), what was done
+    /// and refused said on <paramref name="say"/>. A copy in the program's folder from 1.x is never read (said when it is there).
     /// </summary>
     public static ResolvedRules Configure(IEnumerable<(string Id, string DataFolder)> modules, Action<string>? say = null)
     {
-        var resolved = Resolve(Layers(ClassicFolder(), modules), say);
+        string player = PlayerFile;
+        string? old = OldProgramFile();
+        if (EnsurePlayerCopy(player, old) is { } made) say?.Invoke(made);
+        else if (old is not null && File.Exists(old))
+            lock (warned) if (warned.Add("old " + old)) say?.Invoke($"rules: {old} is no longer read (your rules file is {player})");
+        var resolved = Resolve(Layers(player, modules), say);
         GameRules.Current = resolved.Rules;
         return resolved;
     }
 
     /// <summary>
-    /// **The shipped file**: every key at its default, each under a comment saying what it does (and what of it is ours, fixed or
-    /// unsure), by section. Made from the code (a test holds the checked-in copy to it), so the file a player reads is the game's.
+    /// The rules file's text: every key, each under a comment saying what it does (and what of it is Vitomir's own, fixed or unsure), by
+    /// section, at <paramref name="rules"/>' value (the defaults by default). Made from the code, so the file a player reads is the
+    /// game's. <paramref name="commented"/>: the player's copy, each key's line commented out (<c>; Key = value</c>) but for those in
+    /// <paramref name="keep"/> (a player's changes carried over), so a key nobody uncommented follows the defaults of later versions.
     /// </summary>
-    public static string Write(GameRules? rules = null)
+    public static string Write(GameRules? rules = null, bool commented = false, IReadOnlySet<RuleKey>? keep = null)
     {
         rules ??= GameRules.Defaults();
         var w = new StringBuilder();
         void Line(string s = "") => w.Append(s).Append('\n');
         Line("; Vitomir's rules file: the game's rule numbers that 1.1 kept in its program rather than its data.");
-        Line("; This copy is the Classic game's own, with every key at its default (1.1's number unless a comment says it is ours).");
-        Line("; It is written from the game's code: change the numbers in a module of your own, not here.");
+        if (commented)
+        {
+            Line("; This is your copy, kept in your user folder, and the game reads it at the start of each run. Every key is listed at its");
+            Line("; default (1.1's number unless a comment says it is ours) and commented out: to change a rule, take the ; off the start");
+            Line("; of its line and change the number. A key left commented out follows the game's default, so a later version can still");
+            Line("; change it. Delete this file to start again from the defaults; the game writes it afresh.");
+        }
+        else
+        {
+            Line("; Every key at its default (1.1's number unless a comment says it is ours), written from the game's code.");
+        }
         Line(";");
         Line("; A player module changes a rule by carrying a rules.cfg at the top of its Data folder with only the keys it changes,");
-        Line("; under their [Section]. The layers are: the defaults in the code, this file, then each module's in load order, the");
+        Line("; under their [Section]. The layers are: the defaults in the code, your copy, then each module's in load order, the");
         Line("; later winning. Such a module is a rules module, and a game whose rules differ from 1.1's is modded.");
         Line("; A list is one line, comma separated. ; and # start a comment, at the start of a line or after a value. A key the");
         Line("; game does not know is warned of and passed over; a value that does not read keeps the layer below. A key marked");
@@ -166,7 +229,7 @@ public static class RulesFile
             if (key.Rule.Ours) Line("; ours: not 1.1's number.");
             if (key.Rule.Fixed) foreach (var l in Wrap("fixed: " + (key.Rule.FixedWhy ?? "the game is built on it"))) Line("; " + l);
             if (key.Rule.Unsure is { } unsure) foreach (var l in Wrap("unsure: " + unsure)) Line("; " + l);
-            Line($"{key.Name} = {key.Format(rules)}");
+            Line($"{(commented && keep?.Contains(key) != true ? "; " : "")}{key.Name} = {key.Format(rules)}");
         }
         return w.ToString();
     }
@@ -184,7 +247,7 @@ public static class RulesFile
     }
 
     /// <summary>
-    /// **The resolved rules, a line a key**: <c>[Section] Key = value  (source)</c>, what <c>--rules</c> prints, the sections' heads
+    /// The resolved rules, a line a key: <c>[Section] Key = value  (source)</c>, what <c>--rules</c> prints, the sections' heads
     /// between them; a changed key's line is marked with <c>*</c>.
     /// </summary>
     public static IEnumerable<string> Report(ResolvedRules resolved)

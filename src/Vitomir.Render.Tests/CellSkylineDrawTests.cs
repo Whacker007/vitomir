@@ -2,13 +2,13 @@
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 using System.Numerics;
 using Vitomir.Formats.L2;
-using Vitomir.Render.Modern;
+using Vitomir.Platform.Render.Modern;
 
 namespace Vitomir.Render.Tests;
 
 /// <summary>
-/// The skyline's tier on the CPU (ours): a part's draws join the
-/// frame's draw list wherever the camera's frustum meets them, kilometres past the streaming view
+/// The skyline's tier on the CPU (Vitomir's own): a part's draws join the
+/// frame's draw list wherever the camera's frustum meets them, kilometers past the streaming view
 /// distance, and only there; a part far enough off is drawn as its far version; only its draws near the
 /// camera cast the sun's shadow, in view or not; its materials join a level's with their texture slots renumbered.
 /// </summary>

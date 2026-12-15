@@ -1,0 +1,273 @@
+#nullable enable
+Vitomir.Platform.Core.DelegateSystem
+Vitomir.Platform.Core.DelegateSystem.DelegateSystem(System.Action<Vitomir.Platform.Core.World!>! run) -> void
+Vitomir.Platform.Core.DelegateSystem.Run(Vitomir.Platform.Core.World! world) -> void
+Vitomir.Platform.Core.DetMath
+Vitomir.Platform.Core.EntityId
+Vitomir.Platform.Core.EntityId.Deconstruct(out int Index, out int Generation) -> void
+Vitomir.Platform.Core.EntityId.EntityId() -> void
+Vitomir.Platform.Core.EntityId.EntityId(int Index, int Generation) -> void
+Vitomir.Platform.Core.EntityId.Equals(Vitomir.Platform.Core.EntityId other) -> bool
+Vitomir.Platform.Core.EntityId.Generation.get -> int
+Vitomir.Platform.Core.EntityId.Generation.init -> void
+Vitomir.Platform.Core.EntityId.Index.get -> int
+Vitomir.Platform.Core.EntityId.Index.init -> void
+Vitomir.Platform.Core.EntityId.IsNone.get -> bool
+Vitomir.Platform.Core.EntityId.Packed.get -> ulong
+Vitomir.Platform.Core.EventQueue<T>
+Vitomir.Platform.Core.EventQueue<T>.All.get -> System.Collections.Generic.IEnumerable<T>!
+Vitomir.Platform.Core.EventQueue<T>.EventQueue() -> void
+Vitomir.Platform.Core.EventQueue<T>.LastTick.get -> System.Collections.Generic.IReadOnlyList<T>!
+Vitomir.Platform.Core.EventQueue<T>.Publish(in T e) -> void
+Vitomir.Platform.Core.EventQueue<T>.ThisTick.get -> System.Collections.Generic.IReadOnlyList<T>!
+Vitomir.Platform.Core.Fnv1a64
+Vitomir.Platform.Core.Fnv1a64.Add(System.ReadOnlySpan<byte> bytes) -> void
+Vitomir.Platform.Core.Fnv1a64.Add(float v) -> void
+Vitomir.Platform.Core.Fnv1a64.Add(int v) -> void
+Vitomir.Platform.Core.Fnv1a64.Add(long v) -> void
+Vitomir.Platform.Core.Fnv1a64.Add(string! s) -> void
+Vitomir.Platform.Core.Fnv1a64.Add(ulong v) -> void
+Vitomir.Platform.Core.Fnv1a64.Fnv1a64() -> void
+Vitomir.Platform.Core.Fnv1a64.Value -> ulong
+Vitomir.Platform.Core.IDigestedService
+Vitomir.Platform.Core.IDigestedService.Digest(ref Vitomir.Platform.Core.Fnv1a64 hash) -> void
+Vitomir.Platform.Core.IStore
+Vitomir.Platform.Core.IStore.ComponentType.get -> System.Type!
+Vitomir.Platform.Core.IStore.Count.get -> int
+Vitomir.Platform.Core.IStore.Digest(ref Vitomir.Platform.Core.Fnv1a64 hash) -> void
+Vitomir.Platform.Core.IStore.Digested.get -> bool
+Vitomir.Platform.Core.IStore.Has(Vitomir.Platform.Core.EntityId e) -> bool
+Vitomir.Platform.Core.IStore.Remove(Vitomir.Platform.Core.EntityId e) -> void
+Vitomir.Platform.Core.ISystem
+Vitomir.Platform.Core.ISystem.Run(Vitomir.Platform.Core.World! world) -> void
+Vitomir.Platform.Core.Phase
+Vitomir.Platform.Core.Phase.Act = 2 -> Vitomir.Platform.Core.Phase
+Vitomir.Platform.Core.Phase.Contact = 4 -> Vitomir.Platform.Core.Phase
+Vitomir.Platform.Core.Phase.Input = 0 -> Vitomir.Platform.Core.Phase
+Vitomir.Platform.Core.Phase.Move = 3 -> Vitomir.Platform.Core.Phase
+Vitomir.Platform.Core.Phase.Perceive = 6 -> Vitomir.Platform.Core.Phase
+Vitomir.Platform.Core.Phase.Post = 7 -> Vitomir.Platform.Core.Phase
+Vitomir.Platform.Core.Phase.Resolve = 5 -> Vitomir.Platform.Core.Phase
+Vitomir.Platform.Core.Phase.Think = 1 -> Vitomir.Platform.Core.Phase
+Vitomir.Platform.Core.RandomStreams
+Vitomir.Platform.Core.RandomStreams.For(string! purpose) -> Vitomir.Platform.Core.Rng!
+Vitomir.Platform.Core.RandomStreams.RandomStreams(ulong worldSeed) -> void
+Vitomir.Platform.Core.RandomStreams.WorldSeed.get -> ulong
+Vitomir.Platform.Core.Rng
+Vitomir.Platform.Core.Rng.Draws.get -> long
+Vitomir.Platform.Core.Rng.NextD10() -> int
+Vitomir.Platform.Core.Rng.NextFloat() -> float
+Vitomir.Platform.Core.Rng.NextFloat(float lo, float hi) -> float
+Vitomir.Platform.Core.Rng.NextInt(int bound) -> int
+Vitomir.Platform.Core.Rng.NextULong() -> ulong
+Vitomir.Platform.Core.Rng.Rng(ulong seed) -> void
+Vitomir.Platform.Core.Store<T>
+Vitomir.Platform.Core.Store<T>.ComponentType.get -> System.Type!
+Vitomir.Platform.Core.Store<T>.Count.get -> int
+Vitomir.Platform.Core.Store<T>.Data.get -> System.Span<T>
+Vitomir.Platform.Core.Store<T>.Digest(ref Vitomir.Platform.Core.Fnv1a64 hash) -> void
+Vitomir.Platform.Core.Store<T>.Digested.get -> bool
+Vitomir.Platform.Core.Store<T>.Entities.get -> System.ReadOnlySpan<Vitomir.Platform.Core.EntityId>
+Vitomir.Platform.Core.Store<T>.Find(Vitomir.Platform.Core.EntityId e) -> T
+Vitomir.Platform.Core.Store<T>.Get(Vitomir.Platform.Core.EntityId e) -> T
+Vitomir.Platform.Core.Store<T>.Has(Vitomir.Platform.Core.EntityId e) -> bool
+Vitomir.Platform.Core.Store<T>.Remove(Vitomir.Platform.Core.EntityId e) -> void
+Vitomir.Platform.Core.Store<T>.Set(Vitomir.Platform.Core.EntityId e, in T value) -> T
+Vitomir.Platform.Core.Store<T>.Store(bool digested = true) -> void
+Vitomir.Platform.Core.World
+Vitomir.Platform.Core.World.Alive(Vitomir.Platform.Core.EntityId e) -> bool
+Vitomir.Platform.Core.World.Create() -> Vitomir.Platform.Core.EntityId
+Vitomir.Platform.Core.World.Destroy(Vitomir.Platform.Core.EntityId e) -> void
+Vitomir.Platform.Core.World.Digest() -> ulong
+Vitomir.Platform.Core.World.EntityCount.get -> int
+Vitomir.Platform.Core.World.Events<T>() -> Vitomir.Platform.Core.EventQueue<T>!
+Vitomir.Platform.Core.World.Get<T>(Vitomir.Platform.Core.EntityId e) -> T
+Vitomir.Platform.Core.World.Has<T>(Vitomir.Platform.Core.EntityId e) -> bool
+Vitomir.Platform.Core.World.Random.get -> Vitomir.Platform.Core.RandomStreams!
+Vitomir.Platform.Core.World.Remove<T>(Vitomir.Platform.Core.EntityId e) -> void
+Vitomir.Platform.Core.World.Seconds.get -> double
+Vitomir.Platform.Core.World.Service<T>() -> T!
+Vitomir.Platform.Core.World.Set<T>(Vitomir.Platform.Core.EntityId e, in T value) -> T
+Vitomir.Platform.Core.World.Step() -> void
+Vitomir.Platform.Core.World.Store<T>() -> Vitomir.Platform.Core.Store<T>!
+Vitomir.Platform.Core.World.Stores.get -> System.Collections.Generic.IReadOnlyList<Vitomir.Platform.Core.IStore!>!
+Vitomir.Platform.Core.World.Tick.get -> long
+Vitomir.Platform.Core.World.TryService<T>(out T! service) -> bool
+Vitomir.Platform.Core.World.TryStore<T>(out Vitomir.Platform.Core.Store<T>! store) -> bool
+Vitomir.Platform.Modules.AppliedDataOverride
+Vitomir.Platform.Modules.AppliedDataOverride.<Clone>$() -> Vitomir.Platform.Modules.AppliedDataOverride!
+Vitomir.Platform.Modules.AppliedDataOverride.After.get -> string?
+Vitomir.Platform.Modules.AppliedDataOverride.After.init -> void
+Vitomir.Platform.Modules.AppliedDataOverride.AppliedDataOverride(Vitomir.Platform.Modules.AssetId Asset, string! Pointer, string! Op, string? Before, string? After, string! Sha256Before, string! Sha256After) -> void
+Vitomir.Platform.Modules.AppliedDataOverride.Asset.get -> Vitomir.Platform.Modules.AssetId
+Vitomir.Platform.Modules.AppliedDataOverride.Asset.init -> void
+Vitomir.Platform.Modules.AppliedDataOverride.Before.get -> string?
+Vitomir.Platform.Modules.AppliedDataOverride.Before.init -> void
+Vitomir.Platform.Modules.AppliedDataOverride.Deconstruct(out Vitomir.Platform.Modules.AssetId Asset, out string! Pointer, out string! Op, out string? Before, out string? After, out string! Sha256Before, out string! Sha256After) -> void
+Vitomir.Platform.Modules.AppliedDataOverride.Equals(Vitomir.Platform.Modules.AppliedDataOverride? other) -> bool
+Vitomir.Platform.Modules.AppliedDataOverride.Op.get -> string!
+Vitomir.Platform.Modules.AppliedDataOverride.Op.init -> void
+Vitomir.Platform.Modules.AppliedDataOverride.Pointer.get -> string!
+Vitomir.Platform.Modules.AppliedDataOverride.Pointer.init -> void
+Vitomir.Platform.Modules.AppliedDataOverride.Sha256After.get -> string!
+Vitomir.Platform.Modules.AppliedDataOverride.Sha256After.init -> void
+Vitomir.Platform.Modules.AppliedDataOverride.Sha256Before.get -> string!
+Vitomir.Platform.Modules.AppliedDataOverride.Sha256Before.init -> void
+Vitomir.Platform.Modules.AssetId
+Vitomir.Platform.Modules.AssetId.AssetId() -> void
+Vitomir.Platform.Modules.AssetId.CompareTo(Vitomir.Platform.Modules.AssetId other) -> int
+Vitomir.Platform.Modules.AssetId.Equals(Vitomir.Platform.Modules.AssetId other) -> bool
+Vitomir.Platform.Modules.AssetId.IsIn(string! folder) -> bool
+Vitomir.Platform.Modules.AssetId.IsOneOne.get -> bool
+Vitomir.Platform.Modules.AssetId.Module.get -> string!
+Vitomir.Platform.Modules.AssetId.Path.get -> string!
+Vitomir.Platform.Modules.IModule
+Vitomir.Platform.Modules.IModule.Banner.get -> string?
+Vitomir.Platform.Modules.IModule.Configure(Vitomir.Platform.Modules.ModuleConfigContext! context) -> void
+Vitomir.Platform.Modules.IModule.Info.get -> Vitomir.Platform.Modules.ModuleInfo!
+Vitomir.Platform.Modules.IModule.Register(Vitomir.Platform.Modules.WorldBuilder! world) -> void
+Vitomir.Platform.Modules.IModule.Stamp.get -> Vitomir.Platform.Modules.ModuleStamp!
+Vitomir.Platform.Modules.ModuleConfigContext
+Vitomir.Platform.Modules.ModuleConfigContext.Assets.init -> void
+Vitomir.Platform.Modules.ModuleConfigContext.ModuleConfigContext() -> void
+Vitomir.Platform.Modules.ModuleConfigContext.Profile.get -> string?
+Vitomir.Platform.Modules.ModuleConfigContext.Profile.init -> void
+Vitomir.Platform.Modules.ModuleConfigContext.Switches.get -> System.Collections.Generic.IReadOnlySet<string!>!
+Vitomir.Platform.Modules.ModuleConfigContext.Switches.init -> void
+Vitomir.Platform.Modules.ModuleInfo
+Vitomir.Platform.Modules.ModuleInfo.<Clone>$() -> Vitomir.Platform.Modules.ModuleInfo!
+Vitomir.Platform.Modules.ModuleInfo.Deconstruct(out string! Id, out string! Version, out string! FormulaVersion) -> void
+Vitomir.Platform.Modules.ModuleInfo.Equals(Vitomir.Platform.Modules.ModuleInfo? other) -> bool
+Vitomir.Platform.Modules.ModuleInfo.FormulaVersion.get -> string!
+Vitomir.Platform.Modules.ModuleInfo.FormulaVersion.init -> void
+Vitomir.Platform.Modules.ModuleInfo.Id.get -> string!
+Vitomir.Platform.Modules.ModuleInfo.Id.init -> void
+Vitomir.Platform.Modules.ModuleInfo.ModuleInfo(string! Id, string! Version, string! FormulaVersion) -> void
+Vitomir.Platform.Modules.ModuleInfo.Version.get -> string!
+Vitomir.Platform.Modules.ModuleInfo.Version.init -> void
+Vitomir.Platform.Modules.ModuleRefusedException
+Vitomir.Platform.Modules.ModuleRefusedException.Hint.get -> string!
+Vitomir.Platform.Modules.ModuleRefusedException.Hint.init -> void
+Vitomir.Platform.Modules.ModuleRefusedException.ModuleId.get -> string!
+Vitomir.Platform.Modules.ModuleRefusedException.ModuleRefusedException(string! moduleId, System.Collections.Generic.IReadOnlyList<string!>! reasons) -> void
+Vitomir.Platform.Modules.ModuleRefusedException.Reasons.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Vitomir.Platform.Modules.ModuleStamp
+Vitomir.Platform.Modules.ModuleStamp.<Clone>$() -> Vitomir.Platform.Modules.ModuleStamp!
+Vitomir.Platform.Modules.ModuleStamp.ConfigHash.get -> string!
+Vitomir.Platform.Modules.ModuleStamp.ConfigHash.init -> void
+Vitomir.Platform.Modules.ModuleStamp.Deconstruct(out string! ModuleId, out string! ProfileId, out string! FormulaVersion, out bool NonshippingResearch, out string! ConfigHash) -> void
+Vitomir.Platform.Modules.ModuleStamp.Equals(Vitomir.Platform.Modules.ModuleStamp? other) -> bool
+Vitomir.Platform.Modules.ModuleStamp.FormulaVersion.get -> string!
+Vitomir.Platform.Modules.ModuleStamp.FormulaVersion.init -> void
+Vitomir.Platform.Modules.ModuleStamp.ModuleId.get -> string!
+Vitomir.Platform.Modules.ModuleStamp.ModuleId.init -> void
+Vitomir.Platform.Modules.ModuleStamp.ModuleStamp(string! ModuleId, string! ProfileId, string! FormulaVersion, bool NonshippingResearch, string! ConfigHash) -> void
+Vitomir.Platform.Modules.ModuleStamp.NonshippingResearch.get -> bool
+Vitomir.Platform.Modules.ModuleStamp.NonshippingResearch.init -> void
+Vitomir.Platform.Modules.ModuleStamp.ProfileId.get -> string!
+Vitomir.Platform.Modules.ModuleStamp.ProfileId.init -> void
+Vitomir.Platform.Modules.ModuleVersion
+Vitomir.Platform.Modules.ModuleVersion.CompareTo(Vitomir.Platform.Modules.ModuleVersion other) -> int
+Vitomir.Platform.Modules.ModuleVersion.Deconstruct(out int Major, out int Minor, out int Patch) -> void
+Vitomir.Platform.Modules.ModuleVersion.Equals(Vitomir.Platform.Modules.ModuleVersion other) -> bool
+Vitomir.Platform.Modules.ModuleVersion.Major.get -> int
+Vitomir.Platform.Modules.ModuleVersion.Major.init -> void
+Vitomir.Platform.Modules.ModuleVersion.Minor.get -> int
+Vitomir.Platform.Modules.ModuleVersion.Minor.init -> void
+Vitomir.Platform.Modules.ModuleVersion.ModuleVersion() -> void
+Vitomir.Platform.Modules.ModuleVersion.ModuleVersion(int Major, int Minor, int Patch) -> void
+Vitomir.Platform.Modules.ModuleVersion.Patch.get -> int
+Vitomir.Platform.Modules.ModuleVersion.Patch.init -> void
+Vitomir.Platform.Modules.ModuleVersion.Satisfies(Vitomir.Platform.Modules.ModuleVersion least) -> bool
+Vitomir.Platform.Modules.PeopleHooks
+Vitomir.Platform.Modules.PeopleHooks.Made(Vitomir.Platform.Core.EntityId person, Vitomir.Platform.Modules.PersonRole role, string? character = null) -> void
+Vitomir.Platform.Modules.PeopleHooks.OnMade(System.Action<Vitomir.Platform.Core.EntityId, Vitomir.Platform.Modules.PersonRole, string?>! handler) -> void
+Vitomir.Platform.Modules.PeopleHooks.OnMade(System.Action<Vitomir.Platform.Core.EntityId, Vitomir.Platform.Modules.PersonRole>! handler) -> void
+Vitomir.Platform.Modules.PeopleHooks.PeopleHooks() -> void
+Vitomir.Platform.Modules.PersonRole
+Vitomir.Platform.Modules.PersonRole.Player = 0 -> Vitomir.Platform.Modules.PersonRole
+Vitomir.Platform.Modules.PersonRole.Townsperson = 1 -> Vitomir.Platform.Modules.PersonRole
+Vitomir.Platform.Modules.PlatformApi
+Vitomir.Platform.Modules.WorldBuilder
+Vitomir.Platform.Modules.WorldBuilder.Build() -> Vitomir.Platform.Core.World!
+Vitomir.Platform.Modules.WorldBuilder.Component<T>(bool digested = true) -> Vitomir.Platform.Modules.WorldBuilder!
+Vitomir.Platform.Modules.WorldBuilder.Event<T>() -> Vitomir.Platform.Modules.WorldBuilder!
+Vitomir.Platform.Modules.WorldBuilder.Peek.get -> Vitomir.Platform.Core.World!
+Vitomir.Platform.Modules.WorldBuilder.People.get -> Vitomir.Platform.Modules.PeopleHooks!
+Vitomir.Platform.Modules.WorldBuilder.Service<T>(T! service) -> Vitomir.Platform.Modules.WorldBuilder!
+Vitomir.Platform.Modules.WorldBuilder.System(Vitomir.Platform.Core.Phase phase, int order, string! name, System.Action<Vitomir.Platform.Core.World!>! run) -> Vitomir.Platform.Modules.WorldBuilder!
+Vitomir.Platform.Modules.WorldBuilder.System(Vitomir.Platform.Core.Phase phase, int order, string! name, Vitomir.Platform.Core.ISystem! system) -> Vitomir.Platform.Modules.WorldBuilder!
+Vitomir.Platform.Modules.WorldBuilder.WorldBuilder(ulong seed) -> void
+const Vitomir.Platform.Core.DetMath.DegToRad = 0.017453292 -> float
+const Vitomir.Platform.Core.DetMath.HalfPi = 1.5707964 -> float
+const Vitomir.Platform.Core.DetMath.Pi = 3.1415927 -> float
+const Vitomir.Platform.Core.DetMath.RadToDeg = 57.295776 -> float
+const Vitomir.Platform.Core.DetMath.TwoPi = 6.2831855 -> float
+const Vitomir.Platform.Core.Fnv1a64.OffsetBasis = 14695981039346656037 -> ulong
+const Vitomir.Platform.Core.Fnv1a64.Prime = 1099511628211 -> ulong
+const Vitomir.Platform.Core.World.TickSeconds = 0.008333334 -> float
+const Vitomir.Platform.Core.World.TicksPerSecond = 120 -> int
+const Vitomir.Platform.Modules.AssetId.MaxModuleLength = 64 -> int
+const Vitomir.Platform.Modules.AssetId.MaxPathLength = 240 -> int
+const Vitomir.Platform.Modules.AssetId.OneOne = "oneone" -> string!
+override Vitomir.Platform.Core.EntityId.GetHashCode() -> int
+override Vitomir.Platform.Core.EntityId.ToString() -> string!
+override Vitomir.Platform.Modules.AppliedDataOverride.Equals(object? obj) -> bool
+override Vitomir.Platform.Modules.AppliedDataOverride.GetHashCode() -> int
+override Vitomir.Platform.Modules.AppliedDataOverride.ToString() -> string!
+override Vitomir.Platform.Modules.AssetId.GetHashCode() -> int
+override Vitomir.Platform.Modules.AssetId.ToString() -> string!
+override Vitomir.Platform.Modules.ModuleInfo.Equals(object? obj) -> bool
+override Vitomir.Platform.Modules.ModuleInfo.GetHashCode() -> int
+override Vitomir.Platform.Modules.ModuleInfo.ToString() -> string!
+override Vitomir.Platform.Modules.ModuleStamp.Equals(object? obj) -> bool
+override Vitomir.Platform.Modules.ModuleStamp.GetHashCode() -> int
+override Vitomir.Platform.Modules.ModuleStamp.ToString() -> string!
+override Vitomir.Platform.Modules.ModuleVersion.GetHashCode() -> int
+override Vitomir.Platform.Modules.ModuleVersion.ToString() -> string!
+static Vitomir.Platform.Core.DetMath.Acos(float x) -> float
+static Vitomir.Platform.Core.DetMath.Asin(float x) -> float
+static Vitomir.Platform.Core.DetMath.Atan(float x) -> float
+static Vitomir.Platform.Core.DetMath.Atan2(float y, float x) -> float
+static Vitomir.Platform.Core.DetMath.AxisAngle(System.Numerics.Vector3 axis, float angle) -> System.Numerics.Quaternion
+static Vitomir.Platform.Core.DetMath.Cos(float x) -> float
+static Vitomir.Platform.Core.DetMath.Direction(float yaw, float pitch) -> System.Numerics.Vector3
+static Vitomir.Platform.Core.DetMath.Exp(float x) -> float
+static Vitomir.Platform.Core.DetMath.Log(float x) -> float
+static Vitomir.Platform.Core.DetMath.Pow(float x, float y) -> float
+static Vitomir.Platform.Core.DetMath.PowD(double x, double y) -> double
+static Vitomir.Platform.Core.DetMath.Sin(float x) -> float
+static Vitomir.Platform.Core.DetMath.SinCos(float x) -> (float Sin, float Cos)
+static Vitomir.Platform.Core.DetMath.Slerp(System.Numerics.Quaternion a, System.Numerics.Quaternion b, float t) -> System.Numerics.Quaternion
+static Vitomir.Platform.Core.DetMath.Tan(float x) -> float
+static Vitomir.Platform.Core.DetMath.WrapAngle(float a) -> float
+static Vitomir.Platform.Core.DetMath.Yaw(float yaw) -> System.Numerics.Quaternion
+static Vitomir.Platform.Core.EntityId.FromPacked(ulong packed) -> Vitomir.Platform.Core.EntityId
+static Vitomir.Platform.Core.EntityId.None.get -> Vitomir.Platform.Core.EntityId
+static Vitomir.Platform.Core.EntityId.operator !=(Vitomir.Platform.Core.EntityId left, Vitomir.Platform.Core.EntityId right) -> bool
+static Vitomir.Platform.Core.EntityId.operator ==(Vitomir.Platform.Core.EntityId left, Vitomir.Platform.Core.EntityId right) -> bool
+static Vitomir.Platform.Core.Fnv1a64.Of(string! s) -> ulong
+static Vitomir.Platform.Modules.AppliedDataOverride.operator !=(Vitomir.Platform.Modules.AppliedDataOverride? left, Vitomir.Platform.Modules.AppliedDataOverride? right) -> bool
+static Vitomir.Platform.Modules.AppliedDataOverride.operator ==(Vitomir.Platform.Modules.AppliedDataOverride? left, Vitomir.Platform.Modules.AppliedDataOverride? right) -> bool
+static Vitomir.Platform.Modules.AssetId.FromFile(string! module, string! relativePath) -> Vitomir.Platform.Modules.AssetId
+static Vitomir.Platform.Modules.AssetId.ModuleProblem(string? module) -> string?
+static Vitomir.Platform.Modules.AssetId.Of(string! module, string! path) -> Vitomir.Platform.Modules.AssetId
+static Vitomir.Platform.Modules.AssetId.Parse(string! text) -> Vitomir.Platform.Modules.AssetId
+static Vitomir.Platform.Modules.AssetId.PathProblem(string? path) -> string?
+static Vitomir.Platform.Modules.AssetId.TryParse(string? text, out Vitomir.Platform.Modules.AssetId id, out string! problem) -> bool
+static Vitomir.Platform.Modules.AssetId.operator !=(Vitomir.Platform.Modules.AssetId left, Vitomir.Platform.Modules.AssetId right) -> bool
+static Vitomir.Platform.Modules.AssetId.operator ==(Vitomir.Platform.Modules.AssetId left, Vitomir.Platform.Modules.AssetId right) -> bool
+static Vitomir.Platform.Modules.ModuleInfo.operator !=(Vitomir.Platform.Modules.ModuleInfo? left, Vitomir.Platform.Modules.ModuleInfo? right) -> bool
+static Vitomir.Platform.Modules.ModuleInfo.operator ==(Vitomir.Platform.Modules.ModuleInfo? left, Vitomir.Platform.Modules.ModuleInfo? right) -> bool
+static Vitomir.Platform.Modules.ModuleStamp.operator !=(Vitomir.Platform.Modules.ModuleStamp? left, Vitomir.Platform.Modules.ModuleStamp? right) -> bool
+static Vitomir.Platform.Modules.ModuleStamp.operator ==(Vitomir.Platform.Modules.ModuleStamp? left, Vitomir.Platform.Modules.ModuleStamp? right) -> bool
+static Vitomir.Platform.Modules.ModuleVersion.Parse(string! text) -> Vitomir.Platform.Modules.ModuleVersion
+static Vitomir.Platform.Modules.ModuleVersion.TryParse(string? text, out Vitomir.Platform.Modules.ModuleVersion version) -> bool
+static Vitomir.Platform.Modules.ModuleVersion.operator !=(Vitomir.Platform.Modules.ModuleVersion left, Vitomir.Platform.Modules.ModuleVersion right) -> bool
+static Vitomir.Platform.Modules.ModuleVersion.operator ==(Vitomir.Platform.Modules.ModuleVersion left, Vitomir.Platform.Modules.ModuleVersion right) -> bool
+static Vitomir.Platform.Modules.PlatformApi.Refuses(Vitomir.Platform.Modules.ModuleVersion builtFor) -> string?
+static Vitomir.Platform.Modules.WorldBuilder.RunOrder(Vitomir.Platform.Core.World! world) -> System.Collections.Generic.IReadOnlyList<string!>!
+static readonly Vitomir.Platform.Modules.PlatformApi.Version -> Vitomir.Platform.Modules.ModuleVersion
+~override Vitomir.Platform.Core.EntityId.Equals(object obj) -> bool
+~override Vitomir.Platform.Modules.AssetId.Equals(object obj) -> bool
+~override Vitomir.Platform.Modules.ModuleVersion.Equals(object obj) -> bool

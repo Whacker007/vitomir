@@ -58,7 +58,7 @@ public class NddTests
     /// <summary>
     /// `Feed` is the one thing in the table that gets you blood rather than spending it, and it
     /// reads that way: costed in experience (750, out of `DGRP_Common`, which is free to open) and
-    /// **zero blood at every level**. Its flags are the interesting part — `TARGET ENEMY` and
+    /// <b>zero blood at every level</b>. Its flags are the interesting part — `TARGET ENEMY` and
     /// `TARGET FRIENDLY` together with `NOPARTYNOTIFY`, so feeding on one of your own companions
     /// does not register with the party as an attack.
     /// </summary>

@@ -137,8 +137,8 @@ public class ScriptTests(Scripts s)
     /// it was compiled, so it has to be cheap — tens of milliseconds of real work, not seconds.
     ///
     /// Timed as a benchmark rather than as a stopwatch race, and deliberately so. A single sample
-    /// measures the machine as much as the compiler: this assertion failed at **3,182 ms against a
-    /// 2,000 ms cap** while three other test assemblies were compiling and loading
+    /// measures the machine as much as the compiler: this assertion failed at <b>3,182 ms against a
+    /// 2,000 ms cap</b> while three other test assemblies were compiling and loading
     /// all 112 levels beside it, on a run where nothing in the compiler had changed. The best of
     /// several runs is the one number contention can only push the wrong way, so that is what is
     /// asserted — a compiler that really had got slow is slow in every run and the minimum still
@@ -375,7 +375,7 @@ public class MovingThingTests(Scripts s)
 
 /// <summary>
 /// The Tower of London's storm, end to end: the game's own `Lightning` script driving the engine's
-/// light styles and material frames, with nothing of ours in between.
+/// light styles and material frames, with nothing of Vitomir's in between.
 /// </summary>
 [Collection("scripts")]
 public class StormTests(Scripts s)
@@ -425,7 +425,7 @@ public class StormTests(Scripts s)
             if (any) anyLit++;
         }
         // Three channels, each dark 1–4 s then striking for 0.2 s: about one strike a second, with
-        // something lit roughly a quarter of the time. The script's own rhythm, not ours.
+        // something lit roughly a quarter of the time. The script's own rhythm, not Vitomir's own.
         Assert.InRange(strikes, 45, 90);
         Assert.InRange(anyLit / (double)steps, 0.12, 0.35);
 

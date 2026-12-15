@@ -8,7 +8,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Ui;
 
 /// <summary>
-/// **Reading a document takes the floating captions down and leaves the look camera**.
+/// Reading a document takes the floating captions down and leaves the look camera.
 ///
 /// <para>A script's <c>ExecuteText</c> — and the console's <c>read</c>
 /// — works on the machine whose character reads: in single player always; on a host for its own avatar (a remote reader's goes out as
@@ -29,7 +29,7 @@ public static class DocumentOpen
 {
     /// <summary>
     /// The opener's work before the pane: the captions down, and the look camera left for
-    /// the game camera (only from mode 2). Answers whether the look was left.
+    /// the game camera (only from mode 2). Returns whether the look was left.
     /// </summary>
     public static bool Before(Captions captions, WorldCamera? camera, WorldThing? steered)
     {

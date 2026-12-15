@@ -8,7 +8,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A weapon's blade trail**: `SetWeapon` hangs the
+/// A weapon's blade trail: `SetWeapon` hangs the
 /// weapon's `WEAPON_TRAIL` particle thing on the hand — its trail emitter given the
 /// blade's two ends — and takes it off again when the weapon leaves the hand; the trail
 /// lays its segments only through a `STRIKETRAIL` swing, which on most swords is only the second
@@ -125,7 +125,7 @@ public class BladeTrailTests
     }
 
     /// <summary>
-    /// **A load hangs no trail** (the load sets the weapon again while its loading flag is up, so
+    /// A load hangs no trail (the load sets the weapon again while its loading flag is up, so
     /// the trail returns at once): a character put back by a load loses the trail it had and gets
     /// none until its weapon changes.
     /// </summary>

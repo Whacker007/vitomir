@@ -7,7 +7,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **After a load the world's thing list is the one saved, turned round** (`Save/SaveOrder.cs`).
+/// After a load the world's thing list is the one saved, turned round (`Save/SaveOrder.cs`).
 /// 1.1 writes a place's things from the list's head, newest first, and its load links each
 /// one it reads in at the head, so after a load the oldest thing
 /// ticks first. Vitomir kept no order and built the place again in the scene's, so a load ran on in
@@ -34,7 +34,7 @@ public class SaveOrderTests
 
     /// <summary>
     /// A place with three of its own things and one made at run time, each set to test for touches;
-    /// saved to a file and read back. Answers the saved game and the four things' ids, oldest first.
+    /// saved to a file and read back. Returns the saved game and the four things' ids, oldest first.
     /// </summary>
     static (SaveGame Game, string[] Ids) Saved(Vitomir.Engine.Vfs.GameFiles files, Location place)
     {

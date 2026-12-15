@@ -152,8 +152,8 @@ public sealed class ClientScenes : IConversationReport
 
 /// <summary>
 /// The subtitle pane's timer as 1.1 runs it for a line added from outside a conversation: each
-/// line adds **1,500 ms and its reading time** (<see cref="Conversation.ReadingTime"/>) to
-/// what is left, at most **25 seconds** in all; a pane that had come down starts again from nothing.
+/// line adds <b>1,500 ms and its reading time</b> (<see cref="Conversation.ReadingTime"/>) to
+/// what is left, at most <b>25 seconds</b> in all; a pane that had come down starts again from nothing.
 /// </summary>
 public sealed class SubtitleClock
 {

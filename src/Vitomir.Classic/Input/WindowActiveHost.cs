@@ -25,7 +25,7 @@ static class WindowActiveHost
     }
 
     /// <summary>
-    /// **Nothing held survives a focus change** (ours): the binding layer's held keys and buttons, the
+    /// Nothing held survives a focus change (Vitomir's own): the binding layer's held keys and buttons, the
     /// harness's, SDL's own keyboard and modifiers (<c>KeyInput.LetGo</c>), and the free camera's keys and
     /// drag look. Said on the console when anything was held.
     /// </summary>

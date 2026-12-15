@@ -1,12 +1,12 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// `--frame-times <file.tsv>` (ours): a row for every frame of the game's loop.
+// `--frame-times <file.tsv>` (Vitomir's own): a row for every frame of the game's loop.
 using System.Globalization;
 
 namespace Vitomir.Engine.Diagnostics;
 
 /// <summary>
-/// **Every frame, written down** (ours, 1.1 has nothing like it).
+/// Every frame, written down (Vitomir's own, 1.1 has nothing like it).
 /// The slow-frame lines say where a frame over 28 ms went and the frame log gives a row a second; neither can
 /// say what an ordinary frame costs, which is the first thing a performance pass has to know. This writes one
 /// tab-separated row for each frame of the window's loop — its whole time, each phase's
@@ -14,7 +14,7 @@ namespace Vitomir.Engine.Diagnostics;
 /// what it allocated and what the garbage collector did — to be summed afterwards by
 /// <c>tools/perf/frames.py</c>.
 ///
-/// **It measures and changes nothing**: no rule reads it, and a recording replays the same with it or without.
+/// <b>It measures and changes nothing</b>: no rule reads it, and a recording replays the same with it or without.
 /// A row is formatted into a buffer kept for the purpose and written through a buffered file, so the log
 /// allocates nothing a frame and does not show up in its own allocation column; the file is flushed when the
 /// run ends (<see cref="Dispose"/>), so a run that is killed loses its last buffer's rows.
@@ -28,7 +28,8 @@ public sealed class FrameTimes : IDisposable
     /// <summary>The columns after the phases: the frame's parts and what happened in it.</summary>
     static readonly string[] Tail =
     [
-        "rest", "step", "animated", "shadows", "mirrors", "world", "interface", "posed", "passed", "things", "minds",
+        "rest", "step", "animated", "shadows", "mirrors", "world", "interface", "walk", "poses", "lighting", "snapshot", "cast",
+        "posed", "passed", "things", "minds",
         "alloc_kb", "gc0", "gc1", "gc2", "gc_pause_ms", "textures_made", "buffers_rebuilt", "files_read", "read_ms", "focused",
     ];
 
@@ -37,9 +38,15 @@ public sealed class FrameTimes : IDisposable
     /// <param name="StepMs">The world's step, inside the phase that steps and draws.</param>
     /// <param name="Posed">Animating things posed, lit and drawn; <paramref name="Passed"/> the ones passed over as out of view.</param>
     /// <param name="Things">Things in the place; <paramref name="Minds"/> the characters with a mind.</param>
+    /// <param name="WalkMs">The game side's portal walk and mirror search; <paramref name="PosesMs"/> posing the animating things'
+    /// vertices, <paramref name="LightingMs"/> lighting the things; <paramref name="SnapshotMs"/> filling the frame's snapshot for the
+    /// renderer (the shadows' working out among it). All four outside the renderer's own parts. <paramref name="CastMs"/>: of the
+    /// snapshot, the shadows' working out (each thing's lights picked, its silhouette drawn, its shadow laid on the level).</param>
     public readonly record struct Detail(long SimMs, double StepMs, double AnimatedMs, double ShadowsMs, double MirrorsMs, double WorldMs,
                                          double InterfaceMs, int Posed, int Passed, int Things, int Minds, int TexturesMade,
-                                         int BuffersRebuilt, long FilesRead, double ReadMs, bool Focused);
+                                         int BuffersRebuilt, long FilesRead, double ReadMs, bool Focused,
+                                         double WalkMs = 0, double PosesMs = 0, double LightingMs = 0, double SnapshotMs = 0,
+                                         double CastMs = 0);
 
     static int runs;
     static readonly HashSet<string> begun = new(StringComparer.OrdinalIgnoreCase);
@@ -91,6 +98,7 @@ public sealed class FrameTimes : IDisposable
         for (int i = 0; i < frames.Phases.Count; i++) Put(frames.LastPhase(i));
         Put(frames.LastRestMs);
         Put(d.StepMs); Put(d.AnimatedMs); Put(d.ShadowsMs); Put(d.MirrorsMs); Put(d.WorldMs); Put(d.InterfaceMs);
+        Put(d.WalkMs); Put(d.PosesMs); Put(d.LightingMs); Put(d.SnapshotMs); Put(d.CastMs);
         Put(d.Posed); Put(d.Passed); Put(d.Things); Put(d.Minds);
         Put(frames.LastAllocated / 1024.0);
         Put(frames.LastCollections.Gen0); Put(frames.LastCollections.Gen1); Put(frames.LastCollections.Gen2);

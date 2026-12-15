@@ -79,7 +79,7 @@ public class DisciplineTests(Scripts s)
         using var m = Enter();
         var celerity = DisciplineBook.SetLevel(m.Christof, m.Powers, "Celerity", 0);
         Assert.NotNull(celerity);
-        // Learnt after the scripts started, so the script object is made on the spot.
+        // Learned after the scripts started, so the script object is made on the spot.
         Assert.NotNull(celerity!.Script);
         int trails = m.Place.Things.Count(t => t.Template.Equals("celerityTrail", StringComparison.OrdinalIgnoreCase));
 
@@ -131,7 +131,7 @@ public class DisciplineTests(Scripts s)
     }
 
     /// <summary>
-    /// **Possession, through the game's own scripts** (`DisciplinePossession`, `EffectDiscPossession`).
+    /// Possession, through the game's own scripts (`DisciplinePossession`, `EffectDiscPossession`).
     /// In 1.1 the fifth level cost Christof 20 blood, lasted 90 seconds,
     /// handed the controls to the Cappadocian he took, and gave her Christof's team — every
     /// Cappadocian near her went for her at once. The resist roll is made to pass: the body's Wits
@@ -167,7 +167,7 @@ public class DisciplineTests(Scripts s)
     }
 
     /// <summary>
-    /// **Tab ends a possession, and then the party can go for the body**. In play
+    /// Tab ends a possession, and then the party can go for the body. In play
     /// the controls were taken back with F6 and neither Christof nor Wilhem could attack the
     /// Cappadocian: F6 leaves the possession running, and a body on Christof's team is friendly, so
     /// the cursor offers nothing. Tab ends it — the effect's script gives the
@@ -197,7 +197,7 @@ public class DisciplineTests(Scripts s)
     }
 
     /// <summary>
-    /// **Summon Elemental** (`DisciplineSummonElemental`): in 1.1 the first level cost 25 blood and
+    /// Summon Elemental (`DisciplineSummonElemental`): in 1.1 the first level cost 25 blood and
     /// put an `elemental` beside Christof — summoned, in mode `pet`, for fifteen seconds. The
     /// scripts count the pets before they will cast again (`AIGetNumPets` against `AI_MAXPETS`).
     /// </summary>

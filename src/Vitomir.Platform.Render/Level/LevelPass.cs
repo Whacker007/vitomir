@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/CellWorldPass.cs at b4185ef, reworked for the platform.
+// Adapted from the old program's CellWorldPass.cs (Classic's cell world, removed in 2.0), reworked for the platform.
 using System.Globalization;
 using System.Numerics;
 using System.Text.Json.Nodes;
@@ -24,17 +24,27 @@ internal sealed unsafe class LevelPass : IDisposable
     readonly ModernScene scene;
     readonly CellStreamScene? stream;
     readonly ModernSettings levelSettings;
+    /// <summary>By night, the stops the night's look lifts the picture over the day's (<see cref="CellLooks.NightLift"/>); null by day.</summary>
+    readonly float? nightLift;
 
     public RenderLevel Level { get; }
     public ModernSettings Settings => renderer.Settings;
     public CellStreamScene? Stream => stream;
 
+    /// <summary>The look's own settings for the program's graphics rows (the preset's, before the program's choices).</summary>
+    readonly ModernSettings own;
+
     public LevelPass(Gpu gpu, RenderLevel level, CellLooks looks)
     {
         Level = level;
         looks.ResolveQuality(gpu);   // the graphics quality preset: the program's choice, else the GPU's
+        var chosen = looks.Graphics;
+        looks.Graphics = null;
+        own = SettingsFor(level, looks);
+        looks.Graphics = chosen;
         levelSettings = SettingsFor(level, looks);
         var settings = SettingsFor(level, looks);
+        nightLift = looks.NightLift;
         if (level.Streamed)
         {
             // A streamed level (the old program's Phase 3): its cells' buffers come and go; the glTF gives only the materials.
@@ -48,6 +58,19 @@ internal sealed unsafe class LevelPass : IDisposable
         }
         CellLooks.AddLights(scene, level);   // the cook's torches when the glTF brings no lights
         renderer = new ModernRenderer(gpu, settings, gpu.ColorFormat);
+    }
+
+    /// <summary>
+    /// The program's graphics choices drawn from the next picture (the advanced graphics page's rows): each row back to the look's own
+    /// first, then the choice over it; the anisotropy the scene's samplers'.
+    /// </summary>
+    public void Graphics(GraphicsChoice? choice)
+    {
+        var s = renderer.Settings;
+        (s.AmbientOcclusion, s.SkyOcclusion, s.AoFullResolution) = (own.AmbientOcclusion, own.SkyOcclusion, own.AoFullResolution);
+        (s.Taa, s.Fxaa, s.Bloom, s.BloomIntensity, s.Anisotropy) = (own.Taa, own.Fxaa, own.Bloom, own.BloomIntensity, own.Anisotropy);
+        CellLooks.Apply(s, choice);
+        scene.Anisotropy = s.Anisotropy;
     }
 
     /// <summary>
@@ -109,13 +132,14 @@ internal sealed unsafe class LevelPass : IDisposable
 
     /// <summary>
     /// The level's areas' part of the exposure (<see cref="L2Area.ExposureStops"/>): with the eye in an
-    /// interior the picture is exposed that many stops brighter, rising through the doorway. While the
+    /// interior the picture is exposed that many stops brighter, rising through the doorway; by night counted from the
+    /// day's base, not added to the night's own lift (<see cref="L2Area.StopsBy"/>). While the
     /// clock runs the exposure follows at <see cref="AdaptStopsPerSecond"/>; a first frame or a clock that
     /// stands is exposed for where the eye is.
     /// </summary>
     void AreaExposure(Vector3 eyeMetres, double seconds)
     {
-        float stops = L2Area.ExposureStops(Level.Manifest.Areas, eyeMetres);
+        float stops = L2Area.ExposureStops(Level.Manifest.Areas, eyeMetres, nightLift);
         if (areaClock is { } last && seconds > last && seconds - last < 0.25)
         {
             float dt = (float)(seconds - last);

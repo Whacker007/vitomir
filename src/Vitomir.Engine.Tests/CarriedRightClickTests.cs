@@ -8,7 +8,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A right click over the pack with something on the cursor** (a comparison with 1.1's leftover).
+/// A right click over the pack with something on the cursor (a comparison with 1.1's leftover).
 /// 1.1 has no arm for it: an icon's right click (the icon's binding slot
 /// 2) uses the icon's own item, and the grids register no right-button handler at
 /// all (slot 0 only). So the carried item stays on the cursor:

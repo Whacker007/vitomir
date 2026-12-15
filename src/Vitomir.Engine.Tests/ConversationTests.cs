@@ -41,7 +41,7 @@ public class ConversationTests
     // ---- who is in it ---------------------------------------------------------------------------
 
     /// <summary>
-    /// Each **distinct** speaker once, in the order the walk meets them — every event, every step.
+    /// Each <b>distinct</b> speaker once, in the order the walk meets them — every event, every step.
     /// A reply is not a speaker: only `LINE:` puts somebody in the list.
     /// </summary>
     [Fact]
@@ -59,10 +59,10 @@ public class ConversationTests
     }
 
     /// <summary>
-    /// **The chronicle's speaker is in every conversation**, first, whether or not he has a line
+    /// The chronicle's speaker is in every conversation, first, whether or not he has a line
     /// (the start opens the list with the metafile's `SPEAKER`). In 1.1 — Wilhem steered, Wilhem
     /// clicking — Ecaterina's one-line answer `8_1_EcatReturn2`, whose only speaker is `Ecat`, put
-    /// **Christof** into the conversation, listening, with his sword away (logged).
+    /// <b>Christof</b> into the conversation, listening, with his sword away (logged).
     /// </summary>
     [Fact]
     public void The_chronicle_speaker_is_in_every_conversation_even_without_a_line()
@@ -82,7 +82,7 @@ public class ConversationTests
     }
 
     /// <summary>
-    /// **A speaker name is a `CASTID`**, with one exception the data makes necessary: `Player`,
+    /// A speaker name is a `CASTID`, with one exception the data makes necessary: `Player`,
     /// which is whoever the party leader is rather than a cast member. 41 shipped lines use it.
     /// </summary>
     [Fact]
@@ -114,7 +114,7 @@ public class ConversationTests
     // ---- and what it does to them -----------------------------------------------------------------
 
     /// <summary>
-    /// **This is why a conversation freezes a room.** Beginning one sets
+    /// This is why a conversation freezes a room. Beginning one sets
     /// `THING_AF2_CONVERSATION` on everybody in it, and the AI's think gate tests that bit second,
     /// right after death — so a character talking to you does not wander, does not notice you and
     /// does not fight.
@@ -141,7 +141,7 @@ public class ConversationTests
     }
 
     /// <summary>
-    /// Whatever they were in the middle of is cancelled — **unforced** (the cancel with (1, 0),
+    /// Whatever they were in the middle of is canceled — <b>unforced</b> (the cancel with (1, 0),
     /// read in a comparison with 1.1), so one kept busy keeps its order and its busy time, and one that is
     /// free has it dropped. Vitomir dropped both and cleared the busy time, which 1.1 never touches.
     /// </summary>
@@ -163,7 +163,7 @@ public class ConversationTests
     }
 
     /// <summary>
-    /// **A fallen companion stands up for a conversation and vanishes after it** (the
+    /// A fallen companion stands up for a conversation and vanishes after it (the
     /// A comparison with 1.1's gap). A dead player-type member of the cast with a
     /// model has its held death pose stopped, `DON'T RENDER` cleared and its alpha put to 1 at once,
     /// so it listens with everybody; at the end it is given `DON'T RENDER` — and a revive clears it.
@@ -213,7 +213,7 @@ public class ConversationTests
     // ---- against the shipped conversations ---------------------------------------------------------
 
     /// <summary>
-    /// **90 of the 95 distinct speakers in the 310 shipped conversations are `CASTID` values** on a
+    /// 90 of the 95 distinct speakers in the 310 shipped conversations are `CASTID` values on a
     /// shipped template. That is what says a speaker name is a cast key rather than a label. The
     /// five that are not are `Player` and four that name nobody: `Nun`, `Ped`, `MDNos1`, `Prague2`.
     /// </summary>
@@ -262,8 +262,8 @@ public class ConversationTests
     }
 
     /// <summary>
-    /// **An unvoiced line waits to be read**: 350&#160;ms a word plus 500, and then the step adds
-    /// another 500. A **voiced** one waits the recording out plus 500. That is what fills the
+    /// An unvoiced line waits to be read: 350&#160;ms a word plus 500, and then the step adds
+    /// another 500. A <b>voiced</b> one waits the recording out plus 500. That is what fills the
     /// silence for the two lines in five the game never recorded.
     /// </summary>
     [Fact]
@@ -282,7 +282,7 @@ public class ConversationTests
     }
 
     /// <summary>
-    /// The "do not wait" bit (`0x10` of the fourth token) is honoured **only for a voiced line** —
+    /// The "do not wait" bit (`0x10` of the fourth token) is honored <b>only for a voiced line</b> —
     /// the engine re-reads the flags inside the branch that found a recording and nowhere else, so
     /// an unvoiced line carrying it waits anyway. Unreachable in the shipped data; recorded because
     /// it is what the code does.
@@ -298,7 +298,7 @@ public class ConversationTests
 
     /// <summary>
     /// The volume ladder, in the order the engine tests it. Nothing ships a fourth token, so
-    /// **every line in the game plays at 75%**.
+    /// <b>every line in the game plays at 75%</b>.
     /// </summary>
     [Theory]
     [InlineData(0, 75)]
@@ -311,7 +311,7 @@ public class ConversationTests
         Assert.Equal(percent, Conversation.Volume(flags));
 
     /// <summary>
-    /// **A conversation started on the very first frame still runs.** `NextAt == 0` is the engine's
+    /// A conversation started on the very first frame still runs. `NextAt == 0` is the engine's
     /// own "not running" sentinel, and its clock is never zero when anything starts one; Vitomir's
     /// starts at zero, so `Start` clamps. Found by starting one in the viewer, where it silently
     /// never spoke a word.
@@ -359,7 +359,7 @@ public class ConversationTests
     }
 
     /// <summary>
-    /// **`DELAY:` is written in seconds and kept in milliseconds.** The parser multiplies by 1000.0
+    /// `DELAY:` is written in seconds and kept in milliseconds. The parser multiplies by 1000.0
     /// and truncates, so `DELAY: 3` is a three-second beat — which is what the convent's
     /// collapse is made of.
     /// </summary>
@@ -399,7 +399,7 @@ public class ConversationTests
     }
 
     /// <summary>
-    /// Replies are **added one at a time, 50&#160;ms apart**, and the conversation then stops on the
+    /// Replies are <b>added one at a time, 50&#160;ms apart</b>, and the conversation then stops on the
     /// last step of the event and waits. Both kinds can be offered together — eleven shipped events
     /// do it.
     /// </summary>
@@ -430,8 +430,8 @@ public class ConversationTests
     }
 
     /// <summary>
-    /// Picking an `ANSWERGOTO:` speaks the reply — **the one place a reply gets a speaker in front
-    /// of it** — and then moves to its event once the reply has been heard.
+    /// Picking an `ANSWERGOTO:` speaks the reply — <b>the one place a reply gets a speaker in front
+    /// of it</b> — and then moves to its event once the reply has been heard.
     /// </summary>
     [Fact]
     public void Picking_a_goto_speaks_it_and_then_moves_to_its_event()
@@ -458,7 +458,7 @@ public class ConversationTests
     }
 
     /// <summary>
-    /// **An `ANSWERRETURN:`'s code is what reaches `convended`** — its third argument. Not
+    /// An `ANSWERRETURN:`'s code is what reaches `convended` — its third argument. Not
     /// `convreached`, which is the per-step progress callback and carries no code.
     /// </summary>
     [Fact]
@@ -480,7 +480,7 @@ public class ConversationTests
     }
 
     /// <summary>
-    /// **A change of place mid-conversation tells the script it was aborted** (the
+    /// A change of place mid-conversation tells the script it was aborted (the
     /// teardown, then `convended` with aborted 1 and the standing code) — where a script's own
     /// `EndConversation` (<see cref="Conversation.Stop"/>) tells it nothing.
     /// </summary>
@@ -525,9 +525,9 @@ public class ConversationTests
     }
 
     /// <summary>
-    /// `convreached` fires for **every step as it is spoken**, carrying the id the script passed,
-    /// where the conversation is, how long the step takes and who is saying it. And **nothing at all
-    /// is fired without the `0x04` flag**.
+    /// `convreached` fires for <b>every step as it is spoken</b>, carrying the id the script passed,
+    /// where the conversation is, how long the step takes and who is saying it. And <b>nothing at all
+    /// is fired without the `0x04` flag</b>.
     /// </summary>
     [Fact]
     public void Convreached_fires_per_step_and_only_when_the_script_asked_for_it()
@@ -568,7 +568,7 @@ public class ConversationTests
     }
 
     /// <summary>
-    /// A goto's `convchosen` names the event the reply **leads to**, not the one it was offered in:
+    /// A goto's `convchosen` names the event the reply <b>leads to</b>, not the one it was offered in:
     /// The step puts the target in the conversation before the camera reads it. This is
     /// `29_1_MeetLily`'s shape — three replies in ev_0, the third going to ev_2, and a script that
     /// gives Humanity for event 2, answer 2.
@@ -592,7 +592,7 @@ public class ConversationTests
 
     /// <summary>
     /// The skip and the abort, and their two flags — which are the awkward pair. `0x10` set means a
-    /// line **cannot** be skipped; `0x08` set means the conversation **can** be aborted. So a
+    /// line <b>cannot</b> be skipped; `0x08` set means the conversation <b>can</b> be aborted. So a
     /// conversation with no flags at all is skippable and unabortable.
     /// </summary>
     [Fact]
@@ -618,7 +618,7 @@ public class ConversationTests
     }
 
     /// <summary>
-    /// The abort is the **only** way out that tells the script it was one, and it lets the room
+    /// The abort is the <b>only</b> way out that tells the script it was one, and it lets the room
     /// start thinking again like any other end.
     /// </summary>
     [Fact]
@@ -637,7 +637,7 @@ public class ConversationTests
     }
 
     /// <summary>
-    /// **Turning subtitles off still shows the text of a line that was never recorded** — the step's length
+    /// Turning subtitles off still shows the text of a line that was never recorded — the step's length
     /// only consults the setting inside the branch that found a recording. Two lines in five would
     /// otherwise be silent and invisible.
     /// </summary>
@@ -672,7 +672,7 @@ public class ConversationTests
     }
 
     /// <summary>
-    /// **Three of the four gate flags are never set by anything the game ships**, measured over the
+    /// Three of the four gate flags are never set by anything the game ships, measured over the
     /// bytecode of all 465 Codex classes: 296 of 301 `ExecuteConversation` calls pass exactly
     /// `0x04`. So in the original no conversation can be abandoned, every line can be skipped, and
     /// everybody always plays the talking animations — which is what
@@ -713,9 +713,9 @@ public class ConversationTests
 
     /// <summary>
     /// The engine's two fixed-size arrays are never checked against their counts, so the shipped
-    /// data is the only thing keeping them in bounds. It does, comfortably: **the most replies one
-    /// event offers is five** against room for eight, and **the most speakers one conversation has
-    /// is seven** against room for thirty-two. Every reply is also the tail of its event — no
+    /// data is the only thing keeping them in bounds. It does, comfortably: <b>the most replies one
+    /// event offers is five</b> against room for eight, and <b>the most speakers one conversation has
+    /// is seven</b> against room for thirty-two. Every reply is also the tail of its event — no
     /// shipped event puts a reply in the middle and then carries on talking.
     /// </summary>
     [Fact]
@@ -752,7 +752,7 @@ public class ConversationTests
     }
 
     /// <summary>
-    /// **A conversation is a short exchange that ends, and nothing in the game loops back.** Which
+    /// A conversation is a short exchange that ends, and nothing in the game loops back. Which
     /// is why asking a character one question and being returned to the world is faithful rather
     /// than a fault: an event that runs off its end ends the conversation, and the shipped data
     /// leans on that completely. Asking a second question means clicking the character again.
@@ -788,7 +788,7 @@ public class ConversationTests
     }
 
     /// <summary>
-    /// **The 58 shipped `DELAY:` steps are seconds, and the reader gives them milliseconds.** They
+    /// The 58 shipped `DELAY:` steps are seconds, and the reader gives them milliseconds. They
     /// are written 0.5 to 8; the parser multiplies by 1000 and truncates, so the
     /// shortest is half a second and the longest eight seconds. This test replaced one that
     /// asserted the opposite.
@@ -813,7 +813,7 @@ public class ConversationTests
     // ---- what the speakers do with their weapons ---------------------------------------------------
 
     /// <summary>
-    /// **A player character puts its weapon and shield away to talk** (the start's player
+    /// A player character puts its weapon and shield away to talk (the start's player
     /// branch) and takes them out again at the end.
     /// Everybody else keeps what they are holding. This is why the convent's collapse looks the way
     /// it does: the script drops a broadsword on the floor and the engine takes the one in his hand
@@ -881,14 +881,14 @@ public class ConversationTests
     }
 
     /// <summary>
-    /// **A delay step tells the script about itself.** The shipped scenes hang real actions on a
+    /// A delay step tells the script about itself. The shipped scenes hang real actions on a
     /// beat of silence — the convent's collapse animation and its fade to black are both delay
     /// steps in `3_1_Collapse`, and the swing of the camera onto the archbishop in `3_3_C&amp;A` is
     /// another — so a tick that advanced past a delay without calling `convreached` threw those
     /// actions away and the scene appeared to skip them (*"it happens way too
     /// fast and it basically skips that animation"*). 1.1 notifies from the delay case itself
     /// (the delay passes the pause and a zero — the same `convreached` a line
-    /// goes through, behind the same CONV_XFLAG_WANTFEEDBACK gate), so the speaker is **nobody**.
+    /// goes through, behind the same CONV_XFLAG_WANTFEEDBACK gate), so the speaker is <b>nobody</b>.
     /// </summary>
     [Fact]
     public void A_delay_step_reaches_the_script_with_no_speaker()

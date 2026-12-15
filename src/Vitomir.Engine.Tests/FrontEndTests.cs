@@ -379,7 +379,7 @@ public class FrontEndTests
     }
 
     /// <summary>
-    /// 1.1's own saves (ours): listed after Vitomir's, plainly marked as the original
+    /// 1.1's own saves (Vitomir's own): listed after Vitomir's, plainly marked as the original
     /// game's; Load on one asks first, Cancel leaves the list up and asks for nothing, and OK asks for
     /// the import of that slot.
     /// </summary>

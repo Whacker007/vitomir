@@ -7,11 +7,11 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Our lettering on 1.1's screens** (<see cref="MenuLettering"/>): 1.1's option screens and
-/// our two pages with every word drawn by the engine in our own lettering, 1.1's words taken off its art from the
+/// Vitomir's lettering on 1.1's screens (<see cref="MenuLettering"/>): 1.1's option screens and
+/// Vitomir's two pages with every word drawn by the engine in Vitomir's own lettering, 1.1's words taken off its art from the
 /// player's own copy, 1.1's buttons keeping their places and clicks without their pictures — and the changes asked for:
 /// a keybinds row on the Options screen, its rows evenly spaced, four bars on the Gameplay screen, no keys button on
-/// the Controls screen, our pages' titles and buttons in our words.
+/// the Controls screen, Vitomir's pages' titles and buttons in Vitomir's words.
 /// </summary>
 public class MenuLetteringTests
 {
@@ -104,7 +104,7 @@ public class MenuLetteringTests
     }
 
     /// <summary>
-    /// 1.1's words are gone from its art: on the Options screen no bone-coloured letter is left in the column of words
+    /// 1.1's words are gone from its art: on the Options screen no bone-colored letter is left in the column of words
     /// (1.1's at rest are about 210, 184, 163), where the install's own art has thousands.
     /// </summary>
     [Fact]
@@ -232,7 +232,7 @@ public class MenuLetteringTests
         Assert.Equal(MenuLetteringMode.Original, MenuLettering.Parse("1.1"));
         Assert.Null(MenuLettering.Parse("fancy"));
         Assert.Equal("1.1", MenuLettering.Word(MenuLetteringMode.Original));
-        // "control options": its l and t over the x-height, its p under the line; centred by that ink, not its x-height.
+        // "control options": its l and t over the x-height, its p under the line; centered by that ink, not its x-height.
         var (low, high) = MenuLettering.Ink("control options", MenuLettering.TitleEm);
         Assert.True(low < -1f && high > MenuLettering.TitleEm * 0.6f);
         float baseline = MenuLettering.Centred("control options", MenuLettering.TitleEm, MenuLettering.PlateCentre);

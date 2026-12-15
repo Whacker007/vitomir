@@ -10,17 +10,17 @@ public enum Ktx2Format : uint
     Undefined = 0,
     Rgba8Unorm = 37,
     Rgba8Srgb = 43,
-    /// <summary>One channel, from 4 × 4 blocks of 8 bytes: height maps (ours).</summary>
+    /// <summary>One channel, from 4 × 4 blocks of 8 bytes: height maps (Vitomir's own).</summary>
     Bc4Unorm = 139,
     /// <summary>Two channels, 8 bits of precision each from 4 × 4 blocks of 16 bytes: normal maps' X and Y.</summary>
     Bc5Unorm = 141,
-    /// <summary>Four channels from 4 × 4 blocks of 16 bytes: colour (and alpha), roughness and metalness.</summary>
+    /// <summary>Four channels from 4 × 4 blocks of 16 bytes: color (and alpha), roughness and metalness.</summary>
     Bc7Unorm = 145,
     Bc7Srgb = 146,
 }
 
 /// <summary>
-/// **Ours (Phase 3): KTX 2.0 textures** (Khronos, "KTX File Format Specification", version 2.0) as a
+/// Vitomir's own (Phase 3): KTX 2.0 textures (Khronos, "KTX File Format Specification", version 2.0) as a
 /// cooked level keeps its materials' maps, <c>textures/&lt;name&gt;.ktx2</c>: one 2D image, a full mip
 /// chain, no supercompression. The file's parts, little-endian: the 12-byte identifier; the header
 /// (vkFormat, typeSize, width, height, depth 0, layers 0, faces 1, levels, supercompression 0); the
@@ -131,7 +131,7 @@ public sealed class Ktx2
 
     /// <summary>
     /// The data format descriptor: a total size, then one basic descriptor block (Khronos Data Format
-    /// Specification 1.3, section 5) — colour model BC7 (134), RGTC for BC4 and BC5 (131) or RGBSDA (1),
+    /// Specification 1.3, section 5) — color model BC7 (134), RGTC for BC4 and BC5 (131) or RGBSDA (1),
     /// primaries BT.709, transfer sRGB (2) or linear (1), the 4 × 4 block (or 1 × 1 texel) and its bytes,
     /// and a sample per channel.
     /// </summary>
@@ -160,7 +160,7 @@ public sealed class Ktx2
             var (offset, length, channel) = d.Samples[i];
             BinaryPrimitives.WriteUInt16LittleEndian(b.AsSpan(at), offset);
             b[at + 2] = length;
-            // RGBA8's alpha is linear whatever the colour's transfer (bit 6, KHR_DF_SAMPLE_DATATYPE_LINEAR).
+            // RGBA8's alpha is linear whatever the color's transfer (bit 6, KHR_DF_SAMPLE_DATATYPE_LINEAR).
             b[at + 3] = (byte)(channel | (channel == 15 && srgb ? 0x40 : 0));
             BinaryPrimitives.WriteUInt32LittleEndian(b.AsSpan(at + 8), 0);
             BinaryPrimitives.WriteUInt32LittleEndian(b.AsSpan(at + 12), d.Model == 1 ? 255u : uint.MaxValue);

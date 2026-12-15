@@ -36,7 +36,7 @@ public sealed class WeaponAttack
     public float StrikeTime { get; set; }
     /// <summary>`WEAPON_ACCURACY`, added to the attacker's Dexterity before the offence roll.</summary>
     public float Accuracy { get; set; }
-    /// <summary>`WEAPON_RELOADTIME` in **milliseconds**: how long a ranged attack leaves the character busy.</summary>
+    /// <summary>`WEAPON_RELOADTIME` in <b>milliseconds</b>: how long a ranged attack leaves the character busy.</summary>
     public int ReloadTime { get; set; }
     public int Ammo { get; set; } = Rules.GameRules.Current.Items.AmmoDefaultCapacity;
     public int MaxAmmo { get; set; } = Rules.GameRules.Current.Items.AmmoDefaultCapacity;
@@ -75,11 +75,11 @@ public sealed class WeaponAttack
 }
 
 /// <summary>
-/// The bits of `WEAPON_FLAGS`. **Every one of the seventeen is named**, by
+/// The bits of `WEAPON_FLAGS`. <b>Every one of the seventeen is named</b>, by
 /// `FLAG_WEAPON_FLAGS` in the SDK's own `NodSDK/noteditordata.txt` — the table the level editor
 /// showed its checkboxes from, which ships inside the player's install. The names below are the
 /// SDK's wherever the SDK has one; where this project had already found what a bit does in 1.1
-/// and given it a behavioural name, that name is kept and the SDK's is recorded beside it, because
+/// and given it a behavioral name, that name is kept and the SDK's is recorded beside it, because
 /// the SDK says what the bit was *for* and 1.1 shows what it *does*. They agree
 /// everywhere they both speak.
 ///
@@ -115,10 +115,10 @@ public static class WeaponFlag
     /// <summary>
     /// The weapon leaves the hand when it strikes (0x43be f.). 17 templates.
     ///
-    /// **The SDK calls this bit `QUICKUSE`**, and both readings are the same set: every template
+    /// <b>The SDK calls this bit `QUICKUSE`</b>, and both readings are the same set: every template
     /// that carries it is something you throw and then no longer have — greek fire, holy water,
     /// shuriken, throwing knives, the grenades, the molotov — which is exactly what belongs on the
-    /// quick-use strip. The name here stays the behaviour 1.1 gives it.
+    /// quick-use strip. The name here stays the behavior 1.1 gives it.
     /// </summary>
     public const uint Thrown = 0x20;
     /// <summary>
@@ -129,7 +129,7 @@ public static class WeaponFlag
     /// <summary>Play the motion set's `special` variant of the attack mode. 41 templates.</summary>
     public const uint SpecialAnimation = 0x80;
     /// <summary>
-    /// Sets <see cref="SpecialAnimation"/> on the **second** attack. The engine does this when it
+    /// Sets <see cref="SpecialAnimation"/> on the <b>second</b> attack. The engine does this when it
     /// applies WEAPON_FLAGS to both records: record 1 gets `flags | 0x80`. 49 templates.
     /// </summary>
     public const uint SecondAttackIsSpecial = 0x100;
@@ -137,7 +137,7 @@ public static class WeaponFlag
     /// `BLADE TRAIL`: the smear a swung blade leaves behind it. 38 templates, every one of them a
     /// sword or an axe, and the same 38 that carry <see cref="StrikeTrail"/>. Read on the first
     /// attack's word when the weapon goes into a hand: `WEAPON_TRAIL` (tag 242)
-    /// names the particle **thing** made and hung on the hand (<see cref="Weapon.Trail"/>,
+    /// names the particle <b>thing</b> made and hung on the hand (<see cref="Weapon.Trail"/>,
     /// <c>Particles.BladeTrails</c>).
     /// </summary>
     public const uint BladeTrail = 0x200;
@@ -158,15 +158,15 @@ public static class WeaponFlag
     /// </summary>
     public const uint StrikeTrail = 0x2000;
     /// <summary>
-    /// `SPECIFIC MODELS`: the model this weapon puts in the character's hand is **named after the
-    /// character** rather than after the weapon. Without the bit the held model is
+    /// `SPECIFIC MODELS`: the model this weapon puts in the character's hand is <b>named after the
+    /// character</b> rather than after the weapon. Without the bit the held model is
     /// `WEAPON_MODEL_SKELETONID` — `scythe_0` — and one file serves every character on that
     /// skeleton; with it the engine composes `character[_armour]_WEAPON_MODEL` instead, so Christof
     /// in plate gets `Christof_plate_claws` (see
     /// <see cref="World.HeldModel"/>).
     ///
     /// Six templates carry it and all six are the claw a vampire fights with, which is why: claws
-    /// grow out of a specific pair of hands and have to be modelled per character, where a scythe
+    /// grow out of a specific pair of hands and have to be modeled per character, where a scythe
     /// is a scythe.
     /// </summary>
     public const uint SpecificModels = 0x4000;
@@ -177,7 +177,7 @@ public static class WeaponFlag
     /// </summary>
     public const uint TwoHandedObsolete = 0x8000;
     /// <summary>
-    /// The damage roll does **not** add the attacker's Strength. Exactly two templates
+    /// The damage roll does <b>not</b> add the attacker's Strength. Exactly two templates
     /// set it, `taser` and `weap_taser` — so in 1.1 a gun's damage scales with Strength like a
     /// sword's, which reads as an oversight and is kept.
     /// </summary>
@@ -185,7 +185,7 @@ public static class WeaponFlag
 }
 
 /// <summary>
-/// A weapon: what its template says, plus which of its attacks is in use. Modelled on the engine's
+/// A weapon: what its template says, plus which of its attacks is in use. Modeled on the engine's
 /// gameWeapon rather than on the SDK's tag list, so the two-record structure and its quirks survive.
 /// </summary>
 public sealed class Weapon
@@ -196,7 +196,7 @@ public sealed class Weapon
     public string Name { get; init; } = "";
 
     /// <summary>
-    /// `WEAPON_TYPE1` (tag 0x28): how the weapon is **carried**, not how it is swung.
+    /// `WEAPON_TYPE1` (tag 0x28): how the weapon is <b>carried</b>, not how it is swung.
     /// The engine adds it to whichever locomotion block the character is in — walk 1, run
     /// <see cref="RunBase"/>, stand <see cref="StandBase"/>, limp <see cref="LimpBase"/> — to get the
     /// body mode, so a halberd (4) stands as `stand_polearm` (33 + 4 = 37) and walks as
@@ -204,7 +204,7 @@ public sealed class Weapon
     /// </summary>
     public int Carry { get; set; }
     /// <summary>
-    /// The template's own `WEAPON_FLAGS1` (tag 0xee), 0 when it has none — **not** the first attack's
+    /// The template's own `WEAPON_FLAGS1` (tag 0xee), 0 when it has none — <b>not</b> the first attack's
     /// flags, which `WEAPON_FLAGS` (0x27) sets as well. A treasure record keeps this tag and no other
     /// flags, and the shop shelf's rollover reads its ranged
     /// and silvered bits there — so a bow whose ranged bit comes from
@@ -222,10 +222,10 @@ public sealed class Weapon
     public string Foley { get; set; } = "";
 
     /// <summary>
-    /// `WEAPON_FIREPOS` (tag 0x5f): where a shot leaves from, **in the frame of the
-    /// hand that holds it** — the holder's motion-set tag 26 bone. Every firearm sets one
-    /// (a pistol's is 16 forward and 8 up the hand, a rifle's 40 and 15); **no bow or crossbow
-    /// does**, so an arrow leaves from the hand itself. The constructor zeroes it.
+    /// `WEAPON_FIREPOS` (tag 0x5f): where a shot leaves from, <b>in the frame of the
+    /// hand that holds it</b> — the holder's motion-set tag 26 bone. Every firearm sets one
+    /// (a pistol's is 16 forward and 8 up the hand, a rifle's 40 and 15); <b>no bow or crossbow
+    /// does</b>, so an arrow leaves from the hand itself. The constructor zeroes it.
     /// </summary>
     public System.Numerics.Vector3 FirePosition { get; set; }
 
@@ -284,7 +284,7 @@ public sealed class Weapon
     public const int FallbackAttackMode = 66;
 
     /// <summary>
-    /// The **utility** stance's substitutes. When it is on, thirteen of the attack modes are swapped
+    /// The <b>utility</b> stance's substitutes. When it is on, thirteen of the attack modes are swapped
     /// for a `util_` variant and the carry class is forced to `util` (13), `util_onehand` (14) or
     /// `util_gun` (15). What turns it on is the off-hand utility item: the utility item
     /// (asserted `ITEM_TYPE_UTILITY`) and the flag is its own `0x800`,
@@ -407,8 +407,8 @@ public sealed class Weapon
     // ---- ammo (the spend and the reload) ----
 
     /// <summary>
-    /// What the AI's combat gate asks: **this attack uses ammo and has
-    /// none**. A weapon with no <see cref="WeaponAttack.MaxAmmo"/> never runs out, which is why a
+    /// What the AI's combat gate asks: <b>this attack uses ammo and has
+    /// none</b>. A weapon with no <see cref="WeaponAttack.MaxAmmo"/> never runs out, which is why a
     /// sword is not constantly out of ammo despite the constructor leaving 20 in every record.
     /// </summary>
     public bool OutOfAmmo => Current.MaxAmmo != 0 && Current.Ammo == 0;
@@ -417,10 +417,10 @@ public sealed class Weapon
     /// Load the current attack from <paramref name="inventory"/>, returning whether
     /// anything was loaded. Three details of the original come with it, and none of them is obvious:
     /// <list type="bullet">
-    /// <item>the **smallest** matching stack is taken, not the first or the largest;</item>
-    /// <item>**every** record sharing the ammo type is filled, not just the one in use — the engine
+    /// <item>the <b>smallest</b> matching stack is taken, not the first or the largest;</item>
+    /// <item><b>every</b> record sharing the ammo type is filled, not just the one in use — the engine
     /// walks both of its two records unconditionally;</item>
-    /// <item>the stack is consumed **whole**, and each magazine clamps at its own capacity, so
+    /// <item>the stack is consumed <b>whole</b>, and each magazine clamps at its own capacity, so
     /// reloading a part-full magazine throws the remainder of the stack away. Taking the smallest
     /// stack first is what keeps that rare rather than routine.</item>
     /// </list>
@@ -428,7 +428,7 @@ public sealed class Weapon
     /// <param name="holder">
     /// Who is reloading, for the noise the reload makes: the spent stack's `remove` as it leaves the
     /// pack (the release with its sound on), from the stack's own set, on its owner. The
-    /// stack is also told `use` just before, but on **itself** — no place given — and a
+    /// stack is also told `use` just before, but on <b>itself</b> — no place given — and a
     /// stack in a pack is in no world, so the foley's world test drops it: the reload's `use` is never
     /// heard, and Vitomir does not start it.
     /// </param>
@@ -458,9 +458,9 @@ public sealed class Weapon
     /// <summary>
     /// Spend a shot's worth of ammo, and reload straight away if that emptied the
     /// magazine. <paramref name="holderIsPlayer"/> is the whole of the original's own condition and
-    /// it is a large one: the engine checks the holder's **thing type is
-    /// <see cref="World.ThingType.Player"/>** before touching a single round, so **only the playable
-    /// cast ever runs out of ammo**. An enemy crossbowman fires for ever. Like the spend itself,
+    /// it is a large one: the engine checks the holder's <b>thing type is
+    /// <see cref="World.ThingType.Player"/></b> before touching a single round, so <b>only the playable
+    /// cast ever runs out of ammo</b>. An enemy crossbowman fires for ever. Like the spend itself,
     /// the ammo-use amount comes from the record in use while *every* record sharing the type is
     /// decremented.
     /// </summary>

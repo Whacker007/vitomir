@@ -9,10 +9,10 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The guard under the repair `loadedeffects`**, as
+/// The guard under the repair `loadedeffects`, as
 /// <see cref="LocomotionTagTests"/> guards the gait Fixes and <see cref="SoakedHandlerTests"/> the white flash.
 /// The repair is declared presentation: on a load it makes again the things an effect's script had made that no
-/// save keeps. That is no rule's business only if **nothing can touch such a thing** — which is a fact about the
+/// save keeps. That is no rule's business only if <b>nothing can touch such a thing</b> — which is a fact about the
 /// install's scripts and templates, and this reads both: every template an effect's script spawns
 /// (`Effect*.java` under the install's `Codex` sources, every `SpawnThing`) is one no save keeps
 /// (<c>SAVE NEVER</c>), and each either ends by itself (a template with a <c>TIMER</c>: a burst, which a load

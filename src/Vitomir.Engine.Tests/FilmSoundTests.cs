@@ -6,7 +6,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The films' volume switch** (*"Qualified yes"*). In 1.1 no slider reaches a film's sound — Bink
+/// The films' volume switch (*"Qualified yes"*). In 1.1 no slider reaches a film's sound — Bink
 /// plays it on a Miles sample of its own and the driver's master volume stays at full (its setter has
 /// no caller). The QoL <c>filmvolume</c>, on by default, puts the story films and the material films under the Sound
 /// slider (the mixer's effects volume); off, they play at 1.1's full volume. Both kinds of film start their

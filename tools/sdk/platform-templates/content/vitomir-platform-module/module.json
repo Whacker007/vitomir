@@ -1,0 +1,12 @@
+{
+  "id": "my-module",
+  "name": "MyModule",
+  "description": "What the module does, for people.",
+  "version": "1.0.0",
+  "platform": "2.16.0",
+  "kind": "rules",
+  "dependencies": {},
+  "assembly": "bin/MyModule.dll",
+  "type": "MyModule.Module",
+  "overrides": []
+}

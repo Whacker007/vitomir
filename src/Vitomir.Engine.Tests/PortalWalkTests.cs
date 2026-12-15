@@ -6,7 +6,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The portal walk's camera tests**: beyond the eye's
+/// The portal walk's camera tests: beyond the eye's
 /// side of a portal and its quad on the screen, 1.1 passes a portal over when the camera looks along
 /// its normal by less than half the field of view (against the camera's half-angle cosine,
 /// worked out with the projection) or when all four of its corners lie past the far clip (against
@@ -39,7 +39,7 @@ public class PortalWalkTests
     }
 
     /// <summary>
-    /// **The facing test drops only what is off the screen, on any window's shape**: over the Old
+    /// The facing test drops only what is off the screen, on any window's shape: over the Old
     /// Town, eyes near portals looking every way, the walk with the camera's tests reaches exactly the
     /// sectors the walk without them does (no far clip in play) — at 1.1's 4:3, at 16:9 and at 21:9.
     /// With 1.1's bound (the cosine of half the view across) a 16:9 window dropped sectors on the
@@ -86,7 +86,7 @@ public class PortalWalkTests
     }
 
     /// <summary>
-    /// **A walk starts from the sector the eye is really in**: an eye a tenth of a unit past a
+    /// A walk starts from the sector the eye is really in: an eye a tenth of a unit past a
     /// portal, with the sector it came from as the hint, is still answered with that sector by the
     /// search (its slack), and a walk from there would pass over the portal it is behind and never
     /// reach the sector it is in. Settled, the walk starts beyond the portal and reaches it.
@@ -166,7 +166,7 @@ public class PortalWalkTests
     }
 
     /// <summary>
-    /// **A walk that runs to its step limit does not run out of stack** (a play-test:
+    /// A walk that runs to its step limit does not run out of stack (a play-test:
     /// the game ended with a stack overflow in the portal walk in the third monastery level).
     /// With the eye on the plane of the portals at y = 3804 there, both of a pair of back-to-back portals
     /// pass the eye's-side test, and the two sectors hand each other rectangles that grow by

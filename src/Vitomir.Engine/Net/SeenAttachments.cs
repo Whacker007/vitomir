@@ -32,7 +32,7 @@ public sealed partial class HostSeen
     }
 
     /// <summary>
-    /// Message 0x25: the child's GUID, the parent's, the bone, the flags and — **ours** — the relative
+    /// Message 0x25: the child's GUID, the parent's, the bone, the flags and — <b>Vitomir's own</b> — the relative
     /// matrix the attach made, where 1.1 sends the offset and the Euler angles the attach then makes it
     /// from (the catch-up turns the relative matrix back into them). The same attachment
     /// either way.
@@ -47,7 +47,7 @@ public sealed partial class HostSeen
 
     /// <summary>
     /// Message 0x53 for a character (type 0 or 7) whose name is its own — renamed by the Storyteller
-    /// (<see cref="Renamed"/>). **Ours**: a character that is not renamed has its template's name on every
+    /// (<see cref="Renamed"/>). <b>Vitomir's own</b>: a character that is not renamed has its template's name on every
     /// machine (Vitomir reads it from the description each time), so nothing goes; 1.1 sends whatever
     /// the character's name holds. Null when nothing is sent.
     /// </summary>
@@ -56,7 +56,7 @@ public sealed partial class HostSeen
             ? new NetWriter(Msg.Named).I32(t.Guid).Str(t.DescriptionId.Length > 79 ? t.DescriptionId[..79] : t.DescriptionId).ToArray()
             : null;
 
-    /// <summary>What the catch-up adds: every renamed character's name and every attachment of every thing.</summary>
+    /// <summary>Returns what the catch-up adds: every renamed character's name and every attachment of every thing.</summary>
     IEnumerable<byte[]> Tail()
     {
         foreach (var t in place.Things.Where(Synced))
@@ -71,7 +71,7 @@ public sealed partial class ClientSeen
 {
     /// <summary>
     /// 1.1's 0x25 read: both things must be here; the child is attached to the parent at the
-    /// bone, which refuses one already riding something. **Ours**: the host's relative matrix is
+    /// bone, which refuses one already riding something. <b>Vitomir's own</b>: the host's relative matrix is
     /// put back exactly — its translation as the offset and its rotation as the Euler matrix, with the
     /// four skip bits (12 to 15) cleared so neither is skipped; the flags' own bit 0 (let go destroys it)
     /// is kept. From then on the child follows its parent here (`Attachments.Update`), and the host's

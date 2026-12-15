@@ -11,9 +11,9 @@ using static SDL.SDL3;
 namespace Vitomir.Render.Tests;
 
 /// <summary>
-/// **The neutral input is SDL's, renamed**: the platform's modifier bits, key
-/// positions, key codes and button numbers are SDL 3's own, so a host converts nothing; and **an old
-/// tape reads as the live host would have heard it**: every <c>ev</c> line of the baseline tapes (and one of each kind
+/// The neutral input is SDL's, renamed: the platform's modifier bits, key
+/// positions, key codes and button numbers are SDL 3's own, so a host converts nothing; and <b>an old
+/// tape reads as the live host would have heard it</b>: every <c>ev</c> line of the baseline tapes (and one of each kind
 /// the first format wrote), built back into the SDL event that format's replay built of it, made a neutral event by the host's own
 /// conversion (<c>SdlInput.From</c> in the built <c>Vitomir.Platform.Render.dll</c> beside vitomir-tools), is the event <see cref="TapeInput"/> reads from the
 /// line. That is the promise that lets the baselines replay unchanged (a comparison with 1.1's risk 2). No GPU needed; the program's

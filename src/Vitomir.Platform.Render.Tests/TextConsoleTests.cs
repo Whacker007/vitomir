@@ -6,7 +6,7 @@ using static Vitomir.Platform.Render.Windowing.TextConsole;
 namespace Vitomir.Platform.Render.Tests;
 
 /// <summary>
-/// **The console's decision** (<c>Windowing/TextConsole.cs</c>), a pure function over the standard output's kind and what the run
+/// The console's decision (<c>Windowing/TextConsole.cs</c>), a pure function over the standard output's kind and what the run
 /// wants, tested on every OS (the Windows calls themselves run only on Windows): a pipe or a file is redirected and left as it is; the
 /// dedicated host (<c>--headless-server</c>) opens a console window of its own whatever else it has, never the
 /// terminal; <c>--text-window</c> the terminal or a window of its own; anything else the terminal alone. And the one line each case says,
@@ -101,7 +101,7 @@ public sealed class TextConsoleTests
         Assert.Equal(expected, Decide(output, Wanted.Nothing, hasConsole: true));
 
     /// <summary>
-    /// **What each run asks** (<c>Windowing/TextRuns.cs</c>): the dedicated host its own window, <c>--text-window</c>
+    /// What each run asks (<c>Windowing/TextRuns.cs</c>): the dedicated host its own window, <c>--text-window</c>
     /// the terminal or a window, a run whose whole job is text the terminal, and a game in a window, however started, nothing.
     /// </summary>
     [Theory]

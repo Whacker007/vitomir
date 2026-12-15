@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Shaders/ModernPrepass.hlsl at b4185ef, reworked for the platform.
+// Taken from the earlier build's modern renderer (its ModernPrepass.hlsl at b4185ef), reworked for the platform; the one copy since 2.0 (the tools draw with it).
 // The modern path's depth-and-normal prepass (ours): every opaque and cut-out
 // surface writes its depth and its world normal (encoded 0..1) before anything is shaded. Ambient
 // occlusion and the volumetric sun read them; the shading pass then runs once per pixel, testing for

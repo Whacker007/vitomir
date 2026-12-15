@@ -60,7 +60,7 @@ public sealed class BuySellPass(UiCanvas ui, BuySellPane? pane = null) : IUiPass
             && pane.Element(BuySellPane.ScrollBar) is { Pos.Length: > 1 } bar)
             ui.Draw(art, px + bar.Pos[0], py + pane.SliderY, slider.Size[0], slider.Size[1]);
 
-        // The display box: the icon at its own size, centred, 1:1.
+        // The display box: the icon at its own size, centered, 1:1.
         if (pane.Shown is { Icon.Length: > 0 } shown && pane.IconPlacement() is var (ix, iy, iw, ih)
             && pane.Element(BuySellPane.DisplayBox) is { Pos.Length: > 1 } box)
             ui.Icon(shown.Icon, px + box.Pos[0] + ix, py + box.Pos[1] + iy, iw, ih);

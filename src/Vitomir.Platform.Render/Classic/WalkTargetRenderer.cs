@@ -18,12 +18,12 @@ namespace Vitomir.Platform.Render.Classic;
 /// its own — the mode the engine asks for, <see cref="RenderKind.Glow"/>, is one the level shader
 /// already knows how to be.
 ///
-/// **It is the last thing drawn in the world pass**, which is where 1.1 puts it: after every
+/// <b>It is the last thing drawn in the world pass</b>, which is where 1.1 puts it: after every
 /// surface, every thing and every translucent batch. It can afford to be, because mode 13's depth
 /// test is `always` — the quad sits exactly in the floor's plane with no lift, and a depth test
 /// would be a coin toss on every pixel.
 /// </summary>
-public sealed unsafe class WalkTargetRenderer : IClassicRing
+public sealed unsafe class WalkTargetRenderer : ILookRing
 {
     readonly Gpu gpu;
     readonly WorldRenderer world;
@@ -37,7 +37,7 @@ public sealed unsafe class WalkTargetRenderer : IClassicRing
 
     /// <param name="material">The ring's material (the engine's <c>walktarget</c>), loaded when the ring is made: the world
     /// renderer takes a material's pictures in its next catch-up, so one that arrives later than that has none to be drawn
-    /// with until the frame after. **Load it now, not on the first click**: the engine loads <c>pWalkTargetMat</c> while the
+    /// with until the frame after. <b>Load it now, not on the first click</b>: the engine loads <c>pWalkTargetMat</c> while the
     /// world is coming up (with the world's other effect materials), so its maker asks the place's cache for it
     /// as it makes the ring (<c>place.Materials.Get(WalkTarget.Material)</c>; the glue constructor that did so for
     /// the old program's until then, <c>WalkTargetRenderer.Engine.cs</c>, is gone: the ring reads only the snapshot).</param>
@@ -56,8 +56,8 @@ public sealed unsafe class WalkTargetRenderer : IClassicRing
     }
 
     /// <summary>
-    /// Poses the quad at the marker's current size and colour and uploads it. Call outside a render
-    /// pass, as a copy pass has to be. Answers false when there is nothing to draw, which is most
+    /// Poses the quad at the marker's current size and color and uploads it. Call outside a render
+    /// pass, as a copy pass has to be. Returns false when there is nothing to draw, which is most
     /// frames.
     /// </summary>
     public bool Upload(SDL_GPUCommandBuffer* cmd, ClassicRing marker)
@@ -68,20 +68,13 @@ public sealed unsafe class WalkTargetRenderer : IClassicRing
         for (int i = 0; i < vertices.Length; i++)
             vertices[i] = new SceneVertex { Position = marker.Corners[i].Position, Uv = marker.Corners[i].Uv, Color = packed };
 
-        var map = SDL_MapGPUTransferBuffer(gpu.Device, transfer, true);
-        fixed (SceneVertex* src = vertices) Buffer.MemoryCopy(src, (void*)map, vertexBytes, vertexBytes);
-        SDL_UnmapGPUTransferBuffer(gpu.Device, transfer);
-        var copy = SDL_BeginGPUCopyPass(cmd);
-        var from = new SDL_GPUTransferBufferLocation { transfer_buffer = transfer, offset = 0 };
-        var to = new SDL_GPUBufferRegion { buffer = vertexBuffer, offset = 0, size = vertexBytes };
-        SDL_UploadToGPUBuffer(copy, &from, &to, true);
-        SDL_EndGPUCopyPass(copy);
+        gpu.UploadCycled(cmd, transfer, vertexBuffer, vertices);
         ready = true;
         return true;
     }
 
     /// <summary>
-    /// The engine's vertex colour is four floats in 0..255 (<c>WalkTarget.Colour</c>); this
+    /// The engine's vertex color is four floats in 0..255 (<c>WalkTarget.Colour</c>); this
     /// tree's vertices carry a packed ARGB byte, which is the same number in a smaller box.
     /// </summary>
     /// <summary>The ring's mode (the engine's <c>WalkTarget.Mode</c>): <c>glow</c>.</summary>

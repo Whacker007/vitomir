@@ -14,7 +14,7 @@ namespace Vitomir.Engine.Tests;
 public class EndGameTests
 {
     /// <summary>
-    /// **The end text's place and time**: one pane stood at (20, 430), three lines of a 15-pixel
+    /// The end text's place and time: one pane stood at (20, 430), three lines of a 15-pixel
     /// font tall, the headline on its top line and "Press Esc…" under it; up for two hours, fading
     /// in over half a second and never out; both lines cut at the headline's width.
     /// </summary>
@@ -37,7 +37,7 @@ public class EndGameTests
     }
 
     /// <summary>
-    /// **Humanity's end**: Christof's Humanity reaching
+    /// Humanity's end: Christof's Humanity reaching
     /// nothing asks for the end; taking it marks the whole party dead, puts his face in frenzy, and
     /// makes the headline "Christof lost all Humanity!" out of <c>RPG_ENDGAME_HUMANITYLOST</c>.
     /// </summary>

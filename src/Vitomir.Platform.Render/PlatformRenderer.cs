@@ -16,7 +16,7 @@ namespace Vitomir.Platform.Render;
 /// default, as the old program's <c>--gpu</c>), the graphics quality preset (<c>low</c>, <c>medium</c>,
 /// <c>high</c>, <c>ultra</c>, <c>auto</c>; empty for the GPU's), whether to wait for the screen, and the
 /// picture's size: with <see cref="PictureWidth"/> and <see cref="PictureHeight"/> set the world is drawn at
-/// that size and shown as large as fits the window, centred, black around it (a borderless window
+/// that size and shown as large as fits the window, centered, black around it (a borderless window
 /// over the whole desktop with the picture at a size he picks); 0 draws at the window's own size.
 /// </summary>
 /// <param name="Look">The modern path's look (<c>morning</c>, <c>dusk</c>, …; <c>dusk</c> for a night), or empty for the default.</param>
@@ -32,7 +32,7 @@ public sealed record RendererOptions(string Driver = "", string Quality = "", bo
 /// streams it; each frame's <see cref="FrameView"/> gives the view, the characters posed, the reticle, the
 /// time of day and two lines of text. It decides nothing about the world.
 /// </summary>
-public sealed unsafe class PlatformRenderer : IDisposable
+public sealed unsafe class PlatformRenderer : IModernLook, IDisposable
 {
     readonly Gpu gpu;
     readonly SDL_Window* window;
@@ -43,19 +43,23 @@ public sealed unsafe class PlatformRenderer : IDisposable
     readonly ReachPass reach;
     readonly AwarenessPass awareness;   // the developer's awareness overlay
     readonly HitVolumePass hitVolumes;  // the developer's hit volumes overlay
+    readonly DebugLinePass debugLines;  // the developer window's lines in the world (IDebugDraw)
     readonly CuePass cues;              // the flurry's cue
     readonly SwingTrailPass swingTrail; // the developer's swing trail
     readonly SwingArcPass swingArc;     // the swing's arc
     readonly CellLooks looks;
-    readonly bool ownsSdl;
+    readonly bool ownsSdl, ownsGpu;
     LevelPass? level;
     SDL_GPUTexture* headless;
+    SDL_GPUFence* headlessFrame;   // the last headless picture's, waited for before the next (no window paces a headless run)
     readonly int headlessWidth, headlessHeight;
     bool drawn;
 
-    PlatformRenderer(Gpu gpu, SDL_Window* window, RendererOptions options, int headlessWidth, int headlessHeight, bool ownsSdl)
+    PlatformRenderer(Gpu gpu, SDL_Window* window, RendererOptions options, int headlessWidth, int headlessHeight, bool ownsSdl,
+                     bool ownsGpu = true)
     {
         this.gpu = gpu;
+        this.ownsGpu = ownsGpu;
         this.window = window;
         this.options = options;
         this.ownsSdl = ownsSdl;
@@ -68,6 +72,7 @@ public sealed unsafe class PlatformRenderer : IDisposable
         reach = new ReachPass(gpu);
         awareness = new AwarenessPass(gpu);
         hitVolumes = new HitVolumePass(gpu);
+        debugLines = new DebugLinePass(gpu);
         cues = new CuePass(gpu);
         swingTrail = new SwingTrailPass(gpu);
         swingArc = new SwingArcPass(gpu);
@@ -88,7 +93,7 @@ public sealed unsafe class PlatformRenderer : IDisposable
 
     /// <summary>
     /// A renderer with no window, drawing into a <paramref name="width"/> × <paramref name="height"/> target
-    /// (tests, stills). Initialises SDL's video when nothing has (set <c>SDL_VIDEO_DRIVER=offscreen</c> on a
+    /// (tests, stills). Initializes SDL's video when nothing has (set <c>SDL_VIDEO_DRIVER=offscreen</c> on a
     /// machine with no screen). Throws when no GPU device can be made.
     /// </summary>
     public static PlatformRenderer CreateHeadless(int width, int height, RendererOptions options)
@@ -110,7 +115,30 @@ public sealed unsafe class PlatformRenderer : IDisposable
         }
     }
 
+    /// <summary>
+    /// A renderer with no window on <paramref name="device"/>, a headless device its caller made and keeps: a test run's one
+    /// device, made once for all its pictures, as a driver can race inside itself when one process makes and lets go of many.
+    /// Disposing it lets go of what it made on the device, not of the device or of SDL.
+    /// </summary>
+    public static PlatformRenderer CreateHeadless(int width, int height, RendererOptions options, Gpu device)
+    {
+        if (width <= 0 || height <= 0) throw new ArgumentOutOfRangeException(nameof(width), "a headless picture needs a size");
+        ArgumentNullException.ThrowIfNull(device);
+        if (device.Window != null) throw new ArgumentException("a window's device, not a headless one", nameof(device));
+        return new PlatformRenderer(device, null, options, width, height, ownsSdl: false, ownsGpu: false);
+    }
+
     static string? Asked(string driver) => string.IsNullOrWhiteSpace(driver) ? null : driver.Trim();
+
+    /// <summary>The renderer's options for a game's ask at the services door (<see cref="Hosting.IModernLooks"/>).</summary>
+    public static RendererOptions OptionsFor(Hosting.ModernLookAsk ask) => new(
+        ask.Driver ?? "", ask.Quality ?? "", ask.VSync, ask.PictureWidth, ask.PictureHeight, ask.Look ?? "", ask.CharacterTextureLimit,
+        ask.Skinning switch
+        {
+            null => null,
+            { EveryFrame: true } => PeopleSkinning.EveryFrame,
+            var s => new PeopleSkinning { Cull = s.Cull, NearMetres = s.NearMetres, FarMetres = s.FarMetres, MidEvery = s.MidEvery, FarEvery = s.FarEvery },
+        });
 
     /// <summary>A character part's texture by name (the program's assets); a part whose texture is not there yet is drawn white and asked for again next frame.</summary>
     public Func<string, TextureImage?>? CharacterTextures
@@ -149,17 +177,58 @@ public sealed unsafe class PlatformRenderer : IDisposable
     /// <summary>The GPU driver in use (<c>vulkan</c>, <c>direct3d12</c>, …).</summary>
     public string Driver => gpu.Driver;
 
+    /// <summary>Returns the device as SDL names it: the driver, the adapter, and the graphics driver's name and version (<see cref="Gpu.Describe"/>).</summary>
+    public string Device => gpu.Describe();
+
     /// <summary>
     /// Opens a cooked level package for drawing, in place of any before: a streamed
     /// package's cells and far versions are read round the eye from the first <see cref="Draw"/> on, as the
-    /// old program reads them; a version-1 package's glTF is read whole.
+    /// old program reads them; a version-1 package's glTF is read whole. A ground built in code (<see cref="Space.BuiltInGround"/>)
+    /// has no package: nothing of the level is drawn.
     /// </summary>
     public void LoadLevel(string packageFolder)
     {
         SDL_WaitForGPUIdle(gpu.Device);
         level?.Dispose();
         level = null;
+        if (Space.BuiltInGround.Is(packageFolder)) return;
         level = new LevelPass(gpu, RenderLevel.Load(Path.GetFullPath(packageFolder.TrimEnd('/', '\\'))), looks);
+    }
+
+    /// <summary>
+    /// The program's graphics choices over the quality preset (the advanced graphics page's rows; null: the preset's own), drawn from
+    /// the next picture, and kept for a level loaded after.
+    /// </summary>
+    /// <summary>
+    /// The look's own rows, each as a value (what a null row draws here): its quality preset's anisotropic filtering, ambient occlusion and
+    /// anti-aliasing (medium's until the preset is worked out), its own bloom, no sharpening, the world at the picture's size; the 1.1
+    /// look's rows it has none of (multisampling, the draw distance) as the 1.1 look has them.
+    /// </summary>
+    public GraphicsChoice LookDefaults
+    {
+        get
+        {
+            var p = looks.Preset ?? ModernQualityPreset.For(ModernQuality.Medium);
+            bool taa = looks.Taa ?? p.Taa;
+            return GraphicsChoice.OneOneLook with
+            {
+                Anisotropy = (int)MathF.Round(p.Anisotropy),
+                AmbientOcclusion = p.AmbientOcclusion switch { ModernAoQuality.Full => "full", ModernAoQuality.Half => "half", _ => "off" },
+                AntiAliasing = taa ? "temporal" : p.Fxaa ? "fxaa" : "off",
+                BloomPercent = GraphicsChoice.ModernBloom,
+            };
+        }
+    }
+
+    public GraphicsChoice? Graphics
+    {
+        get => looks.Graphics;
+        set
+        {
+            looks.Graphics = value;
+            level?.Graphics(value);
+            presenter.Sharpen = (value?.SharpenPercent ?? 0) / 100f;   // the sharpening: the presenter's, as the 1.1 look's
+        }
     }
 
     /// <summary>
@@ -219,6 +288,10 @@ public sealed unsafe class PlatformRenderer : IDisposable
         }
         else
         {
+            // With no window there is no swapchain to hold the frames back: a run of headless pictures as fast as the machine goes
+            // would queue the GPU's work without end (descriptor pools and all; the software Vulkan gave way after a few hundred).
+            // One picture in flight: the last one's done before the next is begun.
+            WaitHeadlessFrame();
             target = headless;
             (tw, th) = (headlessWidth, headlessHeight);
         }
@@ -227,25 +300,75 @@ public sealed unsafe class PlatformRenderer : IDisposable
         var picture = presenter.SceneTarget(pw, ph);
         if (level is not null)
         {
+            // The advanced graphics page's render scale (Vitomir's own; none: the picture's own size, as before): the world drawn at that share
+            // of the picture's size and filtered up or down into it; the overlay after it at the picture's own size.
+            var (ww, wh) = Scaled(pw, ph);
+            var world = (ww, wh) == (pw, ph) ? picture : WorldTarget(ww, wh);
             characters.Prepare(cmd, frame.Characters, new SkinView(frame.View, ph > 0 ? pw / (float)ph : 16f / 9f));   // the people in view
             level.TimeOfDay(frame.TimeOfDay);
-            level.Draw(cmd, picture, pw, ph, FreeCamera.From(frame.View), frame.Seconds, characters.Extra);
+            level.Draw(cmd, world, ww, wh, FreeCamera.From(frame.View), frame.Seconds, characters.Extra);
             // The reach highlight: in the world, against the scene's depth, under the overlay.
-            reach.Draw(cmd, picture, level.Depth, pw, ph, frame);
-            awareness.Draw(cmd, picture, level.Depth, pw, ph, frame);
-            hitVolumes.Draw(cmd, picture, level.Depth, pw, ph, frame);
-            cues.Draw(cmd, picture, level.Depth, pw, ph, frame);
-            swingArc.Draw(cmd, picture, level.Depth, pw, ph, frame);   // under the developer's trail
-            swingTrail.Draw(cmd, picture, level.Depth, pw, ph, frame);
+            reach.Draw(cmd, world, level.Depth, ww, wh, frame);
+            awareness.Draw(cmd, world, level.Depth, ww, wh, frame);
+            hitVolumes.Draw(cmd, world, level.Depth, ww, wh, frame);
+            cues.Draw(cmd, world, level.Depth, ww, wh, frame);
+            swingArc.Draw(cmd, world, level.Depth, ww, wh, frame);   // under the developer's trail
+            swingTrail.Draw(cmd, world, level.Depth, ww, wh, frame);
+            debugLines.Draw(cmd, world, level.Depth, ww, wh, frame);   // the developer window's lines, against the scene's depth
+            if (world != picture)
+            {
+                var blit = new SDL_GPUBlitInfo
+                {
+                    source = new SDL_GPUBlitRegion { texture = world, w = (uint)ww, h = (uint)wh },
+                    destination = new SDL_GPUBlitRegion { texture = picture, w = (uint)pw, h = (uint)ph },
+                    load_op = SDL_GPULoadOp.SDL_GPU_LOADOP_DONT_CARE, filter = SDL_GPUFilter.SDL_GPU_FILTER_LINEAR,
+                };
+                SDL_BlitGPUTexture(cmd, &blit);
+            }
         }
         else Clear(cmd, picture);
         overlay.Lay(frame, pw, ph);
         if (screen is not null) overlay.LayScreen(screen);
         overlay.Draw(cmd, picture, pw, ph);
         presenter.Present(cmd, target, tw, th);
-        SDL_SubmitGPUCommandBuffer(cmd);
+        if (window == null) headlessFrame = SDL_SubmitGPUCommandBufferAndAcquireFence(cmd);
+        else SDL_SubmitGPUCommandBuffer(cmd);
         drawn = true;
     }
+
+    void WaitHeadlessFrame()
+    {
+        if (headlessFrame == null) return;
+        var fence = headlessFrame;
+        headlessFrame = null;
+        SDL_WaitForGPUFences(gpu.Device, true, &fence, 1);
+        SDL_ReleaseGPUFence(gpu.Device, fence);
+    }
+
+    SDL_GPUTexture* worldTarget;
+    int worldWidth, worldHeight;
+
+    /// <summary>The size the world is drawn at for a picture of <paramref name="width"/> × <paramref name="height"/>: the render scale's share of it (none: the same).</summary>
+    (int Width, int Height) Scaled(int width, int height)
+    {
+        if (looks.Graphics?.RenderScalePercent is not { } percent || percent == 100) return (width, height);
+        float s = percent / 100f;
+        return (Math.Max(1, (int)MathF.Round(width * s)), Math.Max(1, (int)MathF.Round(height * s)));
+    }
+
+    /// <summary>The world's own picture at the render scale, made or remade as needed.</summary>
+    SDL_GPUTexture* WorldTarget(int width, int height)
+    {
+        if (worldTarget != null && worldWidth == width && worldHeight == height) return worldTarget;
+        if (worldTarget != null) SDL_ReleaseGPUTexture(gpu.Device, worldTarget);
+        worldTarget = gpu.CreateTarget(width, height, gpu.ColorFormat,
+            SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_SAMPLER);
+        (worldWidth, worldHeight) = (width, height);
+        return worldTarget;
+    }
+
+    /// <summary>The size the last picture's world was drawn at (the render scale's share of the picture's; tests).</summary>
+    internal (int Width, int Height) WorldSize => worldTarget != null && looks.Graphics?.RenderScalePercent is { } p && p != 100 ? (worldWidth, worldHeight) : presenter.SceneSize;
 
     static void Clear(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target)
     {
@@ -280,6 +403,7 @@ public sealed unsafe class PlatformRenderer : IDisposable
 
     public void Dispose()
     {
+        WaitHeadlessFrame();
         SDL_WaitForGPUIdle(gpu.Device);
         level?.Dispose();
         level = null;
@@ -287,14 +411,17 @@ public sealed unsafe class PlatformRenderer : IDisposable
         reach.Dispose();
         awareness.Dispose();
         hitVolumes.Dispose();
+        debugLines.Dispose();
         cues.Dispose();
         swingTrail.Dispose();
         swingArc.Dispose();
         characters.Dispose();
         presenter.Dispose();
+        if (worldTarget != null) SDL_ReleaseGPUTexture(gpu.Device, worldTarget);
+        worldTarget = null;
         if (headless != null) SDL_ReleaseGPUTexture(gpu.Device, headless);
         headless = null;
-        gpu.Dispose();
+        if (ownsGpu) gpu.Dispose();
         if (ownsSdl) SDL_Quit();
     }
 }

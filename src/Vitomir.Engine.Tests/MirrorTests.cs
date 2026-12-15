@@ -8,10 +8,10 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The portal walk and the mirrors**: which sectors a
+/// The portal walk and the mirrors: which sectors a
 /// camera sees through the portals, which Reflect surfaces are in
 /// view and the one plane the view is reflected in, the reflection's arithmetic (−2,
-/// a constant of −2) and the near plane put on the glass (ours), and the particles' 60-frame rule driven by
+/// a constant of −2) and the near plane put on the glass (Vitomir's own), and the particles' 60-frame rule driven by
 /// the walk — against Count Orsi's ballroom floor and St. Thomas's.
 /// </summary>
 public class MirrorTests
@@ -42,7 +42,7 @@ public class MirrorTests
     }
 
     /// <summary>
-    /// **Orsi's floor** (four Reflect groups, Trans 66, at z 264 facing up): seen from above, it is a
+    /// Orsi's floor (four Reflect groups, Trans 66, at z 264 facing up): seen from above, it is a
     /// mirror in view; the plane is the floor's, and the view is reflected in it — a point 36 above
     /// the floor comes out 36 below — with the near plane on the glass: the room above kept, what is
     /// under the floor cut away.
@@ -92,7 +92,7 @@ public class MirrorTests
     }
 
     /// <summary>
-    /// **The particles' 60-frame rule follows the walk**: an emitter whose thing is in a sector the
+    /// The particles' 60-frame rule follows the walk: an emitter whose thing is in a sector the
     /// walk did not reach is not touched (the rule runs as the thing is drawn), so it drops out of
     /// the live list after 60 frames and its slot is free — where every emitter in the place used to
     /// count as seen. Riders count with what they ride.

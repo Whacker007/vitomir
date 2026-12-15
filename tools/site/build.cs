@@ -7,7 +7,7 @@
 //   dotnet run tools/site/build.cs -- [--out <folder>] [--strict]
 //
 // --out: where the site goes (default out/site under the repository). --strict: refuse (exit 1) while any page still has
-// a place for Whacker007's own words unfilled (a quote that starts "**Fill in"), so the published site never shows one.
+// a place for the author's own words unfilled (a quote that starts "**Fill in"), so the published site never shows one.
 #:package Markdig@0.42.0
 #:property Nullable=enable
 #:property ImplicitUsings=enable
@@ -19,13 +19,14 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Markdig;
 
-string? outArg = null;
+string? outArg = null, referenceArg = null;
 bool strict = false;
 for (int i = 0; i < args.Length; i++)
 {
     if (args[i] == "--out" && i + 1 < args.Length) outArg = args[++i];
+    else if (args[i] == "--reference" && i + 1 < args.Length) referenceArg = Path.GetFullPath(args[++i]);
     else if (args[i] == "--strict") strict = true;
-    else { Console.Error.WriteLine($"site: unknown switch {args[i]} (--out <folder>, --strict)"); return 2; }
+    else { Console.Error.WriteLine($"site: unknown switch {args[i]} (--out <folder>, --reference <folder>, --strict)"); return 2; }
 }
 
 string repo = FindRepo(Directory.GetCurrentDirectory());
@@ -78,16 +79,66 @@ foreach (var page in pages)
     File.WriteAllText(Path.Combine(output, page.File + ".html"), html, new UTF8Encoding(false));
 }
 
+// The platform API's reference (2.0; tools/reference/reference.cs writes it): each page into reference/, outside the menu, its links
+// between its own pages made .html and the template's own links taken one folder up.
+int referencePages = 0;
+if (referenceArg is not null)
+{
+    if (!File.Exists(Path.Combine(referenceArg, "index.md")))
+    {
+        Console.Error.WriteLine($"site: no reference at {referenceArg} (run tools/reference/reference.cs first)");
+        return 2;
+    }
+    string into = Path.Combine(output, "reference");
+    Directory.CreateDirectory(into);
+    var upMenu = new StringBuilder();
+    foreach (var p in pages) upMenu.Append($"<a href=\"../{p.File}.html\">{Html(p.Menu)}</a>");
+    string upTemplate = template.Replace("href=\"assets/", "href=\"../assets/").Replace("src=\"assets/", "src=\"../assets/")
+                                .Replace("href=\"index.html\"", "href=\"../index.html\"");
+    foreach (string file in Directory.EnumerateFiles(referenceArg, "*.md").Order(StringComparer.Ordinal))
+    {
+        string name = Path.GetFileNameWithoutExtension(file);
+        string source = File.ReadAllText(file);
+        string title = Regex.Match(source, @"^# (.+)$", RegexOptions.Multiline) is { Success: true } m ? m.Groups[1].Value.Trim() : name;
+        string body = Markdown.ToHtml(source, pipeline);
+        body = Regex.Replace(body, @"href=""([A-Za-z0-9.\-]+)\.md(#[^""]*)?""", m2 => $"href=\"{m2.Groups[1].Value}.html{m2.Groups[2].Value}\"");
+        string html = upTemplate
+            .Replace("{{title}}", Html(title + " – Vitomir"))
+            .Replace("{{description}}", Html(name == "index" ? "The platform API's reference: a page a namespace." : $"The platform API's reference: {name}."))
+            .Replace("{{menu}}", upMenu.ToString())
+            .Replace("{{page}}", "reference")
+            .Replace("{{url}}", Html(baseUrl))
+            .Replace("{{address}}", Html(baseUrl + "reference/" + name + ".html"))
+            .Replace("{{content}}", body);
+        File.WriteAllText(Path.Combine(into, name + ".html"), html, new UTF8Encoding(false));
+        referencePages++;
+    }
+}
+
 foreach (string file in Directory.EnumerateFiles(Path.Combine(site, "assets"), "*", SearchOption.AllDirectories))
 {
     string to = Path.Combine(output, "assets", Path.GetRelativePath(Path.Combine(site, "assets"), file));
     Directory.CreateDirectory(Path.GetDirectoryName(to)!);
     File.Copy(file, to, overwrite: true);
 }
+// A page that moved: its old address kept as a short page that sends the visitor on (GitHub Pages has no redirects of its own).
+int moved = 0;
+if (config.TryGetProperty("moved", out var movedProp))
+    foreach (var m in movedProp.EnumerateArray())
+    {
+        string from = m.GetProperty("from").GetString()!, to = m.GetProperty("to").GetString()!;
+        if (!pages.Any(p => p.File == to)) throw new InvalidOperationException($"site: {from} moved to {to}, which is not a page");
+        string target = Html(to + ".html");
+        File.WriteAllText(Path.Combine(output, from + ".html"),
+            $"<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Moved</title>\n"
+            + $"<link rel=\"canonical\" href=\"{Html(baseUrl + to + ".html")}\">\n<meta http-equiv=\"refresh\" content=\"0; url={target}\">\n"
+            + $"</head>\n<body><p>This page moved to <a href=\"{target}\">{target}</a>.</p></body>\n</html>\n", new UTF8Encoding(false));
+        moved++;
+    }
 // GitHub Pages runs Jekyll on a plain upload unless told not to; the site is already built.
 File.WriteAllText(Path.Combine(output, ".nojekyll"), "");
 
-Console.WriteLine($"site: {pages.Count} pages into {output}" + (unfilled > 0 ? $"; {unfilled} place(s) still to fill in" : ""));
+Console.WriteLine($"site: {pages.Count} pages into {output}" + (moved > 0 ? $" ({moved} moved, their old addresses kept)" : "") + (referencePages > 0 ? $", and {referencePages} of the API's reference" : "") + (unfilled > 0 ? $"; {unfilled} place(s) still to fill in" : ""));
 if (strict && unfilled > 0)
 {
     Console.Error.WriteLine("site: refused (--strict): fill in every place first");

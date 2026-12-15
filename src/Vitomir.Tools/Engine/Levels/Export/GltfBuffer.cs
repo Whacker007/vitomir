@@ -7,7 +7,7 @@ using System.Text.Json.Nodes;
 namespace Vitomir.Engine.Levels.Export;
 
 /// <summary>
-/// The binary side of a glTF 2.0 file (ours): one growing buffer, a buffer view per accessor, each
+/// The binary side of a glTF 2.0 file (Vitomir's own): one growing buffer, a buffer view per accessor, each
 /// view starting on a four-byte boundary as the specification asks. The accessors and views are
 /// kept as JSON nodes ready to be put into the document.
 /// </summary>
@@ -76,7 +76,7 @@ public sealed class GltfBuffer
         return Accessor(View(bytes, ArrayBuffer), Float, values.Count, "VEC2");
     }
 
-    /// <summary>Colours as four normalised bytes each, R first.</summary>
+    /// <summary>Colors as four normalized bytes each, R first.</summary>
     public int Colors(IReadOnlyList<uint> rgba)
     {
         var bytes = new byte[rgba.Count * 4];

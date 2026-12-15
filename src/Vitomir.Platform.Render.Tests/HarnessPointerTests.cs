@@ -6,7 +6,7 @@ using Vitomir.Platform.Render.Windowing;
 namespace Vitomir.Platform.Render.Tests;
 
 /// <summary>
-/// **Only the harness has the pointer** (<see cref="PictureHost.HarnessPointer"/>, ours). A test's run sharing the desktop
+/// Only the harness has the pointer (<see cref="PictureHost.HarnessPointer"/>, Vitomir's own). A test's run sharing the desktop
 /// with others heard the real pointer move off and leave its window between a harness press and its release, and the click
 /// was lost — a save screen's Save, once at 1280x800 and once before as the escape menu's. In a run a harness drives, the
 /// system's pointer — its motion, buttons, wheel and leaving the window — is not heard; the harness's own events carry

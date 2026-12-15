@@ -6,10 +6,10 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The halos** (the world draw's last loop; `rlDirect.dll`'s halo draw): a
+/// The halos (the world draw's last loop; `rlDirect.dll`'s halo draw): a
 /// thing whose render flags carry `HALO` and whose template names a `HALOMATERIAL` glows. These pin
 /// the three template tags, the fade — in and out at 500 a second by whether
-/// the eye can see the thing — the cap of 32, and the colour scaled by the fade.
+/// the eye can see the thing — the cap of 32, and the color scaled by the fade.
 /// </summary>
 public class HaloTests
 {

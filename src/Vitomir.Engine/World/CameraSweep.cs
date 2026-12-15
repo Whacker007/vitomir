@@ -50,7 +50,6 @@ public static class CameraSweep
     public static float? GameCamera(Location place, int sector, Vector3 origin, Vector3 direction, float length)
     {
         var level = place.Level;
-        if (Levels.Cells.CellLevel.Of(level) is { } cells) return Levels.Cells.CellSweep.Camera(cells, origin, direction, length, Radius);   // ours
         if (sector < 0 || sector >= level.Sectors.Length) return null;
         var asks = new WorldSweep.Asks(Pick.Tests.Both, TypeMask: GameCameraTypeMask, Regions: place.Regions,
                                        Filed: place.Props);
@@ -70,7 +69,7 @@ public static class CameraSweep
 
     /// <summary>
     /// The cutscene eye's pull-in: a thin ray from the point the shot
-    /// looks at to the eye, against the level's surfaces alone. Answers where it first meets one, or
+    /// looks at to the eye, against the level's surfaces alone. Returns where it first meets one, or
     /// null — and the eye goes there, onto the surface itself, with nothing held back.
     /// </summary>
     public static Vector3? CutsceneEye(Location place, int sector, Vector3 lookAt, Vector3 eye)

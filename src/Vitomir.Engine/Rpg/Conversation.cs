@@ -12,6 +12,7 @@
 // the first is the interesting one and it is just *load, then begin*.
 using Vitomir.Engine.World;
 using Vitomir.Formats;
+using Vitomir.Platform.Core;
 
 namespace Vitomir.Engine.Rpg;
 
@@ -32,9 +33,9 @@ public sealed partial class Conversation(NcoConversation talk)
     public NcoConversation Talk { get; } = talk;
 
     /// <summary>
-    /// Everybody in it, in the engine's order: **the chronicle's speaker first** — the
+    /// Everybody in it, in the engine's order: <b>the chronicle's speaker first</b> — the
     /// metafile's `SPEAKER`, Christof in all four chronicles — and then everybody with a line, walking
-    /// every event and every step, each **distinct** name once. The speaker is in whether or not he
+    /// every event and every step, each <b>distinct</b> name once. The speaker is in whether or not he
     /// has a line, which is why Christof puts his sword away and listens to Ecaterina's one-line
     /// answers (in 1.1 too, with Wilhem steered and doing the clicking). This is the
     /// list `Begin` and `End` act on; the engine asserts it is not empty (`numConvActors`).
@@ -50,21 +51,21 @@ public sealed partial class Conversation(NcoConversation talk)
     public WorldThing? LastSpeaker { get; set; }
 
     /// <summary>
-    /// How the subtitle reads: `&lt;speaker&gt; words`. The bare `%s`
+    /// Returns how the subtitle reads: `&lt;speaker&gt; words`. The bare `%s`
     /// beside it is what a line with no speaker uses.
     /// </summary>
     public static string Subtitle(string speaker, string words) =>
         speaker.Length == 0 ? words : $"<{speaker}> {words}";
 
     /// <summary>
-    /// How many voice lines the engine keeps playing at once: a **ring of eight** slots
+    /// How many voice lines the engine keeps playing at once: a <b>ring of eight</b> slots
     /// (an index and the slots, three dwords each). Starting a ninth
     /// stops the oldest rather than queueing it.
     /// </summary>
     public const int VoiceSlots = 8;
 
     /// <summary>
-    /// The mode everybody in a conversation plays: **`listen`, 118**, on the *motion* channel at
+    /// The mode everybody in a conversation plays: <b>`listen`, 118</b>, on the *motion* channel at
     /// thirty frames a second (at the start and again at the end). Not the action channel — this is
     /// what the character *is*, not something it does over the top.
     /// </summary>
@@ -76,14 +77,14 @@ public sealed partial class Conversation(NcoConversation talk)
     /// <summary>
     /// Resolve every speaker to somebody in the world, and collect the distinct list.
     ///
-    /// **A speaker name is a `CASTID`** — tag 81, the name the cast list keys on. That is
+    /// <b>A speaker name is a `CASTID`</b> — tag 81, the name the cast list keys on. That is
     /// measured, not assumed: of the 95 distinct speakers across the 310 shipped conversations,
-    /// **90 are `CASTID` values** on a shipped template. The five that are not are
+    /// <b>90 are `CASTID` values</b> on a shipped template. The five that are not are
     /// <see cref="Player"/> (41 lines — the party leader, who is whoever you are rather than a cast
     /// member) and four that name nobody at all: `Nun`, `Ped`, `MDNos1` and `Prague2`, six lines
     /// between them.
     ///
-    /// The engine also resolves the speaker's **display name** through the string table at the same
+    /// The engine also resolves the speaker's <b>display name</b> through the string table at the same
     /// time, which is what the subtitle shows — so the cast id is an internal key and
     /// the name on screen is a separate lookup, made through <see cref="Names"/>.
     /// </summary>
@@ -129,7 +130,7 @@ public sealed partial class Conversation(NcoConversation talk)
     /// Everybody stops and listens. For each of <see cref="Actors"/>:
     ///
     /// <list type="bullet">
-    /// <item>whatever they were doing is cancelled — unforced, so one busy, dead or held keeps it — and their walk order with it;</item>
+    /// <item>whatever they were doing is canceled — unforced, so one busy, dead or held keeps it — and their walk order with it;</item>
     /// <item><b>`THING_AF2_CONVERSATION` goes on</b> — and that is the whole of why a conversation
     /// freezes a room. The AI's think gate tests exactly this bit, second after death,
     /// so a character in a conversation does not think at all: it does not wander, it
@@ -137,7 +138,7 @@ public sealed partial class Conversation(NcoConversation talk)
     /// <item>and they play <see cref="Listen"/> on the motion channel.</item>
     /// </list>
     ///
-    /// Answers how many were put into it.
+    /// Returns how many were put into it.
     /// </summary>
     public int Begin(Anim.MotionSets? motions = null)
     {
@@ -148,7 +149,7 @@ public sealed partial class Conversation(NcoConversation talk)
         {
             if (who.Actor is not { } actor) continue;
             actor.Flags2 |= World.Actor.Flag2.Conversation;
-            // Its order cancelled **unforced**, a feed told to let its victim go
+            // Its order canceled **unforced**, a feed told to let its victim go
             // (One busy, dead or held keeps what it is doing — a swing runs out —
             // and nothing touches the busy time. (A comparison with 1.1; Vitomir cleared the action and
             // the busy time outright, and a feeding member's victim stayed held.)
@@ -162,8 +163,8 @@ public sealed partial class Conversation(NcoConversation talk)
     }
 
     /// <summary>
-    /// **A player character puts its weapon and shield away to talk, and takes them out again
-    /// afterwards** (the player-type arm of each loop). Only a
+    /// A player character puts its weapon and shield away to talk, and takes them out again
+    /// afterwards (the player-type arm of each loop). Only a
     /// `THING_TYPE_PLAYER` speaker does it — everybody else keeps what they are holding — and the
     /// weapon is left alone on the way in when it is overridden or one that takes the hands off
     /// (`THING_AF2_WEAPONOVERRIDE | THING_AF2_WEAPONNOHANDS`); the way out is unconditional.
@@ -191,7 +192,7 @@ public sealed partial class Conversation(NcoConversation talk)
 
     /// <summary>
     /// And it is over. The bit comes off everybody — so the room starts thinking again —
-    /// and the **last speaker** is given a `listen` of their own, falling back to
+    /// and the <b>last speaker</b> is given a `listen` of their own, falling back to
     /// <see cref="Stand"/> when their motion set has no `listen` at all. The engine does that one
     /// last, after the loop, and only for the one character.
     /// </summary>
@@ -216,7 +217,7 @@ public sealed partial class Conversation(NcoConversation talk)
     }
 
     /// <summary>
-    /// Whether anybody is in a conversation right now — which is the same question as "is the AI
+    /// Returns whether anybody is in a conversation right now — which is the same question as "is the AI
     /// switched off for this character".
     /// </summary>
     public static bool Talking(WorldThing thing) =>
@@ -243,40 +244,40 @@ public enum ConversationFlag
     None = 0,
 
     /// <summary>
-    /// **Tell the script what is happening.** Without it the three callbacks are never fired —
+    /// Tell the script what is happening. Without it the three callbacks are never fired —
     /// every dispatch is guarded by <c>flags &amp; 4</c>.
     /// </summary>
     Callbacks = 0x04,
 
     /// <summary>
-    /// **The player may abort it.** <see cref="Conversation.Abort"/> does nothing unless
+    /// The player may abort it. <see cref="Conversation.Abort"/> does nothing unless
     /// this is set or it is forced.
     /// </summary>
     Abortable = 0x08,
 
     /// <summary>
-    /// **Lines may not be skipped.** The polarity is the awkward way round: the skip skips the
+    /// Lines may not be skipped. The polarity is the awkward way round: the skip skips the
     /// current line when this bit is <b>clear</b>, so setting it is what makes a conversation sit
     /// through every line.
     /// </summary>
     NoSkip = 0x10,
 
     /// <summary>
-    /// **Nobody plays a talking animation.** With this set, `Begin`, `End` and every step skip the
+    /// Nobody plays a talking animation. With this set, `Begin`, `End` and every step skip the
     /// `listen`/`talk` work entirely and only keep <see cref="Conversation.LastSpeaker"/> cleared
     /// (`~flags &amp; 0x20`, tested in five places).
     /// </summary>
     NoAnimation = 0x20,
 
     /// <summary>
-    /// **Everybody in the place stops walking** (`CONV_XFLAG_STOPACTORS`): the begin raises the
+    /// Everybody in the place stops walking (`CONV_XFLAG_STOPACTORS`): the begin raises the
     /// world's stop bit, and every walker ticked before the thing tick clears it stops
     /// (<see cref="ConversationStop"/>). No shipped script passes it.
     /// </summary>
     StopActors = 0x100,
 
     /// <summary>
-    /// **The player characters keep their weapons out.** Without it, a conversation starting puts
+    /// The player characters keep their weapons out. Without it, a conversation starting puts
     /// every player-type speaker's weapon and shield away and gives them their talking hands;
     /// with it, nothing of that happens. Read
     /// Without it Christof was seen holding a sword he had just dropped.
@@ -284,7 +285,7 @@ public enum ConversationFlag
     NoWeaponsAway = 0x200,
 
     /// <summary>
-    /// **And they are not given back at the end**, which
+    /// And they are not given back at the end, which
     /// is how the convent's collapse leaves Christof empty-handed for the scene that follows. Note
     /// what the *unset* bit does: the end clears the hide outright, so an ordinary conversation
     /// hands a weapon back that a script had hidden with `EnableActorWeapon(false)`.
@@ -292,13 +293,13 @@ public enum ConversationFlag
     NoRestoreWeapons = 0x400,
 
     /// <summary>
-    /// **What the shipped game passes, 296 times out of 301** — callbacks and nothing else.
+    /// What the shipped game passes, 296 times out of 301 — callbacks and nothing else.
     /// Measured across the bytecode of all 465 Codex classes; the
     /// exceptions are two conversations at <c>0x006</c>, two at <c>0x404</c>, and the generic
     /// `RpgConversation` thing script, whose flags come from level data.
     ///
     /// The consequence is that <see cref="Abortable"/>, <see cref="NoSkip"/> and
-    /// <see cref="NoAnimation"/> are **never set by anything the game ships**: no conversation in
+    /// <see cref="NoAnimation"/> are <b>never set by anything the game ships</b>: no conversation in
     /// the original can be abandoned, every line can be skipped, and everybody always acts it out.
     /// </summary>
     Shipped = Callbacks,
@@ -307,7 +308,7 @@ public enum ConversationFlag
 /// <summary>
 /// A voice line as the engine finds one: the words from the string table, and how long the
 /// recording is. The voice table looks the identifier up; the sound loader then
-/// loads its `.mp3`, and answers null for the **43% of lines that were never recorded**.
+/// loads its `.mp3`, and answers null for the <b>43% of lines that were never recorded</b>.
 /// </summary>
 /// <param name="Words">The subtitle text. Empty for the eleven identifiers that resolve to nothing.</param>
 /// <param name="LengthMs">The recording's length, or <b>0 when there is no recording</b>.</param>
@@ -315,8 +316,8 @@ public enum ConversationFlag
 public readonly record struct ConversationVoice(string Words, int LengthMs, Audio.Sound? Recording = null);
 
 /// <summary>
-/// One reply on offer. The engine keeps these in an array of **36-byte records at the instance's
-/// the step's slot** and never checks the count against the eight slots there is room for.
+/// One reply on offer. The engine keeps these in an array of <b>36-byte records at the instance's
+/// the step's slot</b> and never checks the count against the eight slots there is room for.
 /// </summary>
 /// <param name="Kind"><see cref="NcoStep.AnswerGoto"/> or <see cref="NcoStep.AnswerReturn"/>.</param>
 /// <param name="Target">The resolved event index for a goto, or the code for a return.</param>
@@ -333,10 +334,10 @@ public readonly record struct ConversationAnswer(
     bool Voiced, Audio.Sound? Recording = null);
 
 /// <summary>
-/// The middle of a conversation: what advances it, how replies are offered, and what reaches the
-/// script. This is the original's tick, its step, its answer
-/// list, the pick, the skip, the abort
-/// and the finish.
+/// The middle of a conversation: how replies are offered, what is said and shown, and what reaches the script. The
+/// original's tick, its step, the pick, the skip, the abort and the finish are the platform's dialogue's (its runner, with 1.1's
+/// rules: <see cref="ClassicDialogueRules"/>); this object is the conversation as the game holds it, its state read from the
+/// dialogue's run, and the presentation the rules call on.
 ///
 /// It stops at the pane: <see cref="Subtitle"/> and <see cref="Offered"/> say what `vuiConversation`
 /// would be drawing, and nothing draws it.
@@ -347,7 +348,7 @@ public sealed partial class Conversation
     public ConversationFlag Flags { get; set; }
 
     /// <summary>
-    /// The number a script passed as `ExecuteConversation`'s **fifth** argument, which is
+    /// The number a script passed as `ExecuteConversation`'s <b>fifth</b> argument, which is
     /// echoed back as the first argument of all three callbacks and means nothing to the engine.
     /// </summary>
     public int Id { get; set; }
@@ -355,38 +356,42 @@ public sealed partial class Conversation
     /// <summary>Where the string table and the recordings come from. Null means neither exists.</summary>
     public Func<string, ConversationVoice?>? Voices { get; set; }
 
-    /// <summary>The event being played, and the step within it. Both start at −1.</summary>
-    public int EventIndex { get; private set; } = -1;
+    /// <summary>The event being played, and the step within it (the dialogue's run). Both start at −1.</summary>
+    public int EventIndex => run?.Event ?? -1;
     /// <inheritdoc cref="EventIndex"/>
-    public int StepIndex { get; private set; } = -1;
+    public int StepIndex => run?.Step ?? -1;
 
     /// <summary>
-    /// When the next step is due, on the engine's millisecond clock. **Zero means the
-    /// conversation is not running** — the tick's second test — and <see cref="Begin"/> sets it to
+    /// When the next step is due, on the engine's millisecond clock. <b>Zero means the
+    /// conversation is not running</b> — the tick's second test — and <see cref="Begin"/> sets it to
     /// *now*, so the first step happens on the very next frame (the start's last step).
     /// </summary>
-    public int NextAt { get; private set; }
+    public int NextAt => run is { } r ? (int)r.NextAt : 0;
 
     /// <summary>
     /// The code an `ANSWERRETURN:` left behind, handed to `convended` when it finishes.
-    /// **This is what an `ANSWERRETURN:`'s 1, 2 or 3 is returned to** — not `convreached`.
+    /// <b>This is what an `ANSWERRETURN:`'s 1, 2 or 3 is returned to</b> — not `convreached`.
     /// </summary>
-    public int ReturnCode { get; private set; }
+    public int ReturnCode { get => run?.ReturnCode ?? heardCode; private set => heardCode = value; }
+    int heardCode;                                                         // a host's instance's, which runs nothing (HeardEnd)
 
     /// <summary>What the player may say, in the order the steps offered it.</summary>
-    public IReadOnlyList<ConversationAnswer> Offered => answers;
+    public IReadOnlyList<ConversationAnswer> Offered => run is { Offered.Count: > 0 } ? answers : [];
     readonly List<ConversationAnswer> answers = [];
 
     /// <summary>Waiting for the player to pick one, and whether they have.</summary>
-    public bool Waiting { get; private set; }
+    public bool Waiting => run?.Waiting ?? false;
     /// <inheritdoc cref="Waiting"/>
-    public bool Picked { get; private set; }
+    public bool Picked => run?.Picked ?? false;
+
+    /// <summary>The replies are on offer and none is picked yet: the pick is modal (1.1's <c>dialog=1</c>).</summary>
+    public bool Offering => Running && Waiting && !Picked;
 
     /// <summary>Whether what ends the conversation is a return rather than a fall off the end.</summary>
-    public bool Returning { get; private set; }
+    public bool Returning => run?.Returning ?? false;
 
     /// <summary>Whether this is still the conversation the world is having.</summary>
-    public bool Running { get; private set; }
+    public bool Running => run?.Running ?? false;
 
     /// <summary>
     /// The subtitle as it stands, formatted by <see cref="Subtitle(string, string)"/>, or null when
@@ -397,7 +402,7 @@ public sealed partial class Conversation
     /// <summary>Who is speaking right now, when the speaker resolved to somebody.</summary>
     public WorldThing? Speaking { get; private set; }
 
-    /// <summary>`convreached(id, event, step, ms, who)` — fired for **every step as it is spoken**.</summary>
+    /// <summary>`convreached(id, event, step, ms, who)` — fired for <b>every step as it is spoken</b>.</summary>
     public event Action<int, int, int, int, int>? Reached;
 
     /// <summary>
@@ -417,13 +422,13 @@ public sealed partial class Conversation
     /// </summary>
     public event Action<int, bool, int>? Ended;
 
-    /// <summary>The mode a speaker plays while it is their line: **`talk`, 117**.</summary>
+    /// <summary>The mode a speaker plays while it is their line: <b>`talk`, 117</b>.</summary>
     public const int TalkMode = 117;
 
     /// <summary>
-    /// How long an unvoiced line lasts: **350&#160;ms a word plus 500**
+    /// How long an unvoiced line lasts: <b>350&#160;ms a word plus 500</b>
     /// (`strtok` on <c>" \r\t\n"</c>, count the tokens, <c>count * 0x15e + 500</c>), and then the
-    /// caller adds **another 500**. So a ten-word line with no recording is 5 seconds.
+    /// caller adds <b>another 500</b>. So a ten-word line with no recording is 5 seconds.
     /// </summary>
     public const int WordMs = 350;
 
@@ -433,7 +438,7 @@ public sealed partial class Conversation
     /// <summary>What a step adds on top of the voice or the reading time.</summary>
     public const int StepPadMs = 500;
 
-    /// <summary>How long a step that only adds a reply to the list takes: **50&#160;ms** (the step
+    /// <summary>How long a step that only adds a reply to the list takes: <b>50&#160;ms</b> (the step
     /// returns 0x32), so replies appear one at a time rather than all at once.</summary>
     public const int AnswerStepMs = 50;
 
@@ -441,10 +446,10 @@ public sealed partial class Conversation
     public const int DefaultVolume = 75;
 
     /// <summary>
-    /// Room for **eight** replies (36 bytes each) and **32** speakers
+    /// Room for <b>eight</b> replies (36 bytes each) and <b>32</b> speakers
     /// (36 bytes each — a GUID and a 32-byte name). Neither is checked. The
-    /// shipped data never comes close: the most replies one event offers is **five**
-    /// (`6_1_Unorna`, `ev_0`) and the most speakers one conversation has is **seven**
+    /// shipped data never comes close: the most replies one event offers is <b>five</b>
+    /// (`6_1_Unorna`, `ev_0`) and the most speakers one conversation has is <b>seven</b>
     /// (`13_1_Good`), plus the player.
     /// </summary>
     public const int MaxAnswers = 8;
@@ -465,11 +470,11 @@ public sealed partial class Conversation
         words.Split(' ', '\r', '\t', '\n').Count(w => w.Length > 0) * WordMs + ReadPadMs;
 
     /// <summary>
-    /// How long a spoken step takes. A **voiced** line waits the recording out plus
-    /// <see cref="StepPadMs"/>; an **unvoiced** one waits <see cref="ReadingTime"/> plus the same;
+    /// How long a spoken step takes. A <b>voiced</b> line waits the recording out plus
+    /// <see cref="StepPadMs"/>; an <b>unvoiced</b> one waits <see cref="ReadingTime"/> plus the same;
     /// and the step's own <see cref="NcoLine.ExtraMs"/> is added to both.
     ///
-    /// The "do not wait" bit is honoured **only for a voiced line** — the engine re-reads the flags
+    /// The "do not wait" bit is honored <b>only for a voiced line</b> — the engine re-reads the flags
     /// inside the branch that found a recording and nowhere else, so an unvoiced line
     /// carrying <c>0x10</c> waits anyway. Nothing ships a fourth token, so the quirk is unreachable;
     /// it is here because it is what the code does.
@@ -488,162 +493,157 @@ public sealed partial class Conversation
     Anim.MotionSets? motions;
 
     /// <summary>
-    /// Start it running. <see cref="Begin"/> does the actors; this puts the state machine at the
-    /// beginning and sets <see cref="NextAt"/> to now, so the first step happens on the next tick.
+    /// Start it on its own (a test, a harness's): had through a dialogue of its own, with 1.1's rules, its first step due at
+    /// <paramref name="now"/>. The game has its conversations in its places' slots of its platform world instead
+    /// (<see cref="Conversations.Run"/>).
     /// </summary>
     public void Start(int now, Anim.MotionSets? sets = null)
     {
+        var places = new PlaceScopes();
+        var story = new Story(places);
+        var at = places.Place("conversation");
+        var own = new Dialogue(story) { Rules = new ClassicDialogueRules() };
+        Hear(own, story);
         motions = sets;
-        Begin(sets);
-        // The music and the ambient drop to half for the length of it, in a
-        // single-player game.
-        Audio?.Duck(true);
-        EventIndex = -1;
-        StepIndex = -1;
-        ReturnCode = 0;
-        answers.Clear();
-        Waiting = Picked = Returning = false;
-        Onscreen = null;
-        Speaking = null;
-        Running = true;
-        // **Never zero.** A start time of 0 is the engine's own "not running" — the tick's second test —
-        // and it gets away with it because the game clock is a millisecond clock that is never zero
-        // by the time anything starts a conversation. Vitomir's simulation clock *does* start at 0,
-        // so a conversation started on the first frame would set the sentinel and never tick again.
-        // One millisecond is the whole difference and it is invisible.
-        NextAt = Math.Max(1, now);
+        Attach(own, at, own.Start(at, NcoDialogue.Graph(Talk), Id, (int)Flags, now, tag: this));
     }
 
     /// <summary>
-    /// One frame of it. Answers whether anything happened — nothing does when it is not
-    /// running, when <see cref="NextAt"/> has not come round, or while it is
-    /// <see cref="Waiting"/> on the player.
-    ///
-    /// The order is the engine's, and the first three tests are the ones that matter:
-    ///
-    /// <list type="number">
-    /// <item><see cref="NextAt"/> of zero, or still in the future — nothing.</item>
-    /// <item>a reply was <see cref="Picked"/> — clear the wait, and if it was an `ANSWERRETURN:`
-    /// **finish here**.</item>
-    /// <item>still <see cref="Waiting"/> — nothing.</item>
-    /// </list>
-    ///
-    /// then advance one step, and **when the step index runs past the event's last, the whole
-    /// conversation is over** — the events are not a list you fall through, each one ends it.
+    /// The dialogue's triggers heard by the conversations it has (<see cref="Heard"/>), on <paramref name="story"/>: the game's
+    /// platform world's, or a conversation's own (<see cref="Start"/>).
     /// </summary>
-    public bool Tick(int now)
+    internal static void Hear(Dialogue dialogue, Story story)
     {
-        if (!Running || NextAt == 0 || now < NextAt) return false;
-
-        if (Picked)
-        {
-            bool wasReturn = Returning;
-            Waiting = false;
-            Picked = false;
-            if (wasReturn) { Returning = false; Finish(aborted: false); return true; }
-        }
-        if (Waiting) return false;
-
-        if (EventIndex == -1)
-        {
-            // The just-started state the constructor leaves behind (the event −1).
-            answers.Clear();
-            EventIndex = 0;
-            StepIndex = 0;
-        }
-        else
-        {
-            var running = Talk.Events[EventIndex];
-            int was = StepIndex;
-            StepIndex = was + 1;
-            if (running.Steps.Count <= was + 1) { Finish(aborted: false); return true; }
-        }
-
-        var step = Talk.Events[EventIndex].Steps[StepIndex];
-        switch (step.Kind)
-        {
-            case NcoStep.Jump:
-                // Resolved to an event index when the file was read; a name that matched
-                // nothing would have been left as it was, and every shipped one matches.
-                EventIndex = Index(step.Event);
-                StepIndex = -1;
-                answers.Clear();
-                NextAt = now + 1;
-                return true;
-
-            case NcoStep.Delay:
-                // Straight onto the millisecond clock: the parse already turned the page's seconds
-                // into milliseconds (NcoLine.Pause).
-                NextAt = now + step.Pause;
-                // **And the script hears about it, exactly as it hears about a spoken line.** The
-                // delay case notifies (the pause, and a zero
-                // speaker — then the line's report, which is the same `convreached` the line case calls,
-                // behind the same CONV_XFLAG_WANTFEEDBACK gate).
-                //
-                // This is not a detail. **A delay step is how the shipped scripts hang an action on
-                // a beat of silence**, and skipping the callback silently threw those actions away:
-                // `CNVT_3_1`'s collapse is a delay step that plays MOTION_DEATHSLOW and the one
-                // after it is the fade to black, so Christof never fell over at all and the scene
-                // simply cut (*"it happens way too fast and it basically skips
-                // that animation"* — it was skipping it entirely). `CNVT_3_3`'s swing onto the
-                // archbishop is the same shape, which is why the camera never looked at Geza.
-                Notify(step.Pause, null);
-                return true;
-        }
-
-        var who = step.Kind == NcoStep.Line ? Find(step.Speaker, Actors, PlayerThing) : PlayerThing;
-        int ms = Speak(step, who);
-        var last = Talk.Events[EventIndex];
-        if (StepIndex < last.Steps.Count - 1)
-        {
-            NextAt = now + ms;
-            Notify(ms, who);
-            return true;
-        }
-        if (step.Kind is NcoStep.AnswerGoto or NcoStep.AnswerReturn)
-        {
-            // The last step of an event offered a reply, so stop and wait for one.
-            Waiting = true;
-            Notify(ms, who);
-            return true;
-        }
-        // A `LINE:` as the last step of an event is how a conversation normally ends: the engine
-        // arms the return path and finishes on the next tick, once the line has been heard.
-        Returning = true;
-        Picked = true;
-        NextAt = now + ms;
-        Notify(ms, who);
-        return true;
+        foreach (var kind in new[] { Dialogue.StepReached, Dialogue.Chosen, Dialogue.Ended })
+            story.On(kind, t => Heard(dialogue, t));
     }
+
+    /// <summary>
+    /// One frame of it: the dialogue's step of its place (<see cref="Dialogue.Step(PlaceId, long)"/>), 1.1's order. Returns whether
+    /// anything happened — nothing does when it is not running, when <see cref="NextAt"/> has not come round, or while it is
+    /// <see cref="Waiting"/> on the player.
+    /// </summary>
+    public bool Tick(int now) => run is not null && Mine && dialogue!.Step(place, now);
 
     /// <summary>The party leader, for the lines whose speaker is <see cref="Player"/>.</summary>
     public WorldThing? PlayerThing { get; set; }
 
+    /// <summary>Who says the step being played, as the rules found them (<see cref="ClassicDialogueRules"/>): its callback's <c>who</c>.</summary>
+    public WorldThing? StepWho { get; internal set; }
+
+    /// <summary>The motion sets the speakers' motions come from.</summary>
+    internal Anim.MotionSets? MotionSets { get => motions; set => motions = value; }
+
+    /// <summary>The beginning's presentation (the platform's runner's): everybody in it put into it, the music lowered, nothing shown.</summary>
+    internal void BeginPresentation()
+    {
+        Begin(motions);
+        Audio?.Duck(true);
+        answers.Clear();
+        Onscreen = null;
+        Speaking = null;
+    }
+
+    /// <summary>The replies listed forgotten (a new event's offers begin).</summary>
+    internal void ClearReplies() => answers.Clear();
+
+    /// <summary>A skip's presentation: whoever spoke back to listening, the voices stopped, the subtitle down.</summary>
+    internal void SkipPresentation()
+    {
+        ReleaseLastSpeaker();
+        Hush();
+        Onscreen = null;
+    }
+
+    /// <summary>The end's presentation, however it ends (given up: whoever spoke back to listening first): everybody let go, quiet.</summary>
+    internal void ClosePresentation(bool aborted)
+    {
+        if (aborted) ReleaseLastSpeaker();
+        End(motions);
+        Quiet();
+        Onscreen = null;
+        Speaking = null;
+        Closed?.Invoke();
+    }
+
+    // ---- had through the platform's dialogue ---------------------------------------------------------------------------
+
+    Dialogue? dialogue;
+    PlaceId place;
+    DialogueRun? run;
+    ConversationAnswer lastPicked;
+
     /// <summary>
-    /// Speak one step and answer how long it takes. A `LINE:` puts a subtitle up and
-    /// moves the talking animation along; an `ANSWERGOTO:` or `ANSWERRETURN:` adds itself to
-    /// <see cref="Offered"/> instead and takes <see cref="AnswerStepMs"/>.
+    /// Whether it is had through the platform's dialogue (<see cref="Conversations.Run"/>): its state is then the dialogue's run, and
+    /// its tick, pick, skip, abort, stop and abandon the dialogue's.
     /// </summary>
-    int Speak(NcoLine step, WorldThing? who)
+    public bool OnPlatform => run is not null;
+
+    /// <summary>Whether it is still the conversation its place is having (another started there is not).</summary>
+    bool Mine => dialogue is not null && ReferenceEquals(dialogue.In(place), run);
+
+    /// <summary>It is had as <paramref name="had"/>, in <paramref name="at"/> of <paramref name="by"/>.</summary>
+    internal void Attach(Dialogue by, PlaceId at, DialogueRun had)
+    {
+        dialogue = by;
+        place = at;
+        run = had;
+    }
+
+    /// <summary>
+    /// The dialogue's triggers, as the Classic game hears them (registered on its platform world's story): its script told what
+    /// it asked to be told (<see cref="ConversationFlag.Callbacks"/>), and a player's machine's report made.
+    /// </summary>
+    internal static void Heard(Dialogue d, in Trigger t)
+    {
+        if (d.In(t.Place) is not { Tag: Conversation c } r) return;
+        switch (t.Kind)
+        {
+            case Dialogue.StepReached:
+                c.Notify((int)t.D, r.Current?.Kind == DialogueStepKind.Pause ? null : c.StepWho);
+                break;
+            case Dialogue.Chosen:
+                if ((c.Flags & ConversationFlag.Callbacks) != 0) c.Chosen?.Invoke(c.Id, (int)t.B, (int)t.C, (int)t.D, Guid(c.PlayerThing));
+                c.Report?.Reply(c, c.lastPicked.FromEvent, c.lastPicked.FromStep, (int)t.D, Guid(c.PlayerThing));
+                break;
+            case Dialogue.Ended:
+                bool aborted = t.B != 0;
+                if ((c.Flags & ConversationFlag.Callbacks) != 0) c.Ended?.Invoke(c.Id, aborted, (int)t.C);
+                c.Report?.Over(c, aborted, (int)t.C);
+                break;
+        }
+    }
+
+    /// <summary>
+    /// A reply put on offer (the step's presentation, the platform's runner's too: <see cref="ClassicDialogueRules"/>): recorded and
+    /// listed, bare; the previous speaker drops back to listening. Returns the step's own length (<see cref="AnswerStepMs"/>) and
+    /// how long the reply lasts once picked.
+    /// </summary>
+    internal (int StepMs, int SpokenMs) OfferReply(NcoLine step, int eventIndex, int stepIndex)
     {
         var voice = Voices?.Invoke(step.Id);
         int ms = StepDuration(step, voice);
+        // Record the reply and list it, bare — a plain `%s`, not the
+        // `<%s> %s` a line gets. The previous speaker drops back to listening.
+        answers.Add(new ConversationAnswer(
+            step.Kind,
+            step.Kind == NcoStep.AnswerGoto ? Index(step.Event) : step.Code,
+            voice?.Words ?? "", Volume(step.Flags), ms, eventIndex, stepIndex,
+            voice is { LengthMs: > 0 }, voice?.Recording));
+        ReleaseLastSpeaker();
+        return (AnswerStepMs, ms);
+    }
 
-        if (step.Kind != NcoStep.Line)
-        {
-            // Record the reply and list it, bare — a plain `%s`, not the
-            // `<%s> %s` a line gets. The previous speaker drops back to listening.
-            answers.Add(new ConversationAnswer(
-                step.Kind,
-                step.Kind == NcoStep.AnswerGoto ? Index(step.Event) : step.Code,
-                voice?.Words ?? "", Volume(step.Flags), ms, EventIndex, StepIndex,
-                voice is { LengthMs: > 0 }, voice?.Recording));
-            ReleaseLastSpeaker();
-            return AnswerStepMs;
-        }
-
+    /// <summary>
+    /// A line said (the step's presentation, the platform's runner's too): the speaker, the recording, the subtitle and the talking
+    /// motion. Returns how long it lasts.
+    /// </summary>
+    internal int SayLine(NcoLine step, WorldThing? who)
+    {
+        var voice = Voices?.Invoke(step.Id);
+        int ms = StepDuration(step, voice);
         Speaking = who;
-        // The recording: flat, centred, at the line's own volume, onto the next slot of
+        // The recording: flat, centered, at the line's own volume, onto the next slot of
         // the ring of eight — which stops whatever the slot eight lines ago is still playing — and
         // on the speaker's mouth.
         if (voice?.Recording is { } recording) Say(recording, Volume(step.Flags), who);
@@ -680,7 +680,7 @@ public sealed partial class Conversation
 
     /// <summary>
     /// Plays a recording onto the ring: the slot is filled, the ring moves
-    /// on, and if the slot it moves to is still in use, **that** voice is stopped and let go. The
+    /// on, and if the slot it moves to is still in use, <b>that</b> voice is stopped and let go. The
     /// speaker's mouth is kept busy for the length of it.
     /// </summary>
     void Say(Audio.Sound recording, int volume, WorldThing? speaker)
@@ -727,7 +727,7 @@ public sealed partial class Conversation
 
     /// <summary>
     /// The name in the brackets. The engine looks the line's cast id up in the string table
-    /// (the cast id's string, looked up at the start) and uses **that**, not the id — so a character
+    /// (the cast id's string, looked up at the start) and uses <b>that</b>, not the id — so a character
     /// can be `Anezka` to the data and something else on screen, and a line whose speaker is
     /// `Player` reads `&lt;Player&gt;`, because `PLAYER` is a key in `game.nls` like any other. With
     /// no string table wired in (<see cref="Names"/>), the speaking character's cast id stands in.
@@ -763,17 +763,19 @@ public sealed partial class Conversation
     /// <see cref="Waiting"/>, nothing has been <see cref="Picked"/> yet, and the index is one that
     /// was offered.
     ///
-    /// Picking speaks the reply — the subtitle goes up as **`&lt;the player&gt; words`**, which is
+    /// Picking speaks the reply — the subtitle goes up as <b>`&lt;the player&gt; words`</b>, which is
     /// the one place a reply gets a speaker in front of it — and then either moves to the goto's
     /// event or arms the return with its code.
     /// </summary>
-    public bool Pick(int index, int now)
-    {
-        if (!Waiting || Picked || index < 0 || index >= answers.Count) return false;
-        var answer = answers[index];
+    public bool Pick(int index, int now) => run is not null && Mine && dialogue!.Pick(place, index, now);
 
-        // Every voice still going is stopped, the ring starts again, the reply is said on
-        // the player's mouth, and the replies not taken are let go.
+    /// <summary>
+    /// A reply picked, said (its presentation, the platform's runner's too): every voice still going stopped, the ring started
+    /// again, the reply said on the player's mouth and shown, and the replies not taken let go.
+    /// </summary>
+    internal void SayReply(int index)
+    {
+        var answer = lastPicked = answers[index];
         Hush();
         if (answer.Recording is { } said) Say(said, answer.Volume, PlayerThing);
         for (int i = 0; i < answers.Count; i++)
@@ -782,39 +784,17 @@ public sealed partial class Conversation
         Speaking = PlayerThing;
         Onscreen = Subtitles || !answer.Voiced ? Subtitle(PlayerName, answer.Words) : null;
         if (Onscreen is { } chosen) Spoke?.Invoke(chosen);
+    }
 
-        if (answer.Kind == NcoStep.AnswerGoto)
-        {
-            EventIndex = answer.Target;
-            StepIndex = -1;
-            answers.Clear();
-            Returning = false;
-        }
-        else
-        {
-            ReturnCode = answer.Target;
-            Returning = true;
-        }
-        NextAt = now + answer.DurationMs;
-        Picked = true;
-
+    /// <summary>The player talks as their reply is heard, whoever spoke before back to listening (the pick's presentation, after it).</summary>
+    internal void ReplyMotions()
+    {
         if ((Flags & ConversationFlag.NoAnimation) == 0)
         {
             ReleaseLastSpeaker();
             if (PlayerThing is not null) { Play(PlayerThing, TalkMode, motions); LastSpeaker = PlayerThing; }
         }
         else LastSpeaker = null;
-
-        // `convchosen`'s event is the instance's event **as it stands after the pick** (the report
-        // reads it, and the goto branch has already put the goto's target there):
-        // so a goto reports the event it leads to, a return the event it was offered in.
-        // `29_1_MeetLily` is written to this — its script asks for event 2, answer 2; the answer is
-        // offered in ev_0 and goes to ev_2, and that is where Christof's Humanity for protecting
-        // Lily comes from.
-        if ((Flags & ConversationFlag.Callbacks) != 0)
-            Chosen?.Invoke(Id, EventIndex, index, answer.DurationMs, Guid(PlayerThing));
-        Report?.Reply(this, answer.FromEvent, answer.FromStep, answer.DurationMs, Guid(PlayerThing));   // the reply's client branch
-        return true;
     }
 
     /// <summary>
@@ -832,43 +812,19 @@ public sealed partial class Conversation
     {
         if (!Running) return false;
         if ((Flags & ConversationFlag.NoSkip) != 0 && !force) return false;
-        ReleaseLastSpeaker();
-        Hush();                                                // The voices stop too
-        Onscreen = null;
-        NextAt = now + 1;
-        return true;
+        return Mine && dialogue!.Skip(place, now);
     }
 
     /// <summary>
     /// Give up on it — the escape key, not anything a script does. Refused unless
-    /// <see cref="ConversationFlag.Abortable"/> is set or it is forced, and it is the **only** way
+    /// <see cref="ConversationFlag.Abortable"/> is set or it is forced, and it is the <b>only</b> way
     /// out that tells the script it was aborted.
     /// </summary>
     public bool Abort(bool force = false)
     {
         if (!Running) return false;
         if ((Flags & ConversationFlag.Abortable) == 0 && !force) return false;
-        ReleaseLastSpeaker();
-        Finish(aborted: true);
-        return true;
-    }
-
-    /// <summary>
-    /// The one exit. Everybody is let go, the callback goes out with the code that is standing, and
-    /// the conversation stops being the world's.
-    /// </summary>
-    void Finish(bool aborted)
-    {
-        End(motions);
-        Quiet();
-        Onscreen = null;
-        Speaking = null;
-        Waiting = Picked = Returning = false;
-        Running = false;
-        NextAt = 0;
-        Closed?.Invoke();
-        if ((Flags & ConversationFlag.Callbacks) != 0) Ended?.Invoke(Id, aborted, ReturnCode);
-        Report?.Over(this, aborted, ReturnCode);                           // the finish's client branch
+        return Mine && dialogue!.Abort(place);
     }
 
     /// <summary>
@@ -879,14 +835,8 @@ public sealed partial class Conversation
     public void Stop(Anim.MotionSets? sets = null)
     {
         if (!Running) return;
-        End(sets ?? motions);
-        Quiet();
-        Onscreen = null;
-        Speaking = null;
-        Waiting = Picked = Returning = false;
-        Running = false;
-        NextAt = 0;
-        Closed?.Invoke();
+        if (sets is not null) motions = sets;
+        if (Mine) dialogue!.End(place);
     }
 
     /// <summary>
@@ -899,9 +849,8 @@ public sealed partial class Conversation
     public void Abandon(Anim.MotionSets? sets = null)
     {
         if (!Running) return;
-        Stop(sets);
-        if ((Flags & ConversationFlag.Callbacks) != 0) Ended?.Invoke(Id, true, ReturnCode);
-        Report?.Over(this, true, ReturnCode);
+        if (sets is not null) motions = sets;
+        if (Mine) dialogue!.Abandon(place);
     }
 
     /// <summary>

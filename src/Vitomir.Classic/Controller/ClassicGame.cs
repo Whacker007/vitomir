@@ -24,11 +24,85 @@ using Vitomir.Platform.Modules;
 namespace Vitomir.Classic;
 
 /// <summary>
-/// **The game run**, 1.1's frame controller: the session's state as
+/// The game run, 1.1's frame controller: the session's state as
 /// fields, the start of its place, its harness's stills and its frames. Its parts are by what they are for.
 /// </summary>
 unsafe sealed partial class ClassicGame : ClassicRun
 {
+    /// <summary>
+    /// <c>--crowd &lt;template&gt;[!]:&lt;n&gt;[,…]</c> (Vitomir's own, a harness knob for measuring): that many of each stood on the walk map's
+    /// ground nearest the player, at least <c>--crowd-spacing</c> apart (120 by default), the kinds mixed evenly, each facing the
+    /// player; <c>!</c> holds them as <c>--spawn</c>'s does (a hostile kind that would otherwise end the run). Placed before the minds
+    /// wake. Says how many of each it placed, and why it fell short when the place ran out of ground.
+    /// </summary>
+    void Crowd()
+    {
+        if (Arg("--crowd") is not { } asked || asked.StartsWith("--", StringComparison.Ordinal) || location.Walk is not { } walk) return;
+        float spacing = Arg("--crowd-spacing") is { } sp && float.TryParse(sp, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float spv) && spv > 0 ? spv : 120f;
+        var kinds = new List<(string Template, bool Held, int Wanted, int Placed)>();
+        foreach (var part in asked.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var bits = part.Split(':');
+            if (bits.Length != 2 || !int.TryParse(bits[1], out int n) || n <= 0) { Console.WriteLine($"crowd: {part} is not <template>[!]:<count>"); continue; }
+            kinds.Add((bits[0].TrimEnd('!'), bits[0].EndsWith('!'), n, 0));
+        }
+        if (kinds.Count == 0) return;
+        var centre = location.Player?.Thing.Position ?? Vector3.Zero;
+        // Each piece of ground's middle, nearest the player first.
+        var spots = new List<Vector3>();
+        foreach (var node in walk.Nodes)
+        {
+            if (node.Outline.Length < 3) continue;
+            var mid = Vector2.Zero;
+            foreach (var p in node.Outline) mid += p;
+            mid /= node.Outline.Length;
+            if (!node.Contains(mid)) continue;
+            spots.Add(new Vector3(mid, node.Height(mid.X, mid.Y)));
+        }
+        spots.Sort((a, b) => Vector3.DistanceSquared(a, centre).CompareTo(Vector3.DistanceSquared(b, centre)));
+        var taken = new List<Vector3> { centre };
+        int total = kinds.Sum(k => k.Wanted), placed = 0;
+        foreach (var spot in spots)
+        {
+            if (placed >= total) break;
+            if (taken.Any(t => Vector2.DistanceSquared(new Vector2(t.X, t.Y), new Vector2(spot.X, spot.Y)) < spacing * spacing)) continue;
+            // The kind furthest behind its share goes next, so the kinds are mixed through the crowd.
+            int k = -1;
+            for (int i = 0; i < kinds.Count; i++)
+                if (kinds[i].Placed < kinds[i].Wanted && (k < 0 || kinds[i].Placed * kinds[k].Wanted < kinds[k].Placed * kinds[i].Wanted)) k = i;
+            if (k < 0) break;
+            var facing = new Vector3(0f, 0f, MathF.Atan2(centre.Y - spot.Y, centre.X - spot.X) * 180f / MathF.PI - 90f);
+            long into = location.At(spot + new Vector3(0f, 0f, 40f), (int)(location.Player?.Thing.Sector ?? 0));
+            if (location.Place(kinds[k].Template, spot, facing, into) is not { } stood) { Console.WriteLine($"crowd: no template called {kinds[k].Template}"); return; }
+            if (kinds[k].Held && stood.Actor is { } holdMe) holdMe.Flags |= Vitomir.Engine.World.Actor.Flag.AiPaused;
+            kinds[k] = kinds[k] with { Placed = kinds[k].Placed + 1 };
+            taken.Add(spot);
+            placed++;
+        }
+        float reach = taken.Max(t => Vector3.Distance(t, centre));
+        Console.WriteLine($"crowd: {string.Join(", ", kinds.Select(k => $"{k.Placed} of {k.Wanted} {k.Template}{(k.Held ? " held" : "")}"))}, "
+                          + $"{spacing:0} apart, within {reach:0} of the player{(placed < total ? $" (the place's ground ran out at {placed})" : "")}");
+    }
+
+    /// <summary>
+    /// The floor under (<paramref name="x"/>, <paramref name="y"/>) for <c>--spawn</c>'s <c>~</c> (Vitomir's own): of the walk map's pieces of
+    /// ground there, the one nearest the player's height; null when there is none (a roof, a wall, outside the place).
+    /// </summary>
+    float? GroundUnder(float x, float y)
+    {
+        if (location.Walk is not { } walk) return null;
+        float near = location.Player?.Thing.Position.Z ?? 0f;
+        float? best = null;
+        var p = new Vector2(x, y);
+        foreach (var node in walk.Nodes)
+        {
+            if (node.Outline.Length == 0 || !node.Contains(p)) continue;
+            float z = node.Height(x, y);
+            if (best is null || MathF.Abs(z - near) < MathF.Abs(best.Value - near)) best = z;
+        }
+        return best;
+    }
+
     // The chronicle a new game starts (1.1 sets `prague.nsc` for a default command line).
     const string NewGameChronicle = "prague";
     global::Vitomir.DriveSnags driveSnags = null!;
@@ -63,13 +137,11 @@ unsafe sealed partial class ClassicGame : ClassicRun
     bool windowed;
     global::Vitomir.SoundTape? tape;
     global::Vitomir.Platform.Audio.AudioOutput speakers = null!;
-    global::Vitomir.Platform.Render.Classic.IClassicRenderer gpu = null!;
+    global::Vitomir.Platform.Presentation.Classic.IClassicLook gpu = null!;
     global::Vitomir.Classic.PlaceFrame frame = null!;
     global::Vitomir.Classic.Overlay overlay = null!;
-    global::Vitomir.Platform.Render.Classic.IClassicOverlay overlayOut = null!;
     global::Vitomir.Classic.WatchLayer watch = null!;
     global::Vitomir.Engine.Ui.UiCanvas ui = null!;
-    global::Vitomir.Platform.Render.Classic.IClassicInterface uiOut = null!;
     global::Vitomir.Engine.Ui.StatusBarPass hud = null!;
     global::Vitomir.Engine.Ui.ConversationPass talkPass = null!;
     int standaloneUntil;
@@ -90,7 +162,7 @@ unsafe sealed partial class ClassicGame : ClassicRun
     int barPress;
     int raisePress;
     global::Vitomir.Engine.Ui.DisciplineDrag discDrag = null!;
-    /// <summary>Where the left button last went down, in window pixels: a shop's drag of an item starts from it (ours).</summary>
+    /// <summary>Where the left button last went down, in window pixels: a shop's drag of an item starts from it (Vitomir's own).</summary>
     (float X, float Y) leftPressAt;
     bool readOkPressed;
     bool advanceFinished;
@@ -110,7 +182,6 @@ unsafe sealed partial class ClassicGame : ClassicRun
     bool pointerLog;
     (string What, float X, float Y, string Whose) pointerSaid;
     global::Vitomir.Engine.Ui.HeadsPass headsPass = null!;
-    global::Vitomir.Platform.Render.Classic.IClassicEffects effectsPass = null!;
     global::Vitomir.Engine.Ui.Captions captions = null!;
     global::Vitomir.Engine.Ui.CaptionPass captionPass = null!;
     global::Vitomir.Engine.Ui.EndTextHold endText = null!;
@@ -122,7 +193,7 @@ unsafe sealed partial class ClassicGame : ClassicRun
     global::Vitomir.Engine.Ui.NetPass netPass = null!;
     string[] shopHides = null!;
     global::System.Func<bool> Picking = null!;
-    global::Vitomir.Platform.Render.Classic.IClassicRing markerRenderer = null!;
+    global::Vitomir.Platform.Presentation.Classic.ILookRing markerRenderer = null!;
     bool gameCamera;
     global::Vitomir.Engine.World.WorldCamera worldCam = null!;
     bool hudWanted;
@@ -169,7 +240,7 @@ unsafe sealed partial class ClassicGame : ClassicRun
     /// <summary>The console's `framerate 1` line (1.1's, in the message box once a second).</summary>
     readonly Vitomir.Engine.Ui.FrameRateLine frameRate = new();
 
-    /// <summary>The network game's slide watch (ours, a diagnostic): a player's character moving without walking, in the log.</summary>
+    /// <summary>The network game's slide watch (Vitomir's own, a diagnostic): a player's character moving without walking, in the log.</summary>
     readonly Vitomir.Engine.Diagnostics.SlideWatch slideWatch = new(Console.WriteLine);
 
     /// <summary>
@@ -187,7 +258,7 @@ unsafe sealed partial class ClassicGame : ClassicRun
         else if (net?.Client is { Avatar: { } mine } client)
             yield return (mine, client.Me?.Name ?? "this player", client.Own.Owns(mine) ? "this machine (her own walk, predicted)" : "the host's snapshots");
     }
-    global::Vitomir.Platform.Render.Classic.IScriptedInput? scripted;
+    Vitomir.Platform.Hosting.IScriptedInput? scripted;
     float harnessStep;
     global::Vitomir.ConsoleRun? consoleRun;
     global::Vitomir.Engine.Ui.WindowActive windowActive = null!;
@@ -201,7 +272,7 @@ unsafe sealed partial class ClassicGame : ClassicRun
     global::Vitomir.FrameLogHost? frameLog;
     global::Vitomir.Engine.Diagnostics.FrameTimes? frameTimes;
     // `--frame-dump` with a window (a replay above all) and its `--frame-dump-log`, and the wheel's notches and the
-    // buttons pressed since the last picture (ours, a harness: FrameDump, FrameDumpLog).
+    // buttons pressed since the last picture (Vitomir's own, a harness: FrameDump, FrameDumpLog).
     global::Vitomir.FrameDump? playDump;
     global::Vitomir.Engine.Diagnostics.FrameDumpLog? playDumpLog;
     int dumpWheel;
@@ -210,9 +281,15 @@ unsafe sealed partial class ClassicGame : ClassicRun
     /// <summary>The tools a loaded place hands over to (vitomir-tools' reports), or none.</summary>
     readonly IRunTools? tools;
 
-    internal ClassicGame(IClassicHost host, RunStart start, FrameInput input, IRunTools? tools = null) : base(host, start, input)
+    /// <summary>The modules' screens the program offers, or none (<see cref="ModuleScreens"/>, made with the interface).</summary>
+    readonly global::Vitomir.Platform.Interface.IScreensOver? screenService;
+    ModuleScreens? moduleScreens;
+
+    internal ClassicGame(IClassicHost host, RunStart start, FrameInput input, IRunTools? tools = null,
+                         global::Vitomir.Platform.Interface.IScreensOver? screens = null) : base(host, start, input)
     {
         this.tools = tools;
+        screenService = screens;
         driveSnags = start.driveSnags;
         qol = start.qol;
         levelName = start.levelName;
@@ -232,7 +309,7 @@ unsafe sealed partial class ClassicGame : ClassicRun
     {
         frameNs = now;
         // The game's frames draw a world behind the sheet: a sheet shorter than the picture sits at its bottom, the status
-        // bar on the bottom edge (ours, UiLayout.Seat). Each frame says again (SeatFrame: centred while a screen
+        // bar on the bottom edge (Vitomir's own, UiLayout.Seat). Each frame says again (SeatFrame: centered while a screen
         // that is the whole sheet is up), and a film's frames while it holds the screen (FilmScreen).
         Vitomir.Engine.Ui.UiLayout.Seat = Vitomir.Engine.Ui.SheetSeat.Bottom;
         if (StartWorld() is { } startWorldExit) return startWorldExit;
@@ -323,7 +400,7 @@ unsafe sealed partial class ClassicGame : ClassicRun
         }
         // `--entrance N` opens the level at one of its entrances rather than at the first start in the
         // file — the same choice an exit makes when you arrive through it, and the only way to look at
-        // an arrival without travelling to it.
+        // an arrival without traveling to it.
         int startEntrance = loadedPlace?.Entrance ?? (newGame ? 0 : int.TryParse(Arg("--entrance"), out var atEntrance) ? atEntrance : -1);
         location = Location.Load(files, levelName, things: !Flag("--no-things"), sky: !Flag("--no-sky"),
                                      scene: sceneArg, player: playerTemplate, entrance: startEntrance,
@@ -331,7 +408,6 @@ unsafe sealed partial class ClassicGame : ClassicRun
                                             loaded is not null ? SaveGuids.ForLoad(loaded)
                                           : newStart is { } started ? Preloads.NewGame(started.Chronicle, files) : null));
 
-        Vitomir.Engine.Levels.Cells.CellSceneReport.Write(location, Arg("--cell-scene-report"));   // a cell level's 1.1 scene, as placed (ours)
 
         // What every effect and every discipline is (`misc/effects.ned`, `misc/game.ndd` and `game.ndg`).
         // The engine loads them at start-up; a load needs them before the place is woken.
@@ -350,7 +426,7 @@ unsafe sealed partial class ClassicGame : ClassicRun
             }
             catch (Exception e) when (Flag("--play") && Arg("--headless") is null)
             {
-                // A save that reads but will not go back together: to the main menu with the reason (ours).
+                // A save that reads but will not go back together: to the main menu with the reason (Vitomir's own).
                 Console.Error.WriteLine($"load: the save could not be put back: {e}");
                 host.MenuNotice = $"The save could not be loaded.\n{e.Message}";
                 host.NextRun = [.. RunSettings.Settings(args), "--menu"];
@@ -509,7 +585,7 @@ unsafe sealed partial class ClassicGame : ClassicRun
                     && location.Remove(resident, drop: false)) gone++;
             Console.WriteLine($"no-cast: {gone} characters taken out of {location.Name}");
         }
-        // `--spawn <template>@x,y,z[!]` (repeatable; several in one, parted by `;`): a character or a
+        // `--spawn <template>@x,y,z[!]` (repeatable; several in one, parted by `;`; z as `~`: the ground under x,y): a character or a
         // thing stood at a point for a test, facing the player; with `!` it is **held** — the flag a
         // script sets to take a character over (`THING_AF_AIPAUSED`), so it stands where it is put
         // and does nothing. Placed before the minds wake, so each gets one. A harness knob,
@@ -520,7 +596,10 @@ unsafe sealed partial class ClassicGame : ClassicRun
             var bits = spawnArg.TrimEnd('!').Split('@');
             var xyz = bits.Length == 2 ? bits[1].Split(',') : [];
             if (xyz.Length != 3) { Console.WriteLine($"spawn: {spawnArg} is not <template>@x,y,z"); continue; }
-            var at = new Vector3(F(xyz[0]), F(xyz[1]), F(xyz[2]));
+            // z given as ~ (Vitomir's own): the ground under x,y, the walk map's piece there nearest the player's height (none: not placed).
+            float? groundZ = xyz[2].Trim() == "~" ? GroundUnder(F(xyz[0]), F(xyz[1])) : null;
+            if (xyz[2].Trim() == "~" && groundZ is null) { Console.WriteLine($"spawn: no ground under {xyz[0]},{xyz[1]} for {bits[0]}"); continue; }
+            var at = new Vector3(F(xyz[0]), F(xyz[1]), groundZ ?? F(xyz[2]));
             var facing = Vector3.Zero;
             if (location.Player?.Thing is { } faced)
                 facing = new Vector3(0f, 0f, MathF.Atan2(faced.Position.Y - at.Y, faced.Position.X - at.X) * 180f / MathF.PI - 90f);
@@ -529,6 +608,7 @@ unsafe sealed partial class ClassicGame : ClassicRun
             if (held && stood.Actor is { } holdMe) holdMe.Flags |= Vitomir.Engine.World.Actor.Flag.AiPaused;
             Console.WriteLine($"spawn: {stood.Template} #{stood.Guid} at {at.X:0},{at.Y:0},{at.Z:0} in sector {stood.Sector}{(held ? ", held" : "")}");
         }
+        Crowd();
         minds = Flag("--no-ai") ? null
                   : location.Awaken(new AiClasses(files), 1, effects, powers,         // its rolls: the launch's AI stream (Chance)
                                     fromSave: loaded is not null);
@@ -570,7 +650,7 @@ unsafe sealed partial class ClassicGame : ClassicRun
         audio.Configure(GameOptions.Current.EffectsVolume, GameOptions.Current.MusicVolume);
         if (minds is not null) audio.Random = minds.Random;
         location.Audio = audio;
-        // Ours: each place's sounds read ahead on a background thread as it is entered, and each
+        // Vitomir's own: each place's sounds read ahead on a background thread as it is entered, and each
         // conversation's voices as it starts, so the game's reads find them in memory.
         if (!Flag("--no-prefetch")) audio.Prefetch = new Vitomir.Engine.Audio.SoundPrefetch(files, audio.Bank, audio.Foley);
 
@@ -702,7 +782,7 @@ unsafe sealed partial class ClassicGame : ClassicRun
             catch (Exception e)
             {
                 // The first line on the console; the whole of it (a compiler's every error, with its file and line) in the log, where a
-                // player sending it can show what went wrong (Maps of the Ages' sources showed only "did not compile:" until 2026-12-03).
+                // player sending it can show what went wrong (Maps of the Ages' sources once showed only "did not compile:").
                 Console.WriteLine($"scripts: not running ({e.Message.Split('\n')[0]}; the log has the whole of it)");
                 Microsoft.Extensions.Logging.LoggerExtensions.LogError(Diag.For("Vitomir.Scripting"), "scripts: not running: {Why}", e.Message);
             }

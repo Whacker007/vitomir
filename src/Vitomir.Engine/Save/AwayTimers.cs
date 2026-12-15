@@ -3,7 +3,7 @@
 namespace Vitomir.Engine.Save;
 
 /// <summary>
-/// **A place's record, taken while the party is away from it**. 1.1 writes a place's
+/// A place's record, taken while the party is away from it. 1.1 writes a place's
 /// `location_&lt;n&gt;.nsw` when the party leaves it, with its timers as times on
 /// the one game clock, and reads every one back whose script exists — so a
 /// timer that came due after the party left and before the place was read back is on the list in

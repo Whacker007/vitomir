@@ -29,7 +29,7 @@ public sealed class Place : IDisposable
         for (float t = 0; t < seconds; t += 1f / 30f) Sim.Step(1f / 30f);
     }
 
-    /// <summary>Steps until <paramref name="done"/> holds or the time runs out; answers whether it held.</summary>
+    /// <summary>Steps until <paramref name="done"/> holds or the time runs out; returns whether it held.</summary>
     public bool RunUntil(Func<bool> done, float seconds)
     {
         for (float t = 0; t < seconds; t += 1f / 30f)

@@ -10,7 +10,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Net;
 
 /// <summary>
-/// **A revive on the players' machines** (1.1's message 0x20). The host tells each machine in the place
+/// A revive on the players' machines (1.1's message 0x20). The host tells each machine in the place
 /// (<see cref="Told"/>, from <see cref="Damage.Revive"/>) and each machine does its own part of the revive
 /// (<see cref="Shown"/>): the death undone and the body shown whole — the weapon the death hid
 /// in the hand again.
@@ -37,12 +37,12 @@ public static class SeenRevive
     /// <item>permanent frenzy off; the health at its fraction of the maximum (the host's next snapshot carries the
     /// host's own);</item>
     /// <item>the limp off, the model's alpha back to 1, the death pose stopped, the locomotion back;</item>
-    /// <item>**the weapon shown again** (the weapon model's render flag 8 cleared) — whether or not a death hid it;</item>
+    /// <item><b>the weapon shown again</b> (the weapon model's render flag 8 cleared) — whether or not a death hid it;</item>
     /// <item>the awakening noise (foley 0x4d), when its mouth is free — always asked for here, since the message's
     /// reader passes 1 whatever the host's caller passed.</item>
     /// </list>
     /// Not here, as on 1.1's player's machine: the effects taken off and the born ones put back (both refused there unless from the network — the host's own effect messages carry
-    /// them) and the mind (there is none). **Ours**: a dead pedestrian's walk home is left to the host's
+    /// them) and the mind (there is none). <b>Vitomir's own</b>: a dead pedestrian's walk home is left to the host's
     /// snapshot, which carries where it stands, and the pools other than health come with the sheet.
     /// </summary>
     public static void Shown(WorldThing thing, float health, float blood)

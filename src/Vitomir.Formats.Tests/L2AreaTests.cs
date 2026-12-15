@@ -7,7 +7,7 @@ using Vitomir.Formats.L2;
 namespace Vitomir.Formats.Tests;
 
 /// <summary>
-/// A cell level's areas (ours; <see cref="L2Area"/>): the manifest's
+/// A cell level's areas (Vitomir's own; <see cref="L2Area"/>): the manifest's
 /// <c>areas</c> written and read back with what this build does not know kept, a manifest without them having
 /// none, the generator's layout giving them to the cook, and the exposure an interior asks for rising over its
 /// doorway and nowhere else.
@@ -91,24 +91,63 @@ public class L2AreaTests
         Assert.Equal(2.5f, L2Area.ExposureStops(two, new Vector3(-8f, 13f, 1.5f)));
     }
 
+    /// <summary>
+    /// By night an area's opening is counted from the day's base (Vitomir's own): not added to the night's look's own lift.
+    /// Without <c>exposureNight</c> the eye inside opens to the greater of the night's lift and the area's day value; with
+    /// it, to that, whatever it is, below the street's night for a room its lights make brighter than the moon the street.
+    /// </summary>
+    [Fact]
+    public void By_night_an_areas_exposure_is_counted_from_the_days_base_and_not_added_to_the_nights_lift()
+    {
+        const float lift = 2.53f;                                           // about the dusk look's over the morning's
+        var smithy = FromLayout();
+        float At(IReadOnlyList<L2Area> areas, float y, float? night) => L2Area.ExposureStops(areas, new Vector3(-8f, y, 1.7f), night);
+        Assert.Equal(2.5f, At(smithy, 13.6f, null));                        // by day as before
+        Assert.Equal(0f, At(smithy, 13.6f, lift));                          // by night: the night's lift already opens the eye that far
+        Assert.Equal(0f, At(smithy, 21.6f, lift));                          // and the street by night is the night's alone
+
+        var deep = new L2Area { Name = "crypt", Exposure = 4f, Box = smithy[0].Box };
+        Assert.Equal(4f - lift, At([deep], 13.6f, lift), 4);                // a room the day opens further than the night: the rest
+        var porch = new L2Area { Name = "porch", Exposure = 1f, Box = smithy[0].Box };
+        Assert.Equal(0f, At([porch], 13.6f, lift));                         // a porch by night: the street's
+        var candles = new L2Area { Name = "chapel", Exposure = 2f, ExposureNight = 1.5f, Box = smithy[0].Box };
+        Assert.Equal(1.5f - lift, At([candles], 13.6f, lift), 4);           // its own night, below the street's
+        Assert.Equal(2f, At([candles], 13.6f, null));                       // by day its day value
+        Assert.Equal(1.5f, candles.StopsBy(0f));                            // an exposure asked for outright: its night from it
+        float half = At([candles], 16.7078f + L2Area.BlendOutside / 2, lift);
+        Assert.Equal((1.5f - lift) / 2, half, 2);                           // rising (here falling) through the doorway
+
+        // Written and read back, given by the layout, and in the cook's line.
+        var layout = JsonNode.Parse("""{ "areas": [ { "name": "chapel", "box": { "origin": [0, 0, 0], "size": [4, 4, 4] }, "exposure": 2, "exposureNight": 1.5 } ] }""");
+        var read = L2Area.FromLayout(layout)!.Single();
+        Assert.Equal(1.5f, read.ExposureNight);
+        var m = new L2Manifest { Version = L2Manifest.Version2, Name = "chapel", Areas = [read] };
+        Assert.Equal(1.5f, L2Manifest.Read(m.Write()).Areas!.Single().ExposureNight);
+        Assert.Equal("chapel (interior, 4 × 4 × 4 m, +2 stops, by night +1.5)", read.ToString());
+        Assert.Null(L2Area.FromLayout(JsonNode.Parse("""{ "areas": [ { "name": "a", "box": { "origin": [0, 0, 0], "size": [1, 1, 1] } } ] }"""))!.Single().ExposureNight);
+    }
+
     [Fact]
     public void The_layouts_lights_stand_beside_the_cooks_torches_and_in_place_of_the_torch_at_their_own_flame()
     {
         var layout = JsonNode.Parse("""
             { "lights": [ { "name": "smithy_forge", "position": [-5.4, 13.58, 1.5], "colour": [1.0, 0.5, 0.2], "intensity": 3.0, "range": 11.0 },
                           { "name": "smithy_lantern_door", "position": [-9.75, 16.2, 1.67], "intensity": 0.9 },
+                          { "name": "altar_candle", "position": [-7, 14, 1.1], "intensity": 0.2, "shadows": false },
                           { "name": "dark", "position": [0, 0, 0], "intensity": 0 },
                           { "position": [0, 0, 0], "intensity": 1 },
                           { "name": "nowhere", "position": [0, 0], "intensity": 1 } ] }
             """);
         var placed = L2LayoutLights.FromLayout(layout);
-        Assert.Equal(["smithy_forge", "smithy_lantern_door"], placed.Select(l => l.Name));
+        Assert.Equal(["smithy_forge", "smithy_lantern_door", "altar_candle"], placed.Select(l => l.Name));
+        Assert.Equal([true, true, false], placed.Select(l => l.Shadows));              // a candle lights and casts none
+        placed.RemoveAt(2);
         Assert.Equal((new Vector3(1f, 0.5f, 0.2f), 3f, 11f), (placed[0].Colour, placed[0].Intensity, placed[0].Range));
         Assert.Equal((Vector3.One, 0.9f, L2LayoutLights.DefaultRange), (placed[1].Colour, placed[1].Intensity, placed[1].Range));
         Assert.Empty(L2LayoutLights.FromLayout(JsonNode.Parse("""{ "level": "P1_OTDY" }""")));
         Assert.Empty(L2LayoutLights.FromLayout(null));
 
-        // The cook's torches: the lantern's own flame 0.3 m over its placed light, the forge's flames a metre from
+        // The cook's torches: the lantern's own flame 0.3 m over its placed light, the forge's flames a meter from
         // theirs, a street lantern far away. Only the first gives way.
         L2Light Torch(string name, Vector3 at) => new(name, L2Light.Point, at, new Vector3(1f, 0.62f, 0.28f), 2f, 8f);
         var torches = new[] { Torch("torch00", new Vector3(-9.75f, 16.2f, 1.97f)), Torch("torch01", new Vector3(-4.42f, 13.58f, 1.2f)), Torch("torch02", new Vector3(20f, -5f, 2.5f)) };
@@ -117,7 +156,7 @@ public class L2AreaTests
     }
 
     /// <summary>
-    /// Ours: by day the street's lanterns are out. The layout says so (<c>lanterns.state</c>, with the
+    /// Vitomir's own: by day the street's lanterns are out. The layout says so (<c>lanterns.state</c>, with the
     /// reason and the flames' places), and the cook leaves out a torch at one of those flames; a room's lights and
     /// the other fires stay. A layout that says they burn, or says nothing, changes nothing.
     /// </summary>

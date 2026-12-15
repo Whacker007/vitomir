@@ -1,13 +1,13 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Modern/ModernProbeRoom.cs at b4185ef, reworked for the platform.
+// Adapted from the earlier build's modern renderer (its ModernProbeRoom.cs), reworked for the platform; the only copy since 2.0 (the tools draw with it too).
 using System.Numerics;
 using Vitomir.Formats.L2;
 
 namespace Vitomir.Platform.Render.Modern;
 
 /// <summary>
-/// **Ours: a room in the light probes' grid**. The
+/// Vitomir's own: a room in the light probes' grid. The
 /// probes stand 1.5 m apart and are read with a trilinear filter, and a house wall is 0.4 m thick: a floor at a
 /// wall's foot indoors would take most of its light from the probe in the street on the wall's other side, and a
 /// room would be lit as the street is. So each interior of the level (<see cref="L2Area"/>, kind
@@ -15,21 +15,60 @@ namespace Vitomir.Platform.Render.Modern;
 /// spacing inside the box's faces (<see cref="Read"/>), where all eight probes round the point stand in the
 /// room's own air. Over a wall's thickness outside the box (<see cref="Rise"/>: the doorway's reveals, the
 /// threshold) the point slides from the street's to the room's. The shader does the same
-/// (<c>ProbeRoomPoint</c> in <c>Shaders/ModernProbes.hlsli</c>) from <see cref="Most"/> rooms in the frame's
-/// constants; this is its model and its test.
+/// (<c>ProbeRoomPoint</c> in <c>Shaders/ModernProbes.hlsli</c>) from the <see cref="Most"/> rooms nearest the eye in
+/// the frame's constants (<see cref="Nearest"/>), the first that holds a surface taking it (<see cref="ReadThrough"/>);
+/// this is its model and its test. Every interior of a level is a room: a church has two dozen, and with only the
+/// first four carried the rest were lit through their outer walls by the street's probes.
 /// </summary>
-internal readonly record struct ModernProbeRoom(Vector3 Origin, float RotZ, Vector3 Size)
+internal readonly record struct ModernProbeRoom(Vector3 Origin, float RotZ, Vector3 Size, string Name = "")
 {
-    /// <summary>The most rooms a frame carries (ours); the first of a level's interiors.</summary>
-    public const int Most = 4;
-    /// <summary>The distance outside a room's box over which a surface's read point slides into the room, metres (ours: a wall's thickness).</summary>
+    /// <summary>The most rooms a frame carries (Vitomir's own): those nearest the eye (<see cref="Nearest"/>).</summary>
+    public const int Most = 16;
+    /// <summary>The distance outside a room's box over which a surface's read point slides into the room, meters (Vitomir's own: a wall's thickness).</summary>
     public const float Rise = 0.4f;
 
-    /// <summary>A level's interiors as rooms, the first <see cref="Most"/> of them.</summary>
+    /// <summary>A level's interiors as rooms, every one, in the level's order.</summary>
     public static List<ModernProbeRoom> From(IReadOnlyList<L2Area>? areas) =>
-        [.. (areas ?? []).Where(a => a.Kind == L2Area.Interior && a.Box.Sound).Take(Most)
+        [.. (areas ?? []).Where(a => a.Kind == L2Area.Interior && a.Box.Sound)
             .Select(a => new ModernProbeRoom(new Vector3(a.Box.Origin[0], a.Box.Origin[1], a.Box.Origin[2]), a.Box.RotZ,
-                                             new Vector3(a.Box.Size[0], a.Box.Size[1], a.Box.Size[2])))];
+                                             new Vector3(a.Box.Size[0], a.Box.Size[1], a.Box.Size[2]), a.Name))];
+
+    /// <summary>
+    /// The rooms a frame carries: the <paramref name="most"/> nearest <paramref name="eye"/> (a room holding it is 0 away),
+    /// nearest first and, of rooms as near, in the level's order; meters.
+    /// </summary>
+    public static List<ModernProbeRoom> Nearest(IReadOnlyList<ModernProbeRoom> rooms, Vector3 eye, int most = Most) =>
+        [.. rooms.Select((r, i) => (Room: r, At: i, Away: r.Distance(eye))).OrderBy(x => x.Away).ThenBy(x => x.At)
+            .Take(most).Select(x => x.Room)];
+
+    /// <summary>Returns how far <paramref name="p"/> is outside the box, meters; 0 inside it.</summary>
+    public float Distance(Vector3 p)
+    {
+        var q = ToRoom(p);
+        var outside = Vector3.Max(Vector3.Max(-q, q - Size), Vector3.Zero);
+        return outside.Length();
+    }
+
+    /// <summary>
+    /// The read point through <paramref name="rooms"/> in their order, as the shader's loop: the first room whose box (with
+    /// its <see cref="Rise"/>) holds <paramref name="surface"/> takes it; none, <paramref name="lifted"/>. <paramref name="room"/>
+    /// is its index, or −1.
+    /// </summary>
+    public static Vector3 ReadThrough(IReadOnlyList<ModernProbeRoom> rooms, Vector3 surface, Vector3 lifted, float spacing, out int room)
+    {
+        for (room = 0; room < rooms.Count; room++)
+            if (rooms[room].Holds(surface)) return rooms[room].Read(surface, lifted, spacing);
+        room = -1;
+        return lifted;
+    }
+
+    /// <summary>Returns whether the box, with its <see cref="Rise"/> round it, holds <paramref name="surface"/>.</summary>
+    public bool Holds(Vector3 surface)
+    {
+        var q = ToRoom(surface);
+        var inside = Vector3.Min(q, Size - q);
+        return MathF.Min(inside.X, MathF.Min(inside.Y, inside.Z)) / Rise + 1f > 0f;
+    }
 
     Vector3 ToRoom(Vector3 p)
     {
@@ -41,7 +80,7 @@ internal readonly record struct ModernProbeRoom(Vector3 Origin, float RotZ, Vect
     /// <summary>
     /// Where the probes are read for a surface's point <paramref name="surface"/> whose read point (the surface's
     /// lifted off along its normal) is <paramref name="lifted"/>, the probes <paramref name="spacing"/> apart;
-    /// all metres. A surface further outside the box than <see cref="Rise"/> keeps <paramref name="lifted"/>.
+    /// all meters. A surface further outside the box than <see cref="Rise"/> keeps <paramref name="lifted"/>.
     /// </summary>
     public Vector3 Read(Vector3 surface, Vector3 lifted, float spacing)
     {

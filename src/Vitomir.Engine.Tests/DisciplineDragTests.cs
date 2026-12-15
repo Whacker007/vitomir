@@ -7,7 +7,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// A discipline to a quick slot, 1.1's way: a **drag and only a drag**. A held left
+/// A discipline to a quick slot, 1.1's way: a <b>drag and only a drag</b>. A held left
 /// button that moves three either way becomes a drag; the drag's start lifts the
 /// discipline in the slot the pointer was on as it began (event 6); letting go drops it (event 7),
 /// where a quick slot takes it and anywhere else it goes back. Nothing in 1.1 carries a
@@ -113,7 +113,7 @@ public class DisciplineDragTests
     }
 
     /// <summary>
-    /// **No carry-and-click.** A plain click on a slot lifts nothing, and a drag that has been let go
+    /// No carry-and-click. A plain click on a slot lifts nothing, and a drag that has been let go
     /// has nothing left to put down: the click after it drops nothing.
     /// </summary>
     [Fact]
@@ -183,7 +183,7 @@ public class DisciplineDragTests
     };
 
     /// <summary>
-    /// A discipline let go — here a temporary one whose cast was cancelled —
+    /// A discipline let go — here a temporary one whose cast was canceled —
     /// while its icon is on the cursor puts the cursor back, so the drag's drop drops
     /// nothing. 1.1 compares the icons, which belong to the definition, so a temporary Awe let go
     /// takes the player's own Awe off the cursor too; another discipline's is left alone.

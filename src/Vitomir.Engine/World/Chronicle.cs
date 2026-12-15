@@ -50,11 +50,11 @@ public sealed class Chronicle
 
     // ---- exits -------------------------------------------------------------------------------
 
-    /// <summary>Whether exit <paramref name="n"/> of a location leads anywhere.</summary>
+    /// <summary>Returns whether exit <paramref name="n"/> of a location leads anywhere.</summary>
     public bool IsExitValid(string location, int n) =>
         At(location) is { } loc && n >= 0 && n < loc.ExitCount && loc.Exits[n].To != -1;
 
-    /// <summary>Whether it is shut. An exit that does not exist is not closed, it is invalid.</summary>
+    /// <summary>Returns whether it is shut. An exit that does not exist is not closed, it is invalid.</summary>
     public bool IsExitClosed(string location, int n) =>
         At(location) is { } loc && n >= 0 && n < loc.ExitCount && loc.Exits[n].Closed;
 
@@ -65,15 +65,15 @@ public sealed class Chronicle
     public readonly record struct Travel(int Exit, int To, int Entrance);
 
     /// <summary>
-    /// The exit a script has asked to take, until something acts on it. **This is the whole of
-    /// `TakeExit`**, and the shape is worth knowing because it is much smaller than it sounds:
+    /// The exit a script has asked to take, until something acts on it. <b>This is the whole of
+    /// `TakeExit`</b>, and the shape is worth knowing because it is much smaller than it sounds:
     /// The main sequence validates the exit, remembers which one it was,
-    /// and sets the campaign state machine to **4**. It does
+    /// and sets the campaign state machine to <b>4</b>. It does
     /// not tear a level down or build one. The change of place happens later, in the main loop,
     /// when it notices state 4.
     ///
-    /// So Vitomir records the request faithfully and leaves the same gap the engine leaves: **the
-    /// world is not rebuilt yet.** What the request is worth on its own is that the validation is
+    /// So Vitomir records the request faithfully and leaves the same gap the engine leaves: <b>the
+    /// world is not rebuilt yet.</b> What the request is worth on its own is that the validation is
     /// real — a closed exit, an exit past the end of the list, and one that leads nowhere are all
     /// refused here, silently, exactly as they are in the original.
     /// </summary>
@@ -83,7 +83,7 @@ public sealed class Chronicle
     /// <summary>
     /// The one request the main sequence has pending. It is a single slot in
     /// the original — a second request in the same frame replaces the first — and the main loop
-    /// takes it once a frame. <see cref="Leaving"/> is the travelling kinds of it.
+    /// takes it once a frame. <see cref="Leaving"/> is the traveling kinds of it.
     /// </summary>
     public SequenceRequest? Pending { get; private set; }
 
@@ -95,7 +95,7 @@ public sealed class Chronicle
 
     /// <summary>
     /// `CodexSequence.TakeExit`'s engine half. False, and nothing recorded, when the
-    /// exit does not exist, is **closed**, or leads nowhere — the three gates in that order.
+    /// exit does not exist, is <b>closed</b>, or leads nowhere — the three gates in that order.
     /// <paramref name="from"/> is the location being left; it defaults to <see cref="Current"/>,
     /// which is where the engine gets it from (the actor's own world).
     /// </summary>
@@ -105,17 +105,9 @@ public sealed class Chronicle
         if (n < 0 || n >= loc.ExitCount) return false;
         if (loc.Exits[n].Closed) return false;
         if (loc.Exits[n].To < 0) return false;
-        if (from < 0 && Threshold?.Invoke(n) == true) return true;   // ours: a room of the same map is walked into (CellExits.Cross)
         Pending = new SequenceRequest(SequenceKind.Exit, loc.Exits[n].To, loc.Exits[n].Entrance, Exit: n);
         return true;
     }
-
-    /// <summary>
-    /// **Ours**: asked once an exit of the current place has passed the main sequence's
-    /// three gates. A cell level whose map holds the exit's place as a room answers true and walks the party
-    /// in through the door, and no journey is recorded. Null — always, in a 1.1 level — changes nothing.
-    /// </summary>
-    public Func<int, bool>? Threshold { get; set; }
 
     /// <summary>Takes the pending travel, clearing it — what the main loop's states 4, 5 and 0x10 do.</summary>
     public Travel? Arrive()
@@ -170,7 +162,7 @@ public sealed class Chronicle
     /// The locations whose scene a <see cref="ChangeScene"/> or an advance has changed since the last
     /// end of frame — 1.1's location flag 0x200000 and its pending swap, which the
     /// end of the frame reads and clears. 1.1 sets the flag only on a location that is
-    /// loaded; Vitomir marks every change and the campaign passes over a place that is not loaded (ours;
+    /// loaded; Vitomir marks every change and the campaign passes over a place that is not loaded (Vitomir's own;
     /// the same outcome — ChapterSwap.cs).
     /// </summary>
     public HashSet<int> Swaps { get; } = [];
@@ -217,7 +209,7 @@ public sealed class Chronicle
     }
 
     /// <summary>
-    /// A teleporter used: state **6**,
+    /// A teleporter used: state <b>6</b>,
     /// with the slot, the way (1 into the far end, 0 back) and
     /// the player. <paramref name="to"/> is the location that end is in, which the teleport journey
     /// reads out of the slot when it takes the request (<c>World.Teleports</c>).

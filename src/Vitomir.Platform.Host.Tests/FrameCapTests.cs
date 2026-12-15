@@ -4,7 +4,7 @@ using System.Diagnostics;
 
 namespace Vitomir.Platform.Host.Tests;
 
-/// <summary>The frame cap — its rounding to an even fraction of the display's refresh, its setting and flag, its wait.</summary>
+/// <summary>The frame cap — its rounding to an even fraction of the display's refresh, the game's window file and the flag, its wait.</summary>
 public sealed class FrameCapTests
 {
     [Theory]
@@ -22,27 +22,24 @@ public sealed class FrameCapTests
     public void The_cap_is_an_even_fraction_of_the_refresh_not_under_the_ask(double asked, double refresh, double expected) =>
         Assert.Equal(expected, FrameCap.Effective(asked, refresh), 6);
 
+    /// <summary>
+    /// A game on the program's loop takes its cap and its VSync from its own window file, as the Classic game always has (the
+    /// launcher's Play page's keys), the switches over them; the program's settings file has neither any more.
+    /// </summary>
     [Fact]
-    public void The_setting_and_the_flag_give_the_cap_none_by_default()
+    public void The_game_s_window_file_and_the_flag_give_the_cap_and_vsync_none_and_on_by_default()
     {
-        var plain = new PlatformSettings();
-        Assert.Equal(0f, plain.FrameCap);
-        Assert.Equal(0f, plain.FrameCapFor(new Cli([])));
-        Assert.Equal(60f, new PlatformSettings { FrameCap = 60f }.FrameCapFor(new Cli([])));
-        Assert.Equal(90f, new PlatformSettings { FrameCap = 60f }.FrameCapFor(new Cli(["--frame-cap", "90"])));
-        Assert.Equal(0f, new PlatformSettings { FrameCap = 60f }.FrameCapFor(new Cli(["--frame-cap", "0"])));
-        Assert.Equal(0f, new PlatformSettings { FrameCap = -5f }.FrameCapFor(new Cli([])));   // a setting out of its sense: none
-        Assert.Throws<SessionException>(() => plain.FrameCapFor(new Cli(["--frame-cap", "fast"])));
-        string dir = Path.Combine(Path.GetTempPath(), "vitomir-frame-cap-cap-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(dir);
-        try
-        {
-            string path = Path.Combine(dir, "settings.json");
-            new PlatformSettings { FrameCap = 72f }.Save(path);
-            Assert.Contains("\"frameCap\": 72", File.ReadAllText(path));
-            Assert.Equal(72f, PlatformSettings.Load(path).FrameCap);
-        }
-        finally { Directory.Delete(dir, recursive: true); }
+        static Windowing.WindowKeys Keys(params (string Key, string Value)[] kv) => new(kv.Select(p => new KeyValuePair<string, string>(p.Key, p.Value)));
+        Assert.Equal(0f, ProgramPlay.FrameCapFor(new Cli([]), Windowing.WindowKeys.None));
+        Assert.Equal(60f, ProgramPlay.FrameCapFor(new Cli([]), Keys(("framelimit", "60"))));
+        Assert.Equal(90f, ProgramPlay.FrameCapFor(new Cli(["--frame-cap", "90"]), Keys(("framelimit", "60"))));
+        Assert.Equal(0f, ProgramPlay.FrameCapFor(new Cli(["--frame-cap", "0"]), Keys(("framelimit", "60"))));
+        Assert.Equal(0f, ProgramPlay.FrameCapFor(new Cli([]), Keys(("framelimit", "fast"))));   // a key out of its sense: none
+        Assert.Throws<CommandLineException>(() => ProgramPlay.FrameCapFor(new Cli(["--frame-cap", "fast"]), Windowing.WindowKeys.None));
+        Assert.True(ProgramPlay.VSyncOn(new Cli([]), Windowing.WindowKeys.None));
+        Assert.False(ProgramPlay.VSyncOn(new Cli([]), Keys(("vsync", "off"))));
+        Assert.False(ProgramPlay.VSyncOn(new Cli(["--no-vsync"]), Keys(("vsync", "on"))));
+        Assert.DoesNotContain(typeof(PlatformSettings).GetProperties(), p => p.Name is "FrameCap" or "VSync" or "Window" or "Driver" or "Quality");
     }
 
     /// <summary>A timing test: left out of the plain run and run alone by the timing command (the README's Build, test and run); its bounds kept.</summary>

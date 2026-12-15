@@ -1,13 +1,14 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 using System.IO.Compression;
-using Vitomir.Render.Modern;
+using Vitomir.Platform.Render.Modern;
+using PngDecoder = Vitomir.Formats.Png.PngDecoder;   // the one PNG reader (the formats'), since 2.0
 
 namespace Vitomir.Render.Tests;
 
 /// <summary>
-/// The modern path's PNG reader (<see cref="PngDecoder"/>, ours) on PNGs assembled here chunk by chunk,
-/// so each colour type, bit depth and row filter is exercised on known pixels.
+/// The modern path's PNG reader (<see cref="PngDecoder"/>, Vitomir's own) on PNGs assembled here chunk by chunk,
+/// so each color type, bit depth and row filter is exercised on known pixels.
 /// </summary>
 public class ModernPngTests
 {

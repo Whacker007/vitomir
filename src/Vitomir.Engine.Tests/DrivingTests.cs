@@ -8,8 +8,8 @@ namespace Vitomir.Engine.Tests;
 
 /// <summary>
 /// Driving a character from the keyboard is Vitomir's own addition, so the rule it obeys has to be
-/// argued rather than copied from 1.1. The rule is: **it may go wherever clicking could send it, and
-/// nowhere else.** These tests are what hold that.
+/// argued rather than copied from 1.1. The rule is: <b>it may go wherever clicking could send it, and
+/// nowhere else.</b> These tests are what hold that.
 /// </summary>
 public class DrivingTests
 {
@@ -46,8 +46,8 @@ public class DrivingTests
             levels++;
 
             // A step of driving lands on the node it started from or one of that node's walk-graph
-            // neighbours, and nowhere else (WalkMap.Land). So the whole question is whether every
-            // one of those neighbours is somewhere the level's own path links also go — because
+            // neighbors, and nowhere else (WalkMap.Land). So the whole question is whether every
+            // one of those neighbors is somewhere the level's own path links also go — because
             // those links are the graph click-to-move routes over.
             for (int i = 0; i < walk.Nodes.Length; i++)
             {
@@ -187,7 +187,7 @@ public class DrivingTests
     }
 
     /// <summary>
-    /// **A driven character stopped by a script stands at once** (1.1's stop reselects the
+    /// A driven character stopped by a script stands at once (1.1's stop reselects the
     /// locomotion there and then). In play, driving Christof into the smithy's
     /// region, the script's `Stop()` left his run standing until the next frame chose the stand — over
     /// the talking pose the conversation had just put on him.

@@ -10,8 +10,8 @@ namespace Vitomir.Engine.Tests;
 
 /// <summary>
 /// The gaps a comparison with 1.1 of the `Rpg` module found and left for later,
-/// built: behaviours of 1.1's that
-/// Vitomir had taken the other way. Each test names the behaviour it pins.
+/// built: behaviors of 1.1's that
+/// Vitomir had taken the other way. Each test names the behavior it pins.
 /// </summary>
 public class RpgGapTests
 {
@@ -248,7 +248,7 @@ public class RpgGapTests
     {
         // The order refuses before the cancel and before the walker is touched. The enemy
         // manoeuvre's fallback walks onto its target's own spot without flag 0x100 and is
-        // refused; Vitomir cancelled the character's action and stopped its walk first.
+        // refused; Vitomir canceled the character's action and stopped its walk first.
         using var files = Install.Open();
         var place = Location.Load(files, "P1_OTDY", things: true, sky: false, scene: "OTDY_4_1", player: "Christof");
         var minds = place.Awaken(new AiClasses(files), 1, new EffectDefinitions(files));

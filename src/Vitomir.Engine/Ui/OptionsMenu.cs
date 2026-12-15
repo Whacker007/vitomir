@@ -75,8 +75,8 @@ public sealed class OptionsMenu
     /// <summary>The display devices the Display screen lists (the renderer's device table).</summary>
     public Func<IReadOnlyList<string>>? Devices { get; set; }
     /// <summary>
-    /// **Ours:** the device list as a chooser. Vitomir's rows are its window modes
-    /// (<see cref="FullScreen.WindowModes"/>): <see cref="CurrentDevice"/> is the one in use;
+    /// Vitomir's own: the device list as a chooser. Vitomir's rows are its window modes
+    /// (<see cref="Vitomir.Platform.Windowing.WindowModes"/>): <see cref="CurrentDevice"/> is the one in use;
     /// <see cref="ModesFor"/> the video modes a row offers and <see cref="CurrentModeFor"/> the one
     /// it would open at, so the list beside it follows the row picked; <see cref="SetDisplay"/> makes
     /// a row and a mode the window's when OK is pressed (false: refused). 1.1's rows were the
@@ -152,7 +152,7 @@ public sealed class OptionsMenu
 
     // ---- the Options screen --------------------------------------------------------------------
 
-    /// <summary>Whether a pane is one of these screens.</summary>
+    /// <summary>Returns whether a pane is one of these screens.</summary>
     public bool Owns(MenuPane pane) => pane.File is OptionsFile or GameplayFile or ControlsFile or DisplayFile
         or AdvancedFile or SoundFile or FixesPage.File or KeysPage.File
         || pane.File.Equals(AdvancedFile, StringComparison.OrdinalIgnoreCase);
@@ -276,11 +276,11 @@ public sealed class OptionsMenu
     public const int SampleSound = 6;
 
     /// <summary>
-    /// Vitomir's buttons on 1.1's screens **in 1.1's own lettering** (<see cref="MenuLetteringMode.Original"/>; in ours,
-    /// <see cref="MenuLettering"/> puts **keybinds** and **fixes** among the Options screen's rows and the Gameplay
-    /// screen's two boxes on bars, and this does nothing): **fixes** on the Options screen, under Done, where the
+    /// Vitomir's buttons on 1.1's screens <b>in 1.1's own lettering</b> (<see cref="MenuLetteringMode.Original"/>; in Vitomir's own,
+    /// <see cref="MenuLettering"/> puts <b>keybinds</b> and <b>fixes</b> among the Options screen's rows and the Gameplay
+    /// screen's two boxes on bars, and this does nothing): <b>fixes</b> on the Options screen, under Done, where the
     /// column of buttons would go on. The screen has no art for it, so it is a caption in the game's own `morpheus20`
-    /// that lights like a list row — and **keys** on the Controls screen, in the empty strip
+    /// that lights like a list row — and <b>keys</b> on the Controls screen, in the empty strip
     /// beside Cancel where the Display screen keeps its Advanced button (<see cref="KeysPage"/>). In lower case since
     /// As 1.1's own words beside them (<i>"we can change it back to lowercase for the original v1.1. menu
     /// style, but only for that"</i>); Title Case.
@@ -308,20 +308,20 @@ public sealed class OptionsMenu
         QuickLoadConfirm.Add(pane);                                  // and its confirm quick load
     }
 
-    /// <summary>Where the keys button sits on the Controls screen — the Display screen's Advanced slot (129,12 91 x 41) — and what it says (ours).</summary>
+    /// <summary>Where the keys button sits on the Controls screen — the Display screen's Advanced slot (129,12 91 x 41) — and what it says (Vitomir's own).</summary>
     public const int KeysX = 129, KeysY = 20, KeysW = 91, KeysH = 34;
     public const string KeysCaption = "keys";
-    /// <summary>The name of the button Vitomir adds to the Controls screen for its key page (ours).</summary>
+    /// <summary>The name of the button Vitomir adds to the Controls screen for its key page (Vitomir's own).</summary>
     public const string KeysButton = "opconkeysbutton";
 
-    /// <summary>Where the Fixes button sits on the Options screen, and what it says (ours).</summary>
+    /// <summary>Where the Fixes button sits on the Options screen, and what it says (Vitomir's own).</summary>
     public const int FixesX = 262, FixesY = 138, FixesW = 119, FixesH = 38;
     public const string FixesCaption = "fixes";
 
-    /// <summary>The name of the button Vitomir adds to the Options screen for its Fixes page (ours).</summary>
+    /// <summary>The name of the button Vitomir adds to the Options screen for its Fixes page (Vitomir's own).</summary>
     public const string FixesButton = "opfixesbutton";
 
-    /// <summary>The name of the Options screen's keybinds row in our lettering (ours), which opens the key page.</summary>
+    /// <summary>The name of the Options screen's keybinds row in Vitomir's lettering (Vitomir's own), which opens the key page.</summary>
     public const string KeybindsButton = "opkeybindsbutton";
 
     void Save()
@@ -335,7 +335,7 @@ public sealed class OptionsMenu
     /// <summary>Where the settings are written: the player's own <c>vitomir.ini</c> unless a test says otherwise.</summary>
     public string? SavePath { get; set; }
 
-    /// <summary>Where what is written is also kept for the runs that follow (<see cref="MenuChoices"/>, ours); a test passes its own.</summary>
+    /// <summary>Where what is written is also kept for the runs that follow (<see cref="MenuChoices"/>, Vitomir's own); a test passes its own.</summary>
     public MenuChoices Choices { get; set; } = MenuChoices.Session;
 
     void Apply()
@@ -347,7 +347,7 @@ public sealed class OptionsMenu
     // ---- Gameplay -------------------------------------------------------------------
 
     /// <summary>
-    /// The Gameplay screen: the blood box **hidden** when the build locks it (bit 0x100), and
+    /// The Gameplay screen: the blood box <b>hidden</b> when the build locks it (bit 0x100), and
     /// the show hook putting both boxes from the word — the blood box is
     /// checked when <b>NoBlood</b> is set, and the subtitles box when ForceSubtitles is.
     /// </summary>
@@ -435,16 +435,32 @@ public sealed class OptionsMenu
     /// <summary>
     /// The Display screen's controls that would do nothing here (inert by decision: Vitomir draws 1.1 maxed out,
     /// <see cref="DetailPresets.Maxed"/>): the detail level — its label, its name and its two arrows — and the
-    /// Advanced options button (its two words go with it), so the Advanced screen cannot be reached. Ours, by request
-    /// Taken off the screen's drawing and hit-testing only; the `.nui` and the settings are kept as data.
+    /// Advanced options button (its two words go with it), so the Advanced screen cannot be reached. Vitomir's own, by request
+    /// Taken off the screen's drawing and hit-testing only; the `.nui` and the settings are kept as data. <b>The button
+    /// stays on the screen where the program offers its Advanced Graphical Settings page</b> (<see cref="Graphics"/>), which
+    /// it opens in the Advanced screen's place (2.0; until then it was hidden here too, and the page had no way in).
     /// </summary>
     public static readonly string[] InertDisplayControls =
-        ["opdisDetailString", "opdisDetailLess", "opdisDetailMore", "opdisAdvancedOptionsButton"];
+        ["opdisDetailString", "opdisDetailLess", "opdisDetailMore", AdvancedButton];
 
-    static void HideInert(MenuPane pane)
+    /// <summary>The Display screen's Advanced options button.</summary>
+    public const string AdvancedButton = "opdisAdvancedOptionsButton";
+
+    /// <summary>A place for the menus' pointer that is over nothing of theirs (while a screen over them has the pointer).</summary>
+    public const float OffScreen = -10000f;
+
+    /// <summary>
+    /// The program's Advanced Graphical Settings page (<see cref="PlatformDoor.GraphicsPage"/>), or null where there is none (a
+    /// tool's run, a test's): with one, the Display screen's Advanced options button is shown and opens it.
+    /// </summary>
+    public Func<Vitomir.Platform.Hosting.IGraphicsPage?> Graphics { get; set; } = () => PlatformDoor.GraphicsPage;
+
+    void HideInert(MenuPane pane)
     {
-        foreach (var name in InertDisplayControls) pane.Hidden.Add(name);
-        // The label is a word of ours (in our lettering): the one that says "detail level".
+        bool page = Graphics() is not null;
+        foreach (var name in InertDisplayControls)
+            if (!(page && name == AdvancedButton)) pane.Hidden.Add(name);
+        // The label is a word of Vitomir's (in Vitomir's lettering): the one that says "detail level".
         foreach (var e in pane.Nui.Elements)
             if (e.Type == MenuLettering.WordsType && e.Get("button") is null
                 && MenuLettering.Read(e).Text.Equals("detail level", StringComparison.OrdinalIgnoreCase))
@@ -489,7 +505,7 @@ public sealed class OptionsMenu
     }
 
     /// <summary>
-    /// A list row pressed (ours): on the Display screen's device list the video modes beside it
+    /// A list row pressed (Vitomir's own): on the Display screen's device list the video modes beside it
     /// become those of the row picked (*"I don't think the resolution listing
     /// updated when you selected different display modes"*).
     /// </summary>
@@ -530,7 +546,7 @@ public sealed class OptionsMenu
     void DisplayOk(MenuPane pane)
     {
         bool restart = pane.Lists["opdisDeviceList"].CurrentData is int d && d >= 0 && d != deviceWas;
-        // Ours: a host that can change the row at once does (the window mode, with the video mode
+        // Vitomir's own: a host that can change the row at once does (the window mode, with the video mode
         // picked beside it), and no restart is asked for.
         var picked = ModeAt(pane.Lists["opdisVideoModeList"].CurrentData);
         if (SetDisplay is { } display)
@@ -584,7 +600,7 @@ public sealed class OptionsMenu
     /// </summary>
     public DetailPreset? CustomPreset { get; set; }
 
-    /// <summary>What the Advanced screen shows for a level: a named preset, or the custom one — ours when the player has saved one here, else 1.1's.</summary>
+    /// <summary>Returns what the Advanced screen shows for a level: a named preset, or the custom one — Vitomir's when the player has saved one here, else 1.1's.</summary>
     Dictionary<string, int> Preset(int level)
     {
         var shown = DetailPresets.Controls(DetailPresets.Of(level, CustomPreset ?? Options.RenderCustom));
@@ -604,7 +620,7 @@ public sealed class OptionsMenu
 
     /// <summary>
     /// Whether a box or bar was touched — which is what makes OK read them back. It is
-    /// cleared when the **Display** screen opens, not the Advanced one: the Advanced screen
+    /// cleared when the <b>Display</b> screen opens, not the Advanced one: the Advanced screen
     /// only keeps what it was on the way in (<see cref="madeCustomAtOpen"/>),
     /// and Escape and an arrow put that back. Cancel pops and keeps
     /// the touch, so a second visit's OK, untouched, still reads the bars — the Custom preset they
@@ -622,6 +638,15 @@ public sealed class OptionsMenu
     /// </summary>
     public void OpenAdvanced()
     {
+        // Vitomir's (2.0, Q328 and Q334): the program's Graphics page in its place, when the program offers one; 1.1's screen, fixed at its
+        // maximum (the faithful look), otherwise.
+        if (Graphics()?.Open() == true)
+        {
+            // The page takes the pointer while it is open, so the menus under it would keep the button's red and its tip where the
+            // click left them: their pointer is put off the screens until the pointer comes back to them.
+            menus.PointerAt(OffScreen, OffScreen);
+            return;
+        }
         var pane = menus.Pane(AdvancedFile);
         madeCustomAtOpen = madeCustom;                              // kept for a Cancel
         pane.Texts["opdaDetailString"] = Text(DetailNames[detailShown]);
@@ -645,7 +670,7 @@ public sealed class OptionsMenu
         pane.Texts["opdaDetailString"] = Text(DetailNames[detailShown]);
     }
 
-    /// <summary>A quantized bar stepped on the Advanced screen — a drag counts as a touch (ours: the hook is on the control kind).</summary>
+    /// <summary>A quantized bar stepped on the Advanced screen — a drag counts as a touch (Vitomir's own: the hook is on the control kind).</summary>
     public void Stepped(MenuPane pane, string bar)
     {
         if (pane.File.Equals(AdvancedFile, StringComparison.OrdinalIgnoreCase)) MakeCustom(pane);

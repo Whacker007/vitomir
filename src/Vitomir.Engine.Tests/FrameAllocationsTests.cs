@@ -5,11 +5,11 @@ using Vitomir.Engine.Diagnostics;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// The allocation ledger (ours; <see cref="FrameAllocations"/>, what a
+/// The allocation ledger (Vitomir's own; <see cref="FrameAllocations"/>, what a
 /// frame allocates): the instrument that found what made a full garbage collection a second on a walk
 /// through the new Old Town. Pinned: without its environment variable there is no ledger at all, so the
 /// game's loop pays nothing; with it, the bytes a phase allocated are counted to that phase and not to its
-/// neighbours, frames before the settling count are left out, and the summary names the phases and the
+/// neighbors, frames before the settling count are left out, and the summary names the phases and the
 /// collections.
 /// </summary>
 public class FrameAllocationsTests

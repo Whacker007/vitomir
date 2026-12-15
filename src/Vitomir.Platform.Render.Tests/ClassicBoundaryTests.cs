@@ -8,7 +8,7 @@ using Vitomir.Platform.Render.Classic;
 namespace Vitomir.Platform.Render.Tests;
 
 /// <summary>
-/// **Where the line falls for the platform's renderer**:
+/// Where the line falls for the platform's renderer:
 /// <c>Vitomir.Platform.Render</c>, with the 1.1 look moved into it (<c>Classic/</c>), references no
 /// assembly of the old engine, and no type it declares names one in its fields, its members' signatures, its locals or the
 /// code of its methods (every type, method and field the IL names, resolved). The 1.1 look reads the Classic snapshot
@@ -32,7 +32,7 @@ public class ClassicBoundaryTests
         return Old.Contains(t.Assembly.GetName().Name) || BuiltOnOld(t.Assembly);
     }
 
-    /// <summary>Whether an assembly references one of the old ones (<see cref="Old"/>), so whatever it declares belongs to the old side.</summary>
+    /// <summary>Returns whether an assembly references one of the old ones (<see cref="Old"/>), so whatever it declares belongs to the old side.</summary>
     static bool BuiltOnOld(Assembly a) =>
         builtOnOld.GetOrAdd(a, x => x != Renderer && x.GetReferencedAssemblies().Any(n => Old.Contains(n.Name)));
 
@@ -41,7 +41,7 @@ public class ClassicBoundaryTests
     static readonly Dictionary<short, OpCode> Codes = typeof(OpCodes).GetFields(BindingFlags.Public | BindingFlags.Static)
         .Select(f => (OpCode)f.GetValue(null)!).ToDictionary(o => o.Value);
 
-    /// <summary>Every type a method's IL names (its calls', fields' and types' tokens, resolved), or why one would not resolve.</summary>
+    /// <summary>Returns every type a method's IL names (its calls', fields' and types' tokens, resolved), or why one would not resolve.</summary>
     static IEnumerable<(Type? Type, string? Unresolved)> Named(MethodBase m)
     {
         var il = m.GetMethodBody()?.GetILAsByteArray();

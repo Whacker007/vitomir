@@ -45,7 +45,8 @@ public class HarnessKeyTests
                 Assert.False(HarnessKeys.Any(KeyNames.F(10), mods, debug, repeat: false));
                 Assert.False(HarnessKeys.PassesPane(KeyNames.F(10), mods, debug, repeat: false));   // the vault closes on Escape alone
             }
-        Assert.False(KeyBindings.AnyDefault(KeyNames.F(10)));                                   // and no command of 1.1's is on it
+        // and no command of 1.1's is on it: only the program's developer window (Vitomir's own, 2.0, Q335), remappable
+        Assert.Equal([KeyCommand.DeveloperWindow], KeyBindings.All.Where(i => i.Defaults.Any(d => d.Input == KeyNames.F(10))).Select(i => i.Command));
         Assert.Contains("vault", DevConsole.OriginalCommands);
     }
 

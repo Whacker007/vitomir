@@ -5,7 +5,7 @@ namespace Vitomir.Formats.Tests;
 /// <summary>
 /// The string tables. Thirteen ship in `Local_Eng.nob/strings/`, 3,250 lines between them, and
 /// they are the difference between a character sheet that says `UI_STATUS_HUMAN0` and one that
-/// says **Acolyte**.
+/// says <b>Acolyte</b>.
 /// </summary>
 public class NlsTests
 {
@@ -35,7 +35,7 @@ public class NlsTests
     }
 
     /// <summary>
-    /// **A comment is a whole line, never a tail.** The reader tests for `#` and `//` only at the first character
+    /// A comment is a whole line, never a tail. The reader tests for `#` and `//` only at the first character
     /// past the line's leading blanks and copies the value to the carriage return,
     /// so a `#` or a `//` inside a value is text and blanks at its end are kept. 32 shipped strings
     /// carry a `#` ("Council Proclamation #1"); Vitomir cut them there until then.
@@ -61,7 +61,7 @@ public class NlsTests
     }
 
     /// <summary>
-    /// **The first file to state a key wins, and so does the first line.** The loader inserts
+    /// The first file to state a key wins, and so does the first line. The loader inserts
     /// without looking first; the map itself walks the bucket and, on a key it already holds,
     /// returns 0 having stored nothing. This is the property a mod loader has to know about,
     /// because it is the opposite of load-order override.

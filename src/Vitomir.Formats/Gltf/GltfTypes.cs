@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The parts of a glTF 2.0 file as read, in the file's own axes (Y up, +Z front, metres).
+// The parts of a glTF 2.0 file as read, in the file's own axes (Y up, +Z front, meters).
 using System.Numerics;
 
 namespace Vitomir.Formats.Gltf;
@@ -76,7 +76,7 @@ public sealed record GltfMesh(string Name, GltfPrimitive[] Primitives, float[] W
 
 /// <summary>
 /// A primitive: its attributes by name (<c>POSITION</c>, <c>NORMAL</c>, <c>TANGENT</c>, <c>TEXCOORD_0</c>, <c>COLOR_0</c>,
-/// <c>JOINTS_0</c>, <c>WEIGHTS_0</c> …) to accessors, its indices' accessor (−1: none), material (−1: the default),
+/// <c>JOINTS_0</c>, <c>WEIGHTS_0</c> …) to accessors, its indices' accessor (−1 for none), material (−1: the default),
 /// mode (4 triangles) and morph targets (each attribute name to an accessor of deltas).
 /// </summary>
 public sealed record GltfPrimitive(IReadOnlyDictionary<string, int> Attributes, int Indices, int Material, int Mode,
@@ -113,11 +113,11 @@ public sealed record GltfMaterial
     public string? ExtensionsJson { get; init; }
     public string? Extras { get; init; }
 
-    /// <summary>Whether the material uses extension <paramref name="name"/>.</summary>
+    /// <summary>Returns whether the material uses extension <paramref name="name"/>.</summary>
     public bool Uses(string name) => Array.IndexOf(Extensions, name) >= 0;
 }
 
-/// <summary>A texture: its image (−1: none) and sampler (−1: the default, repeat and linear).</summary>
+/// <summary>A texture: its image (−1 for none) and sampler (−1: the default, repeat and linear).</summary>
 public sealed record GltfTexture(int Source, int Sampler, string Name, string? Extras);
 
 /// <summary>A sampler's filters and wraps (glTF's numbers: 10497 repeat, 33071 clamp, 33648 mirrored repeat; 0 unset).</summary>

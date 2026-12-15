@@ -61,8 +61,8 @@ public sealed class ScrollBar
     }
 
     /// <summary>
-    /// The value set (a bar without `quanta`): **anything outside the range becomes the
-    /// range's minimum**, not its nearer end — which, for a box that fits, is every value.
+    /// The value set (a bar without `quanta`): <b>anything outside the range becomes the
+    /// range's minimum</b>, not its nearer end — which, for a box that fits, is every value.
     /// </summary>
     public void SetValue(int value)
     {
@@ -86,7 +86,7 @@ public sealed class ScrollBar
     /// <summary>
     /// A press on the track at pane <paramref name="y"/>, not on the slider: the box a
     /// page towards its start when the press is above the slider's bottom, else towards its end.
-    /// Answers the sign of the scroll: −1 or +1.
+    /// Returns the sign of the scroll: −1 or +1.
     /// </summary>
     public int PageAt(float y) => y > Slider.Y ? -1 : +1;
 
@@ -102,8 +102,8 @@ public sealed class ScrollBar
     /// The held slider, with the pointer now at pane <paramref name="y"/>: it moves by
     /// what the pointer moved, kept on its track, and the value is read back from where it is.
     /// The original moves it by the mouse's own counts each frame; this moves it by the
-    /// pointer's travel in the pane, so it stays under the pointer at any window size (ours, as the
-    /// message box's). Answers whether the value changed — the box then scrolls to it.
+    /// pointer's travel in the pane, so it stays under the pointer at any window size (Vitomir's own, as the
+    /// message box's). Returns whether the value changed — the box then scrolls to it.
     /// </summary>
     public bool DragTo(float y)
     {

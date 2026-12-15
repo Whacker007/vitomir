@@ -49,7 +49,7 @@ public sealed partial class GameAudio
     public Mixer Mixer { get; }
     public FoleySets Foley { get; }
 
-    /// <summary>Ours: reads a place's sounds ahead as it is entered, when set (the game sets it; SoundPrefetch.cs).</summary>
+    /// <summary>Vitomir's own: reads a place's sounds ahead as it is entered, when set (the game sets it; SoundPrefetch.cs).</summary>
     public SoundPrefetch? Prefetch { get; set; }
 
     /// <summary>The interface's own set, `ui.nag`, loaded at start-up.</summary>
@@ -134,7 +134,7 @@ public sealed partial class GameAudio
 
     /// <summary>
     /// `SetMusicVolume`: 0..100 times 0.01, held to 0..1, and applied under the
-    /// ducking. **The percentage is read unsigned** — the original takes it as an unsigned 32-bit
+    /// ducking. <b>The percentage is read unsigned</b> — the original takes it as an unsigned 32-bit
     /// number — so a negative one is some four billion per cent and the music goes to full,
     /// not to silence (a comparison with 1.1; only the console can pass one).
     /// </summary>
@@ -195,8 +195,8 @@ public sealed partial class GameAudio
 
     /// <summary>
     /// The player's music volume, from the Sound screen's bar: held to 0..1 and put on the
-    /// music playing at once as level × volume under its ceiling (the music's rule) — **with neither
-    /// the duck nor the silence**: the slider's setter does not test the duck or the silence as
+    /// music playing at once as level × volume under its ceiling (the music's rule) — <b>with neither
+    /// the duck nor the silence</b>: the slider's setter does not test the duck or the silence as
     /// the level does, so moving the bar during a conversation brings the music back to full until the
     /// duck is next set (a comparison with 1.1; Vitomir had ducked it).
     /// </summary>
@@ -405,7 +405,7 @@ public sealed partial class GameAudio
     /// A thing makes a noise: its own set, unless it has none or is flagged
     /// <see cref="WorldThing.Flag.Silent"/>; placed on <paramref name="at"/> when given — a blow
     /// can sound from the attacker's set but on the victim — and on the thing itself otherwise.
-    /// Answers the channel, 0 for silence.
+    /// Returns the channel, 0 for silence.
     /// </summary>
     public int Thing(WorldThing thing, int slot, WorldThing? at = null)
     {
@@ -480,9 +480,9 @@ public static class Noise
     }
 
     /// <summary>
-    /// Which <c>hit…</c> a blow on <paramref name="target"/> plays (for a swing, and for
+    /// Returns which <c>hit…</c> a blow on <paramref name="target"/> plays (for a swing, and for
     /// a shot): the target's own sound type when it was hurt, and otherwise — the blow glanced off —
-    /// its shield's, else its armour's, else its own.
+    /// its shield's, else its armor's, else its own.
     /// </summary>
     public static int Struck(WorldThing target, float taken) =>
         FoleyEvent.HitFlesh + (taken > 0f ? target.SoundType
@@ -497,7 +497,7 @@ public static class Noise
         holder.Place?.Audio is { } audio ? audio.Swing(weapon, holder) : 0;
 
     /// <summary>
-    /// Whether a character may start a spoken line: it is not in a conversation
+    /// Returns whether a character may start a spoken line: it is not in a conversation
     /// (second flag word bit 8) and its mouth is free — the last voice line it started has run out.
     /// The third condition, that the game is in play (state 3 or 4), always holds
     /// where this is asked. Without sound nobody speaks.

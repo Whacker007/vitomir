@@ -17,7 +17,7 @@ public sealed partial class Campaign
     readonly List<Location> unopened = [];
 
     /// <summary>
-    /// Whether a loaded place was loaded early and has no file yet: the party has not left it (a journey
+    /// Returns whether a loaded place was loaded early and has no file yet: the party has not left it (a journey
     /// writes the place it leaves) and no teleporter's making wrote it.
     /// A save leaves such a place out — 1.1's save copies the files in <c>__Current__</c> and writes only
     /// the place the party is in — and letting it go leaves nothing to read back.
@@ -25,7 +25,7 @@ public sealed partial class Campaign
     public bool Unentered(int index) => unentered.Contains(index);
 
     /// <summary>
-    /// **The places a chronicle loads before its first**: once the player is made,
+    /// The places a chronicle loads before its first: once the player is made,
     /// every location flagged <see cref="Preloads.Flag"/> is loaded in the chronicle's order (the location load
     /// for each) before the first is entered — for a new game and for a chronicle changed to
     /// (state 7). In Prague that is the haven, `P1_HAVN` with `HAVN_7_7`; London's
@@ -33,29 +33,29 @@ public sealed partial class Campaign
     ///
     /// What "loaded" is, as in 1.1:
     /// <list type="bullet">
-    /// <item>**Built whole.** The level and the scene: its things made on
+    /// <item><b>Built whole.</b> The level and the scene: its things made on
     /// the numbers <see cref="Preloads"/> set aside, and each one finalized: its
     /// script constructed with its CODEXPARAMS, a character's born effects and fallback weapon
     /// — and its script told <c>created</c>. The harness makes the
     /// scripts (<see cref="TakePreloaded"/>); here the place is built by <see cref="Build"/> and woken.</item>
-    /// <item>**Counted among the loaded.** Marked loaded, stamped with the clock and counted,
+    /// <item><b>Counted among the loaded.</b> Marked loaded, stamped with the clock and counted,
     /// so it is one of the six (<c>CampaignUnload.cs</c>) — first in, but never let go in any shipped
     /// chronicle, each such place being flagged never to be freed.</item>
-    /// <item>**Not begun, and not run.** No <c>beginscene</c>: a scene begins only when the party enters.
+    /// <item><b>Not begun, and not run.</b> No <c>beginscene</c>: a scene begins only when the party enters.
     /// In single player the world tick runs the current location's world alone
     /// (the chronicle ticks the current one's; a network host ticks every loaded one), so nothing
     /// in it thinks or moves while the party is elsewhere, and a timer its <c>created</c> set that
     /// comes due meanwhile is thrown away unfired — the away clock of a place left
     /// (<c>CodexScenes.Away.cs</c>), from the moment it was loaded.</item>
-    /// <item>**Entered as a place already loaded.** The first journey there finds its world (the location load
+    /// <item><b>Entered as a place already loaded.</b> The first journey there finds its world (the location load
     /// does nothing for a location with one): no loading plaque (<see cref="Builds"/>), nothing built,
     /// nothing counted; the party is stood on the entrance and the scene begins.</item>
-    /// <item>**Not in a save until it has a file** (<see cref="Unentered"/>): A new-game save
+    /// <item><b>Not in a save until it has a file</b> (<see cref="Unentered"/>): A new-game save
     /// `SaveGames\SP5` has the convent, the convent by day and Old Town (locations 0, 1, 2) and no
     /// haven (17), loaded since the start. A load does not load it again (a load runs no new-chronicle start):
     /// the first visit after a load builds it fresh, numbered from the counter then.</item>
     /// </list>
-    /// <paramref name="start"/> is the location about to be entered, which is not loaded here. Answers the
+    /// <paramref name="start"/> is the location about to be entered, which is not loaded here. Returns the
     /// places loaded, in order.
     /// </summary>
     public IReadOnlyList<Location> Preload(int start)

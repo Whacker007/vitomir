@@ -6,7 +6,7 @@ using Vitomir.Formats.L2;
 namespace Vitomir.Formats.Tests;
 
 /// <summary>
-/// The 1.1 scene a cell level stands for (ours; <see cref="L2Scene"/>): the
+/// The 1.1 scene a cell level stands for (Vitomir's own; <see cref="L2Scene"/>): the
 /// manifest's <c>scene</c> written and read back with what this build does not know kept, and a manifest
 /// without one carrying none; the cook's <c>--scene</c> over the layout's own; the drop, keep and hide rules
 /// by template name, pattern, class and id; and the layout's placements as anchors.

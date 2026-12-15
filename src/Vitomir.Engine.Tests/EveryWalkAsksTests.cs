@@ -8,7 +8,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Every walk the move order makes asks whether somebody stands there, but the approach**.
+/// Every walk the move order makes asks whether somebody stands there, but the approach.
 /// Of the sixteen callers of `rpgAction:MoveTo` only the
 /// approach pushes flag `0x100`; the rest — the AI's walks, the held-button walk, the
 /// click and the host's order — are refused, before anything is touched, when the nearest body at

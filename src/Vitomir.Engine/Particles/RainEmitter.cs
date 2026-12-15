@@ -6,9 +6,9 @@ using System.Numerics;
 namespace Vitomir.Engine.Particles;
 
 /// <summary>
-/// **Rain** (kind 6: <c>rain</c>, <c>lightRain</c>, <c>heavyRain</c>, <c>drizzle</c>, <c>snow</c>).
+/// Rain (kind 6: <c>rain</c>, <c>lightRain</c>, <c>heavyRain</c>, <c>drizzle</c>, <c>snow</c>).
 /// Not a stream of births: a fixed crowd of <c>maxparticles</c> drops scattered once through a box
-/// and then **kept in a box <c>startsize</c> across centred on the camera** — every frame each drop
+/// and then <b>kept in a box <c>startsize</c> across centered on the camera</b> — every frame each drop
 /// falls by <c>velocity</c>, and one that leaves the box on any side comes back in on the other
 /// (<c>fmod</c> by the box's side). So the weather goes wherever the camera goes, and the thing it
 /// hangs on only decides whether it is there at all. With <c>turbulence</c> each drop also drifts
@@ -35,9 +35,9 @@ public sealed class RainEmitter : Emitter
 
     /// <summary>
     /// Made: every drop scattered through a box twice <c>startsize</c> across
-    /// **around the world's origin** — three <c>rand()</c> each, x, y, z — which the first update
+    /// <b>around the world's origin</b> — three <c>rand()</c> each, x, y, z — which the first update
     /// folds into the camera's box. The drift is not set: the array is <c>malloc</c>'d and only the
-    /// positions written, so it starts as whatever the heap held (ours: 0; it is only read with
+    /// positions written, so it starts as whatever the heap held (Vitomir's own: 0; it is only read with
     /// turbulence, and a stray value past <c>velocityvar</c> is zeroed at the first frame).
     /// </summary>
     public RainEmitter(EmitterSettings settings, ParticleSystem system) : base(settings, system)

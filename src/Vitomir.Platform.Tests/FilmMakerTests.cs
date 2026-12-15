@@ -8,7 +8,7 @@ using Vitomir.Platform.Films;
 namespace Vitomir.Platform.Tests;
 
 /// <summary>
-/// **The improved films** (ours): the versions kept and chosen (a chosen version not made never takes a film away; a removed one sends
+/// The improved films (Vitomir's own): the versions kept and chosen (a chosen version not made never takes a film away; a removed one sends
 /// its film back to the original), the tools fetched against their SHA-256 and removed, and the maker with stand-in programs: each
 /// version made and checked, a stop that keeps the films made and throws the one in progress away, a film of the wrong length
 /// refused, and the measurement's pace with the programs' starts taken out.
@@ -112,10 +112,14 @@ public sealed class FilmMakerTests : IDisposable
         programs.HoldLarger = "trailer";                                          // the second film waits in Real-ESRGAN until stopped
         programs.Holding = hold;
         maker.Start([Job("intro.bik", FilmVersion.Fast), Job("trailer.bik", FilmVersion.Fast), Job("embrace.bik", FilmVersion.Fast)]);
-        Assert.True(hold.Wait(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken));
+        // Two minutes, not 30 s: with every suite running at once the stand-ins' work has been seen to wait its turn for 30 s (once,
+        // a slow machine); if it runs out, say how far the maker got.
+        Assert.True(hold.Wait(TimeSpan.FromMinutes(2), TestContext.Current.CancellationToken),
+                    $"the second film never reached Real-ESRGAN: working {maker.Working}, now {maker.Now?.Job.Film.Stem ?? "nothing"}, "
+                    + $"results [{string.Join("; ", maker.Results.Select(r => $"{r.Job.Film.Stem}: made {r.Made}, stopped {r.Stopped}, {r.Why}"))}]");
         Assert.Equal("trailer", maker.Now!.Value.Job.Film.Stem);
         maker.Stop();
-        maker.Wait(TimeSpan.FromSeconds(30));
+        maker.Wait(TimeSpan.FromMinutes(2));
 
         Assert.Equal([(true, false), (false, true)], maker.Results.Select(r => (r.Made, r.Stopped)));   // the third never started
         Assert.True(versions.Ready(FilmVersion.Fast, "intro.bik"));

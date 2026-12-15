@@ -8,14 +8,14 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The guard under two declarations**. The Fixes `movespeed` and `matchedgait` are declared
+/// The guard under two declarations. The Fixes `movespeed` and `matchedgait` are declared
 /// presentation, each machine's own: they change the rate a locomotion cycle plays at
 /// (<c>Player.RateFor</c>, only for a mode flagged <see cref="NmsFlags.MoveSpeed"/>). A cycle's rate moves the
 /// moment its keyframe tags come round, and the tag dispatcher (<c>World/ThingTick.cs</c>) does more
 /// than make noises: `Fire` and `Strike` land a blow, `Cast` fires a discipline, `Project` nocks an arrow,
 /// `Repeat` loops held fire, `Throwdeath` lands a thrown body, `Codex1`–`Codex3` call a script, and a
-/// `noloop endtag` or `noloop fidget` mode fires a tag as it ends. So the declaration is true only if **no
-/// cycle whose rate the Fixes may change carries any of those** — which is a fact about the install's data, and
+/// `noloop endtag` or `noloop fidget` mode fires a tag as it ends. So the declaration is true only if <b>no
+/// cycle whose rate the Fixes may change carries any of those</b> — which is a fact about the install's data, and
 /// this reads it: every motion set, every mode with the flag.
 /// </summary>
 public class LocomotionTagTests

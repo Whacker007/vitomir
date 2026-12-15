@@ -16,7 +16,7 @@ public sealed class Explosion
 {
     /// <summary>The thing.</summary>
     public required WorldThing Thing { get; init; }
-    /// <summary>Its script, or null when the template names none that loads (the engine asserts; ours sits inert).</summary>
+    /// <summary>Its script, or null when the template names none that loads (the engine asserts; Vitomir's sits inert).</summary>
     public NexFile? Script { get; set; }
     /// <summary>When it was made — every event's time is from here (the constructor writes the clock).</summary>
     public int StartMs { get; set; }
@@ -31,7 +31,7 @@ public sealed class Explosion
     public string WallMark { get; set; } = "";
     /// <summary>The damage type SETDAMAGE set, a `DAMAGE_TYPE_*` (0 unless set, and 0 for anything outside 0–9).</summary>
     public int DamageType { get; set; }
-    /// <summary>The damage at the edge and at the centre.</summary>
+    /// <summary>The damage at the edge and at the center.</summary>
     public int MinDamage { get; set; }
     /// <inheritdoc cref="MinDamage"/>
     public int MaxDamage { get; set; }

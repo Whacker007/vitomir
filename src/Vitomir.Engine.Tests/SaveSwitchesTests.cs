@@ -8,7 +8,7 @@ namespace Vitomir.Engine.Tests;
 
 /// <summary>
 /// What a save records of the switches it was played with, and what a load does about it
-/// (ours): the header's `profile` and `rules` are written from the feature
+/// (Vitomir's own): the header's `profile` and `rules` are written from the feature
 /// registry; a save from before says nothing and a load of it says nothing; a load names each rules feature the
 /// save and the run differ on and leaves the player's own switches standing — but a feature chosen at a new
 /// game only is put in force as the save has it (no real feature is one yet, so that path is walked with an
@@ -85,12 +85,12 @@ public class SaveSwitchesTests
     }
 
     /// <summary>
-    /// **A save says `changed`** where today's says `modded` (<i>"I think all we need is
+    /// A save says `changed` where today's says `modded` (<i>"I think all we need is
     /// 'faithful' vs 'modded'."</i>), and its `rules` may name `fixes.soakedvoid`, which was a rules feature for
     /// that one build. The word is read as `modded`; the name the registry no longer counts as a rule is passed over
     /// without a word, on whichever side it is; and the differences that are rules are still said.
     ///
-    /// **And its word is that build's, not today's.** Two earlier builds counted the quality-of-life switches, so
+    /// <b>And its word is that build's, not today's.</b> Two earlier builds counted the quality-of-life switches, so
     /// this save — a game played as it came, with one visual Fix — says `modded` and names four switches, none of
     /// which counts now. Read by its names (<see cref="FeatureRegistry.ProfileOf"/>) it is faithful; and a load of
     /// it with the quality-of-life switches set another way says nothing, since they are the player's own.
@@ -178,7 +178,7 @@ public class SaveSwitchesTests
         Assert.True(qol.Driving);
         Assert.Equal(["load: the save was played with gunreach on, and it is chosen at a new game only: it is on for this game",
                       "load: the save was played with berserker off; it is on here",
-                      "load: [fixes] berserker is left off: berserker and gunreach both decide something invented: only one can be on"], lines);
+                      "load: [fixes] berserker is left off: berserker and gunreach both change something invented, so only one can be on"], lines);
         Assert.True(found[0].Forced);
         Assert.False(found[1].Forced);
 

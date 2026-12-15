@@ -18,7 +18,7 @@ namespace Vitomir.Engine.Tests;
 public class ShotsBarrelsAndPlacingTests
 {
     /// <summary>
-    /// **On a network player's machine a shot that meets a character is only destroyed**
+    /// On a network player's machine a shot that meets a character is only destroyed
     /// Mode 1 jumps to the destroy and answers 1). No accuracy roll, no dice, no harm and
     /// no noise there — the host's shot is the one that hurts. Vitomir rolled on the player's
     /// machine (and then had the harm refused).
@@ -48,7 +48,7 @@ public class ShotsBarrelsAndPlacingTests
     }
 
     /// <summary>
-    /// **A bullet breaks a barrel**: the hitscan hands a container the shot's
+    /// A bullet breaks a barrel: the hitscan hands a container the shot's
     /// raw damage (65 for `proj_bullet`), straight onto its health, and it opens at nothing with no
     /// opener. Vitomir stopped the bullet at the barrel and did it no harm until then.
     /// </summary>
@@ -87,7 +87,7 @@ public class ShotsBarrelsAndPlacingTests
     }
 
     /// <summary>
-    /// **A container broken by damage is opened by nobody**: its
+    /// A container broken by damage is opened by nobody: its
     /// script hears `killed(container, 0)`, whoever swung or shot. Vitomir passed the one who broke
     /// it until then.
     /// </summary>
@@ -118,7 +118,7 @@ public class ShotsBarrelsAndPlacingTests
     }
 
     /// <summary>
-    /// **The party's one portal is single player's** (the network game's word must be
+    /// The party's one portal is single player's (the network game's word must be
     /// zero before a party member's cast closes the pair any party member made). In a network game
     /// each caster closes only their own — so a companion's cast there leaves the leader's open.
     /// Vitomir shut the party's in either.
@@ -152,7 +152,7 @@ public class ShotsBarrelsAndPlacingTests
     }
 
     /// <summary>
-    /// **A projectile the template gives no damage is worth 10** (the projectile's damage is set to 10
+    /// A projectile the template gives no damage is worth 10 (the projectile's damage is set to 10
     /// before the tags): `woodGib`, the one shipped projectile whose chain names no PROJECT_DAMAGE.
     /// </summary>
     [Fact]
@@ -168,7 +168,7 @@ public class ShotsBarrelsAndPlacingTests
     }
 
     /// <summary>
-    /// **The bounce's rest test is signed** (`abs(v.x < 1)`, the comparison
+    /// <b>The bounce's rest test is signed</b> (`abs(v.x &lt; 1)`, the comparison
     /// inside the abs). A thing leaving a floor contact towards −x and −y at any speed, and not
     /// rising faster than 10, is put to sleep where it touched; the same speed towards +x is not.
     /// Vitomir compared the magnitudes until then.
@@ -189,7 +189,7 @@ public class ShotsBarrelsAndPlacingTests
     }
 
     /// <summary>
-    /// **A thing can be put down on a corpse** (the room test's query has bit 4 set,
+    /// A thing can be put down on a corpse (the room test's query has bit 4 set,
     /// so the query passes over a dead character). `SpawnThingNear` takes the anchor's
     /// forward spot though a body lies there. Vitomir refused the spot and tried the next direction
     /// until then.
@@ -221,7 +221,7 @@ public class ShotsBarrelsAndPlacingTests
     }
 
     /// <summary>
-    /// **The room test looks at the nearest hit only** (the query's first is taken,
+    /// The room test looks at the nearest hit only (the query's first is taken,
     /// nearest, hit) and takes the spot when it is the anchor: a spot close enough that the anchor
     /// touches the new thing is taken though something else touches it too, further off; something
     /// nearer than the anchor refuses it. Vitomir refused a spot anything but the anchor touched

@@ -6,7 +6,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Scripting.Tests;
 
 /// <summary>
-/// **A character's `damaged`, sent as 1.1 sends it**. 1.1's damage offers every blow
+/// A character's `damaged`, sent as 1.1 sends it. 1.1's damage offers every blow
 /// a character does not refuse to its scripts before the soak, and the answer is
 /// the blow: at or below 0 nothing happens. Earlier, Vitomir had the seam as an unfed
 /// parameter. No shipped class declares `damaged`, so these tests compile a test-only class of their
@@ -52,6 +52,33 @@ public class DamagedTests(Scripts s)
         // the holder with its id and what the own script answered.
         Assert.Equal([$"{own} damaged {me} {spider.Guid} 5.0 {(int)DamageType.Poison} 0",
                       $"{holder} damaged {me} {spider.Guid} 7.0 {(int)DamageType.Poison} {Hold}"],
+                     DamageProbe.Heard());
+    }
+
+    [Fact]
+    public void A_blow_s_damage_is_the_world_s_trigger_and_the_scripts_answer_still_lands()
+    {
+        var (m, own, holder) = Enter();
+        using var _ = m;
+        var world = m.Where.Guids.Platform;
+        var spider = m.Where.Spawn("ghoulSpider", m.Christof)!;
+        // Another listener, after the Classic game's own: both scripts have answered when it hears.
+        var heard = new List<(Vitomir.Platform.Core.Trigger Trigger, int Told)>();
+        world.Story.On(ClassicTriggers.Damaged, t => heard.Add((t, DamageProbe.Heard().Count())));
+        DamageProbe.Answer(own, 7f);
+        DamageProbe.Answer(holder, 3f);
+        Assert.Equal(3f, Damage.Apply(m.Christof, spider, HitKind.Effect, DamageType.Poison, 5f, new Engine.Ai.Rng(3)).Taken);
+        var blow = Assert.Single(heard);
+        Assert.Equal((m.Christof.Entity, spider.Entity, 5.0, (double)(int)DamageType.Poison),
+                     (blow.Trigger.Subject, blow.Trigger.Other, blow.Trigger.A, blow.Trigger.B));
+        Assert.Equal(2, blow.Told);
+
+        // Raised by another module: the scripts are told as the game tells them, with no answer to carry.
+        DamageProbe.Clear();
+        world.Story.Raise(new Vitomir.Platform.Core.Trigger(ClassicTriggers.Damaged, world.PlaceOf(m.Where))
+                          { Subject = m.Christof.Entity, A = 4 });
+        // (The answers were cleared with the record, so each script hands the damage on as it was.)
+        Assert.Equal([$"{own} damaged {m.Christof.Guid} 0 4.0 0 0", $"{holder} damaged {m.Christof.Guid} 0 4.0 0 {Hold}"],
                      DamageProbe.Heard());
     }
 

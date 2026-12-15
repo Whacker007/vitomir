@@ -1,13 +1,13 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// A pane's art as one picture, and a painted picture cut back into the pane's tiles (ours): the
+// A pane's art as one picture, and a painted picture cut back into the pane's tiles (Vitomir's own): the
 // arithmetic of the interface art tool, for finer art; the program's side is `UiArtCommands`.
 using Vitomir.Formats;
 
 namespace Vitomir.Engine.Ui;
 
 /// <summary>
-/// **A pane's art as one picture** (ours). 1.1 keeps a pane's backdrop as several textures of 256
+/// A pane's art as one picture (Vitomir's own). 1.1 keeps a pane's backdrop as several textures of 256
 /// pixels or less laid edge to edge by the pane's quads — the status bar is six of them — which is no way to
 /// paint one. This lays them out as the picture they make (<see cref="Of"/>, <see cref="Original"/>), draws
 /// the same thing as an outline with nothing of 1.1's in it (<see cref="Template"/>), and cuts a picture
@@ -70,7 +70,7 @@ public static class PaneArt
 
     /// <summary>
     /// 1.1's own art laid out as the pane shows it, a pixel a sheet unit, R, G, B, A with the top row first;
-    /// a later quad over an earlier one as the pane draws them. **This is 1.1's art**: for looking at, never
+    /// a later quad over an earlier one as the pane draws them. <b>This is 1.1's art</b>: for looking at, never
     /// for shipping.
     /// </summary>
     public static byte[] Original(UiAssets assets, Sheet sheet)
@@ -94,8 +94,8 @@ public static class PaneArt
     }
 
     /// <summary>
-    /// **The outline to paint to**, <paramref name="scale"/> times the pane's size, with none of 1.1's art
-    /// in it: grey where the pane is solid and nothing where it is clear (its shape, from the original's
+    /// The outline to paint to, <paramref name="scale"/> times the pane's size, with none of 1.1's art
+    /// in it: gray where the pane is solid and nothing where it is clear (its shape, from the original's
     /// alpha), the tiles' edges in blue, and each control's rectangle in yellow. What is painted over this
     /// has to keep the shape and the rectangles where they are — the engine lays the pane out, and reads a
     /// click, from the original's numbers.
@@ -144,7 +144,7 @@ public static class PaneArt
     }
 
     /// <summary>
-    /// **A painted picture of the pane cut into its tiles.** <paramref name="rgba"/> is the whole pane,
+    /// A painted picture of the pane cut into its tiles. <paramref name="rgba"/> is the whole pane,
     /// <paramref name="scale"/> times its size, top row first. Each texture the pane's quads name comes back
     /// as a file <paramref name="scale"/> times the original's canvas, the painted part in the canvas's
     /// bottom left corner where 1.1 has its art and the padding clear. A texture two quads use is cut from

@@ -152,7 +152,7 @@ public class CollisionTests
         Assert.True(player.Blocked, "he crossed the whole square without meeting anything");
         // What stops him is the walkable ground running out, not a body test: the body test is a
         // Fix now and it is off (see DrivingTests). This asserts the thing that actually matters —
-        // his centre is not inside the level — and then notes that in this particular spot his whole
+        // his center is not inside the level — and then notes that in this particular spot his whole
         // body happens to be clear too, which is the case the body test was added for.
         Assert.False(town.Solid!.Solid(player.Position with { Z = player.Position.Z + Collision.Body[1] }),
                      "he stopped with his middle inside the level");

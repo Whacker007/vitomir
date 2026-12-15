@@ -11,7 +11,7 @@ namespace Vitomir;
 static partial class KeyInput
 {
     /// <summary>
-    /// **The window gained or lost the focus: nothing stays held** (ours; <see cref="HeldInputs{T}"/>).
+    /// The window gained or lost the focus: nothing stays held (Vitomir's own; <see cref="HeldInputs{T}"/>).
     /// Every input the binding layer holds is let go — its releases handed on, so the swivel stops and a held
     /// click ends as if the hand had let go — the harness's held keys and buttons are dropped, the modifiers
     /// a chord used up and a flag click's flags are forgotten, and the host's own keyboard is reset with its
@@ -39,15 +39,15 @@ static partial class KeyInput
         return names;
     }
 
-    /// <summary>Whether a key event is the harness's <paramref name="what"/> (<see cref="HarnessKeys"/>: Ctrl on the quick items' keys, with <c>--debug</c>).</summary>
+    /// <summary>Returns whether a key event is the harness's <paramref name="what"/> (<see cref="HarnessKeys"/>: Ctrl on the quick items' keys, with <c>--debug</c>).</summary>
     public static bool Harness(in LoopInput e, HarnessKey what) =>
         HarnessKeys.Is(what, Scan(e), Mods(e.Mods), Vitomir.Engine.Diagnostics.Diag.Enabled, e.Repeat);
 
-    /// <summary>Whether a key event is any of the harness's keys (with <c>--debug</c>); the quick-slot handler leaves those alone.</summary>
+    /// <summary>Returns whether a key event is any of the harness's keys (with <c>--debug</c>); the quick-slot handler leaves those alone.</summary>
     public static bool IsHarness(in LoopInput e) =>
         HarnessKeys.Any(Scan(e), Mods(e.Mods), Vitomir.Engine.Diagnostics.Diag.Enabled, e.Repeat);
 
-    /// <summary>Whether a key event gets past a shop's or the vault's hold on the keyboard because it is the harness's (<see cref="HarnessKeys.PassesPane"/>).</summary>
+    /// <summary>Returns whether a key event gets past a shop's or the vault's hold on the keyboard because it is the harness's (<see cref="HarnessKeys.PassesPane"/>).</summary>
     public static bool HarnessPasses(in LoopInput e) =>
         HarnessKeys.PassesPane(Scan(e), Mods(e.Mods), Vitomir.Engine.Diagnostics.Diag.Enabled, e.Repeat);
 
@@ -56,7 +56,7 @@ static partial class KeyInput
         | ((m & LoopMods.Alt) != 0 ? KeyMods.Alt : 0);
 
     /// <summary>
-    /// One of 1.1's keys came down and its command is no longer on it (ours): said on the console with
+    /// One of 1.1's keys came down and its command is no longer on it (Vitomir's own): said on the console with
     /// where the command went — the one case in which the binding layer eats a key without a word, and the
     /// first thing to rule out when a key seems to have moved. Only a press command's own key.
     /// </summary>
@@ -65,7 +65,8 @@ static partial class KeyInput
         if (raw.Kind != LoopInputKind.KeyDown) return;
         foreach (var info in KeyBindings.All)
         {
-            if (info.Kind != CommandKind.Press || !info.Defaults.Any(d => d.Input == input && (d.Mods & ~held) == 0)) continue;
+            if (info.Kind != CommandKind.Press || KeyBindings.IsNetwork(info.Command)                    // those never swallow a key
+                || !info.Defaults.Any(d => d.Input == input && (d.Mods & ~held) == 0)) continue;
             var now = Bindings[info.Command];
             if (now.Any(b => b.Input == input)) continue;         // still its own: off here for another reason
             Console.WriteLine($"  keys: {new KeyChord(input, held)} does nothing: {info.Name} is "

@@ -126,10 +126,10 @@ public sealed partial class CodexScenes : IScriptPersistence
     {
         var result = new PlaceScripts();
         List<Live> scripts;
-        List<Pending> pending;
-        float clock;
+        IEnumerable<Pending> pending;
+        double clock;
         if (ReferenceEquals(place, location)) { scripts = live; pending = timers; clock = now; }
-        else if (kept.TryGetValue(place, out var k)) { scripts = k.Live; pending = k.Timers; clock = k.Now; }
+        else if (kept.TryGetValue(place, out var k)) { scripts = k.Live; pending = timers.In(place); clock = k.Now; }
         else return result;
         result.ClockMs = (long)Math.Round(clock * 1000.0);
 
@@ -176,7 +176,7 @@ public sealed partial class CodexScenes : IScriptPersistence
             scriptThing.Clear();
             location = null;
         }
-        kept.Clear();
+        ForgetAll();                                                                // the kept places and their timers
         armed.Clear();
         armedChronicle = null;
         armedChronicleTimers = null;
@@ -204,7 +204,7 @@ public sealed partial class CodexScenes : IScriptPersistence
 
         // The pack items whose scripts kept something: 1.1 makes every thing's Codex object as its load reads the thing,
         // a pack's item's too, and gives it back its words; Vitomir makes a pack item's script on demand (`Own`), so it is
-        // made here. Until 2026-12-01 a pack item's words were lost by a load — an Age of Redemption archer's bow, whose
+        // made here. Before 1.2 a pack item's words were lost by a load — an Age of Redemption archer's bow, whose
         // `AoRAmmoOverhaulWeapon` keeps the arrows it shoots and how many, came back with none (the story sweep's save check).
         var inWorld = new HashSet<WorldThing>(loc.Things, ReferenceEqualityComparer.Instance);
         var packMade = new List<(string Name, object Script)>();

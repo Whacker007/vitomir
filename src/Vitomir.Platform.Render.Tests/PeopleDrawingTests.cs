@@ -59,7 +59,7 @@ internal static class TestPeople
         };
     }
 
-    /// <summary>A quad's centre along X.</summary>
+    /// <summary>A quad's center along X.</summary>
     public static float Centre(int q, int count) => ((count - 1) / 2f - q) * Gap;
 
     /// <summary>A triangle wound counter-clockwise seen from where <paramref name="normal"/> points (the renderer's front face).</summary>
@@ -70,14 +70,14 @@ internal static class TestPeople
         into.AddRange([a, b, c]);
     }
 
-    /// <summary>A material: white unless given otherwise, roughness 0.6, dielectric, opaque, one-sided, no vertex colour.</summary>
+    /// <summary>A material: white unless given otherwise, roughness 0.6, dielectric, opaque, one-sided, no vertex color.</summary>
     public static PartMaterial Plain(string name, string? baseColor = White) =>
         new(name, baseColor, null, null, Vector4.One, 0.6f, 0f, 0f, DoubleSided: false, VertexColor: false);
 
     public const string White = "people:test/white", Tilted = "people:test/tilted", Metal = "people:test/orm-metal",
                         Holes = "people:test/holes", Grey = "people:test/grey", Occluded = "people:test/orm-occluded";
 
-    /// <summary>The test textures by name: white; a normal map leaning hard along the bitangent; ORM maps of a smooth metal and of a deep crevice; a white checker with holes; mid grey.</summary>
+    /// <summary>The test textures by name: white; a normal map leaning hard along the bitangent; ORM maps of a smooth metal and of a deep crevice; a white checker with holes; mid gray.</summary>
     public static TextureImage? Texture(string name) => name switch
     {
         White => Solid(name, 255, 255, 255, 255),
@@ -109,7 +109,7 @@ internal static class TestPeople
     }
 }
 
-/// <summary>A stand-in for the GPU's textures: every name a number of its own, its colour space remembered.</summary>
+/// <summary>A stand-in for the GPU's textures: every name a number of its own, its color space remembered.</summary>
 internal sealed class CountingTextures : ICharacterTextures
 {
     public readonly Dictionary<(string, bool), int> Seen = [];
@@ -184,7 +184,7 @@ public sealed class PeopleBatchTests
             Assert.Equal(1f, into[i].Tangent.W);
             Assert.True(min.X <= into[i].Position.X && max.X >= into[i].Position.X);
         }
-        // The dyed quad's colour as the GPU takes it (linear RGBA8, R lowest); the plain quad's material asks for none: white.
+        // The dyed quad's color as the GPU takes it (linear RGBA8, R lowest); the plain quad's material asks for none: white.
         Assert.Equal(PeopleMesh.Pack(new Vector4(1f, 0.5f, 0.25f, 1f)), into[0].Color);
         Assert.Equal(0xff4080ffu, into[0].Color);
         Assert.Equal(0xffffffffu, into[7].Color);
@@ -455,7 +455,7 @@ public sealed class PeopleBatchTests
 
 /// <summary>
 /// Each kind of material drawn on the GPU (headless; skipped without a device or the East Gate): a normal map
-/// lights a quad otherwise than the flat one, the ORM map's metal and smoothness change it, the vertex colour and the factor
+/// lights a quad otherwise than the flat one, the ORM map's metal and smoothness change it, the vertex color and the factor
 /// tint it, a cut-out leaves holes, a hidden part is not there, a two-sided quad is seen from behind and a one-sided one not.
 /// </summary>
 [Collection(GpuCollection.Name)]
@@ -589,12 +589,12 @@ public sealed class PeopleDrawingTests
     {
         var level = Stills.Level();
         // The board 2.5 m ahead of the level's start, in view: a person out of view is not skinned, and its
-        // textures not uploaded (at the world's origin the board was out of the start's view: nothing uploaded on the East Gate).
+        // textures not uploaded (at the world's origin the board can be out of the start's view, and then nothing is uploaded).
         var (start, yaw) = Stills.FirstStart(level);
         var ahead = Matrix4x4.CreateTranslation(start + new Vector3(MathF.Cos(yaw), MathF.Sin(yaw), 0f) * 2.5f);
         long Bytes(int limit, bool twice)
         {
-            using var r = PlatformRenderer.CreateHeadless(64, 36, new RendererOptions(Quality: "low", CharacterTextureLimit: limit));
+            using var r = Stills.Headless(64, 36, new RendererOptions(Quality: "low", CharacterTextureLimit: limit));
             r.LoadLevel(level);
             var big = new TextureImage("people:big", 4096, 2048, new byte[4096 * 2048 * 4]);
             var again = big with { Name = "people:big-again" };

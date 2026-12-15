@@ -8,7 +8,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The rollovers over Create's advancement screen**
+/// The rollovers over Create's advancement screen
 /// (<see cref="AdvancementRollover"/>). 1.1's UI update runs a control's rollover in the front end while the
 /// advancement screen is open, so the new character's screen says what the
 /// game's does: a raise button its price, a discipline's learn button its description and price,

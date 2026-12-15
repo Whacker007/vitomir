@@ -9,7 +9,7 @@ namespace Vitomir.Engine.Audio;
 /// <summary>One recording an event can pick (a 0x24-byte entry).</summary>
 public sealed record FoleyEntry(Sound Sound, uint Flags, float Volume, float MaxDist, float MinDist, float RateScale)
 {
-    /// <summary>A foley line has no way to say a pan; every entry is centred.</summary>
+    /// <summary>A foley line has no way to say a pan; every entry is centered.</summary>
     public const float Pan = 0.5f;
 }
 
@@ -56,7 +56,7 @@ public sealed class FoleySets(GameFiles files, SoundBank bank)
     /// <summary>The name a set is filed and opened by: at most 31 characters.</summary>
     public static string Key(string name) => name.Length > 31 ? name[..31] : name;
 
-    /// <summary>Whether a set of that name has been asked for already, loaded or found missing (read ahead: SoundPrefetch.cs).</summary>
+    /// <summary>Returns whether a set of that name has been asked for already, loaded or found missing (read ahead: SoundPrefetch.cs).</summary>
     public bool Has(string name) => byName.ContainsKey(Key(name));
 
     /// <summary>The effect folders (resource kind 0xb), which is where `misc/Foley` is, then the bare name.</summary>
@@ -106,8 +106,8 @@ public static class FoleyEvent
                      StPossess = 20, StCreateObject = 21;
 
     /// <summary>
-    /// The shop's four interface sounds (`ui.nag` slots 7–11). **Which one plays when is
-    /// 1.1's, and it looks swapped**: a purchase that goes through plays <see cref="CantBuy"/>
+    /// The shop's four interface sounds (`ui.nag` slots 7–11). <b>Which one plays when is
+    /// 1.1's, and it looks swapped</b>: a purchase that goes through plays <see cref="CantBuy"/>
     /// and one refused for want of money plays <see cref="AfterPurchaseDa"/>/<see cref="AfterPurchaseMd"/>.
     /// The sale's are the right way round.
     /// </summary>

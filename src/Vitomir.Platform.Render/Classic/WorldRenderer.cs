@@ -20,7 +20,7 @@ namespace Vitomir.Platform.Render.Classic;
 /// coordinates. Also owns the material textures and pipelines the sky borrows.
 /// A thing that arrives after the place loaded is picked up by <see cref="Sync"/>, and one that
 /// has left the world is passed over by <see cref="Shown"/>.
-/// <para>**It reads the Classic snapshot's scene, nothing of the engine**:
+/// <para>It reads the Classic snapshot's scene, nothing of the engine:
 /// the mesh and the materials as resources sent once, by id, and each frame's things, styles,
 /// fog and posed vertices (<see cref="ClassicScene"/>, which the engine's <c>SceneSnapshot</c> fills).</para>
 /// </summary>
@@ -38,8 +38,8 @@ public sealed unsafe partial class WorldRenderer : IDisposable
         public Vector4 Combiner;    // stage-0 colour op, colour operand 2, stage-0 alpha op, stage-1 colour op
         public Vector4 Slide;       // texture-coordinate offset; then 1 when stage 0 uses the second set; then its scale
         public Vector4 Factor;      // the texture-factor constant
-        // Ours: the see-through windows (Level.hlsl's Clearness): the eye and the surface's fade level (0: none), each
-        // window's unit line and its clear cosine, their solid-again cosines, and their reaches (0: no window).
+        // Vitomir's own: the see-through windows (Level.hlsl's Clearness): the eye and the surface's fade level (0 for none), each
+        // window's unit line and its clear cosine, their solid-again cosines, and their reaches (0 for no window).
         public Vector4 HoleEye;
         public Vector4 HoleAxis0, HoleAxis1, HoleAxis2, HoleAxis3;
         public Vector4 HoleOuter;
@@ -48,7 +48,7 @@ public sealed unsafe partial class WorldRenderer : IDisposable
 
     /// <summary>Everything about a draw that lives in the pipeline rather than in a uniform.</summary>
     readonly record struct PipelineKey(Blend Src, Blend Dest, bool BlendEnable, bool DepthWrite,
-                                       Compare DepthFunc, Cull Cull, int DepthBias, bool Lines = false);
+                                       Compare DepthFunc, Cull Cull, int DepthBias, bool Lines = false, int Samples = 1);
 
     /// <summary>The smallest alpha the original's "greater than 0" alpha test keeps, in 8-bit terms.</summary>
     public const float AlphaTestThreshold = 1f / 255f;
@@ -74,7 +74,7 @@ public sealed unsafe partial class WorldRenderer : IDisposable
     SDL_GPUTexture*[][] materialTextures;
     readonly SDL_GPUTexture*[] lightmapTextures;
     readonly SDL_GPUTexture* white;
-    readonly SDL_GPUSampler* repeatSampler;
+    SDL_GPUSampler* repeatSampler;
     readonly SDL_GPUSampler* clampSampler;
     readonly Dictionary<(bool Clamp, bool Mipmaps), nint> samplers = [];
     readonly Dictionary<PipelineKey, nint> pipelines = [];
@@ -99,7 +99,7 @@ public sealed unsafe partial class WorldRenderer : IDisposable
 
     /// <summary>Whole rebuilds of the vertex and index buffers, since the renderer was built (slow frames).</summary>
     public int Rebuilds { get; private set; }
-    /// <summary>Graphics pipelines made so far, one for each render state on its first use (ours,: the frame log's).</summary>
+    /// <summary>Graphics pipelines made so far, one for each render state on its first use (Vitomir's own,: the frame log's).</summary>
     public int PipelinesMade => pipelines.Count;
     public int Triangles => (int)(indexCount / 3);
 
@@ -123,9 +123,25 @@ public sealed unsafe partial class WorldRenderer : IDisposable
     SDL_GPUSampler* Sampler(bool clamp, bool mipmaps)
     {
         if (samplers.TryGetValue((clamp, mipmaps), out var have)) return (SDL_GPUSampler*)have;
-        var s = gpu.CreateSampler(repeat: !clamp, mipmaps: mipmaps);
+        // A mipmapped texture is filtered with the anisotropy asked (the advanced graphics page's; 1, none, as 1.1 drew it).
+        var s = gpu.CreateSampler(repeat: !clamp, mipmaps: mipmaps, anisotropy: mipmaps ? samplersAnisotropy : 1f);
         samplers[(clamp, mipmaps)] = (nint)s;
         return s;
+    }
+
+    float samplersAnisotropy = 1f;
+
+    /// <summary>The mipmapped samplers made again when the anisotropy asked has changed since they were made (between pictures).</summary>
+    void FollowAnisotropy()
+    {
+        if (gpu.WorldAnisotropy == samplersAnisotropy) return;
+        samplersAnisotropy = gpu.WorldAnisotropy;
+        foreach (var key in samplers.Keys.Where(k => k.Mipmaps).ToList())
+        {
+            SDL_ReleaseGPUSampler(gpu.Device, (SDL_GPUSampler*)samplers[key]);   // the GPU lets it go once no picture in flight uses it
+            samplers.Remove(key);
+        }
+        repeatSampler = Sampler(clamp: false, mipmaps: true);
     }
 
     SDL_GPUTexture* Checker()
@@ -211,6 +227,7 @@ public sealed unsafe partial class WorldRenderer : IDisposable
             {
                 color_target_descriptions = &color, num_color_targets = 1, depth_stencil_format = gpu.DepthFormat, has_depth_stencil_target = true,
             },
+            multisample_state = new SDL_GPUMultisampleState { sample_count = Gpu.SampleCount(key.Samples) },
         };
         var p = SDL_CreateGPUGraphicsPipeline(gpu.Device, &info);
         if (p == null) throw new SdlException("SDL_CreateGPUGraphicsPipeline");
@@ -221,6 +238,7 @@ public sealed unsafe partial class WorldRenderer : IDisposable
     {
         // The mirror's view is a reflection, which turns every triangle over (the renderer's flag 8).
         if (Mirrored) key = key with { Cull = key.Cull == Cull.Back ? Cull.Front : key.Cull == Cull.Front ? Cull.Back : key.Cull };
+        if (Samples != key.Samples) key = key with { Samples = Samples };
         if (pipelines.TryGetValue(key, out var have)) return (SDL_GPUGraphicsPipeline*)have;
         var p = CreatePipeline(key);
         pipelines[key] = (nint)p;
@@ -236,7 +254,7 @@ public sealed unsafe partial class WorldRenderer : IDisposable
     /// view. Its things are never baked into anything: each is submitted on its own, once a frame,
     /// off its sector's live linked list, so a new one draws on the next frame
     /// for free. Its model is read on a cache miss, its material likewise,
-    /// and its **bitmaps are read inside the first draw that needs them** (guarded by
+    /// and its <b>bitmaps are read inside the first draw that needs them</b> (guarded by
     /// resource flag 0x10) — a model appearing for the first time pulls its textures off disk in
     /// the frame it first appears. Level textures are the opposite: loaded and uploaded eagerly in
     /// the NIL loader, resident before the first frame.
@@ -246,12 +264,13 @@ public sealed unsafe partial class WorldRenderer : IDisposable
     /// out of one death are one rebuild.
     ///
     /// Called before <see cref="UploadAnimated"/>, and it submits its own uploads, so it wants to
-    /// be outside the frame's command buffer rather than inside it. **Every fill of the scene is synced**, in order: a
+    /// be outside the frame's command buffer rather than inside it. <b>Every fill of the scene is synced</b>, in order: a
     /// fill carries only the resources new since the last (<see cref="ClassicScene"/>).
     /// </summary>
     public void Sync(ClassicScene scene)
     {
         this.scene = scene;
+        FollowAnisotropy();                                                // the advanced graphics page's filtering, when changed
         TakeFaded();                                                       // WorldRenderer.SeeThrough.cs (ours)
         if (scene.NewPictures.Count > 0) GrowMaterials(scene);
         if (scene.Repainted.Count > 0) UploadFilms(scene);                 // WorldRenderer.Films.cs
@@ -273,7 +292,8 @@ public sealed unsafe partial class WorldRenderer : IDisposable
         // it has loaded a single head, and a renderer with nothing in it must be legal. Every draw
         // below checks. See <see cref="Gpu.CreateBuffer"/> for why null rather than a zero-byte
         // buffer.
-        vertexBuffer = gpu.CreateBuffer<SceneVertex>(SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_VERTEX, verts);
+        vertexBuffer = gpu.CreateBuffer<SceneVertex>(VertexUsage(mesh), verts);
+        SyncSkin(mesh);                                                    // WorldRenderer.Skin.cs (ours, 2.0)
         indexBuffer = gpu.CreateBuffer<uint>(SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_INDEX, idx);
     }
 
@@ -343,6 +363,7 @@ public sealed unsafe partial class WorldRenderer : IDisposable
     {
         Upload(cmd, scene.Posed, ref animTransfer, ref animBytes);
         Upload(cmd, scene.Relit, ref relitTransfer, ref relitBytes);
+        SkinAnimated(cmd);                                                 // posed and lit by the GPU (WorldRenderer.Skin.cs)
     }
 
     /// <summary>
@@ -374,15 +395,15 @@ public sealed unsafe partial class WorldRenderer : IDisposable
         DrawTranslucent(cmd, pass, viewProj, eye);
     }
 
-    /// <summary>Whether a batch belongs to a thing the frame has (its <see cref="DrawBatch.Thing"/> names one).</summary>
+    /// <summary>Returns whether a batch belongs to a thing the frame has (its <see cref="DrawBatch.Thing"/> names one).</summary>
     bool OfThing(DrawBatch b) => b.Layer == BatchLayer.Thing && b.Thing >= 0 && b.Thing < ThingCount;
 
     /// <summary>
     /// The hover glow's tint: the hovered thing's batches drawn a second time in mode 28,
-    /// <see cref="RenderKind.FullAddConstant"/> — the constant alone, added on top, no texture colour
+    /// <see cref="RenderKind.FullAddConstant"/> — the constant alone, added on top, no texture color
     /// in it — which is the pass `rlDirect.dll` adds while the model carries the hover
-    /// bit. The constant is the glow colour times its intensity (<see cref="ClassicThing.Glow"/>). The other half, the
-    /// light, is in the vertex colours already: the glow raises the model's base light.
+    /// bit. The constant is the glow color times its intensity (<see cref="ClassicThing.Glow"/>). The other half, the
+    /// light, is in the vertex colors already: the glow raises the model's base light.
     /// </summary>
     public void DrawGlow(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* pass, Matrix4x4 viewProj)
     {
@@ -398,24 +419,23 @@ public sealed unsafe partial class WorldRenderer : IDisposable
             var add = thing.Glow;
             var mat = scene.Materials[b.Material];
             var m = Transform(b, viewProj);
-            if (m != viewProj) SDL_PushGPUVertexUniformData(cmd, 0, (nint)(&m), (uint)sizeof(Matrix4x4));
-            SDL_BindGPUGraphicsPipeline(pass, Pipeline(state, b.TwoSided || mat.TwoSided));
+            UseMatrix(cmd, m);
+            UsePipeline(pass, Pipeline(state, b.TwoSided || mat.TwoSided));
             bindings[0] = new SDL_GPUTextureSamplerBinding
             {
                 texture = materialTextures[b.Material][scene.CurrentImage(b.Material)],
                 sampler = Sampler(state.Address == Address.Clamp, state.Mipmaps),
             };
             bindings[1] = new SDL_GPUTextureSamplerBinding { texture = white, sampler = clampSampler };
-            SDL_BindGPUFragmentSamplers(pass, 0, bindings, 2);
+            UseSamplers(pass, bindings);
             var prm = Params(state, AlphaOf(b), fullyLit: true, factor: new Vector4(add, 1f));
-            SDL_PushGPUFragmentUniformData(cmd, 0, (nint)(&prm), (uint)sizeof(MaterialParams));
-            SDL_DrawGPUIndexedPrimitives(pass, b.IndexCount, 1, b.FirstIndex, 0, 0);
-            if (m != viewProj) SDL_PushGPUVertexUniformData(cmd, 0, (nint)(&viewProj), (uint)sizeof(Matrix4x4));
+            UseParams(cmd, prm);
+            Draw(pass, b.IndexCount, b.FirstIndex);
         }
     }
 
     /// <summary>
-    /// **The shells** (`SetShell` — the white flash over a character taken over, a discipline's glow):
+    /// The shells (`SetShell` — the white flash over a character taken over, a discipline's glow):
     /// each shelled thing's batches drawn once more, as <see cref="ShellDraw"/> says `rlDirect.dll`
     /// does — the shell material's texture in its second mode, every vertex's alpha the shell's, the
     /// model's own coordinates slid (the shell's slide, and the model's own when its pass ran first). The original draws a
@@ -436,8 +456,8 @@ public sealed unsafe partial class WorldRenderer : IDisposable
             if (thing.ShellDraw is not { } draw || RenderKinds.State(draw.Kind) is not { } state) continue;
             var slide = thing.HidesModel ? draw.Slide : draw.Slide + scene.Materials[b.Material].Slide0;
             var m = Transform(b, viewProj);
-            if (m != viewProj) SDL_PushGPUVertexUniformData(cmd, 0, (nint)(&m), (uint)sizeof(Matrix4x4));
-            SDL_BindGPUGraphicsPipeline(pass, Pipeline(state, b.TwoSided || shell.TwoSided));
+            UseMatrix(cmd, m);
+            UsePipeline(pass, Pipeline(state, b.TwoSided || shell.TwoSided));
             var images = materialTextures[shellIndex];
             bindings[0] = new SDL_GPUTextureSamplerBinding
             {
@@ -445,12 +465,11 @@ public sealed unsafe partial class WorldRenderer : IDisposable
                 sampler = Sampler(state.Address == Address.Clamp, state.Mipmaps && !draw.NoMip),
             };
             bindings[1] = new SDL_GPUTextureSamplerBinding { texture = white, sampler = clampSampler };
-            SDL_BindGPUFragmentSamplers(pass, 0, bindings, 2);
+            UseSamplers(pass, bindings);
             // The vertices' alpha is 1, so scaling it is replacing it.
             var prm = Params(state, draw.Alpha, b.Light == Lighting.Full, slide * scene.Seconds);
-            SDL_PushGPUFragmentUniformData(cmd, 0, (nint)(&prm), (uint)sizeof(MaterialParams));
-            SDL_DrawGPUIndexedPrimitives(pass, b.IndexCount, 1, b.FirstIndex, 0, 0);
-            if (m != viewProj) SDL_PushGPUVertexUniformData(cmd, 0, (nint)(&viewProj), (uint)sizeof(Matrix4x4));
+            UseParams(cmd, prm);
+            Draw(pass, b.IndexCount, b.FirstIndex);
         }
     }
 
@@ -467,7 +486,7 @@ public sealed unsafe partial class WorldRenderer : IDisposable
         OfThing(b) ? b.AlphaScale * scene.Things[b.Thing].ModelAlpha * scene.Things[b.Thing].Fade : b.AlphaScale;
 
     /// <summary>
-    /// The alpha that decides a batch's pass: <see cref="AlphaOf"/> **without the stealth fade**.
+    /// The alpha that decides a batch's pass: <see cref="AlphaOf"/> <b>without the stealth fade</b>.
     /// The thing draw keeps back for the sorted pass only a thing whose render flags
     /// carry 0x40 or whose model alpha is under 1; the fade is
     /// multiplied in only as the model is drawn. So a half-seen character —
@@ -483,7 +502,7 @@ public sealed unsafe partial class WorldRenderer : IDisposable
         return kind;
     }
 
-    /// <summary>Whether this batch waits for the translucent stage (<see cref="PassAlphaOf"/>).</summary>
+    /// <summary>Returns whether this batch waits for the translucent stage (<see cref="PassAlphaOf"/>).</summary>
     bool IsTranslucent(DrawBatch b) =>
         scene.HasPasses(b.Material) ? scene.PassesAreTranslucent(b.Material) || PassAlphaOf(b) < 1f
                                     : KindOf(b, scene.Materials[b.Material]) is BlendKind.Alpha or BlendKind.Additive;
@@ -501,8 +520,8 @@ public sealed unsafe partial class WorldRenderer : IDisposable
     }
 
     /// <summary>
-    /// Whether a batch's thing is still there to be drawn. **The mesh keeps a thing's geometry
-    /// after it leaves the world** — a picked-up sword, a gib whose timer ran out, anything
+    /// Returns whether a batch's thing is still there to be drawn. <b>The mesh keeps a thing's geometry
+    /// after it leaves the world</b> — a picked-up sword, a gib whose timer ran out, anything
     /// `Remove` destroyed — because taking it out would shift every index after it. The engine
     /// draws by walking the sector's list and `RemoveFromWorld` unlinks the
     /// thing from it, so leaving the world is exactly what stops it being drawn; this is that test.
@@ -546,6 +565,9 @@ public sealed unsafe partial class WorldRenderer : IDisposable
     /// <summary>Drawing the mirror's view (<see cref="ReflectionPass"/>): culling turned over and the reflection's render-flag rule.</summary>
     public bool Mirrored { get; set; }
 
+    /// <summary>The samples a pixel of the pass being drawn into (1, as before; more under the advanced graphics page's multisample row, Vitomir's own).</summary>
+    public int Samples { get; set; } = 1;
+
     /// <summary>
     /// Binds the location's one vertex and index buffer. False when the mesh is empty — there is
     /// nothing to bind and nothing to draw, so every caller returns rather than recording a draw
@@ -554,12 +576,61 @@ public sealed unsafe partial class WorldRenderer : IDisposable
     bool Bind(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* pass, Matrix4x4 viewProj)
     {
         if (vertexBuffer == null || indexBuffer == null) return false;
-        SDL_PushGPUVertexUniformData(cmd, 0, (nint)(&viewProj), (uint)sizeof(Matrix4x4));
+        ForgetState();                                                     // WorldRenderer.State.cs
+        UseMatrix(cmd, viewProj);
         var vb = new SDL_GPUBufferBinding { buffer = vertexBuffer, offset = 0 };
         SDL_BindGPUVertexBuffers(pass, 0, &vb, 1);
         var ib = new SDL_GPUBufferBinding { buffer = indexBuffer, offset = 0 };
         SDL_BindGPUIndexBuffer(pass, &ib, SDL_GPUIndexElementSize.SDL_GPU_INDEXELEMENTSIZE_32BIT);
         return true;
+    }
+
+    long silhouettesOf = long.MinValue;
+    List<int>[] batchesOfThing = [];
+
+    /// <summary>
+    /// Binds the world's vertex and index buffers for <see cref="DrawSilhouette"/>, in a pass of the shadow atlas (Vitomir's own, 2.0);
+    /// false when the world has none yet.
+    /// </summary>
+    internal bool BindSilhouettes(SDL_GPURenderPass* pass)
+    {
+        if (vertexBuffer == null || indexBuffer == null) return false;
+        var vb = new SDL_GPUBufferBinding { buffer = vertexBuffer, offset = 0 };
+        SDL_BindGPUVertexBuffers(pass, 0, &vb, 1);
+        var ib = new SDL_GPUBufferBinding { buffer = indexBuffer, offset = 0 };
+        SDL_BindGPUIndexBuffer(pass, &ib, SDL_GPUIndexElementSize.SDL_GPU_INDEXELEMENTSIZE_32BIT);
+        return true;
+    }
+
+    /// <summary>
+    /// A thing's triangles for its full-shadow picture (<see cref="ClassicSilhouette"/>): every batch of the thing's layer that is
+    /// that thing's, less a named shape hidden on it, whole triangles only; <paramref name="twoSided"/>'s pipeline for a batch or
+    /// material that is two-sided, <paramref name="oneSided"/>'s (the faces away from the light left out) for the rest. The
+    /// picture's matrix is pushed by the caller.
+    /// </summary>
+    internal void DrawSilhouette(SDL_GPURenderPass* pass, int thing, SDL_GPUGraphicsPipeline* oneSided, SDL_GPUGraphicsPipeline* twoSided)
+    {
+        if (silhouettesOf != revision)
+        {
+            silhouettesOf = revision;
+            int most = 0;
+            foreach (var b in batches) if (b.Layer == BatchLayer.Thing) most = Math.Max(most, b.Thing + 1);
+            batchesOfThing = new List<int>[most];
+            for (int i = 0; i < batches.Length; i++)
+                if (batches[i] is { Layer: BatchLayer.Thing, Thing: >= 0 } b) (batchesOfThing[b.Thing] ??= []).Add(i);
+        }
+        if (thing < 0 || thing >= batchesOfThing.Length || batchesOfThing[thing] is not { } list) return;
+        SDL_GPUGraphicsPipeline* bound = null;
+        foreach (int i in list)
+        {
+            var b = batches[i];
+            uint corners = b.IndexCount / 3 * 3;
+            if (corners < 3 || i < scene.BatchHidden.Length && scene.BatchHidden[i]) continue;
+            bool two = b.TwoSided || b.Material >= 0 && b.Material < scene.Materials.Count && scene.Materials[b.Material].TwoSided;
+            var pipeline = two ? twoSided : oneSided;
+            if (pipeline != bound) { SDL_BindGPUGraphicsPipeline(pass, pipeline); bound = pipeline; }
+            SDL_DrawGPUIndexedPrimitives(pass, corners, 1, b.FirstIndex, 0, 0);
+        }
     }
 
     /// <summary>The opaque and masked batches of one layer.</summary>
@@ -572,11 +643,9 @@ public sealed unsafe partial class WorldRenderer : IDisposable
             if (b.Layer != layer || !Shown(i) || ModelLeftOut(b)) continue;
             if (IsTranslucent(b)) continue;
             var m = Transform(b, viewProj);
-            if (m != viewProj) SDL_PushGPUVertexUniformData(cmd, 0, (nint)(&m), (uint)sizeof(Matrix4x4));
-            if (DrawnElsewhere?.Invoke(i) == true) DrawDepthOnly(cmd, pass, b);   // a cell level's, lit by the modern path (ours)
-            else if (FadedRange(i, out var lo, out var hi)) DrawKept(cmd, pass, b, lo, hi);   // less what is seen through (ours)
+            UseMatrix(cmd, m);
+            if (FadedRange(i, out var lo, out var hi)) DrawKept(cmd, pass, b, lo, hi);   // less what is seen through (ours)
             else DrawBatch(cmd, pass, b);
-            if (m != viewProj) SDL_PushGPUVertexUniformData(cmd, 0, (nint)(&viewProj), (uint)sizeof(Matrix4x4));
         }
     }
 
@@ -658,7 +727,7 @@ public sealed unsafe partial class WorldRenderer : IDisposable
                         : step.Kind == RenderKind.SolidGlow ? materialTextures[b.Material][mat.GlowImage]
                         : step.Kind == RenderKind.DetailModulate ? materialTextures[b.Material][mat.DetailImage]
                         : materialTextures[b.Material][current];
-            SDL_BindGPUGraphicsPipeline(pass, Pipeline(state, twoSided));
+            UsePipeline(pass, Pipeline(state, twoSided));
             bindings[0] = new SDL_GPUTextureSamplerBinding
             {
                 texture = texture,
@@ -668,8 +737,8 @@ public sealed unsafe partial class WorldRenderer : IDisposable
             {
                 texture = state.Color1.Enabled ? lightmapTextures[b.LightmapPage] : white, sampler = clampSampler,
             };
-            SDL_BindGPUFragmentSamplers(pass, 0, bindings, 2);
-            // The constant colour is the brightness of the light style driving this draw: the style
+            UseSamplers(pass, bindings);
+            // The constant color is the brightness of the light style driving this draw: the style
             // of the lightmap layer it scales, or the material's glow ramp for a glow map.
             float bright = step.Layer >= 0 ? styles.Value(b.Layers[step.Layer].Style)
                          : step.Kind == RenderKind.SolidGlow ? styles.Value(mat.GlowRamp)
@@ -677,8 +746,8 @@ public sealed unsafe partial class WorldRenderer : IDisposable
             var prm = Params(state, AlphaOf(b), b.Light == Lighting.Full || mat.FullyLit,
                              factor: new Vector4(bright, bright, bright, 1f));
             if (step.Kind == RenderKind.DetailModulate) prm.Slide.W = mat.DetailScale;
-            SDL_PushGPUFragmentUniformData(cmd, 0, (nint)(&prm), (uint)sizeof(MaterialParams));
-            SDL_DrawGPUIndexedPrimitives(pass, b.IndexCount, 1, b.FirstIndex, 0, 0);
+            UseParams(cmd, prm);
+            Draw(pass, b.IndexCount, b.FirstIndex);
         }
     }
 
@@ -703,7 +772,7 @@ public sealed unsafe partial class WorldRenderer : IDisposable
             if (lightmap && b.Light != Lighting.Lightmap) continue; // "$lightmap" on a surface without one
             var texture = lightmap ? lightmapTextures[b.LightmapPage]
                                    : materialTextures[b.Material][Math.Min(p.Image, materialTextures[b.Material].Length - 1)];
-            SDL_BindGPUGraphicsPipeline(pass, Pipeline(state, twoSided));
+            UsePipeline(pass, Pipeline(state, twoSided));
             bindings[0] = new SDL_GPUTextureSamplerBinding
             {
                 texture = texture,
@@ -713,12 +782,12 @@ public sealed unsafe partial class WorldRenderer : IDisposable
             {
                 texture = b.Light == Lighting.Lightmap ? lightmapTextures[b.LightmapPage] : white, sampler = clampSampler,
             };
-            SDL_BindGPUFragmentSamplers(pass, 0, bindings, 2);
+            UseSamplers(pass, bindings);
             // A "$lightmap" pass samples the lightmap through stage 0, so it needs its coordinates.
             var prm = Params(state, AlphaOf(b), fullyLit, p.Slide * scene.Seconds);
             if (lightmap) prm.Slide.Z = 1;
-            SDL_PushGPUFragmentUniformData(cmd, 0, (nint)(&prm), (uint)sizeof(MaterialParams));
-            SDL_DrawGPUIndexedPrimitives(pass, b.IndexCount, 1, b.FirstIndex, 0, 0);
+            UseParams(cmd, prm);
+            Draw(pass, b.IndexCount, b.FirstIndex);
         }
     }
 
@@ -738,5 +807,6 @@ public sealed unsafe partial class WorldRenderer : IDisposable
         if (vertexBuffer != null) SDL_ReleaseGPUBuffer(d, vertexBuffer);
         if (indexBuffer != null) SDL_ReleaseGPUBuffer(d, indexBuffer);
         if (edgeBuffer != null) SDL_ReleaseGPUBuffer(d, edgeBuffer);
+        DisposeSkin();
     }
 }

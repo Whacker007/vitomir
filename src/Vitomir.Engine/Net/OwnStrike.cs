@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The start of a player's own swing predicted on her machine (the second part). Ours:
+// The start of a player's own swing predicted on her machine (the second part). Vitomir's own:
 // 1.1's player's machine sends the attack order and swings only when the host's strike comes back
 // (message 0xc).
 using Vitomir.Engine.Rpg;
@@ -9,21 +9,21 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Net;
 
 /// <summary>
-/// **Her own swing, at once, on her machine** (the second part; a machine guesses only what its own player's
+/// Her own swing, at once, on her machine (the second part; a machine guesses only what its own player's
 /// input certainly causes). A click to attack that the host will certainly turn into a swing at once — she can swing now and the
 /// target is in her reach, standing still — starts the swing's animation and its noise here and turns her to face the target, as the
 /// order goes (<see cref="Actions.StartSwing"/>); everything decided by dice or by others waits for the host, as before: the throw
 /// that may replace the swing, the war cry, the hit or the miss, the damage, the target's reaction.
 /// <list type="bullet">
-/// <item>**The host's strike** (<see cref="Msg.Struck"/>, replayed by <see cref="ClientArms"/>) at the same target bears the guess
+/// <item><b>The host's strike</b> (<see cref="Msg.Struck"/>, replayed by <see cref="ClientArms"/>) at the same target bears the guess
 /// out: the rest of the strike is done (<see cref="Actions.StrikeStarted"/>) and the swing is not started a second time; the host's
 /// snapshot of the swing is not either (<see cref="WorldMirror.Replayed"/>).</item>
-/// <item>**The host's answer** to the order (<see cref="Msg.Taken"/>, which comes after the strike it made) with no strike before
-/// it — refused, busy, or started as an approach because the host found her out of reach — **takes the guess back**: the swing's
+/// <item><b>The host's answer</b> to the order (<see cref="Msg.Taken"/>, which comes after the strike it made) with no strike before
+/// it — refused, busy, or started as an approach because the host found her out of reach — <b>takes the guess back</b>: the swing's
 /// animation stopped, its noise stopped, her action, target and busy time put back, and her shown as the snapshots have her. So is
 /// a strike or a throw of the host's at another target, and an answer that has not come in <see cref="OwnWalk.AnswerWaitMs"/>.
 /// Each is counted (<see cref="Done"/>).</item>
-/// <item>**Not guessed** (the order goes as before and the swing comes back with the host's strike): an approach (the host walks
+/// <item><b>Not guessed</b> (the order goes as before and the swing comes back with the host's strike): an approach (the host walks
 /// her into reach; her walk is the host's, <see cref="OwnWalk"/>), a target moving on her screen or not yet still for
 /// <see cref="StillMs"/>, a reach closer than <see cref="ReachMargin"/> to the edge, a weapon whose attack may become a throw
 /// against a character (the host's roll), a ranged attack (the shot and its ammunition are the host's), the held button's next
@@ -53,7 +53,7 @@ public sealed class OwnStrike(Func<WorldThing?> me, OwnWalk walk, Func<WorldMirr
     public const int StillMs = 250;
 
     /// <summary>
-    /// How long past a strike of hers a click is not guessed (its reload, and this): **the held button's repeat** is her machine's
+    /// How long past a strike of hers a click is not guessed (its reload, and this): <b>the held button's repeat</b> is her machine's
     /// own next attack order, sent at her swing's end (<see cref="Actions"/>' ACTION_SWING; the host
     /// repeats nobody's attack by itself), and it is not guessed — the host's strike starts it here, once; nor is a click that may
     /// meet that order at the host. Earlier, the host repeated a player's attack itself until she walked.
@@ -86,7 +86,7 @@ public sealed class OwnStrike(Func<WorldThing?> me, OwnWalk walk, Func<WorldMirr
     /// <summary>Whether a swing of hers started here waits for the host's word.</summary>
     public bool Pending => pending;
 
-    /// <summary>Whether <paramref name="thing"/> is her own character, whose swings this predicts.</summary>
+    /// <summary>Returns whether <paramref name="thing"/> is her own character, whose swings this predicts.</summary>
     public bool Is(WorldThing thing) => On && ReferenceEquals(me(), thing);
 
     /// <summary>Forgets a guess (a journey: <see cref="GameClient.Enter"/>).</summary>
@@ -98,7 +98,7 @@ public sealed class OwnStrike(Func<WorldThing?> me, OwnWalk walk, Func<WorldMirr
     }
 
     /// <summary>
-    /// Whether her attack on <paramref name="target"/> will certainly swing at once on the host (asked before the order goes): she
+    /// Returns whether her attack on <paramref name="target"/> will certainly swing at once on the host (asked before the order goes): she
     /// is free, in nothing else, with this weapon in hand and a melee attack that cannot become a throw, and the target is one she
     /// may attack, standing still on her screen and in reach with <see cref="ReachMargin"/> to spare.
     /// </summary>

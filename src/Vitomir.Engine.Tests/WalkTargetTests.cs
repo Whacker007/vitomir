@@ -29,7 +29,7 @@ public class WalkTargetTests
         Assert.True(t.Advance(0.5f));
         Assert.Equal(16.1f, t.HalfSize, 3);               // 0.5 * 31.8 + 0.2
         Assert.Equal(127.5f, t.Colour.X, 3);
-        // **The alpha never moves.** The fade is the colour going to black under an additive blend,
+        // **The alpha never moves.** The fade is the color going to black under an additive blend,
         // which is the one thing that would look wrong if it were transcribed as an alpha fade.
         Assert.Equal(255f, t.Colour.W, 3);
 
@@ -90,7 +90,7 @@ public class WalkTargetTests
             // And every corner is the same distance out, so it is a square about the point.
             Assert.Equal(t.HalfSize * MathF.Sqrt(2f), (position - t.Point).Length(), 2);
         }
-        // Opposite corners are opposite, so the point is the centre and not a corner.
+        // Opposite corners are opposite, so the point is the center and not a corner.
         Assert.Equal(t.Point, (corners[0].Position + corners[2].Position) / 2f);
 
         var uvs = corners.Select(c => c.Uv).ToArray();
@@ -100,7 +100,7 @@ public class WalkTargetTests
     /// <summary>
     /// The material really is in the install, really is a ring, and really is premultiplied by its
     /// own alpha — which is what makes an additive blend the right one and is worth pinning,
-    /// because a reimplementation that "fixes" the texture to straight alpha would draw a grey disc.
+    /// because a reimplementation that "fixes" the texture to straight alpha would draw a gray disc.
     /// </summary>
     [Fact]
     public void The_material_ships_and_is_a_premultiplied_ring()
@@ -119,7 +119,7 @@ public class WalkTargetTests
         Assert.True(Alpha(32, 12) > 150f, $"the ring is faint at its peak ({Alpha(32, 12)})");
         Assert.True(Alpha(32, 0) < 40f, $"the ring runs into its own edge ({Alpha(32, 0)})");
 
-        // Premultiplied: every texel's colour is its alpha times one constant tint.
+        // Premultiplied: every texel's color is its alpha times one constant tint.
         var ratios = new List<float>();
         for (int i = 0; i < image.Width * image.Height; i++)
         {

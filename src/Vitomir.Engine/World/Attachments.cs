@@ -2,6 +2,9 @@
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 // One thing riding another: the attachment code, all three of its functions.
 using System.Numerics;
+using Microsoft.Extensions.Logging;
+using Vitomir.Engine.Diagnostics;
+using Vitomir.Platform.Core;
 
 namespace Vitomir.Engine.World;
 
@@ -16,6 +19,189 @@ public sealed class Attachment(WorldThing child, uint flags, int bone, Matrix4x4
     public uint Flags { get; } = flags;
     public int Bone { get; } = bone;
     public Matrix4x4 Relative { get; } = relative;
+}
+
+/// <summary>
+/// What rides a thing (Vitomir's own), most recently attached first: the parent's list of <see cref="Attachment"/>s as 1.1 keeps
+/// it, read and changed as a list. While the thing has an entity the list is a chain in the game's platform world (the
+/// thing's <see cref="ThingRide.First"/>, each rider's <see cref="ThingRide.Next"/>, each rider holding its own record), and
+/// each <see cref="Attachment"/> read from it is made afresh; while it has none, the list is its own. A rider is a thing with
+/// an entity in the same world as its parent: the world's check holds it, and one asked for otherwise is let go with a line
+/// in the log rather than kept in a way the world cannot hold.
+/// </summary>
+public sealed class Riders : IEnumerable<Attachment>
+{
+    readonly WorldThing owner;
+    readonly List<Attachment> own = [];
+
+    internal Riders(WorldThing owner) => this.owner = owner;
+
+    /// <summary>A ride the world cannot hold, let go and logged.</summary>
+    internal static void Unkept(string what) =>
+        Diag.For("Vitomir.World").LogWarning("a ride the world cannot hold was let go: {What}, with no entity on one side", what);
+
+    /// <summary>How many ride it.</summary>
+    public int Count
+    {
+        get
+        {
+            if (owner.RideStores is not { } s) return own.Count;
+            int n = 0;
+            for (var e = s.Ride.Get(owner.Entity).First; Listed(s, e); e = s.Ride.Get(e).Next) n++;
+            return n;
+        }
+    }
+
+    /// <summary>The <paramref name="index"/>-th rider's record.</summary>
+    public Attachment this[int index] =>
+        (uint)index < (uint)Count ? this.ElementAt(index) : throw new ArgumentOutOfRangeException(nameof(index));
+
+    public IEnumerator<Attachment> GetEnumerator()
+    {
+        if (owner.RideStores is not { } s)
+        {
+            foreach (var a in own) yield return a;
+            yield break;
+        }
+        for (var e = s.Ride.Get(owner.Entity).First; Listed(s, e); e = s.Ride.Get(e).Next)
+        {
+            var r = s.Ride.Get(e);
+            yield return new Attachment(s.ThingOf(e)!, r.Flags, r.Bone, r.Relative);
+        }
+    }
+
+    System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+
+    /// <summary>The first rider's place on the list that matches, or −1.</summary>
+    public int FindIndex(Predicate<Attachment> match)
+    {
+        int i = 0;
+        foreach (var a in this)
+        {
+            if (match(a)) return i;
+            i++;
+        }
+        return -1;
+    }
+
+    /// <summary>A rider put at the end of the list (a load's order).</summary>
+    public void Add(Attachment a) => Insert(Count, a);
+
+    /// <summary>A rider put at <paramref name="index"/> (an attach puts it first).</summary>
+    public void Insert(int index, Attachment a)
+    {
+        if (owner.RideStores is not { } s) { own.Insert(index, a); return; }
+        if ((uint)index > (uint)Count) throw new ArgumentOutOfRangeException(nameof(index));
+        var child = a.Child;
+        if (!ReferenceEquals(child.RideStores, s) || !s.Ride.Get(child.Entity).ListedBy.IsNone)
+        {
+            Unkept($"{child.Template} (GUID {child.Guid}) on {owner.Template} (GUID {owner.Guid})'s list");
+            return;
+        }
+        ref var c = ref s.Ride.Get(child.Entity);
+        (c.Flags, c.Bone, c.Relative, c.ListedBy) = (a.Flags, a.Bone, a.Relative, owner.Entity);
+        ref var head = ref s.Ride.Get(owner.Entity);
+        if (index == 0) { c.Next = head.First; head.First = child.Entity; return; }
+        var before = head.First;
+        for (int i = 1; i < index; i++) before = s.Ride.Get(before).Next;
+        ref var b = ref s.Ride.Get(before);
+        (c.Next, b.Next) = (b.Next, child.Entity);
+    }
+
+    /// <summary>The rider at <paramref name="index"/> taken off the list.</summary>
+    public void RemoveAt(int index)
+    {
+        if (owner.RideStores is not { } s) { own.RemoveAt(index); return; }
+        if ((uint)index >= (uint)Count) throw new ArgumentOutOfRangeException(nameof(index));
+        ref var head = ref s.Ride.Get(owner.Entity);
+        EntityId gone;
+        if (index == 0) { gone = head.First; head.First = s.Ride.Get(gone).Next; }
+        else
+        {
+            var before = head.First;
+            for (int i = 1; i < index; i++) before = s.Ride.Get(before).Next;
+            ref var b = ref s.Ride.Get(before);
+            gone = b.Next;
+            b.Next = s.Ride.Get(gone).Next;
+        }
+        ref var g = ref s.Ride.Get(gone);
+        (g.ListedBy, g.Next) = (EntityId.None, EntityId.None);
+    }
+
+    /// <summary>Every rider taken off the list.</summary>
+    public void Clear()
+    {
+        if (owner.RideStores is not { } s) { own.Clear(); return; }
+        ref var head = ref s.Ride.Get(owner.Entity);
+        var e = head.First;
+        head.First = EntityId.None;
+        while (Listed(s, e))
+        {
+            ref var r = ref s.Ride.Get(e);
+            var next = r.Next;
+            (r.ListedBy, r.Next) = (EntityId.None, EntityId.None);
+            e = next;
+        }
+    }
+
+    static bool Listed(ThingStores s, EntityId e) => !e.IsNone && s.Ride.Has(e);
+
+    /// <summary>
+    /// Its entity just given: what it rides and its own list, which it kept itself, go into the world. A pointer at a thing
+    /// with no entity there is let go (<see cref="Unkept"/>); none has been met in play.
+    /// </summary>
+    internal void HandTo(ThingStores s, ref WorldThing? attachedTo)
+    {
+        if (attachedTo is { } on)
+        {
+            if (ReferenceEquals(on.RideStores, s)) s.Ride.Get(owner.Entity).Parent = on.Entity;
+            else Unkept($"{owner.Template} (GUID {owner.Guid}) riding {on.Template} (GUID {on.Guid})");
+            attachedTo = null;
+        }
+        if (own.Count == 0) return;
+        var kept = own.ToArray();
+        own.Clear();
+        foreach (var a in kept) Add(a);
+    }
+
+    /// <summary>
+    /// Its entity about to go: what it rides and its list come back to it as things. Only read here, so that every leaving
+    /// thing reads its rides before any is let off the world's lists (<see cref="LetOff"/>). Returns what it rides.
+    /// </summary>
+    internal WorldThing? TakeBack(ThingStores s)
+    {
+        var all = this.ToArray();
+        own.Clear();
+        own.AddRange(all);
+        return s.ThingOf(s.Ride.Get(owner.Entity).Parent);
+    }
+
+    /// <summary>
+    /// A leaving entity let off the world's lists, after every leaving thing has read its rides back: its riders off its list,
+    /// and it off the list it is on.
+    /// </summary>
+    internal static void LetOff(ThingStores s, EntityId self)
+    {
+        ref var r = ref s.Ride.Get(self);
+        var e = r.First;
+        r.First = EntityId.None;
+        while (Listed(s, e))
+        {
+            ref var c = ref s.Ride.Get(e);
+            var next = c.Next;
+            (c.ListedBy, c.Next) = (EntityId.None, EntityId.None);
+            e = next;
+        }
+        if (Listed(s, r.ListedBy))
+        {
+            ref var head = ref s.Ride.Get(r.ListedBy);
+            if (head.First == self) head.First = r.Next;
+            else
+                for (var b = head.First; Listed(s, b); b = s.Ride.Get(b).Next)
+                    if (s.Ride.Get(b).Next == self) { s.Ride.Get(b).Next = r.Next; break; }
+        }
+        (r.ListedBy, r.Next) = (EntityId.None, EntityId.None);
+    }
 }
 
 /// <summary>
@@ -94,7 +280,7 @@ public static class Attachments
     /// <summary>
     /// Puts a child at a world matrix. The engine keeps the child in the right sector as it goes,
     /// when the parent is in a world (the sector placing then the world's add, whose carry-over can say
-    /// `exited`) — and does **no region test**: a rider does not move itself,
+    /// `exited`) — and does <b>no region test</b>: a rider does not move itself,
     /// so nothing else tests it either, and a torch carried into a region is not heard entering it.
     /// Earlier, Vitomir put the child through <see cref="Location.Move"/>, `SetPosition`'s whole
     /// work, region test included.

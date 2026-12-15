@@ -2,15 +2,16 @@
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 using System.Numerics;
 using Vitomir.Engine.World;
-using Vitomir.Render.Modern;
+using Vitomir.Platform.Render.Modern;
+using FreeCamera = Vitomir.Platform.Render.Modern.FreeCamera;
 
 namespace Vitomir.Render.Tests;
 
 /// <summary>
-/// The modern renderer (<see cref="ModernRenderer"/>, ours) drawing a scene built here: a 20 m square of
+/// The modern renderer (<see cref="ModernRenderer"/>, Vitomir's own) drawing a scene built here: a 20 m square of
 /// ground and a 2 m block floating 4 m over it, under a sun from the south at 60°. Asserts what a
 /// working sun, shadow map, sky and tone curve must show, not the exact picture, so it holds on any
-/// device, the cloud's software Vulkan included.
+/// device, a software Vulkan device included.
 /// </summary>
 [Collection("headless")]
 public class ModernFrameTests(Headless h)

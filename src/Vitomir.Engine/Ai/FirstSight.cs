@@ -9,12 +9,12 @@ namespace Vitomir.Engine.Ai;
 public sealed partial class Minds
 {
     /// <summary>
-    /// **The enemy search finds somebody**: set the target, go into
+    /// The enemy search finds somebody: set the target, go into
     /// the enemy mode (mode 3, the home mode kept), and then test the "reacted" bit
     /// (the mind's bit 2). The set-target has already reacted by then when the
     /// character never had — stop, <c>vox_wakeup</c>, the wake-up delay, the awakening, the
     /// <c>awaken</c> script call — and the react sets that bit. So the test always
-    /// passes: 1.1 plays <c>vox_alert</c> and asks for a think **now** on the first sight as on every
+    /// passes: 1.1 plays <c>vox_alert</c> and asks for a think <b>now</b> on the first sight as on every
     /// later one, the busy stamp the react left still holding the character for
     /// its wake-up. The other arm, a react of its own, cannot be reached after a
     /// set-target, and is kept only as the engine has it.
@@ -31,9 +31,9 @@ public sealed partial class Minds
     }
 
     /// <summary>
-    /// **An Attack-stance member finds somebody** (the tail of the companion's hunt):
+    /// An Attack-stance member finds somebody (the tail of the companion's hunt):
     /// set the target — which reacts, the first time, as any set-target does — then
-    /// <c>vox_alert</c> and a think now, with **no** test of the reacted bit. Earlier, the hunt only
+    /// <c>vox_alert</c> and a think now, with <b>no</b> test of the reacted bit. Earlier, the hunt only
     /// aimed: no react, no <c>awaken</c> call, no shout.
     /// </summary>
     void Hunted(Mind mind, WorldThing target)
@@ -43,9 +43,9 @@ public sealed partial class Minds
     }
 
     /// <summary>
-    /// **A guard rallied by a fellow guard** (the event handler's guard half): set the target and go into the
+    /// A guard rallied by a fellow guard (the event handler's guard half): set the target and go into the
     /// enemy mode (mode 3) — the set-target's own react the first time, and
-    /// **no** shout; the think comes when the set-target (now) or its react (after the wake-up) asked
+    /// <b>no</b> shout; the think comes when the set-target (now) or its react (after the wake-up) asked
     /// for it. Earlier, this went through the search's arm and shouted when the guard had reacted
     /// before.
     /// </summary>

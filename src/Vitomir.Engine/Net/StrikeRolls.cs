@@ -9,7 +9,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Net;
 
 /// <summary>
-/// **What a strike's war cry is rolled on**. The strike's tail draws the engine's one `rand()`
+/// What a strike's war cry is rolled on. The strike's tail draws the engine's one `rand()`
 /// against 0.5 and, under it, plays `vox_attack` with the sound's last argument 0 — this
 /// machine's own sound, which a host does not relay. Every player's machine replays each strike it is
 /// sent (message 0xc), so each rolls and cries on its own `rand()`: the
@@ -18,7 +18,7 @@ namespace Vitomir.Engine.Net;
 /// the host carries out its orders) — so it played no war cry at all. A player's machine now rolls on the launch's fight
 /// stream (<see cref="Streams.Combat"/> — the one its other replayed rolls draw on,
 /// `ClientSeen`), and a test, which starts no launch, on the place's own generator at 1, as every
-/// subsystem's default is. Everywhere else the roll is the minds', as before. **Ours**: which of the
+/// subsystem's default is. Everywhere else the roll is the minds', as before. <b>Vitomir's own</b>: which of the
 /// launch's streams — 1.1 has one `rand()` for everything.
 /// </summary>
 public static class StrikeRolls

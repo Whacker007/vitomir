@@ -8,52 +8,52 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Ui;
 
 /// <summary>
-/// The hover glow: what the pointer is resting on brightens and takes on a colour that says what a
+/// The hover glow: what the pointer is resting on brightens and takes on a color that says what a
 /// click would do.
 ///
-/// It is **two effects with one fade**, and they end differently. Read end to end, through
+/// It is <b>two effects with one fade</b>, and they end differently. Read end to end, through
 /// The original and its renderer DLL (whose one export fills the table
 /// the game draws through):
 ///
 /// <list type="bullet">
-/// <item><b>The colour</b> is chosen by the interface's hover when the hover *changes* and written into
+/// <item><b>The color</b> is chosen by the interface's hover when the hover *changes* and written into
 /// the hovered thing's model instance (<see cref="Highlight.Colour"/>). It is never
-/// written back; a thing keeps the colour it was last given.</item>
+/// written back; a thing keeps the color it was last given.</item>
 /// <item><b>The fade</b> is the model instance's own update: an intensity moves
 /// towards 1 while the instance carries bit `0x20` and towards 0 while it does not, at
 /// <see cref="FadeRate"/> a second, clamped to 0..1. The draw sets that bit from flag 2,
 /// and the draw passes flag 2 for exactly one thing — the hovered one.</item>
 /// <item><b>The tint</b> is an extra pass the renderer adds only while the bit is set:
-/// mode 28, `full_addconstant` — the constant alone, **added** on top,
-/// with no texture colour in it at all — and the constant is the colour times the intensity. So the
-/// tint comes up over a third of a second and is gone **the frame the pointer leaves**. A
+/// mode 28, `full_addconstant` — the constant alone, <b>added</b> on top,
+/// with no texture color in it at all — and the constant is the color times the intensity. So the
+/// tint comes up over a third of a second and is gone <b>the frame the pointer leaves</b>. A
 /// video of the reference build shows exactly that: 18 frames at 60 fps to come up, one to go.</item>
 /// <item><b>The lift</b> is the other half, and it does not stop with the pointer. While the intensity
 /// is not zero, the model's light set-up raises its base light to each channel's greater
 /// of itself and <see cref="LiftLevel"/>, times the intensity, and the renderer adds that base to
-/// every vertex's light before it normalises. So a glowing thing is also lit,
+/// every vertex's light before it normalizes. So a glowing thing is also lit,
 /// and it keeps being lit, dimming, for the third of a second the fade takes to reach zero after the
 /// tint has already gone. The per-frame model lighting applies it (<see cref="World.ModelLight.Glow"/>,
 /// <see cref="Scene.ThingLighting"/>), from <see cref="Intensity"/>.</item>
 /// </list>
 ///
-/// **<see cref="Base"/> is this class's own record of the raise over a black base**, and the residue it
+/// <b><see cref="Base"/> is this class's own record of the raise over a black base</b>, and the residue it
 /// keeps — <see cref="LiftLevel"/> times the last non-zero intensity — is real only for a thing riding
 /// another: the sector's draw rewrites every other thing's base from the ambient each frame
 /// before the glow is applied (corrected).
 ///
-/// **The colours on screen are not the ones in the table.** The renderer hands the colour to Direct3D
+/// <b>The colors on screen are not the ones in the table.</b> The renderer hands the color to Direct3D
 /// as the texture factor in the ordinary `0xAARRGGBB` order, so a door (`0xFF505000`) asks for a dim
-/// yellow and an enemy (`0xFF600000`) for a dark red. The reference build shows a door **cyan** and an
-/// enemy **blue** — measured off a video, the door gains (0, 80, 80) on every pixel:
+/// yellow and an enemy (`0xFF600000`) for a dark red. The reference build shows a door <b>cyan</b> and an
+/// enemy <b>blue</b> — measured off a video, the door gains (0, 80, 80) on every pixel:
 /// the two outer bytes exchanged, red for blue. The executable is not where that happens; the GOG
 /// DirectX 1-7 wrapper the reference build draws through is the only thing between the two. What the
 /// player sees is the baseline, so Vitomir shows cyan and blue, and the Fix
-/// <see cref="Fixes.GlowColours"/> puts back the colours 1.1 asks for.
+/// <see cref="Fixes.GlowColours"/> puts back the colors 1.1 asks for.
 ///
 /// In 1.1 the door that leads deeper into the dungeon, the lever and the barrels
 /// all highlight when the pointer is over them, and here nothing
-/// did — characters included. The colour table had existed and been tested for weeks, and nothing
+/// did — characters included. The color table had existed and been tested for weeks, and nothing
 /// had ever drawn it.
 /// </summary>
 public sealed class HoverGlow
@@ -85,8 +85,8 @@ public sealed class HoverGlow
     readonly Dictionary<WorldThing, uint> shown = new(ReferenceEqualityComparer.Instance);
 
     /// <summary>
-    /// **Ours** (<see cref="ShowObjects"/>): the things the show-objects key lights this frame, each with
-    /// the colour it would take under the pointer. Each carries the hover bit as the hovered thing does —
+    /// Vitomir's (<see cref="ShowObjects"/>): the things the show-objects key lights this frame, each with
+    /// the color it would take under the pointer. Each carries the hover bit as the hovered thing does —
     /// the same fade, tint and lift — until a frame leaves it out; null or empty lets them all go.
     /// </summary>
     public void Show(IReadOnlyDictionary<WorldThing, uint>? things)
@@ -100,13 +100,13 @@ public sealed class HoverGlow
         }
     }
 
-    /// <summary>Whether the show-objects key is lighting <paramref name="thing"/> (ours, <see cref="Show"/>).</summary>
+    /// <summary>Returns whether the show-objects key is lighting <paramref name="thing"/> (Vitomir's own, <see cref="Show"/>).</summary>
     public bool IsShown(WorldThing thing) => shown.ContainsKey(thing);
 
     bool Bit(WorldThing thing) => ReferenceEquals(thing, Hovered) || shown.ContainsKey(thing);
 
     /// <summary>
-    /// The pointer has come to rest on <paramref name="thing"/>, or on nothing. The colour is chosen
+    /// The pointer has come to rest on <paramref name="thing"/>, or on nothing. The color is chosen
     /// only when the hover *changes*, as the original does — pointing at the same thing frame after
     /// frame does not re-pick it. A thing that was glowing a moment ago keeps its intensity and
     /// rises again from there.
@@ -143,10 +143,10 @@ public sealed class HoverGlow
         if (gone is not null) foreach (var t in gone) glowing.Remove(t);
     }
 
-    /// <summary>How brightly <paramref name="thing"/> is glowing, 0 to 1.</summary>
+    /// <summary>Returns how brightly <paramref name="thing"/> is glowing, 0 to 1.</summary>
     public float Intensity(WorldThing thing) => glowing.TryGetValue(thing, out var s) ? s.Intensity : 0f;
 
-    /// <summary>The colour <paramref name="thing"/> was given, as the table writes it, or 0 when it has none.</summary>
+    /// <summary>The color <paramref name="thing"/> was given, as the table writes it, or 0 when it has none.</summary>
     public uint Colour(WorldThing thing) => glowing.TryGetValue(thing, out var s) ? s.Colour : 0u;
 
     /// <summary>The base light <paramref name="thing"/> has been given, in 0-255 light units.</summary>
@@ -155,8 +155,8 @@ public sealed class HoverGlow
     /// <summary>
     /// The tint to add on top of each tinted thing, as 0..1 RGB already scaled by its intensity.
     /// The renderer's pass is gated on the hover bit, not on the intensity, so in 1.1 this is at most
-    /// one thing, the hovered one; the show-objects key (ours, <see cref="Show"/>) adds the things it
-    /// lights, each in its own colour — the hovered thing keeps the colour the hover gave it.
+    /// one thing, the hovered one; the show-objects key (Vitomir's own, <see cref="Show"/>) adds the things it
+    /// lights, each in its own color — the hovered thing keeps the color the hover gave it.
     /// </summary>
     public IEnumerable<(WorldThing Thing, Vector3 Add)> Lit()
     {
@@ -175,7 +175,7 @@ public sealed class HoverGlow
     }
 
     /// <summary>
-    /// A table colour as it reaches the screen, 0..1 RGB. The reference build shows the outer two
+    /// A table color as it reaches the screen, 0..1 RGB. The reference build shows the outer two
     /// bytes exchanged (see the class notes); <paramref name="authored"/> reads it the way the
     /// executable meant it.
     /// </summary>

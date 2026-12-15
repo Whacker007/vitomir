@@ -6,11 +6,12 @@ using System.Numerics;
 using Vitomir.Engine.Net;
 using Vitomir.Engine.Rpg;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Ten or twenty snapshots a second, measured**. A host and four players in one process, each player's machine under the
+/// Ten or twenty snapshots a second, measured. A host and four players in one process, each player's machine under the
 /// simulator (a round trip of 100 ms, jitter 20, loss 2 %), paced at the wall clock's 30 frames a second, every player clicking a walk
 /// every few seconds: the player's view of another (how far behind the host's copy her machine shows him, and how far off), the bytes a
 /// second the host sends each player, and the host's own network work a frame (its <c>Poll</c>: the wire read, the orders, the

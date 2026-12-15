@@ -51,20 +51,10 @@ public sealed class WalkNode
     /// <summary>The floor height above (or below) a point, from the surface's own plane.</summary>
     public float Height(float x, float y)
     {
-        float z = (Plane.Dist - Plane.Normal.X * x - Plane.Normal.Y * y) / Plane.Normal.Z;
-        return Ground is { } ground ? ground(x, y, z) : z;
+        return (Plane.Dist - Plane.Normal.X * x - Plane.Normal.Y * y) / Plane.Normal.Z;
     }
 
-    /// <summary>
-    /// A cell level's true ground (ours, <c>Levels.Cells.CellStream.HeightOn</c>): given the point and the
-    /// plane's height there, the height of the navigation mesh's detail triangles at the point and then of
-    /// the collision triangles nearest that -- the plane through a navigation polygon's corners is only a
-    /// fit and can be metres off the ground inside it -- and, off the polygon's outline, of its nearest
-    /// edge. Null on a 1.1 level, whose surfaces are their planes.
-    /// </summary>
-    public Func<float, float, float, float>? Ground { get; init; }
-
-    /// <summary>Whether a point, seen from above, is on this piece of ground.</summary>
+    /// <summary>Returns whether a point, seen from above, is on this piece of ground.</summary>
     public bool Contains(Vector2 p)
     {
         if (p.X < Min.X || p.X > Max.X || p.Y < Min.Y || p.Y > Max.Y) return false;
@@ -101,7 +91,7 @@ public sealed partial class WalkMap
     /// directly — the enemy's repositioning, for one: a ray cast straight down from
     /// <see cref="RayAbove"/> units over the point, <see cref="RayLength"/> long, stopping at the first
     /// walkable surface it meets. So the ground may be up to 50 above the point and 90 below it —
-    /// a wider window than <see cref="Reach"/>, which is ours. This is the walk map's stand-in for
+    /// a wider window than <see cref="Reach"/>, which is Vitomir's own. This is the walk map's stand-in for
     /// that ray (the highest ground in the window, by the walk map's own inside test); a route's
     /// step asks the engine's ray itself (<see cref="Ray"/>).
     /// </summary>
@@ -109,10 +99,10 @@ public sealed partial class WalkMap
 
     /// <summary>
     /// The same ray cast for <paramref name="owner"/>, whose body decides how long it is (the ray's
-    /// branch on the body's shape): a **sphere**'s is its radius more, a **box**'s is
+    /// branch on the body's shape): a <b>sphere</b>'s is its radius more, a <b>box</b>'s is
     /// longer by as far as the box hangs below the thing's position (140 less the box's
     /// lowest z), and anything else's is the plain <see cref="RayLength"/>. A level exit is
-    /// a box centred halfway up its doorway, so its ray reaches the doorstep under it.
+    /// a box centered halfway up its doorway, so its ray reaches the doorstep under it.
     /// </summary>
     public int Beneath(Vector3 at, WorldThing owner) => Find(at, RayLengthOf(owner) - RayAbove, RayAbove);
 
@@ -143,7 +133,7 @@ public sealed partial class WalkMap
     /// <summary>
     /// How far above or below a walker a wall has to be before it is somebody else's problem. The
     /// tunnels, the factories and the towers stack corridors over one another, and without this a
-    /// wall three storeys up blocks the floor below it — which is what it did until Josef's Tunnels
+    /// wall three floors up blocks the floor below it — which is what it did until Josef's Tunnels
     /// turned out to be 1% walkable.
     /// </summary>
     public const float SameFloor = 64f;
@@ -160,13 +150,10 @@ public sealed partial class WalkMap
     readonly Dictionary<(int X, int Y), List<int>> grid = [];
     /// <summary>The level the map was built from, for the engine's own ground ray (<see cref="Stride"/>).</summary>
     readonly NilLevel level;
-    /// <summary>The cell level this map's ground is the navigation mesh of, or null for a 1.1 level (ours).</summary>
-    readonly Levels.Cells.CellLevel? cells;
 
     public WalkMap(NilLevel level)
     {
         this.level = level;
-        cells = Levels.Cells.CellLevel.Of(level);             // a cooked cell level (ours); null for every 1.1 level
         var nodes = new WalkNode?[level.PathNodes.Length];
         int vertical = 0;
         for (int si = 0; si < level.Sectors.Length; si++)
@@ -190,7 +177,7 @@ public sealed partial class WalkMap
                 nodes[index] = new WalkNode
                 {
                     Index = index, Sector = si, Surface = fi, Outline = outline, Plane = plane,
-                    Min = min, Max = max, Ground = cells is null ? null : cells.Floor,
+                    Min = min, Max = max,
                     Neighbours = [.. level.PathNodes[index].Links.Select(l => (int)l.Target)
                                        .Where(t => t >= 0 && t < nodes.Length)],
                 };
@@ -213,25 +200,24 @@ public sealed partial class WalkMap
         // Which edges are walls can only be answered once every node is in the grid, because the
         // question is "is there ground on the other side of this edge".
         foreach (var node in Nodes) if (node.Outline.Length > 0) node.Walls = FindWalls(node);
-        cells?.Attach(this);                                  // a cell level puts its loaded cells' ground in (ours, Restream)
     }
 
     /// <summary>
     /// Joins two pieces of ground that only touch through a surface nobody can stand on.
     ///
-    /// A staircase in this data is not tread-tread-tread: each tread is linked to the **riser**
+    /// A staircase in this data is not tread-tread-tread: each tread is linked to the <b>riser</b>
     /// between it and the next, and the riser is a Walk-flagged surface standing on its edge. Those
     /// are the 7,817 sideways-facing nodes this map leaves out, so without this a walker reaches
     /// the foot of a step and can go no further. The engine has no such gap — its route builder
     /// drops exactly these nodes from the route (they are the ones the level compiler flags
     /// pass-through) and its walker steps straight over them — so bridging
-    /// them here is what makes our map agree with the engine's graph rather than a rule of our own.
+    /// them here is what makes Vitomir's map agree with the engine's graph rather than a rule of Vitomir's own.
     ///
-    /// A **run** of them is followed, not just one. A single riser is the common case, but the
+    /// A <b>run</b> of them is followed, not just one. A single riser is the common case, but the
     /// shipped levels also stack two sideways surfaces back to back where a step meets a threshold
     /// — the haven's cellar hangs off exactly one such join, and bridging only one hop left 43 of
     /// its 57 pieces of ground unreachable while the engine's own graph reached all of them.
-    /// Following the run to any depth costs nothing, because reaching a bridged neighbour still has
+    /// Following the run to any depth costs nothing, because reaching a bridged neighbor still has
     /// to pass <see cref="Land"/>: the walker must be standing over that piece of ground and within
     /// <see cref="Reach"/> of its height. The bridge says *these two are adjacent*, not *you may
     /// teleport there*.
@@ -275,7 +261,7 @@ public sealed partial class WalkMap
     /// opens the wall — which is what it did until this was measured.
     ///
     /// Stepping past a point and looking for ground is what decides it, which does not care how the
-    /// outline was wound, whether the neighbour is in the link list, or whether it is even in the
+    /// outline was wound, whether the neighbor is in the link list, or whether it is even in the
     /// same sector.
     /// </summary>
     (Vector2 A, Vector2 B)[] FindWalls(WalkNode node)
@@ -322,8 +308,8 @@ public sealed partial class WalkMap
 
     /// <summary>
     /// The ground under a script's point, tested the way the floor probe tests it: by the point's
-    /// distance above each surface's own plane, where a point **within 1e-5 of the plane counts as on
-    /// it** (<c>_DAT_004eb760</c>) — so a point a hair under the floor, as a keyframe laid exactly on
+    /// distance above each surface's own plane, where a point <b>within 1e-5 of the plane counts as on
+    /// it</b> (<c>_DAT_004eb760</c>) — so a point a hair under the floor, as a keyframe laid exactly on
     /// it can come out, is not refused as below — and one no more than <paramref name="reach"/> above
     /// it, straight down. The highest such surface, or −1. <see cref="Find"/> has no such allowance,
     /// and refused the running woman of NQTR_11_1 her last keyframe.
@@ -376,7 +362,7 @@ public sealed partial class WalkMap
     /// <summary>
     /// The piece of ground under a point at any height — whichever of those the point stands over has
     /// its floor nearest the point's own height — or −1 when there is none at all. For a harness
-    /// that names only where on the map, not which storey (`--start x,y`).
+    /// that names only where on the map, not which floor (`--start x,y`).
     /// </summary>
     public int Nearest(Vector3 at)
     {
@@ -400,7 +386,7 @@ public sealed partial class WalkMap
     /// <summary>
     /// Walks from <paramref name="from"/> towards <paramref name="to"/>, staying on the ground.
     /// A move that leaves the current surface is accepted when it lands on a surface next to it, or
-    /// when it is over the gap a riser leaves before one (<see cref="Across"/>, ours); one that
+    /// when it is over the gap a riser leaves before one (<see cref="Across"/>, Vitomir's own); one that
     /// leaves the ground altogether is retried along each axis on its own, which is what makes a
     /// walker slide along a wall instead of sticking to it. The keyboard's step alone (driving).
     /// </summary>
@@ -437,15 +423,15 @@ public sealed partial class WalkMap
     public Vector3 Clear(Vector3 at, float radius) => ClearOf(at, radius);
 
     /// <summary>
-    /// **The engine's own step for a walker on a route** (the walker's step, then
+    /// The engine's own step for a walker on a route (the walker's step, then
     /// `simThing::SetPosition`) — which, unlike <see cref="Move"/>, never asks about the
     /// ground at all. The walker goes to exactly where the leg puts it, provided no *thing* is in
     /// the way (<paramref name="fits"/>; the body test keeps only the thing results). Then the surface:
-    /// the one it had is kept while the point is **over it by the engine's own inside test**
-    /// (<see cref="Over"/>); otherwise the ground is looked for with **the engine's ray**
+    /// the one it had is kept while the point is <b>over it by the engine's own inside test</b>
+    /// (<see cref="Over"/>); otherwise the ground is looked for with <b>the engine's ray</b>
     /// — the sweep straight down from 50 above (<see cref="WorldSweep.Ground"/>), from
     /// the sector the new point is in (the sector search with <paramref name="sector"/>, the walker's own,
-    /// as the hint) — and, **when nothing is found, the old one is kept**. The height is that
+    /// as the hint) — and, <b>when nothing is found, the old one is kept</b>. The height is that
     /// surface's plane at the new point, however far outside its outline the point now is.
     ///
     /// The case is the first monastery's: Wilhem, sent
@@ -455,11 +441,11 @@ public sealed partial class WalkMap
     /// <see cref="Move"/> found no ground under the edge, called it a wall, and he stood at the
     /// foot of the stairs until Christof came back down.
     ///
-    /// <b>Ours, on a cell level:</b> the rule is the same, but a piece of ground there is a navigation
+    /// <b>Vitomir's own, on a cell level:</b> the rule is the same, but a piece of ground there is a navigation
     /// polygon and its height is the ground's, not its plane's (<see cref="WalkNode.Ground"/>): a walker
     /// kept on a polygon it is no longer over stays at the height of that polygon's nearest edge.
     ///
-    /// <b>Ours:</b> a walk-flagged surface the ray finds that is no piece of this map (one steeper
+    /// <b>Vitomir's own:</b> a walk-flagged surface the ray finds that is no piece of this map (one steeper
     /// than <see cref="MinFloorNormalZ"/>, or with no path node) counts as nothing found, since a
     /// walker here stands on a piece of the map; 1.1 would stand on it.
     /// </summary>
@@ -481,15 +467,14 @@ public sealed partial class WalkMap
     /// <summary>
     /// The over-surface test on a piece of ground's own surface — `SetPosition`'s "is the point still over the
     /// surface it had": the point projected onto the plane's two largest axes and inside
-    /// every edge, **an edge itself counting as inside** (only a negative cross product is out), and
+    /// every edge, <b>an edge itself counting as inside</b> (only a negative cross product is out), and
     /// the polygon taken to be convex (<see cref="Pick.Inside"/>). <see cref="WalkNode.Contains"/>,
-    /// the crossing count, is ours and answers the rest of this class.
+    /// the crossing count, is Vitomir's and answers the rest of this class.
     /// </summary>
     public bool Over(int node, Vector3 at)
     {
         if (!IsGround(node)) return false;
         var n = Nodes[node];
-        if (cells is not null) return n.Contains(new Vector2(at.X, at.Y));   // a cell level's ground is its own polygons (ours)
         var sector = level.Sectors[n.Sector];
         var surface = sector.Surfaces[n.Surface];
         return Pick.Inside(sector, surface, sector.SurfacePlanes[surface.Plane], at);
@@ -503,8 +488,6 @@ public sealed partial class WalkMap
     /// </summary>
     public int Ray(Vector3 feet, int sector = -1)
     {
-        // A cell level has no collision tree to cast in; its ray is the map's own look straight down (ours).
-        if (cells is not null) return Beneath(feet);
         int hint = SectorSearch.Find(level, feet, sector);
         if (WorldSweep.Ground(level, hint, feet) is not { } met) return -1;
         int index = level.Sectors[met.Sector].Surfaces[met.Surface].PathNode;
@@ -539,7 +522,7 @@ public sealed partial class WalkMap
     }
 
     /// <summary>
-    /// Whether a walker that wide stands clear of every wall here. False in a gap too narrow for
+    /// Returns whether a walker that wide stands clear of every wall here. False in a gap too narrow for
     /// it — which is how a doorway a character cannot fit through announces itself.
     /// </summary>
     public bool Fits(Vector3 at, float radius)
@@ -556,7 +539,7 @@ public sealed partial class WalkMap
         return true;
     }
 
-    /// <summary>Whether a wall belonging to a piece of ground is on the same storey as a walker.</summary>
+    /// <summary>Returns whether a wall belonging to a piece of ground is on the same floor as a walker.</summary>
     bool OnThisFloor(int node, Vector2 wallPoint, float z) =>
         MathF.Abs(Nodes[node].Height(wallPoint.X, wallPoint.Y) - z) <= SameFloor;
 
@@ -583,7 +566,7 @@ public sealed partial class WalkMap
     /// The ground a point lands on: the one it is over, or one next to it — and when it is over
     /// more than one, whichever sits closest to the height the step was aiming at.
     ///
-    /// The height is what makes stairs work. A route's waypoints sit **on** the shared edge between
+    /// The height is what makes stairs work. A route's waypoints sit <b>on</b> the shared edge between
     /// two treads, so both treads contain the point and preferring the one already stood on would
     /// leave the walker at the bottom of the step for ever. The engine has the same problem and
     /// solves it the same way: its move is three-dimensional, and `simThing::SetPosition` then
@@ -613,6 +596,24 @@ public sealed partial class WalkMap
 
     Vector3 Ground(int node, Vector3 at) =>
         IsGround(node) ? new Vector3(at.X, at.Y, Nodes[node].Height(at.X, at.Y)) : at;
+
+    /// <summary>
+    /// Returns which pieces of ground a walker standing on <paramref name="from"/> can get to over the ground's links (Vitomir's own, for the developer
+    /// window's Reachable Ground): a flood over <see cref="WalkNode.Neighbours"/>, ground only, so a piece left unmarked is an island no
+    /// step reaches. Indexed as <see cref="Nodes"/>; all false when <paramref name="from"/> is not ground.
+    /// </summary>
+    public bool[] Reachable(int from)
+    {
+        var seen = new bool[Nodes.Length];
+        if (!IsGround(from)) return seen;
+        var queue = new Queue<int>();
+        seen[from] = true;
+        queue.Enqueue(from);
+        while (queue.Count > 0)
+            foreach (int n in Nodes[queue.Dequeue()].Neighbours)
+                if (IsGround(n) && !seen[n]) { seen[n] = true; queue.Enqueue(n); }
+        return seen;
+    }
 
     /// <summary>How many pieces of ground there are, ignoring the gaps.</summary>
     public int Count => Nodes.Count(n => n.Outline.Length > 0);

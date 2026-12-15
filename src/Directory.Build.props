@@ -18,7 +18,7 @@
     it) the line is the release version alone.
   -->
   <PropertyGroup>
-    <Version>1.2.0</Version>
+    <Version>2.0.0</Version>
   </PropertyGroup>
   <!--
     The notice after the version line where a player sees it (the game's main menu, the launcher's footer and About):
@@ -107,11 +107,15 @@
   </PropertyGroup>
 
   <!--
-    The plain test run leaves out the timing tests (the README's "Build, test and run"). A test that holds a
-    wall-clock figure to a bound is marked [Trait("Category", "Timing")]; `dotnet test Vitomir.slnx` runs all ten test
-    assemblies at once, and under that load the figure measures the others' work too (HitVolumeTests once measured 21.76 µs
-    against its 20 µs bound so, 1.98 µs alone). They run by a second command of their own, one assembly after another and one
-    test after another (`-m:1` and Timing.runsettings).
+    The plain test run leaves out three groups (the README's "Build, test and run", "The groups"):
+    - the timing tests, [Trait("Category", "Timing")]: a test that holds a wall-clock figure to a bound; `dotnet test
+      Vitomir.slnx` runs all the test assemblies at once, and under that load the figure measures the others' work too
+      (HitVolumeTests once measured 21.76 µs against its 20 µs bound so, 1.98 µs alone). They run by a command of their own,
+      one assembly after another and one test after another (`-m:1` and Timing.runsettings).
+    - the new bodies' tests, [Trait("Category", "Bodies")]: the new movement, combat and crowds (a third of the run's work),
+      run by the filter "Category=Bodies" when a batch touches them, and at each step's end and before a release.
+    - the tools, [Trait("Category", "Tool")]: still-makers and measuring jobs that do something only when their environment
+      setting names a folder or file, run by the filter "Category=Tool" and that setting.
 
     This is the filter `dotnet test` takes when it is given none: the command line's filter arrives as the global property
     VSTestTestCaseFilter, which this condition then leaves alone, so a FullyQualifiedName~ line runs what it names exactly as
@@ -119,6 +123,25 @@
     on top of the command line's, so a named timing test would not run.)
   -->
   <PropertyGroup>
-    <VSTestTestCaseFilter Condition="'$(VSTestTestCaseFilter)' == ''">Category!=Timing</VSTestTestCaseFilter>
+    <VSTestTestCaseFilter Condition="'$(VSTestTestCaseFilter)' == ''">Category!=Timing&amp;Category!=Bodies&amp;Category!=Tool</VSTestTestCaseFilter>
   </PropertyGroup>
+
+  <!--
+    A test run shows no box: every test assembly (a project whose name ends in .Tests) compiles TestRunsShowNoBoxes.cs, which
+    sets VITOMIR_NO_BOXES=1 for its process as it loads, so a program a test starts keeps its errors in its log and output
+    rather than in a box that waits for a click (the README's "Build, test and run").
+  -->
+  <ItemGroup Condition="$(MSBuildProjectName.EndsWith('.Tests'))">
+    <Compile Include="$(MSBuildThisFileDirectory)TestRunsShowNoBoxes.cs" Link="TestRunsShowNoBoxes.cs" />
+  </ItemGroup>
+
+  <!--
+    A test run of the Classic game's has the platform's services: the test assemblies of the engine, its renderer, its scripts
+    and the Classic module compile TestRunsHaveThePlatformsServices.cs, which hands the engine the services the program offers
+    at its door (the network, the films, streamer mode, the setup, the release) as they load, as vitomir-tools does as it
+    starts (since 2.0 the engine reaches the platform through its API alone).
+  -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Vitomir.Engine.Tests' Or '$(MSBuildProjectName)' == 'Vitomir.Render.Tests' Or '$(MSBuildProjectName)' == 'Vitomir.Scripting.Tests' Or '$(MSBuildProjectName)' == 'Vitomir.Modules.Classic.Tests'">
+    <Compile Include="$(MSBuildThisFileDirectory)TestRunsHaveThePlatformsServices.cs" Link="TestRunsHaveThePlatformsServices.cs" />
+  </ItemGroup>
 </Project>

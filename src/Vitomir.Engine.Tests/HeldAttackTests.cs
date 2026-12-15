@@ -10,7 +10,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Holding the left button repeats the attack**. Holding down the left button counts
+/// Holding the left button repeats the attack. Holding down the left button counts
 /// as auto repeat attack in the base game. The end of a swing waits out the
 /// busy time the strike set — the attack's RELOADTIME, over the attack speed for a swing —
 /// and then orders the attack again at whatever is under the pointer, or cancels. 1.1's click
@@ -70,7 +70,7 @@ public class HeldAttackTests
     }
 
     /// <summary>
-    /// **The Fix <c>heldattack</c>**: 1.1 asks the held button only at a swing's end, so an attack held through a cast (busy,
+    /// The Fix <c>heldattack</c>: 1.1 asks the held button only at a swing's end, so an attack held through a cast (busy,
     /// doing nothing) or a flinch is never made. Off, as 1.1: free again, the character stands. On: the attack starts on the
     /// tick it is free, the asked attack (Shift's second) with it, and again after a flinch; let go, nothing.
     /// </summary>

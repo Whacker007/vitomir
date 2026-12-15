@@ -7,14 +7,14 @@ namespace Vitomir.Engine.Particles;
 
 
 /// <summary>
-/// **Trail** (kind 5: <c>arrowTrail</c> on every arrow and bolt, and the blade trails). Every
-/// <c>birthrate</c> milliseconds the emitter lays one **segment** — its <c>startpos</c> and
+/// Trail (kind 5: <c>arrowTrail</c> on every arrow and bolt, and the blade trails). Every
+/// <c>birthrate</c> milliseconds the emitter lays one <b>segment</b> — its <c>startpos</c> and
 /// <c>endpos</c> turned into the thing's frame, so a line across the thing where it is now — and
 /// each segment fades from 1 to 0 over <c>lifespan</c>. Drawn oldest first, consecutive segments
-/// are joined into a ribbon of quads, coloured from <c>endcolor</c> to <c>startcolor</c> by life and
+/// are joined into a ribbon of quads, colored from <c>endcolor</c> to <c>startcolor</c> by life and
 /// textured across from start (u 0) to end (u 1) and along by life (v).
 ///
-/// Unlike the particle kinds it lays **at most one segment a frame** and catches up on nothing: the
+/// Unlike the particle kinds it lays <b>at most one segment a frame</b> and catches up on nothing: the
 /// next is due <c>birthrate × particleLOD</c> after now, not after the last one was due.
 /// It lays only while it has a thing and, unless its flags have bit 1, only while the thing is
 /// attached to a character swinging an attack marked <c>STRIKETRAIL</c> (<see cref="Swinging"/>).

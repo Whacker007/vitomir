@@ -18,7 +18,7 @@ public sealed partial class CodexScenes
     /// A place's chapter has been swapped (<see cref="Location.SwapChapter"/>). The place the party
     /// is in has its old chapter's scripts freed and its new chapter's made and told `created` now;
     /// a place kept loaded while the party is elsewhere has the old ones freed now and the new ones
-    /// made as the party next comes (<see cref="Location.AwaitingScripts"/>, ours — Vitomir's natives
+    /// made as the party next comes (<see cref="Location.AwaitingScripts"/>, Vitomir's own — Vitomir's natives
     /// act on the place the party is in). A place with no scripts yet has nothing to free.
     /// </summary>
     public void Swapped(ChapterSwap swap)
@@ -45,7 +45,7 @@ public sealed partial class CodexScenes
         if (!kept.TryGetValue(place, out var k)) return;
         foreach (var l in k.Live.Where(l => gone.Contains(l.Thing)).ToArray())
         {
-            k.Timers.RemoveAll(t => t.Guid == l.Guid);
+            timers.RemoveAllIn(place, t => t.Guid == l.Guid);
             k.ScriptThing.Remove(l.Guid);
             Freed(l.Guid, place);
         }

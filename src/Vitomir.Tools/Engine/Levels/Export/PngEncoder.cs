@@ -6,7 +6,7 @@ using System.IO.Compression;
 namespace Vitomir.Engine.Levels.Export;
 
 /// <summary>
-/// A minimal PNG writer for the exporter (ours): 8-bit RGBA, rows top first, no filtering. The
+/// A minimal PNG writer for the exporter (Vitomir's own): 8-bit RGBA, rows top first, no filtering. The
 /// renderer has its own (`Vitomir.Render.Png`), which the engine cannot reach.
 /// </summary>
 public static class PngEncoder

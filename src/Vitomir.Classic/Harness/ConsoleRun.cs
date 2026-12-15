@@ -6,7 +6,7 @@ using Vitomir.Engine.Ui;
 namespace Vitomir;
 
 /// <summary>
-/// <c>--console-run "line;line"</c> in a **windowed** run (ours). Earlier, only a headless
+/// <c>--console-run "line;line"</c> in a <b>windowed</b> run (Vitomir's own). Earlier, only a headless
 /// still ran the lines — its one frame is drawn after them — and a windowed run read the flag only
 /// to let the grave key open the console, so a <c>--load SP3 --console-run "sethide 3"</c> did
 /// nothing that could be seen. Here they run through the same <see cref="DevConsole.Run"/> a typed line
@@ -14,7 +14,7 @@ namespace Vitomir;
 /// screen, since a film stops the game and a line run under it would be spent before the player
 /// sees the place.
 ///
-/// **Why that frame.** By then the place has been simulated and drawn and its scripts have heard
+/// <b>Why that frame.</b> By then the place has been simulated and drawn and its scripts have heard
 /// `beginscene`, and — the reason it is not the harness's tenth — every particle emitter registered
 /// before the first portal walk gave the renderer a view has dropped out of the 128-slot live list
 /// (<see cref="Engine.Particles.ParticleSystem.UnseenFrames"/>). Where Christof stands in
@@ -34,7 +34,7 @@ sealed class ConsoleRun(string[] lines)
     }
 
     /// <summary>
-    /// The frame the lines run on, once the place is up (ours). 70, past the particle list's
+    /// The frame the lines run on, once the place is up (Vitomir's own). 70, past the particle list's
     /// 60-frame drop-out, because the first frame had filled the list with every flame in the place;
     /// the first frame registers only what its walk reaches (<c>ParticleSystem.AwaitingWalk</c>),
     /// and a `damageme` fire in Monastery 1 finds its slots at frame 10.
@@ -45,7 +45,7 @@ sealed class ConsoleRun(string[] lines)
     int at = -1;
 
     /// <summary>
-    /// Runs the lines when their frame has come. **`wait n`** (ours) holds the lines after it back
+    /// Runs the lines when their frame has come. <b>`wait n`</b> (Vitomir's own) holds the lines after it back
     /// for n frames, so a run can jump somewhere and act there once the place is up:
     /// <c>--console-run "jump Monastery 0;wait 300;addthing Skel_Bow"</c>.
     /// </summary>

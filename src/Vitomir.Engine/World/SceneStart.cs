@@ -9,22 +9,22 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.World;
 
 /// <summary>
-/// **What a scene's start does before anything else of it** (every journey, jump, teleport,
+/// What a scene's start does before anything else of it (every journey, jump, teleport,
 /// new chronicle and load ends in it), the parts earlier batches had not built:
 /// <list type="bullet">
-/// <item>**the frame clock starts again from now** (the clock's last frame
+/// <item><b>the frame clock starts again from now</b> (the clock's last frame
 /// set to <c>timeGetTime</c>), so the time the place took to load is no frame's step — the next frame
 /// is measured from the scene's start, not from the frame before the journey. With a frame allowed a
 /// second (<see cref="FrameStep"/>), without it every journey would begin with a second of play at
 /// once;</item>
-/// <item>**the game's pause is cleared**  — the Pause key's, and
+/// <item><b>the game's pause is cleared</b>  — the Pause key's, and
 /// anything else's that set it — so a place is always entered running;</item>
-/// <item>**the render view's far clip** is set from the scene in force, the chapter scene's or else the
+/// <item><b>the render view's far clip</b> is set from the scene in force, the chapter scene's or else the
 /// world scene's: its <c>RENDERINFO_ZCLIP</c>, or
 /// <b>10,000</b> when that is 0; a place with no
 /// scene leaves it as it was. Vitomir set it only when it made a camera, which a journey with a player
 /// never does, so the far clip of the first place followed the party everywhere;</item>
-/// <item>**every floating text is taken down** (with the end text's pointer
+/// <item><b>every floating text is taken down</b> (with the end text's pointer
 /// dropped first), so a chapter title still fading from the last place goes at once; a place
 /// with no scene takes down only the end text — <see cref="EndTextHold.SceneStarted"/>.</item>
 /// </list>

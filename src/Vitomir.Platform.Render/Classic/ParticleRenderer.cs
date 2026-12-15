@@ -15,34 +15,34 @@ namespace Vitomir.Platform.Render.Classic;
 /// as `rlDirect.dll`'s particle entry draws it (called from each
 /// kind's draw).
 ///
-/// **A sprite is a square facing the camera.** Its four corners are its centre ± its size along
+/// <b>A sprite is a square facing the camera.</b> Its four corners are its center ± its size along
 /// the camera's right and ± its size along the camera's up (the camera matrix's rows 0 and 2),
 /// so a size is half the square's width; nothing turns it or stretches it. The
 /// corners are, in order, (−right −up), (−right +up), (+right +up), (+right −up) with texture
-/// coordinates (0,0), (0,1), (1,1), (1,0) and the sprite's colour on all four, drawn as two
+/// coordinates (0,0), (0,1), (1,1), (1,0) and the sprite's color on all four, drawn as two
 /// triangles (0,1,2) and (0,2,3). The renderer transforms them itself and hands Direct3D
 /// screen-space vertices (FVF 0x144); here the level shader does the transforming.
 ///
-/// **In the material's second mode.** The renderer draws a material with no <c>pass</c> lines in the
+/// <b>In the material's second mode.</b> The renderer draws a material with no <c>pass</c> lines in the
 /// mode of its layer, the second — <see cref="DrawPlan.ForParticle"/>: <c>addparticle</c> for an
 /// <c>addblend</c> material like the fire sprites, <c>blendparticle</c> for a plain one like the
 /// smoke — with its current texture and its layer-0 slide. Both modes test depth and do not write
 /// it, and neither culls. A material with <c>pass</c> lines goes through the pass list (whose
-/// details are not known): ours draws each of its passes in turn, as a surface's are drawn. No material a built
+/// details are not known): Vitomir's draws each of its passes in turn, as a surface's are drawn. No material a built
 /// kind uses has any.
 ///
-/// **Last in the world pass, unsorted.** The world draw does the particles after every surface and thing,
+/// <b>Last in the world pass, unsorted.</b> The world draw does the particles after every surface and thing,
 /// emitter by emitter in the order of the live list, each emitter's particles in array order — no
 /// sort by distance, so a far flame drawn after a near one can show through it where the modes
 /// blend. Here they go after the translucent batches.
 ///
-/// **A trail** (slot 0x20) is a ribbon: each segment gives
+/// <b>A trail</b> (slot 0x20) is a ribbon: each segment gives
 /// two vertices, its start at u 0 and its end at u 1, both at v = its life, and each two consecutive
 /// segments are joined by the triangles (2i, 2i+1, 2i+3) and (2i, 2i+3, 2i+2) — which is one quad
 /// each, so the trails go through the same quad buffer as the sprites, after them.
 ///
-/// **A shock ring or a pad** is a square in its
-/// own frame's X/Y plane, laid out by the engine side as a quad; **a rain streak** is
+/// <b>A shock ring or a pad</b> is a square in its
+/// own frame's X/Y plane, laid out by the engine side as a quad; <b>a rain streak</b> is
 /// laid out here, because its width runs along the camera's right. All
 /// three entries pick the material's mode the same way.
 ///
@@ -128,15 +128,7 @@ public sealed unsafe class ParticleRenderer : IDisposable
         count = sprites.Count + quads.Count + streaks.Count;
         batches.AddRange(particles.Batches);
 
-        uint bytes = (uint)(count * 4 * sizeof(SceneVertex));
-        var map = SDL_MapGPUTransferBuffer(gpu.Device, transfer, true);
-        fixed (SceneVertex* src = vertices) Buffer.MemoryCopy(src, (void*)map, bytes, bytes);
-        SDL_UnmapGPUTransferBuffer(gpu.Device, transfer);
-        var copy = SDL_BeginGPUCopyPass(cmd);
-        var from = new SDL_GPUTransferBufferLocation { transfer_buffer = transfer, offset = 0 };
-        var to = new SDL_GPUBufferRegion { buffer = vertexBuffer, offset = 0, size = bytes };
-        SDL_UploadToGPUBuffer(copy, &from, &to, true);
-        SDL_EndGPUCopyPass(copy);
+        gpu.UploadCycled(cmd, transfer, vertexBuffer, vertices.AsSpan(0, count * 4));
         return true;
     }
 
@@ -203,7 +195,7 @@ public sealed unsafe class ParticleRenderer : IDisposable
         { texture = texture, sampler = world.SamplerFor(state.Address == Address.Clamp, state.Mipmaps && !noMip) };
         bindings[1] = new SDL_GPUTextureSamplerBinding { texture = world.White, sampler = world.ClampSampler };
         SDL_BindGPUFragmentSamplers(pass, 0, bindings, 2);
-        // The vertex colour is the particle's colour, so the draw is not "fully lit".
+        // The vertex color is the particle's color, so the draw is not "fully lit".
         var prm = world.Params(state, slide: slide);
         SDL_PushGPUFragmentUniformData(cmd, 0, (nint)(&prm), (uint)sizeof(WorldRenderer.MaterialParams));
         int first = b.Run switch

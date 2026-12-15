@@ -1,8 +1,8 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The borderless window (ours; `Platform.Windowing.Borderless` has the rules and the arithmetic).
+// The borderless window (Vitomir's own; `Platform.Windowing.Borderless` has the rules and the arithmetic).
 // This file is the part that asks SDL: the displays' whole bounds, the window made without decorations and
-// put at the centre, and whether it has the focus.
+// put at the center, and whether it has the focus.
 using SDL;
 using Vitomir.Platform.Windowing;
 using static SDL.SDL3;
@@ -11,7 +11,7 @@ namespace Vitomir.Platform.Render.Windowing;
 
 /// <summary>
 /// Makes the game's window with no title bar at the size <c>[window] borderless</c> or <c>--borderless</c>
-/// names, at the centre of its display's whole bounds (<see cref="Open"/>, from
+/// names, at the center of its display's whole bounds (<see cref="Open"/>, from
 /// <see cref="WindowPlaceHost.Open"/>), and keeps it above every other window, the task bar included,
 /// while it has the input focus (<see cref="Tick"/>, once a frame). Nothing here is written to
 /// <c>vitomir.ini</c>.
@@ -35,7 +35,7 @@ static unsafe class BorderlessHost
 
     /// <summary>
     /// The window: no decorations, not resizable, its inside <paramref name="size"/> (cut to the display's
-    /// when the display is smaller), at the centre of the whole bounds of the display the window was last
+    /// when the display is smaller), at the center of the whole bounds of the display the window was last
     /// kept on, else the primary one — placed before it is first shown. Says where it went, and its size in
     /// pixels when that is not its size.
     /// </summary>
@@ -79,7 +79,7 @@ static unsafe class BorderlessHost
         onTop = want;
     }
 
-    /// <summary>Every connected display with its whole bounds (<c>SDL_GetDisplays</c>, <c>SDL_GetDisplayBounds</c>).</summary>
+    /// <summary>Returns every connected display with its whole bounds (<c>SDL_GetDisplays</c>, <c>SDL_GetDisplayBounds</c>).</summary>
     static List<DisplayBounds> Displays()
     {
         var list = new List<DisplayBounds>();

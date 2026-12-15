@@ -6,7 +6,7 @@ using System.Numerics;
 
 namespace Vitomir.Engine.World;
 
-/// <summary>Which of the free camera's commands are held this frame: the host reads the key bindings into it (ours).</summary>
+/// <summary>Which of the free camera's commands are held this frame: the host reads the key bindings into it (Vitomir's own).</summary>
 [Flags]
 public enum FreeKeys
 {
@@ -18,18 +18,18 @@ public enum FreeKeys
     Level = 1 << 12,
     /// <summary>1.1's Shift (either Shift, set at the top of the frame input); Vitomir's is the driving's run key.</summary>
     Fast = 1 << 13,
-    /// <summary>Ours, <c>[qol] driving</c> only: the view level with the horizon, on the frame it goes down.</summary>
+    /// <summary>Vitomir's own, <c>[qol] driving</c> only: the view level with the horizon, on the frame it goes down.</summary>
     LevelView = 1 << 14,
-    /// <summary>Ours, <c>[qol] driving</c> only: the drag look held, so the mouse's movement turns and tilts the view.</summary>
+    /// <summary>Vitomir's own, <c>[qol] driving</c> only: the drag look held, so the mouse's movement turns and tilts the view.</summary>
     Drag = 1 << 15,
 }
 
 /// <summary>
-/// **The free camera's keys** (camera mode 3): the camera flies where the
+/// The free camera's keys (camera mode 3): the camera flies where the
 /// keys say, from where it was and the way it was looking (the mode's update only builds the
 /// matrix from the eye and the angles as they stand).
 ///
-/// **1.1's steps** (<see cref="Fly"/>, with <c>[qol] driving</c> off), as in 1.1: each key
+/// <b>1.1's steps</b> (<see cref="Fly"/>, with <c>[qol] driving</c> off), as in 1.1: each key
 /// held adds a fixed rate, and the sums are multiplied by the frame's length on the pausable clock
 /// — no easing, no speed-up, nothing kept between frames.
 /// <list type="bullet">
@@ -49,7 +49,7 @@ public enum FreeKeys
 /// draws from it, so it changes nothing to be seen.</item>
 /// </list>
 ///
-/// **Ours, with <c>[qol] driving</c> on** (<see cref="Drive"/>; *"let's have it
+/// <b>Ours, with <c>[qol] driving</c> on</b> (<see cref="Drive"/>; *"let's have it
 /// behave like the driving camera"*, and after flying it: *"I want to have the camera fly directly at
 /// where it's pointing when W is used regardless of angle. S should go directly back … The up/down keys
 /// can move the camera up and down relative to where it's facing."*): the keys fly it along <em>the
@@ -77,16 +77,16 @@ public sealed class FreeCameraKeys
     public const float TurnRate = 90f;
     /// <summary>1.1's turn rate with Shift.</summary>
     public const float FastTurnRate = 180f;
-    /// <summary>The driving camera's key rate (ours for the free camera): the game camera's ±180 a second (<see cref="WorldCamera.TurnYaw"/>).</summary>
+    /// <summary>The driving camera's key rate (Vitomir's for the free camera): the game camera's ±180 a second (<see cref="WorldCamera.TurnYaw"/>).</summary>
     public const float DrivingTurnRate = 180f;
-    /// <summary>How far the driving free camera tips (ours): short of straight up or down.</summary>
+    /// <summary>How far the driving free camera tips (Vitomir's own): short of straight up or down.</summary>
     public const float DrivingPitchLimit = 89f;
-    /// <summary>The drag look's degrees a mickey (ours for the free camera): the game camera's swivel's, −0.5.</summary>
+    /// <summary>The drag look's degrees a mickey (Vitomir's for the free camera): the game camera's swivel's, −0.5.</summary>
     public const float DragRate = 0.5f;
 
     /// <summary>Whether the level key was down last frame: it acts on the frame it goes down, as its stamp does.</summary>
     bool levelWas = true;
-    /// <summary>Whether the level-view key was down last frame (ours: it acts on the frame it goes down, as Home does).</summary>
+    /// <summary>Whether the level-view key was down last frame (Vitomir's own: it acts on the frame it goes down, as Home does).</summary>
     bool levelViewWas = true;
 
     /// <summary>
@@ -138,7 +138,7 @@ public sealed class FreeCameraKeys
     }
 
     /// <summary>
-    /// Ours: driving's handling (see the class). The levels act first, then the move goes along the
+    /// Vitomir's own: driving's handling (see the class). The levels act first, then the move goes along the
     /// camera's axes as they stand, then the turns — the order 1.1's own step keeps.
     /// </summary>
     static void Drive(FreeCamera cam, FreeKeys held, float seconds, bool level, bool levelView, Vector2 mouse)

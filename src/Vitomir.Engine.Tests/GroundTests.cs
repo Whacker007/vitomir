@@ -20,7 +20,7 @@ public class GroundTests
     const string Sword = "broadsword", Potion = "potionhealth";
 
     /// <summary>
-    /// **An item template builds an item.** `Location.Build` fills `WorldThing.Item` for the three
+    /// An item template builds an item. `Location.Build` fills `WorldThing.Item` for the three
     /// item types exactly as it fills `Actor` for the two character types, and the two point at
     /// each other — which is the whole of the join.
     /// </summary>
@@ -44,7 +44,7 @@ public class GroundTests
     }
 
     /// <summary>
-    /// The round trip, and the thing this test exists to state: **the GUID does not change**.
+    /// The round trip, and the thing this test exists to state: <b>the GUID does not change</b>.
     /// A save experiment found exactly this from the other side — destroying a barrel
     /// allocated two GUIDs and picking up what it dropped allocated none.
     /// </summary>
@@ -74,7 +74,7 @@ public class GroundTests
     }
 
     /// <summary>
-    /// **Alt puts it on the cursor instead**, which is the pick-up's straight-to-hand branch and needs
+    /// Alt puts it on the cursor instead, which is the pick-up's straight-to-hand branch and needs
     /// all of: the steered character, an empty hand, and the modifier — *or* the inventory pane on
     /// screen, which is the other half of the same condition (see the modality test below).
     /// </summary>
@@ -101,7 +101,7 @@ public class GroundTests
     }
 
     /// <summary>
-    /// **A refused pick-up leaves the item where it was.** The cascade adds to the inventory as it
+    /// A refused pick-up leaves the item where it was. The cascade adds to the inventory as it
     /// searches, so a failure half way through could very easily lose the thing; it must not, and
     /// this is the test that says so.
     /// </summary>
@@ -128,7 +128,7 @@ public class GroundTests
     }
 
     /// <summary>
-    /// **`THING_FLAG_TARGETTED` and the untargeting**: two people walk towards the same sword, one of them
+    /// `THING_FLAG_TARGETTED` and the untargeting: two people walk towards the same sword, one of them
     /// gets there first, and the other stops rather than trudging on to an empty floor.
     /// </summary>
     [Fact]
@@ -166,7 +166,7 @@ public class GroundTests
     }
 
     /// <summary>
-    /// **A script can refuse either half.** `pickup` and `dropped` both return a boolean and a
+    /// A script can refuse either half. `pickup` and `dropped` both return a boolean and a
     /// false answer ends the gesture.
     /// </summary>
     [Fact]
@@ -190,7 +190,7 @@ public class GroundTests
     }
 
     /// <summary>
-    /// The **order**, not the transfer: the take walks first. And with **space** held the drop order
+    /// The <b>order</b>, not the transfer: the take walks first. And with <b>space</b> held the drop order
     /// skips the walk entirely — landing exactly where you clicked within arm's reach, and at the
     /// reach along that direction beyond it, which is `Repairs.DropLanding` and is the one place
     /// this engine deliberately does not do what 1.1 does.
@@ -263,10 +263,10 @@ public class GroundTests
     }
 
     /// <summary>
-    /// **A drawn batch names its thing by position, so the renderer must not be pointed at the live
-    /// list.** Taking something off the floor — or destroying anything — shortens
+    /// A drawn batch names its thing by position, so the renderer must not be pointed at the live
+    /// list. Taking something off the floor — or destroying anything — shortens
     /// <see cref="Location.Things"/> and shifts every index after it, which would draw each later
-    /// thing at its neighbour's transform. `Location.Drawn` is the array the mesh was built from
+    /// thing at its neighbor's transform. `Location.Drawn` is the array the mesh was built from
     /// and it never shifts; the objects in it are the same objects, so a thing that moves still
     /// draws where it is.
     ///
@@ -298,7 +298,7 @@ public class GroundTests
     }
 
     /// <summary>
-    /// **The crash found in the first minute of play.** Every per-frame stage walks
+    /// The crash found in the first minute of play. Every per-frame stage walks
     /// <see cref="Location.Things"/>, and the arrival of a ground order makes or unmakes a thing —
     /// so the drop added to the list the action stage was in the middle of enumerating and .NET
     /// threw. It was not specific to items: an effect tick that kills somebody spawns their
@@ -308,7 +308,7 @@ public class GroundTests
     /// The engine gets this for free twice over — its things are a linked list, and
     /// `THING_FLAG_REMOVE`'s own comment in `Codex.java` reads *"Remove object at start of next
     /// frame (for safe removals)"* — so deferring to a safe point is its answer too.
-    /// <see cref="Location.Snapshot"/> is ours.
+    /// <see cref="Location.Snapshot"/> is Vitomir's own.
     /// </summary>
     [Fact]
     public void An_order_arriving_inside_a_step_does_not_break_the_walk()
@@ -337,8 +337,8 @@ public class GroundTests
     }
 
     /// <summary>
-    /// **The base game's behaviour, which is the pick-up's condition read from the other
-    /// side**: without the inventory window open, an item clicked on the ground
+    /// The base game's behavior, which is the pick-up's condition read from the other
+    /// side: without the inventory window open, an item clicked on the ground
     /// to pick up goes to the inventory by itself if there is space; if there is not, it
     /// goes to the cursor buffer.
     ///
@@ -378,7 +378,7 @@ public class GroundTests
     }
 
     /// <summary>
-    /// **The vanishing letter, end to end.** Take it to the cursor off the floor, put it in the
+    /// The vanishing letter, end to end. Take it to the cursor off the floor, put it in the
     /// quick-use belt through the pane, and it has to be somewhere both the strip and the save can
     /// see it: in the character's inventory list, at that cell, owned by them and held by nobody.
     /// </summary>
@@ -409,12 +409,12 @@ public class GroundTests
     }
 
     /// <summary>
-    /// **The animation stage indexes by position too, and it is the worse of the two.** An
+    /// The animation stage indexes by position too, and it is the worse of the two. An
     /// `AnimatedThing` names its thing by the slot the mesh builder recorded, so reading the *live*
     /// list advances the wrong thing's animation once anything has left the world — and because
     /// `Simulation.Land` is driven off the `Strike` tag that walk crosses, a blow would land on
     /// whoever shifted into the slot. The renderer's version of this was found first and fixed;
-    /// this one survived the same batch because nothing was looking at it.
+    /// this one survived longer because nothing was looking at it.
     /// </summary>
     [Fact]
     public void The_animation_stage_indexes_the_array_the_mesh_was_built_from()

@@ -55,8 +55,8 @@ public class CameraSweepTests
     }
 
     /// <summary>
-    /// **A sphere met past the end of the ray answers 0**: the shape test writes 0 whenever the entry
-    /// point is outside 0..length but the centre's closest approach is within the length plus the
+    /// A sphere met past the end of the ray answers 0: the shape test writes 0 whenever the entry
+    /// point is outside 0..length but the center's closest approach is within the length plus the
     /// radius. A camera-blocking sphere just out of reach would put the camera on the target.
     /// </summary>
     [Fact]
@@ -91,8 +91,8 @@ public class CameraSweepTests
     // ------------------------------------------------------------------ the game camera
 
     /// <summary>
-    /// **The fat ray's centre stops a radius short of a wall it meets head on**: the sphere touches
-    /// the plane where its centre is 10 from it, and that is the distance the camera
+    /// The fat ray's center stops a radius short of a wall it meets head on: the sphere touches
+    /// the plane where its center is 10 from it, and that is the distance the camera
     /// takes — no further clearance added.
     /// </summary>
     [Fact]
@@ -105,7 +105,7 @@ public class CameraSweepTests
     }
 
     /// <summary>
-    /// **A wall's edge within the radius counts** — measured flat in the wall's own plane from the
+    /// A wall's edge within the radius counts — measured flat in the wall's own plane from the
     /// edge's line, so a thin frame beside the ray's path stops the camera even where the
     /// sphere itself would pass it. Here a two-unit-wide jamb eight units to the side of the ray
     /// stops it at 10.9, though the wall straight ahead is 56 away.
@@ -122,7 +122,7 @@ public class CameraSweepTests
     }
 
     /// <summary>
-    /// **A region that collides with cameras stops the game camera** (region flag 2): the
+    /// A region that collides with cameras stops the game camera (region flag 2): the
     /// cloister's windows have one over them, 32 deep, so the camera cannot back out through the
     /// window the thin cutscene ray sees straight through to the far wall.
     /// </summary>
@@ -137,7 +137,7 @@ public class CameraSweepTests
     }
 
     /// <summary>
-    /// **A prop flagged CAMERABLOCK stops it and the same prop unflagged does not** (a
+    /// A prop flagged CAMERABLOCK stops it and the same prop unflagged does not (a
     /// thing hit counts only with its flag 0x4000). The courtyard's tracker is a thin box
     /// with the flag.
     /// </summary>
@@ -154,7 +154,7 @@ public class CameraSweepTests
     }
 
     /// <summary>
-    /// **A camera held against a wall does not drift at any frame rate** with the engine's own
+    /// A camera held against a wall does not drift at any frame rate with the engine's own
     /// sweep either: it eases out before it casts, the cast finds the same
     /// wall at the same distance, and the eye is drawn there every frame.
     /// </summary>
@@ -189,7 +189,7 @@ public class CameraSweepTests
     // --------------------------------------------------------------------- the cutscene
 
     /// <summary>
-    /// **The cutscene eye goes onto the wall** (the hit point over both copies of the eye),
+    /// The cutscene eye goes onto the wall (the hit point over both copies of the eye),
     /// every frame, and the frame looks from there.
     /// </summary>
     [Fact]
@@ -212,7 +212,7 @@ public class CameraSweepTests
     }
 
     /// <summary>
-    /// **A cutscene sets the render view's bit 0 and the release clears it**:
+    /// A cutscene sets the render view's bit 0 and the release clears it:
     /// every model at full detail however far away. Vitomir draws every model whole anyway.
     /// </summary>
     [Fact]

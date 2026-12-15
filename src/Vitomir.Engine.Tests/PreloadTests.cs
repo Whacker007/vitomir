@@ -10,7 +10,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The places a chronicle loads before its first** (`CampaignPreloads.cs`). 1.1's chronicle start
+/// The places a chronicle loads before its first (`CampaignPreloads.cs`). 1.1's chronicle start
 /// loads every location flagged 0x80 before it enters the first (each loaded, then
 /// the arrival) — Prague's haven at a new game, London's bridge at the change to London — and the first
 /// visit enters the place already built: no plaque, nothing built or counted, the numbers the start

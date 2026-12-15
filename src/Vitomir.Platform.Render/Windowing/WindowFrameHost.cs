@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The window's frame (ours, 1.1 has no window to speak of — it is full screen unless `-window`,
+// The window's frame (Vitomir's own, 1.1 has no window to speak of — it is full screen unless `-window`,
 // and that window cannot be resized). Two things:
 //   * the window's size cannot be dragged in windowed mode; the only way to change the resolution
 //     is that menu, with the one exception of the maximise button. The window keeps
@@ -9,7 +9,7 @@
 //     system, a window found at a size nobody chose is put back to the size it was given.
 //   * *"the borderless windowed mode needs a way to relocate the window"* — the grip
 //     (`Platform.Windowing.WindowGrip`): the window's one draggable spot, by SDL's hit test.
-// None of the Windows part can be run in the cloud; every step says what it did in the log.
+// None of the Windows part can run elsewhere; every step says what it did in the log.
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using SDL;
@@ -77,9 +77,15 @@ static unsafe class WindowFrameHost
     /// The pointer is asked of the system, not of the window's events: over the grip the events are
     /// the system's.
     /// </summary>
+    /// <summary>Whether the grip shows this frame (the window's <c>IWindow.GripShown</c>).</summary>
+    internal static bool GripShown { get; private set; }
+
+    /// <summary>Whether the pointer is on the grip (the window's <c>IWindow.GripOver</c>).</summary>
+    internal static bool GripOver { get; private set; }
+
     public static void Frame()
     {
-        WindowGrip.Shown = WindowGrip.Over = false;
+        GripShown = GripOver = false;
         PictureHost.Frame();            // the pointer kept inside the picture in borderless full screen
         WindowReportHost.Frame();       // a full screen looked at again a second after it was asked for
         OnTopHost.Frame();              // a full screen at a mode of its own kept above the task bar
@@ -94,9 +100,9 @@ static unsafe class WindowFrameHost
         {
             int px = (int)gx - x, py = (int)gy - y;
             bool focus = (flags & SDL_WindowFlags.SDL_WINDOW_INPUT_FOCUS) != 0;
-            WindowGrip.Shown = focus && WindowGrip.Near(px, py, w, h);
-            WindowGrip.Over = WindowGrip.Shown && WindowGrip.On(px, py, w);
-            if (WindowGrip.Over && !saidGrip) { saidGrip = true; FullScreenHost.Say("window: the pointer is on the grip (hold and drag it to move the window)"); }
+            GripShown = focus && WindowGrip.Near(px, py, w, h);
+            GripOver = GripShown && WindowGrip.On(px, py, w);
+            if (GripOver && !saidGrip) { saidGrip = true; FullScreenHost.Say("window: the pointer is on the grip (hold and drag it to move the window)"); }
         }
         // Put back: not while a button is down (a drag still going), and not for ever.
         held ??= new ScreenMode(w, h);                    // first seen as a plain window (it started maximised)

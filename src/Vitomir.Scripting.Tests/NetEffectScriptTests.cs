@@ -7,11 +7,12 @@ using Vitomir.Engine.Net;
 using Vitomir.Engine.Rpg;
 using Vitomir.Engine.Vfs;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Scripting.Tests;
 
 /// <summary>
-/// **The effects' scripts on a player's machine**.
+/// The effects' scripts on a player's machine.
 /// A host with its scripts and a player whose machine runs the
 /// effects' scripts only (<see cref="CodexScenes.PlayersMachine"/>), in one process — each with its own natives
 /// (<see cref="CodexHost.Branch"/>). Fortitude's effect put on her character on the host reaches her machine,
@@ -63,7 +64,7 @@ public class NetEffectScriptTests(Scripts s)
     /// `AddActorEffectByValue`, `DisciplineMask1000Faces`): the effect message carries the parameter (the
     /// message's two script parameters), her machine's own `EffectDiscMask1000Faces` reads it
     /// (`GetActorEffectIntParam`), finds its copy of the townsman by the same GUID and shifts her copy into his
-    /// template when its timer comes due — **1.1 has no message of its own for a shape**; and the host
+    /// template when its timer comes due — <b>1.1 has no message of its own for a shape</b>; and the host
     /// taking the effect off runs `effectended` there, which ends it.
     /// </summary>
     [Fact]

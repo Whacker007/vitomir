@@ -7,9 +7,9 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// The portrait head in armour (the body model's second half): a player character's body stand-in is
-/// matched by a head stand-in named from the **body's** model with `"_%sH"` —
-/// `christof` in `plate` is `christof_plateH` — only for type 7, emptied with the armour, and the
+/// The portrait head in armor (the body model's second half): a player character's body stand-in is
+/// matched by a head stand-in named from the <b>body's</b> model with `"_%sH"` —
+/// `christof` in `plate` is `christof_plateH` — only for type 7, emptied with the armor, and the
 /// status bar draws it in the head's place with the head's own name kept for when it will not load.
 /// The shipped `H` heads ride the head's own fifteen-bone skeleton.
 /// </summary>

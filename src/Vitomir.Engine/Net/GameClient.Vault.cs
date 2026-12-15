@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 // A player's machine asks the host for a vault move: 1.1's message 0x16.
+using Vitomir.Platform.Net;
+
 namespace Vitomir.Engine.Net;
 
 public sealed partial class GameClient

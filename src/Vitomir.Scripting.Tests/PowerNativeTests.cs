@@ -56,7 +56,7 @@ public class PowerNativeTests(Scripts s)
     object? Ref(string cls, WorldThing t) => s.Runtime!.NewThingRef(cls, t.Guid);
 
     /// <summary>
-    /// **A scripted shell stays on**: the material is loaded the engine's way —
+    /// A scripted shell stays on: the material is loaded the engine's way —
     /// Fortitude's <c>redCloudShell</c> from <c>materials/General</c>, a bare texture like
     /// <c>white</c> as a plain material, and a name the install lacks as the default material — so
     /// none of them turns the shell off. Earlier, every one of them did.

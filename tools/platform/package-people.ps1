@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 # Free for noncommercial use, never to be sold, never shipped with the original game's files.
 # Copies the models repository's people into a package (the models repository is read from disk
-# while developing, and the package copies what is used). Called by tools\package.ps1 -WithPeople and tools\package-platform.ps1; on
+# while developing, and the package copies what is used). Called by tools\package.ps1 -WithPeople (and the enhanced game's own package); on
 # its own:
 #
 #   powershell -ExecutionPolicy Bypass -File tools\platform\package-people.ps1 -Destination out\package\Vitomir\People

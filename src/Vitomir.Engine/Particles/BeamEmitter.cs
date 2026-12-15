@@ -6,18 +6,18 @@ using System.Numerics;
 namespace Vitomir.Engine.Particles;
 
 /// <summary>
-/// **Beam** (kind 9: <c>blueLightning</c>, <c>redLaser</c>, <c>blueElecArc</c>, <c>smokeBeam</c>,
-/// <c>bloodStream</c>, …). A beam runs **from its thing to the thing's frame 1** — the second of
+/// Beam (kind 9: <c>blueLightning</c>, <c>redLaser</c>, <c>blueElecArc</c>, <c>smokeBeam</c>,
+/// <c>bloodStream</c>, …). A beam runs <b>from its thing to the thing's frame 1</b> — the second of
 /// the keyframes a level designer gave it, or that a script set with <c>AllocateFrames(2)</c> and
 /// <c>SetFramePosition(1, …)</c> (the New York sewers' electric plates) — cut into segments of
 /// <c>size</c>, every <c>updaterate</c> milliseconds given a new wobble across it (noise, or with
 /// <c>subtype sinus</c> a sine wave that is largest mid-way and nothing at the ends) and a new turn
-/// about its own length, and drawn as a ribbon <c>startsize</c>..<c>endsize</c> wide **turned to
-/// face the camera**, its texture scrolling along it at <c>texturerate</c> units a second.
+/// about its own length, and drawn as a ribbon <c>startsize</c>..<c>endsize</c> wide <b>turned to
+/// face the camera</b>, its texture scrolling along it at <c>texturerate</c> units a second.
 /// <c>birthrate</c>, <c>lifespan</c> and <c>count</c> say how often a fresh beam is struck, how long
-/// each lasts and how many there are (0: no end); <c>delay</c> holds the first back.
+/// each lasts and how many there are (0 for no end); <c>delay</c> holds the first back.
 ///
-/// With **no thing** the update answers 0 at once, so a beam whose thing is destroyed
+/// With <b>no thing</b> the update answers 0 at once, so a beam whose thing is destroyed
 /// goes with it rather than fading.
 /// </summary>
 public sealed class BeamEmitter : Emitter
@@ -52,7 +52,7 @@ public sealed class BeamEmitter : Emitter
     /// <summary>
     /// The texture's height in texels (the material's first layer's bitmap):
     /// what the scroll wraps by and a unit along the beam is measured against. The system sets it
-    /// from the material; ours: 1 when there is none.
+    /// from the material; Vitomir's own: 1 when there is none.
     /// </summary>
     public int TextureHeight { get; set; } = 1;
 
@@ -64,11 +64,11 @@ public sealed class BeamEmitter : Emitter
         NextBirth = settings.Delay + system.Now;
     }
 
-    /// <summary>Where the beam ends: the thing's frame 1. Ours: no beam with fewer than two frames — the engine reads past a one-frame array.</summary>
+    /// <summary>Where the beam ends: the thing's frame 1. Vitomir's own: no beam with fewer than two frames — the engine reads past a one-frame array.</summary>
     Vector3? End => Thing is { Keyframes.Length: >= 2 } t ? t.Keyframes[1].Position : null;
 
     /// <summary>
-    /// A beam struck — **one** a call, however many are due: only with a thing that has
+    /// A beam struck — <b>one</b> a call, however many are due: only with a thing that has
     /// frames, not dying, due, and with count left. A backlog older than a lifespan is forgotten.
     /// The slot's width is <c>startsize</c>, its life 1, its next wobble at once; its length to the
     /// end, and — only when that is more than 0 — <c>max(2, trunc(ceil(length / size)))</c> points,
@@ -173,9 +173,9 @@ public sealed class BeamEmitter : Emitter
     /// into that frame and the width laid across the beam at <c>−atan2(x, z)</c> — square
     /// to the line of sight. Point <c>i</c>, <c>i × length / (n − 1)</c> along, gives two corners
     /// ± half the width across it, shifted along X by its wobble, at u 0 and 1 and
-    /// <c>v = (along + scroll) / texture height</c>, coloured from <c>endcolor</c> to
+    /// <c>v = (along + scroll) / texture height</c>, colored from <c>endcolor</c> to
     /// <c>startcolor</c> by life. They go to the renderer 64 at a time, and each call's are joined
-    /// only among themselves — **a beam of more than 64 points has a gap** every 64, 1.1's.
+    /// only among themselves — <b>a beam of more than 64 points has a gap</b> every 64, 1.1's.
     /// </summary>
     public override void CollectQuads(List<ParticleQuad> into)
     {

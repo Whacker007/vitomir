@@ -9,7 +9,7 @@ using Vitomir.Platform.PlayerModules;
 namespace Vitomir.Platform.Tests;
 
 /// <summary>
-/// **The player's modules**, on packs and a stand-in base game made by the test (generated textures and models, no file of 1.1's):
+/// The player's modules, on packs and a stand-in base game made by the test (generated textures and models, no file of 1.1's):
 /// the manifest read strictly; the import from a folder, a zip and a <c>.nob</c>, a JSGME layout, an authored module, carried on after
 /// a stop; code and program files refused and named, documents kept aside; the resolver (missing, off, out of range, cycle, load
 /// after, incompatible); each check, error and warning, made-for with a generated model and texture and its <c>fits</c>; and the
@@ -30,7 +30,7 @@ public sealed class PlayerModuleTests : IDisposable
 
     // ---- made-up files ---------------------------------------------------------------------------------------------------------
 
-    /// <summary>A TGA of one colour, 24 or 32 bits, uncompressed; with <paramref name="alpha"/> below 255 its alpha is used.</summary>
+    /// <summary>A TGA of one color, 24 or 32 bits, uncompressed; with <paramref name="alpha"/> below 255 its alpha is used.</summary>
     static byte[] Tga(int width, int height, bool withAlpha = false, byte alpha = 255, byte red = 200)
     {
         int bytes = withAlpha ? 4 : 3;
@@ -97,7 +97,7 @@ public sealed class PlayerModuleTests : IDisposable
     }
 
     /// <summary>
-    /// **A stand-in base game**: one archive with a model (<c>3d/models/hero.nod</c>, its material <c>hero_skin</c>), the model's texture,
+    /// A stand-in base game: one archive with a model (<c>3d/models/hero.nod</c>, its material <c>hero_skin</c>), the model's texture,
     /// a wall, a window of used alpha, a lamp drawn additively (its <c>.nam</c>), and a loose chronicle folder.
     /// </summary>
     GameInstall Base()
@@ -333,7 +333,7 @@ public sealed class PlayerModuleTests : IDisposable
     }
 
     /// <summary>
-    /// **A .nob that will not do says what to do** (issue 9): any zip reads, compressed as well as stored; one made in 7-Zip's own format and
+    /// A .nob that will not do says what to do (issue 9): any zip reads, compressed as well as stored; one made in 7-Zip's own format and
     /// named .nob is named for what it is; and one made of a pack's folder rather than of its contents, its files all one folder down where
     /// the game would find none of them, is refused with the folder named. Neither leaves a folder behind.
     /// </summary>
@@ -362,7 +362,7 @@ public sealed class PlayerModuleTests : IDisposable
     }
 
     /// <summary>
-    /// **Any valid zip will do** (issue 9): a .nob a zip tool compressed with LZMA (7-Zip's choice), or a pack zipped with BZip2,
+    /// Any valid zip will do (issue 9): a .nob a zip tool compressed with LZMA (7-Zip's choice), or a pack zipped with BZip2,
     /// reads at import (SharpCompress) though .NET's reader, the game's, does not take those methods; the .nob is kept with its
     /// files stored, as 1.1's own are, so the game and 1.1 read it, and its record is the file as kept.
     /// </summary>
@@ -591,7 +591,7 @@ public sealed class PlayerModuleTests : IDisposable
     // ---- the checks ----------------------------------------------------------------------------------------------------------------
 
     /// <summary>
-    /// **Patch clashes** (Q164): two modules' patches changing one entry warn which wins, entry by entry (and are not taken for two files
+    /// Patch clashes (Q164): two modules' patches changing one entry warn which wins, entry by entry (and are not taken for two files
     /// given whole); the override report shows every entry's sequence.
     /// </summary>
     [Fact]
@@ -615,7 +615,7 @@ public sealed class PlayerModuleTests : IDisposable
     }
 
     /// <summary>
-    /// **A file a later module gives whole replaces the earlier patches of it** (as the game reads it): each patching module is warned its
+    /// A file a later module gives whole replaces the earlier patches of it (as the game reads it): each patching module is warned its
     /// changes are not used, and the report marks them so.
     /// </summary>
     [Fact]
@@ -636,7 +636,7 @@ public sealed class PlayerModuleTests : IDisposable
     }
 
     /// <summary>
-    /// A file that does not decode stops the start — **except a texture**, which is a warning: 1.1 draws the parts that use a
+    /// A file that does not decode stops the start — <b>except a texture</b>, which is a warning: 1.1 draws the parts that use a
     /// picture it cannot read with no texture and plays on (Maps of the Ages ships one).
     /// </summary>
     [Fact]
@@ -840,7 +840,7 @@ public sealed class PlayerModuleTests : IDisposable
                                            && n.EndsWith("that makes it a rules module: every player of a network game needs it, and saves name it", StringComparison.Ordinal));
         Assert.Contains("\"actions\"", File.ReadAllText(Path.Combine(m.Folder, "module.json")), StringComparison.Ordinal);
         Assert.True(Prepare().CanStart);
-        // Another layout of that path is not recognised: no binding.
+        // Another layout of that path is not recognized: no binding.
         var other = Store().Add(Pack("other-bar", ("ui/statusBarSP.nui", Bar("sbLvlUp"))), new ModuleImportOptions { Recognised = [recognised] }, Base(), TestContext.Current.CancellationToken);
         Assert.Empty(other.Module!.Manifest.Actions);
         // The table names Crimson Edition's file by its hash alone.

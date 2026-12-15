@@ -9,15 +9,15 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The free camera's own keys**: 1.1's keys are the defaults, on a page of
+/// The free camera's own keys: 1.1's keys are the defaults, on a page of
 /// their own and rebindable like every command; they take no key from the game while the free camera
 /// is not up, and while it is, a chord of theirs is theirs alone (1.1's mode 3 reads nothing else); with
 /// <c>[qol] driving</c> off they are 1.1's steps — 100 a second along the camera's own axes, 400 with
 /// Shift, the arrows 90° a second with the Up arrow tipping the view down, the keypad's / and * rolling,
-/// Home levelling on the frame it goes down — and with it on, driving's handling (ours), reworked
+/// Home leveling on the frame it goes down — and with it on, driving's handling (Vitomir's own), reworked
 /// to a design of its own: W and S along the view whatever the pitch, A and D along the camera's
 /// right and X and C along its up, at driving's speeds; the middle button's drag look, the game camera's
-/// swivel's sense and half a degree a mickey; and the keypad's 5 levelling the view to the horizon —
+/// swivel's sense and half a degree a mickey; and the keypad's 5 leveling the view to the horizon —
 /// none of which reaches 1.1's steps with the switch off. The developer's Ctrl+P goes in and
 /// the free camera's own goes back.
 /// </summary>
@@ -60,7 +60,7 @@ public class FreeCameraKeysTests
         Assert.Equal([K(KeyNames.KeypadMultiply)], keys[KeyCommand.FlyRollRight]);
         Assert.Equal([K(KeyNames.Home)], keys[KeyCommand.FlyLevel]);
         Assert.Equal([K(KeyNames.Letter('P'), KeyMods.Ctrl)], keys[KeyCommand.FlyCamera]);
-        // The later two (ours): the keypad's 5 levels the view, the middle button looks.
+        // The later two (Vitomir's own): the keypad's 5 levels the view, the middle button looks.
         Assert.Equal([K(KeyNames.Keypad(5))], keys[KeyCommand.FlyLevelView]);
         Assert.Equal([KeyChord.Mouse(2)], keys[KeyCommand.FlyDrag]);
         // Fast is 1.1's either Shift — the driving's run, which now has both.

@@ -5,7 +5,7 @@ using Vitomir.Platform.Windowing;
 namespace Vitomir.Platform.Tests;
 
 /// <summary>
-/// **VSync and the frame limit as the window's keys** (GitHub #2): VSync on unless it says off; the limit a whole number of frames a
+/// VSync and the frame limit as the window's keys (GitHub #2): VSync on unless it says off; the limit a whole number of frames a
 /// second, none for anything else, at most 1,000 (a frame is never shorter than a millisecond).
 /// </summary>
 public class FrameKeysTests

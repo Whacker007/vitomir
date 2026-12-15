@@ -33,15 +33,15 @@ public sealed partial class Location
     /// Three details are the engine's and none of them is obvious:
     ///
     /// <list type="bullet">
-    /// <item>**An item, weapon or armour spawns from its owner instead.** If the spawner is a
+    /// <item><b>An item, weapon or armor spawns from its owner instead.</b> If the spawner is a
     /// <see cref="ThingType.Item"/>, <see cref="ThingType.Weapon"/> or <see cref="ThingType.Armor"/>
     /// and something is carrying it (`pItem->pOwner`), the *owner* is used as the
     /// spawner. A carried sword's own position is wherever it was picked up from, so without this a
     /// weapon that spawns something would put it somewhere in the last room.</item>
-    /// <item>**A projectile or an explosion remembers who made it** — the spawner's GUID, at
+    /// <item><b>A projectile or an explosion remembers who made it</b> — the spawner's GUID, at
     /// the owner field of a projectile or of an explosion. Nothing else is given it, so kill
     /// attribution exists for exactly those two types.</item>
-    /// <item>**The spawner must be in the world**: it needs both a world and a sector, so a thing
+    /// <item><b>The spawner must be in the world</b>: it needs both a world and a sector, so a thing
     /// that has been removed, or is in a bag, spawns nothing.</item>
     /// </list>
     /// </summary>
@@ -49,7 +49,7 @@ public sealed partial class Location
     {
         if (Templates is null || template.Length == 0) return null;
 
-        // An item, weapon or armour defers to whoever is carrying it.
+        // An item, weapon or armor defers to whoever is carrying it.
         if (parent.Type is ThingType.Item or ThingType.Weapon or ThingType.Armor
             && parent.Owner is { } owner) parent = owner;
         if (parent.Removed || parent.Sector < 0) return null;
@@ -63,7 +63,7 @@ public sealed partial class Location
     }
 
     /// <summary>
-    /// `CodexThing.SpawnThingNear`: makes the template **beside**
+    /// `CodexThing.SpawnThingNear`: makes the template <b>beside</b>
     /// <paramref name="anchor"/> rather than on top of it, and answers it — or null when the template
     /// is not in the table or the anchor is not in the world.
     ///
@@ -75,12 +75,12 @@ public sealed partial class Location
     /// the two radii, each counted only when the thing has a collide shape, times 1.1;</item>
     /// <item>eight directions are tried in order: the anchor's forward, then turned by +45, −45,
     /// +90, −90, +135, −135 and 180 degrees. Each is a point that far out and 60 up, and the floor
-    /// under it is looked for **from what the anchor stands on** — its own surface, that surface's
+    /// under it is looked for <b>from what the anchor stands on</b> — its own surface, that surface's
     /// sector, and the sector the point is in (<see cref="FloorUnder"/>); no floor, next
     /// direction. A thing made at run time stands on no surface, and round one of those in the
     /// monastery no direction finds a floor at all;</item>
     /// <item>unless <paramref name="flags"/> has 8, a point where the new thing would touch any
-    /// **thing** but the anchor is refused too — walls are not tested, and neither are
+    /// <b>thing</b> but the anchor is refused too — walls are not tested, and neither are
     /// the dead (the query's bit 4);</item>
     /// <item>the first that passes is used, the new thing facing out along it; if none does, it goes
     /// where the anchor is, facing its way.</item>
@@ -150,14 +150,14 @@ public sealed partial class Location
     public const int NearNoRoomTest = 8;
 
     /// <summary>
-    /// Whether the room test refuses the spot: a new thing standing at
+    /// Returns whether the room test refuses the spot: a new thing standing at
     /// <paramref name="feet"/>, its own shape — a sphere or a cylinder; any other shape meets nothing —
     /// against the things there, sphere, cylinder or model (<see cref="Bodies.Hit"/>).
-    /// **Only the nearest hit is looked at** (the query's hits
+    /// <b>Only the nearest hit is looked at</b> (the query's hits
     /// sorted nearest first by <see cref="Bodies.Hit"/>'s distance): the spot is taken when there is
     /// none or it is the anchor, and refused otherwise — so something else touching the new thing
     /// further off than the anchor does not refuse it (earlier, Vitomir refused a spot anything but the
-    /// anchor touched). **Things only**: no wall of the level is looked at, and until then Vitomir's
+    /// anchor touched). <b>Things only</b>: no wall of the level is looked at, and until then Vitomir's
     /// refused a spot a wall came within the body's radius, which the engine never does. That the point
     /// has a floor is the probe's part (<see cref="FloorUnder"/>).
     /// </summary>
@@ -203,7 +203,7 @@ public sealed partial class Location
         thing.SaveId = Save.ThingIds.Made(this, ++Made);
         thing.Unsurfaced = true;                       // nor here: see WorldThing.Unsurfaced
         Enter(thing);
-        // The thing's first entry into a world finalises it, and the first thing that
+        // The thing's first entry into a world finalizes it, and the first thing that
         // does is say `create` — which only the explosions' foley files fill.
         Vitomir.Engine.Audio.Noise.Foley(thing, Vitomir.Engine.Audio.FoleyEvent.Create);
         CharacterSheets.Made(this, thing, sheet);                                  // its sheet (CharacterSheets.cs)
@@ -213,7 +213,7 @@ public sealed partial class Location
     }
 
     /// <summary>
-    /// A thing that is **constructed and registered but never enters the world** — the engine's
+    /// A thing that is <b>constructed and registered but never enters the world</b> — the engine's
     /// Building from the template and taking a GUID and registering it, without
     /// linking it into a sector. That split is the engine's own, and this is the half an
     /// item created straight into somebody's pack needs: it exists, it has a GUID a save can write
@@ -239,7 +239,7 @@ public sealed partial class Location
 
     /// <summary>
     /// A thing brought back from a save: built from its template like <see cref="Make"/>, registered
-    /// under **the GUID it had** — a script's saved state may hold that number — and not yet in the
+    /// under <b>the GUID it had</b> — a script's saved state may hold that number — and not yet in the
     /// world. A GUID already taken here gets a new one, and the caller is told by the answer's.
     /// </summary>
     public WorldThing? Restore(string template, int guid, string? saveId)
@@ -270,7 +270,7 @@ public sealed partial class Location
 
     /// <summary>
     /// `simThing::SetPosition` — moving a thing that is already in the
-    /// world, as opposed to putting one there. **It is not just a write to the position**: the
+    /// world, as opposed to putting one there. <b>It is not just a write to the position</b>: the
     /// engine re-finds the sector the new point falls in and, when it has changed, moves the thing
     /// between the sectors' thing lists.
     ///
@@ -311,13 +311,13 @@ public sealed partial class Location
     /// list, and it is linked into its sector. A thing that is already in
     /// is left alone.
     ///
-    /// The engine calls the second of those two the **finalize**, guards it with a flag of its own
+    /// The engine calls the second of those two the <b>finalize</b>, guards it with a flag of its own
     /// (flag `0x10000000`) so it runs exactly once, and does six things in it. Four are
-    /// here: the **spawn transform** (<see cref="WorldThing.Finish"/> — the live matrix copied to
+    /// here: the <b>spawn transform</b> (<see cref="WorldThing.Finish"/> — the live matrix copied to
     /// the start transform, whose translation is the home every AI measures from), the born-with effects
     /// (<see cref="Born"/>), the box, and <see cref="LaunchVelocity"/>. The other two are not: it
-    /// hands the render model the thing's GUID, and it asks the motion set for mode **127,
-    /// `create`** on the action channel at 30 fps — which answers a question
+    /// hands the render model the thing's GUID, and it asks the motion set for mode <b>127,
+    /// `create`</b> on the action channel at 30 fps — which answers a question
     /// `Anim.ThingAnimation` had left open about which mode a newly made thing starts on. Ten
     /// shipped motion sets contain nothing but `create`, and this is why: it is the mode the engine
     /// fires at birth.
@@ -335,7 +335,7 @@ public sealed partial class Location
         things.Add(thing);
         byGuid[thing.Guid] = thing;
         Props?.Enter(thing);
-        // The sector link is what makes a thing drawable, in both engines. Ours has to
+        // The sector link is what makes a thing drawable, in both engines. Vitomir's has to
         // build the geometry to link; the original only stores a pointer.
         Show(thing);
         // THING_TYPE_PLAYER is what the AI's paired main flags mean by "party".
@@ -350,14 +350,14 @@ public sealed partial class Location
     }
 
     /// <summary>
-    /// **`PHYSICS_VELOCITY` is in the thing's own frame**, and the finalize rotates it into the
+    /// `PHYSICS_VELOCITY` is in the thing's own frame, and the finalize rotates it into the
     /// world exactly once, as the thing enters (`if (moveType == 3)
     /// RotateVector`, the rotate being the matrix's 3×3 with no
     /// translation, written back in place).
     ///
     /// Without this the tag is meaningless, and that is not a hypothetical: it is the shape of the
     /// shipped data. Every projectile template carries a `PHYSICS_VELOCITY`, and every *fired* one
-    /// is `0, s, 0` — nothing but a speed along its own **+Y**, which is forward — so an arrow flies
+    /// is `0, s, 0` — nothing but a speed along its own <b>+Y</b>, which is forward — so an arrow flies
     /// where it was aimed only because of this one line. The other 101 of the 156 are gibs and
     /// severed heads with a deliberate X or Z (`gib_2_0` is `-80,0,250`), which is what makes the
     /// rotate load-bearing rather than incidental. An early build read the tag and wrote it straight to the
@@ -374,15 +374,15 @@ public sealed partial class Location
     }
 
     /// <summary>
-    /// The effects a character is **born with**, applied as the last step of coming into the world
+    /// The effects a character is <b>born with</b>, applied as the last step of coming into the world
     /// (the tail of the placement). They are not in any template and nothing in the data
     /// names them — the engine simply puts them on by name, at level 0, by `ACTOR_TYPE`:
     ///
     /// <list type="bullet">
-    /// <item>a **vampire** (type 0) gets `ef_decreasefrenzy` — frenzy falls by **2 every 2
-    /// seconds**, which is why the frenzy bar drains on its own between fights;</item>
-    /// <item>a **human** (type 2) gets `ef_increasemanaot` and `ef_increasebloodot` — mana **+1
-    /// every 4 seconds** and blood **+1 every 6 seconds**. A mortal recovers on its own; a vampire
+    /// <item>a <b>vampire</b> (type 0) gets `ef_decreasefrenzy` — frenzy falls by <b>2 every 2
+    /// seconds</b>, which is why the frenzy bar drains on its own between fights;</item>
+    /// <item>a <b>human</b> (type 2) gets `ef_increasemanaot` and `ef_increasebloodot` — mana <b>+1
+    /// every 4 seconds</b> and blood <b>+1 every 6 seconds</b>. A mortal recovers on its own; a vampire
     /// does not, and has to feed.</item>
     /// </list>
     ///
@@ -404,12 +404,12 @@ public sealed partial class Location
     }
 
     /// <summary>
-    /// The finalize's `create` (mode 127, 0, 30.0): mode **127** played on the
-    /// **action** channel at 30 frames a second, for every thing made — the level's own as they are
+    /// The finalize's `create` (mode 127, 0, 30.0): mode <b>127</b> played on the
+    /// <b>action</b> channel at 30 frames a second, for every thing made — the level's own as they are
     /// placed and anything made while the game runs. Only ten shipped sets have the mode (a flag,
     /// banners, a buoy, signs, a curtain, the spider sac, a barrel, a muzzle flash), so for
     /// everything else the motion set refuses it and nothing changes. A thing whose render flags
-    /// carry **`RECREATE`** (0x100) is also sent it from the re-create — which the finalize runs and a
+    /// carry <b>`RECREATE`</b> (0x100) is also sent it from the re-create — which the finalize runs and a
     /// load runs again for every thing it brings back — so such a thing starts
     /// its `create` over when a game is loaded (<see cref="Recreate"/>).
     /// </summary>
@@ -438,11 +438,11 @@ public sealed partial class Location
     /// <summary>
     /// `CodexThing.Remove`: the thing leaves the world.
     ///
-    /// Three things about the engine's own destroy are worth having. It is **guarded by a flag**
+    /// Three things about the engine's own destroy are worth having. It is <b>guarded by a flag</b>
     /// (bit `0x1000000`, set before anything else), so asking twice does nothing the
-    /// second time rather than doing it twice. It **does not refuse the player** — there is no type
+    /// second time rather than doing it twice. It <b>does not refuse the player</b> — there is no type
     /// test anywhere in it, so a script that removes the player removes the player. And it
-    /// **spawns the thing's `DESTROY_TEMPLATE`** on the way out, at the dying thing's own position —
+    /// <b>spawns the thing's `DESTROY_TEMPLATE`</b> on the way out, at the dying thing's own position —
     /// which is how a barrel becomes its debris and a volatile one becomes an explosion; a
     /// <see cref="ThingType.Container"/>'s is given a ten-second expiry, everything else's lasts.
     ///
@@ -451,7 +451,7 @@ public sealed partial class Location
     /// </summary>
     /// <param name="drop">
     /// False suppresses the `DESTROY_TEMPLATE`. The engine's own second argument, and `Remove`
-    /// passes 0 — so a script's remove **does** leave its debris. A `DROPITEM` is never dropped
+    /// passes 0 — so a script's remove <b>does</b> leave its debris. A `DROPITEM` is never dropped
     /// here: it is the death's and the opening's (`Rpg.Loot`).
     /// </param>
     public bool Remove(WorldThing thing, bool drop = true)
@@ -498,18 +498,18 @@ public sealed partial class Location
 
     /// <summary>
     /// `simThing::RemoveFromWorld`  — the thing leaves the world and goes
-    /// on existing. This is **not** <see cref="Remove"/>: that one destroys, this one is what
+    /// on existing. This is <b>not</b> <see cref="Remove"/>: that one destroys, this one is what
     /// happens to a sword when somebody picks it up.
     ///
-    /// The engine does four things and the order is its own: unlink from the **sector's** thing
-    /// list, unlink from the **world's** thing list, clear the thing's world and
+    /// The engine does four things and the order is its own: unlink from the <b>sector's</b> thing
+    /// list, unlink from the <b>world's</b> thing list, clear the thing's world and
     /// its cached walk surface, and release the slot it holds in the world's
-    /// thing-by-index array. Then it **recurses over the attached children**, so a
+    /// thing-by-index array. Then it <b>recurses over the attached children</b>, so a
     /// thing taken out of the world takes whatever hangs off it with it.
     ///
     /// Two of those matter here. The world pointer is the engine's one-bit answer to "is it really
-    /// there", which <see cref="WorldThing.InWorld"/> is. And the **GUID registration is not
-    /// touched** — the hashtable is global and set at construction, which is why a
+    /// there", which <see cref="WorldThing.InWorld"/> is. And the <b>GUID registration is not
+    /// touched</b> — the hashtable is global and set at construction, which is why a
     /// carried item still resolves by GUID, why a save can write one, and why <see cref="Enter"/>
     /// cannot use the table as its guard.
     ///
@@ -528,19 +528,19 @@ public sealed partial class Location
     }
 
     /// <summary>
-    /// **The unavailable pass** — what the engine runs on a thing that has stopped being available,
-    /// and it is called at the end of **every** pick-up (both branches).
+    /// The unavailable pass — what the engine runs on a thing that has stopped being available,
+    /// and it is called at the end of <b>every</b> pick-up (both branches).
     ///
     /// It is gated on `THING_FLAG_TARGETTED` (`0x2000000`), whose own comment in `Codex.java` says
     /// *"Thing is currently targeted (for combat, pickup, activation, etc.)"*. When the flag is
-    /// set, it walks the **world's** thing list, and for every `THING_TYPE_ACTOR` or
+    /// set, it walks the <b>world's</b> thing list, and for every `THING_TYPE_ACTOR` or
     /// `THING_TYPE_PLAYER` it resolves that actor's action target through the GUID
-    /// table and, where it is this thing, **cancels its order — unforced, the feed's stop told to
-    /// release**, so one busy, dead or held keeps it. Then it clears the
+    /// table and, where it is this thing, <b>cancels its order — unforced, the feed's stop told to
+    /// release</b>, so one busy, dead or held keeps it. Then it clears the
     /// flag. (Earlier, Vitomir cleared the action outright; a comparison with 1.1 flagged it.)
     ///
     /// In play: two people walk towards the same dropped sword, one of them gets there first, and
-    /// **the other stops rather than walking to an empty floor**. Nothing else in the engine would
+    /// <b>the other stops rather than walking to an empty floor</b>. Nothing else in the engine would
     /// have told them.
     /// </summary>
     public void Untarget(WorldThing thing)
@@ -554,7 +554,7 @@ public sealed partial class Location
 
     /// <summary>
     /// How long a <see cref="ThingType.Container"/>'s dropped item lasts before the thing tick
-    /// takes it away: **ten seconds** (`now + 10000` is written into the thing's expiry, which is the
+    /// takes it away: <b>ten seconds</b> (`now + 10000` is written into the thing's expiry, which is the
     /// same expiry field a corpse uses).
     /// </summary>
     public const int ContainerDropLifetime = 10_000;

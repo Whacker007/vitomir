@@ -22,14 +22,14 @@ public sealed class AnimatedThing(int thing, uint firstVertex, Matrix4x4 world, 
     /// <summary>The transform its geometry was baked with (the scene's placement).</summary>
     public Matrix4x4 World { get; } = world;
     public ThingAnimation Animation { get; } = animation;
-    /// <summary>Its vertices, ready to upload: the positions change, the colours and UVs do not.</summary>
+    /// <summary>Its vertices, ready to upload: the positions change, the colors and UVs do not.</summary>
     public SceneVertex[] Vertices { get; } = new SceneVertex[animation.Model.Vertices.Length];
 
     readonly Vector3[] posed = new Vector3[animation.Model.Vertices.Length];
 
     /// <summary>
     /// How far its last pose reached from the thing's own point, as the renderer measured it; without
-    /// end until it has. **Ours**: what the renderer asks whether a view could show it by.
+    /// end until it has. <b>Vitomir's own</b>: what the renderer asks whether a view could show it by.
     /// </summary>
     public float Reach { get; set; } = float.PositiveInfinity;
 
@@ -48,11 +48,14 @@ public sealed class AnimatedThing(int thing, uint firstVertex, Matrix4x4 world, 
         public SceneVertex[] Vertices { get; } = new SceneVertex[model.Vertices.Length];
         internal readonly Vector3[] Posed = new Vector3[model.Vertices.Length];
 
+        /// <summary>Its bones for the GPU poses (<see cref="AnimatedThing.PoseSkin"/>): each its skin matrix on the carrier's skeleton with the carrier's placement.</summary>
+        public Matrix4x4[] Palette { get; } = new Matrix4x4[model.Bones.Length];
+
         /// <summary>
         /// Whether this is the model in the hand right now. The engine has one slot and replaces
         /// what is in it (the old model is freed first); this mesh is only ever appended to,
         /// so a weapon that has been put away keeps its vertices and stops being posed into them.
-        /// Every one of its triangles then has three identical corners and rasterises nothing.
+        /// Every one of its triangles then has three identical corners and rasterizes nothing.
         /// </summary>
         public bool Shown { get; internal set; } = true;
     }
@@ -70,10 +73,45 @@ public sealed class AnimatedThing(int thing, uint firstVertex, Matrix4x4 world, 
     /// </summary>
     public object?[] Filled { get; } = new object?[Vitomir.Engine.World.HeldModel.Slots];
 
+    /// <summary>
+    /// Its bones for the GPU poses (Vitomir's own, 2.0), a bone each: the skin matrix with <see cref="World"/>, the placement it was
+    /// built with (<see cref="World"/> alone in the rest pose), so a rest-pose vertex goes where <see cref="Pose"/> puts it.
+    /// </summary>
+    public Matrix4x4[] Palette { get; } = new Matrix4x4[animation.Model.Bones.Length];
+
+    /// <summary>
+    /// Its bones for the frame, the vertices left to the GPU (Vitomir's own, 2.0): <see cref="Pose"/>'s sampling and skinning,
+    /// into <see cref="Palette"/> and each shown part's. <see cref="Vertices"/> keep their last pose until
+    /// <see cref="PoseVertices"/> is asked for them.
+    /// </summary>
+    public void PoseSkin()
+    {
+        Animation.PoseSkin();
+        if (Animation.Skinned)
+        {
+            var skin = Animation.SkinMatrices;
+            for (int b = 0; b < Palette.Length; b++) Palette[b] = skin[b] * World;
+        }
+        else Array.Fill(Palette, World);
+        foreach (var part in Carried)
+        {
+            if (!part.Shown) continue;
+            var bones = Animation.CarriedSkin(part.Model);
+            for (int b = 0; b < part.Palette.Length; b++) part.Palette[b] = bones[b] * World;
+        }
+    }
+
     /// <summary>Poses the model at its current frame and writes the result into <see cref="Vertices"/>.</summary>
     public void Pose()
     {
-        Animation.Pose(posed);
+        Animation.PoseSkin();
+        PoseVertices();
+    }
+
+    /// <summary><see cref="Pose"/>'s vertices from the bones the last pose left (the GPU poses' CPU copy, when one is wanted: a body's box).</summary>
+    public void PoseVertices()
+    {
+        Animation.SkinPositions(posed);
         for (int i = 0; i < posed.Length; i++) Vertices[i].Position = Vector3.Transform(posed[i], World);
         // After Pose, and never before it: the bones it leaves behind are what these ride on.
         foreach (var part in Carried)
@@ -96,7 +134,7 @@ public sealed class AnimatedThing(int thing, uint firstVertex, Matrix4x4 world, 
 /// vertex/index list. Front faces are counter-clockwise seen from the normal's side (true of 99% of
 /// level surfaces and model faces; the rest are degenerate).
 ///
-/// **It grows.** The level goes in once and never changes, but a thing that enters the world after
+/// <b>It grows.</b> The level goes in once and never changes, but a thing that enters the world after
 /// the place has loaded — a dropped sword, a gib, a skeleton, a summoned wolf — appends its model
 /// through <see cref="AddThing"/> and bumps <see cref="Revision"/> for a renderer to notice. Only
 /// ever appended to: existing vertices keep their positions in the list, so every
@@ -125,9 +163,6 @@ public sealed partial class SceneMesh
     /// <summary>Where one vertex of the list stands, without copying the list.</summary>
     public Vector3 PositionAt(uint v) => vertices[(int)v].Position;
 
-    /// <summary>Copies a run of the vertex list out, without copying the rest of it.</summary>
-    public void CopyVertices(uint first, SceneVertex[] into) =>
-        vertices.CopyTo((int)first, into, 0, into.Length);
     public uint[] Indices => [.. indices];
     public Vector3 BoundsMin { get; private set; } = new(float.MaxValue);
     public Vector3 BoundsMax { get; private set; } = new(float.MinValue);
@@ -138,11 +173,11 @@ public sealed partial class SceneMesh
     /// The ones with a mixer, in the order they were added — whether or not anything is playing on
     /// it (a set with no startable mode still gets one; see <see cref="ThingAnimation.For"/>).
     ///
-    /// **Append-only, and it grows mid-frame.** A thing given geometry at run time is appended
+    /// <b>Append-only, and it grows mid-frame.</b> A thing given geometry at run time is appended
     /// here on the spot, and that happens from inside the simulation's own animation walk: a
     /// strike tag rolls a blow, a blow kills, a vampire's death spawns a skeleton.
-    /// **So anything that walks this list while a callback could run must take the count first and
-    /// walk by index** — the simulation's index of it by thing does (`World/ThingTick.cs`), and
+    /// <b>So anything that walks this list while a callback could run must take the count first and
+    /// walk by index</b> — the simulation's index of it by thing does (`World/ThingTick.cs`), and
     /// enumerating it instead is what crashed the first Cappadocian kill after death-only sets got
     /// a mixer. Nothing is ever
     /// removed, so an index stays valid for the life of the location.
@@ -224,26 +259,26 @@ public sealed partial class SceneMesh
                 if (count > 0)
                     Batches.Add(new DrawBatch(matIndex[g.Material], page >= 0 ? Lighting.Lightmap : Lighting.Vertex, page,
                         (g.SurfaceFlags & NilGroup.FlagTwoSided) != 0, alpha, first, count, (gmin + gmax) * 0.5f, $"sector {si} group {gi}")
-                    { Layers = g.Layers, Sector = si, Runs = runs });
+                    { Layers = [.. g.Layers.Select(l => new LightmapLayer(l.Page, l.Style))], Sector = si, Runs = runs });
             }
         }
     }
 
     /// <summary>
     /// The level and the light styles a thing's run-time lighting needs. Without them a thing with
-    /// no baked colours falls back to the flat stand-in, which is what the tests that only care
+    /// no baked colors falls back to the flat stand-in, which is what the tests that only care
     /// about geometry get.
     /// </summary>
     public NilLevel? Level { get; set; }
     /// <summary>
     /// Where a thing's light comes from, when it is not the level's own picker. The status bar's
-    /// head viewport has no level and no sector — it carries **two fixed lights of
-    /// its own** — so it sets this instead of going through <see cref="LightsFor"/>.
+    /// head viewport has no level and no sector — it carries <b>two fixed lights of
+    /// its own</b> — so it sets this instead of going through <see cref="LightsFor"/>.
     /// </summary>
     public Func<WorldThing, (ChosenLight[] Lights, Vector3 Ambient)?>? LightSource { get; set; }
 
     /// <summary>
-    /// A viewport's own light for each vertex (position and normal as built → the packed colour), or
+    /// A viewport's own light for each vertex (position and normal as built → the packed color), or
     /// null. Set, it is used in place of <see cref="LightSource"/> for every model that is not prelit:
     /// the status bar's heads, lit the renderer's way by their own two lights (<see cref="Ui.HeadLighting"/>).
     /// </summary>
@@ -252,7 +287,7 @@ public sealed partial class SceneMesh
 
     /// <summary>
     /// The scene's visible things: NOD models from 3d/models, or a thing's inline brush model.
-    /// Pre-lit things use the scene's baked vertex colours; fully-lit ones are drawn at full light;
+    /// Pre-lit things use the scene's baked vertex colors; fully-lit ones are drawn at full light;
     /// the rest are lit from the level's lights (<see cref="ThingLight"/>).
     ///
     /// A thing whose template names a motion set and whose model has a skeleton is given that set's
@@ -270,7 +305,7 @@ public sealed partial class SceneMesh
     /// One thing's geometry, appended to the mesh. <paramref name="thingIndex"/> is the place it
     /// holds in the array its batches are resolved against (<see cref="World.Location.Drawn"/>).
     ///
-    /// **This may be called after the first build, and that is the point of it.** The original has
+    /// <b>This may be called after the first build, and that is the point of it.</b> The original has
     /// no combined mesh to invalidate: level geometry is baked per sector at load and
     /// every thing is submitted on its own, once per frame, by walking the live linked list at
     /// the sector's live list. A thing made at run time therefore draws on the very next frame,
@@ -298,7 +333,7 @@ public sealed partial class SceneMesh
         // drawn by the difference between that and where it has got to.
         var world = worldThing.Base;
         string label = $"thing {thingIndex} {worldThing.Template}";
-        // A thing with no baked colours is lit from the lights in its sector, as the engine
+        // A thing with no baked colors is lit from the lights in its sector, as the engine
         // lights one (ThingLight). Chosen once at the thing's own position, which is where the
         // engine chooses them from too.
         var lit = LightSource is null ? LightsFor(worldThing) : LightSource(worldThing);
@@ -325,7 +360,7 @@ public sealed partial class SceneMesh
         if (motions is null) return true;
         if (ThingAnimation.For(model, worldThing.MotionSet, motions) is not { } animation) return true;
         var animated = new AnimatedThing(thingIndex, firstVertex, world, animation);
-        // Seed it from the vertices we have just built, so the colours and UVs are already right
+        // Seed it from the vertices we have just built, so the colors and UVs are already right
         // and only the positions ever change; then pose it where its animation starts.
         vertices.CopyTo((int)firstVertex, animated.Vertices, 0, animated.Vertices.Length);
         // Anything the engine would already have played by now (WorldThing.Waiting).
@@ -434,7 +469,7 @@ public sealed partial class SceneMesh
                             World.HeldModel.Offhand(offhand, actor.SkeletonId),
                             files, materials);
         }
-        // The body model in slot 0 (World.BodyModels): armour, or the body with its head
+        // The body model in slot 0 (World.BodyModels): armor, or the body with its head
         // off. While it holds one, the character's own geometry is not drawn (instance bit 8).
         var body = actor.BodyModel.Length > 0 ? actor.BodyModel : null;
         if (!ReferenceEquals(animated.Filled[BodySlot], body))
@@ -494,13 +529,17 @@ public sealed partial class SceneMesh
     /// <summary>
     /// A model by name, read once and then kept — the engine's own model cache
     /// (hashtable lookup, <c>fopen</c> on a miss, a refcount bump on a hit). Null for one that is
-    /// not there; the miss is cached too, so a missing file is looked for once.
+    /// not there; the miss is cached too, so a missing file is looked for once. A module's glTF item (Vitomir's own, 2.0;
+    /// <see cref="GlbModels"/>) is read here too: a <c>.glb</c> named as a thing's model, and a held name with no <c>.nod</c>
+    /// whose stem is a module's <c>.glb</c>.
     /// </summary>
     public NodModel? Model(string name, GameFiles files)
     {
         if (models.TryGetValue(name, out var cached)) return cached;
         string file = name.Contains('.') ? name : name + ".nod";
-        return models[name] = files.TryRead("3d/models/" + file, out var data) ? NodModel.Read(data, file) : null;
+        if (files.TryRead("3d/models/" + file, out var data))
+            return models[name] = GlbModels.IsGlb(data) ? GlbModels.Thing(data, file, files) : NodModel.Read(data, file);
+        return models[name] = GlbModels.HeldName(name) is var (stem, skeleton) ? GlbModels.Held(stem, skeleton, files, n => Model(n, files)) : null;
     }
 
     /// <summary>

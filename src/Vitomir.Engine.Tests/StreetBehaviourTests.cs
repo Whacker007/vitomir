@@ -30,8 +30,8 @@ public class StreetBehaviourTests
     static string Motion(WorldThing t) => t.Animation?.Motion?.Mode.Name ?? "";
 
     /// <summary>
-    /// **Every gap between one flourish and the next is thirty seconds and a whole number of
-    /// four-second rolls**: as in 1.1, where every one falls on that grid
+    /// Every gap between one flourish and the next is thirty seconds and a whole number of
+    /// four-second rolls: as in 1.1, where every one falls on that grid
     /// to within a tenth of a second. Here the frames are a thirtieth of a second, so each roll can
     /// land up to a frame late; that is the only slack allowed. And a flourish ends back in the
     /// stand — the `fidget` flag's tag 20, answered by choosing the locomotion again.
@@ -111,8 +111,8 @@ public class StreetBehaviourTests
     }
 
     /// <summary>
-    /// **Driving is moving**, so no flourish plays while a key is held (the think refuses the roll
-    /// when the moving test says the character is moving — a walk, or any velocity). Driving is ours and
+    /// Driving is moving, so no flourish plays while a key is held (the think refuses the roll
+    /// when the moving test says the character is moving — a walk, or any velocity). Driving is Vitomir's and
     /// has no route, and until then the roll only asked about a route: every thirty-odd seconds of
     /// driving, Christof broke into his look-round while sliding along at full run (in play,
     /// sometimes while running Christof stopped the running animation and switched to
@@ -147,8 +147,8 @@ public class StreetBehaviourTests
     }
 
     /// <summary>
-    /// **The weapon's stance goes with the player's characters always, and with anybody else only
-    /// in a fight**: 1.1's Christof stands in `stand_onehand` with his sword, and its
+    /// The weapon's stance goes with the player's characters always, and with anybody else only
+    /// in a fight: 1.1's Christof stands in `stand_onehand` with his sword, and its
     /// knights stand plain on their rounds and take up `stand_polearm` in the enemy mode. The
     /// flourish follows the same rule — Christof's is `idle_onehand`.
     /// </summary>
@@ -197,7 +197,7 @@ public class StreetBehaviourTests
     static int Marks(WorldThing t) => t.Effects.All.Count(e => !e.Spent && e.Name == "ef_wanted");
 
     /// <summary>
-    /// **A knight marks whoever he catches attacking, for two minutes, and goes for them**:
+    /// A knight marks whoever he catches attacking, for two minutes, and goes for them:
     /// in 1.1, Christof in the attack stance closing on a knight is, half a second later, marked by that
     /// knight's search until exactly two minutes on and taken as its target.
     /// </summary>
@@ -224,7 +224,7 @@ public class StreetBehaviourTests
     }
 
     /// <summary>
-    /// **The mark does nothing on its own.** The guard's "already wanted" is the fold of effect kind
+    /// The mark does nothing on its own. The guard's "already wanted" is the fold of effect kind
     /// 22, and <c>ef_wanted</c> composes by multiplying from 0, so it is 0 however many marks there
     /// are. In 1.1 Christof, marked, standing near a knight who has just finished with Wilhem, is
     /// left alone; here, the same.
@@ -247,7 +247,7 @@ public class StreetBehaviourTests
     }
 
     /// <summary>
-    /// **A knight catches a knight.** The guard search does not ask who is a friend, so a knight
+    /// A knight catches a knight. The guard search does not ask who is a friend, so a knight
     /// swinging at Christof is caught by the knight beside him, marked, and taken — and let go on
     /// the next think, because the enemy mode does ask. With no <c>wakeupDelay</c> and no
     /// <c>awaken</c> the next think is the next frame, so it happens again, and again: in 1.1
@@ -278,7 +278,7 @@ public class StreetBehaviourTests
     }
 
     /// <summary>
-    /// **A flourish eases back into the stand over a fifth of a second** (rate 5): the
+    /// A flourish eases back into the stand over a fifth of a second (rate 5): the
     /// pose last drawn is kept and each new one is drawn towards it by a weight falling from 1 at
     /// five a second. The knight's pose a tenth of a second after his flourish ends is half way
     /// between the two — play showed the snap, jerky and abrupt.
@@ -313,7 +313,7 @@ public class StreetBehaviourTests
     }
 
     /// <summary>
-    /// **While an action plays, the motion under it stands still** (the mixer advances one channel,
+    /// While an action plays, the motion under it stands still (the mixer advances one channel,
     /// the action if there is one): a swing does not carry the walk cycle on underneath it.
     /// </summary>
     [Fact]
@@ -331,7 +331,7 @@ public class StreetBehaviourTests
     }
 
     /// <summary>
-    /// **Nothing to fight with, and the enemy mode keeps it**: the target is dropped
+    /// Nothing to fight with, and the enemy mode keeps it: the target is dropped
     /// and the mode is not changed, so 1.1's horse, drawn into the knights' fight, stays in the
     /// enemy mode with nobody from then on.
     /// </summary>
@@ -351,7 +351,7 @@ public class StreetBehaviourTests
     }
 
     /// <summary>
-    /// **A character you are meant to talk to never searches**: Ecaterina, with
+    /// A character you are meant to talk to never searches: Ecaterina, with
     /// THING_AF_TALKTO, stood in her search for two minutes in 1.1 with Christof and Wilhem in the
     /// room and took nobody. Vitomir used to have her take Christof on her first think, which is
     /// where the target flapping of Cosmas and Ecaterina came from.

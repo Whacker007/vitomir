@@ -29,7 +29,7 @@ public class SightLineTests
     };
 
     /// <summary>
-    /// **A translucent surface does not block sight** (the sight test skips groups with `0x6000`). Old
+    /// A translucent surface does not block sight (the sight test skips groups with `0x6000`). Old
     /// Town's one pane and the first monastery's translucent floor, crossed square on from 40 units
     /// either side: the sweep meets the surface, `Pick.Nearest` meets it too, and the sight line
     /// passes — where the line meets nothing else.
@@ -78,7 +78,7 @@ public class SightLineTests
     }
 
     /// <summary>
-    /// **A thing flagged `VISBLOCK` blocks sight, and nothing else does**. Three of the
+    /// A thing flagged `VISBLOCK` blocks sight, and nothing else does. Three of the
     /// monastery's characters in a row across open floor: the one in the middle is seen past until
     /// it carries the flag.
     /// </summary>

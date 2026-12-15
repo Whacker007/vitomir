@@ -5,18 +5,17 @@ using System.Globalization;
 using System.Numerics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Vitomir.Engine.Levels.Cells;
+using Vitomir.LevelCook;
 using Vitomir.Engine.Levels.L2;
 using Vitomir.Formats.L2;
-using Vitomir.Render.Modern;
+using Vitomir.Platform.Render.Modern;
 
 namespace Vitomir;
 
 /// <summary>
-/// **Ours.** <c>vitomir --cook-l2 &lt;scene.glb&gt; [--layout layout.json] &lt;out.l2&gt;</c>: a glTF scene
-/// cooked into a cell level (<see cref="CellCook"/>), and
-/// <c>--level-l2 &lt;package.l2&gt;</c>, which plays one: the same as <c>--l2 &lt;its folder&gt; --level
-/// &lt;its name&gt;</c>.
+/// Vitomir's own. <c>vitomir --cook-l2 &lt;scene.glb&gt; [--layout layout.json] &lt;out.l2&gt;</c>: a glTF scene
+/// cooked into a cell level (<see cref="CellCook"/>), which the platform's level space reads and the enhanced game plays
+/// (<c>vitomir-platform --level &lt;package.l2&gt;</c>).
 /// </summary>
 public static class CookL2Command
 {
@@ -29,95 +28,12 @@ public static class CookL2Command
     /// <summary>
     /// The sun the cook puts in a level when <c>--sun</c> names none: bearing 150°, 38° up — late
     /// morning — by the level's compass (the layout's <c>frame.north</c> or <c>--north</c>; north
-    /// along +X, <see cref="ModernMath.OldTownNorthYaw"/>, without one). Ours.
+    /// along +X, <see cref="ModernMath.OldTownNorthYaw"/>, without one). Vitomir's own.
     /// </summary>
     public const float DefaultSunAzimuth = 150f, DefaultSunElevation = 38f;
 
-    /// <summary>
-    /// Runs <c>--cook-l2</c> when asked; turns <c>--level-l2 &lt;package&gt;</c> into <c>--l2</c> and
-    /// <c>--level</c> in place, for the rest of the run to read. A package that carries a 1.1 scene
-    /// (<c>--cook-l2 … --scene CHAPTER</c>, <see cref="L2Scene"/>) is played as the 1.1
-    /// level it stands for, with its chapter scene, unless <c>--no-scene</c> asks for the bare level.
-    /// </summary>
-    public static int? Handle(ref string[] args)
-    {
-        int at = Array.IndexOf(args, "--level-l2");
-        if (at >= 0 && at + 1 < args.Length)
-        {
-            var package = Path.GetFullPath(args[at + 1].TrimEnd('/', '\\'));
-            if (!File.Exists(Path.Combine(package, L2Package.ManifestFile)))
-            {
-                Console.Error.WriteLine($"l2: {package} is not a level package (no {L2Package.ManifestFile})");
-                return 2;
-            }
-            var manifest = L2Package.Open(package).Manifest;
-            var name = manifest.Name;
-            var root = Path.GetDirectoryName(package)!;
-            if (!string.Equals(Path.GetFileName(package), name + L2Package.Extension, StringComparison.OrdinalIgnoreCase))
-                Console.WriteLine($"l2: {package} holds level {name}; a package is found by its folder's name, {name}{L2Package.Extension}");
-            L2Levels.Folder = root;
-            // Opened at an entrance, the level reads that entrance's cells first (ours; CellLevel.Load).
-            if (Array.IndexOf(args, "--entrance") is var en and >= 0 && en + 1 < args.Length && int.TryParse(args[en + 1], out int entranceAsked))
-                CellStreamOptions.OpenAtEntrance = entranceAsked;
-            string[] sceneArgs = [];
-            // A level that carries a 1.1 scene is played as that level, with its chapter scene (ours;
-            // L2Levels.StandIns); --no-scene plays the bare level, as before.
-            if (manifest.Scene is { Level.Length: > 0 } carried && !args.Contains("--no-scene"))
-            {
-                L2Levels.StandIns[carried.Level] = package;
-                Console.WriteLine($"l2: {name} stands in for {carried.Level}" + (carried.Chapter is null ? "" : $", scene {carried.Chapter}"));
-                name = carried.Level;
-                if (carried.Chapter is not null && !args.Contains("--scene")) sceneArgs = ["--scene", carried.Chapter];
-            }
-            args = [.. args[..at], "--l2", root, "--level", name, .. sceneArgs, .. args[(at + 2)..].Where(a => a != "--no-scene")];
-            // A quality asked for is kept for the next run only from a played window, not a still or a replay (ours).
-            Render.CellLooks.RememberQuality = !args.Contains("--headless") && !args.Any(a => a.StartsWith("--replay", StringComparison.Ordinal));
-            args = LookOptions(args);
-        }
-        return args.Contains("--cook-l2") ? Run(args) : null;
-    }
-
-    /// <summary>
-    /// A played cell level's <c>--quality low|medium|high|ultra|auto</c> (the graphics preset), <c>--taa</c> or <c>--no-taa</c>, <c>--cloud-pass half|full</c>,
-    /// <c>--look morning|chronicle|golden|dusk|level</c>, <c>--time-of-day h</c>, <c>--day n</c> (the day of the year, over the level's date),
-    /// <c>--clouds cover</c>, <c>--wind from,speed</c>, <c>--cloud-steps n</c> and <c>--cloud-time s</c> (the modern renderer's
-    /// looks, sun and clouds), taken out of the arguments into
-    /// <see cref="Render.CellLooks"/>. Ours.
-    /// </summary>
-    static string[] LookOptions(string[] args)
-    {
-        var kept = new List<string>();
-        for (int i = 0; i < args.Length; i++)
-        {
-            if (args[i] == "--look" && i + 1 < args.Length) { Render.CellLooks.Look = args[++i]; continue; }
-            if (args[i] == "--time-of-day" && i + 1 < args.Length)
-            {
-                Render.CellLooks.TimeOfDay = float.Parse(args[++i], System.Globalization.CultureInfo.InvariantCulture);
-                continue;
-            }
-            if (args[i] == "--day" && i + 1 < args.Length) { Render.CellLooks.Day = (int)F(args[++i]); continue; }
-            if (args[i] == "--quality" && i + 1 < args.Length) { Render.CellLooks.Quality = args[++i]; Render.Modern.ModernQualities.Check(Render.CellLooks.Quality); continue; }
-            if (args[i] == "--cloud-pass" && i + 1 < args.Length) { Render.CellLooks.CloudsHalf = args[++i] != "full"; continue; }
-            if (args[i] is "--taa" or "--no-taa") { Render.CellLooks.Taa = args[i] == "--taa"; continue; }
-            if (args[i] == "--probes" && i + 1 < args.Length) { Render.CellLooks.Probes = args[++i] != "off"; continue; }
-            if (args[i] == "--tiling" && i + 1 < args.Length) { Render.CellLooks.Tiling = args[++i] != "plain"; continue; }
-            if (args[i] == "--probe-bounce" && i + 1 < args.Length) { Render.CellLooks.ProbeBounce = F(args[++i]); continue; }
-            if (args[i] == "--exposure" && i + 1 < args.Length) { Render.CellLooks.Exposure = F(args[++i]); continue; }
-            if (args[i] == "--ao-radius" && i + 1 < args.Length) { Render.CellLooks.AoRadius = F(args[++i]); continue; }
-            if (args[i] == "--clouds" && i + 1 < args.Length) { Render.CellLooks.CloudCover = F(args[++i]); continue; }
-            if (args[i] == "--cloud-steps" && i + 1 < args.Length) { Render.CellLooks.CloudSteps = (int)F(args[++i]); continue; }
-            if (args[i] == "--cloud-time" && i + 1 < args.Length) { Render.CellLooks.CloudTime = F(args[++i]); continue; }
-            if (args[i] == "--wind" && i + 1 < args.Length)
-            {
-                var w = args[++i].Split(',');
-                Render.CellLooks.Wind = (F(w[0]), w.Length > 1 ? F(w[1]) : 6f);
-                continue;
-            }
-            kept.Add(args[i]);
-        }
-        return [.. kept];
-        static float F(string x) => float.Parse(x, System.Globalization.CultureInfo.InvariantCulture);
-    }
+    /// <summary>Runs <c>--cook-l2</c> when asked, answering the exit code; null when it was not.</summary>
+    public static int? Handle(ref string[] args) => args.Contains("--cook-l2") ? Run(args) : null;
 
     static int Run(string[] args)
     {
@@ -140,9 +56,9 @@ public static class CookL2Command
         }
         string source = positional[0], output = positional[1].TrimEnd('/', '\\');
         string? Opt(string name) { int i = Array.IndexOf(args, name); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
-        // --nav-agent (ours): the navigation mesh baked for that agent, recorded in
+        // --nav-agent (Vitomir's own): the navigation mesh baked for that agent, recorded in
         // every cell's NAVM; without it the cook's own NavSettings.Default, so a cook without it makes the same package.
-        // With it (and only then) the cook's own ledge filter for steep stairs (ours, for cell levels;
+        // With it (and only then) the cook's own ledge filter for steep stairs (Vitomir's own, for cell levels;
         // NavSettings.StairLedges), recorded in level.json's "navigation".
         var nav = NavSettings.Default;
         if (args.Contains("--nav-agent"))
@@ -158,12 +74,12 @@ public static class CookL2Command
                   ?? [DefaultSunAzimuth, DefaultSunElevation];
 
         var watch = System.Diagnostics.Stopwatch.StartNew();
-        // The images stay undecoded until their maps are cooked, one or two at a time (ours: a town's maps
+        // The images stay undecoded until their maps are cooked, one or two at a time (Vitomir's own: a town's maps
         // decoded at once were two gigabytes of the cook's peak).
         var scene = GltfReader.Load(source, new GltfReadOptions(DeferImages: true));
         Console.WriteLine($"cook: read {source}: {scene.Primitives.Count} primitives, {scene.TriangleCount:N0} triangles, " +
                           $"{scene.Materials.Count} materials ({watch.Elapsed.TotalSeconds:0.0}s)");
-        // The skyline (ours): its materials join the level's; the level's meshes it stands for go.
+        // The skyline (Vitomir's own): its materials join the level's; the level's meshes it stands for go.
         var skyline = Opt("--skyline") is { } skylinePath ? SkylineSource.Read(skylinePath, scene) : null;
 
         // Every primitive's triangles into one list, with its material's name.
@@ -177,31 +93,31 @@ public static class CookL2Command
         // The meshes that may be walked on, when the level says: --walk-nodes, else the layout's ground.walkNodes,
         // else the first word of its ground.walkable (the generator's own note). Otherwise any ground material.
         var layoutEarly = Opt("--layout") is { } lpe && File.Exists(lpe) ? JsonNode.Parse(File.ReadAllText(lpe)) : null;
-        // The level's date (ours; L2Date): the layout's, kept in the manifest; the level's own sun and the
+        // The level's date (Vitomir's own; L2Date): the layout's, kept in the manifest; the level's own sun and the
         // light probes stand where the morning's sun does on it, unless --sun says otherwise.
         var date = L2Date.FromLayout(layoutEarly);
         if (date is not null)
         {
             if (Opt("--sun") is null)
             {
-                var (az, el) = ModernMath.SunAt(date.Hour ?? Render.Modern.ModernLooks.MorningHour, date.DayOfYear);
+                var (az, el) = ModernMath.SunAt(date.Hour ?? ModernLooks.MorningHour, date.DayOfYear);
                 sun = [MathF.Round(az, 2), MathF.Round(el, 2)];
             }
             Console.WriteLine($"cook: the level's date: {date}; its sun at azimuth {sun[0]:0.#}°, elevation {sun[1]:0.#}°");
         }
-        // The level's compass (ours; L2North): the layout's frame.north or --north, kept in the manifest;
+        // The level's compass (Vitomir's own; L2North): the layout's frame.north or --north, kept in the manifest;
         // the sun's bearing above is counted from it, here and in the light probes. None: north along +X, as before.
         var north = Opt("--north") is { } ny ? new L2North { Yaw = float.Parse(ny, CultureInfo.InvariantCulture) } : L2North.FromLayout(layoutEarly);
         if (north is not null) Console.WriteLine($"cook: the level's compass: {north} (its +X bears {north.Yaw:0.#}°)");
-        // The level's named volumes (ours; L2Area): the layout's interiors, kept in the manifest.
+        // The level's named volumes (Vitomir's own; L2Area): the layout's interiors, kept in the manifest.
         var areas = L2Area.FromLayout(layoutEarly);
         if (areas is not null) Console.WriteLine($"cook: {areas.Count} area{(areas.Count == 1 ? "" : "s")}: {string.Join("; ", areas)}");
-        // The 1.1 scene the level stands for (ours; L2Scene): named, never copied — read from the install at load.
+        // The 1.1 scene the level stands for (Vitomir's own; L2Scene): named, never copied — read from the install at load.
         var sceneFor = L2Scene.FromLayout(layoutEarly, Opt("--scene"), Opt("--scene-drop"));
         var scenePlaces = sceneFor is null ? [] : L2Scene.Places(layoutEarly);
         if (sceneFor is not null)
             Console.WriteLine($"cook: carries 1.1's scene {sceneFor}" + (scenePlaces.Count > 0 ? $"; {scenePlaces.Count} of its things placed by anchors" : ""));
-        // Where the new ground is deliberately not 1.1's (ours; L2Lift): the layout's lifts, kept in the manifest
+        // Where the new ground is deliberately not 1.1's (Vitomir's own; L2Lift): the layout's lifts, kept in the manifest
         // for the scene's loader. A patch that is not sound stops the cook: dropped in silence it leaves 1.1's things buried.
         var liftFaults = new List<string>();
         var lifts = L2Lift.FromLayout(layoutEarly, liftFaults);
@@ -211,7 +127,7 @@ public static class CookL2Command
             return 2;
         }
         if (lifts is not null) Console.WriteLine($"cook: {lifts.Count} ground lift{(lifts.Count == 1 ? "" : "s")}: {string.Join("; ", lifts)}");
-        // The level's ladders (ours, L2Traversal): the layout's traversal.ladders, kept in the manifest for the
+        // The level's ladders (Vitomir's own, L2Traversal): the layout's traversal.ladders, kept in the manifest for the
         // platform. A ladder that is not sound stops the cook: dropped in silence it is a way up that is not there.
         var ladderFaults = new List<string>();
         var traversal = L2Traversal.FromLayout(layoutEarly, ladderFaults);
@@ -224,14 +140,14 @@ public static class CookL2Command
         var walkNodes = CellCook.WalkNodes(Opt("--walk-nodes"), layoutEarly);
         if (walkNodes is not null) Console.WriteLine($"cook: walkable meshes: {string.Join(", ", walkNodes)}");
         var passMeshes = CellCook.PassableMeshes(layoutEarly);
-        // Meshes kept for collision and navigation and not drawn (ours; CellCook.CollisionOnlyMeshes).
+        // Meshes kept for collision and navigation and not drawn (Vitomir's own; CellCook.CollisionOnlyMeshes).
         var collisionOnly = CellCook.CollisionOnlyMeshes(layoutEarly);
         if (collisionOnly.Length > 0) Console.WriteLine($"cook: collision only, not drawn: {string.Join(", ", collisionOnly)}");
-        // Meshes not to be climbed (ours, CellCook.NoClimbMeshes): their collision triangles carry the NoClimb flag.
+        // Meshes not to be climbed (Vitomir's own, CellCook.NoClimbMeshes): their collision triangles carry the NoClimb flag.
         var noClimb = CellCook.NoClimbMeshes(layoutEarly);
         if (noClimb.Length > 0) Console.WriteLine($"cook: not to be climbed: {string.Join(", ", noClimb)}");
         var triNoClimb = new List<bool>();
-        // Meshes no body is to stand on (ours, CellCook.NoStandMeshes): their collision triangles carry NoStand, never Walk.
+        // Meshes no body is to stand on (Vitomir's own, CellCook.NoStandMeshes): their collision triangles carry NoStand, never Walk.
         var noStand = CellCook.NoStandMeshes(layoutEarly);
         if (noStand.Length > 0) Console.WriteLine($"cook: not to be stood on: {string.Join(", ", noStand)}");
         var triNoStand = new List<bool>();
@@ -253,7 +169,7 @@ public static class CookL2Command
             if (CellCook.Drawn(p.Name, collisionOnly)) draws.Add(new L2Draw(materialNames[m], p.Indices.Length / 3, p.Min / Scale, p.Max / Scale));
         }
         bool Named(string material, string[] parts) => parts.Any(x => material.Contains(x, StringComparison.OrdinalIgnoreCase));
-        // The areas no body is to stand in (ours, CellCook.MarkNoStandAreas): every triangle wholly inside one's box is NoStand.
+        // The areas no body is to stand in (Vitomir's own, CellCook.MarkNoStandAreas): every triangle wholly inside one's box is NoStand.
         var standProblems = new List<string>();
         var noStandAreas = CellCook.NoStandAreas(areas, standProblems);
         foreach (var problem in standProblems) Console.WriteLine($"cook: the layout's {problem}");
@@ -268,21 +184,21 @@ public static class CookL2Command
 
         var lights = Torches(vertices, indices, triMaterials, materialNames);
         var layout = Opt("--layout") is { } lp && File.Exists(lp) ? JsonNode.Parse(File.ReadAllText(lp)) : null;
-        // The street's lanterns by day (ours; L2LayoutLights.LanternsOut): out, so no torch stands at one.
+        // The street's lanterns by day (Vitomir's own; L2LayoutLights.LanternsOut): out, so no torch stands at one.
         if (L2LayoutLights.LanternsOut(layout) is { } lanternsOut)
         {
             int torches = lights.Count;
             lights = L2LayoutLights.WithoutLanterns(lights, L2LayoutLights.LanternFlames(layout));
             Console.WriteLine($"cook: the street's lanterns are out ({lanternsOut}); {torches - lights.Count} of the {torches} torches stood at one and are left out");
         }
-        // The lights the layout places (ours; L2LayoutLights): a room's fire and lanterns, in place of the torches at their flames.
+        // The lights the layout places (Vitomir's own; L2LayoutLights): a room's fire and lanterns, in place of the torches at their flames.
         if (L2LayoutLights.FromLayout(layout) is { Count: > 0 } placed)
         {
             int torches = lights.Count;
             lights = L2LayoutLights.With(lights, placed);
             Console.WriteLine($"cook: {placed.Count} lights placed by the layout ({string.Join(", ", placed.Select(l => l.Name))}), in place of {torches + placed.Count - lights.Count} of the {torches} torches");
         }
-        // Every entrance's starts and the chronicle's exits, when the layout has them (ours; L2LayoutExits).
+        // Every entrance's starts and the chronicle's exits, when the layout has them (Vitomir's own; L2LayoutExits).
         var anchors = L2LayoutExits.Starts(layout, name) ?? new List<L2Anchor> { Start(name, layout, vertices) };
         var exits = L2LayoutExits.Exits(layout);
         if (exits is not null) Console.WriteLine($"cook: {anchors.Count} starts; {exits.Count} exits: {string.Join(", ", exits.Select(e => $"{e.Number} {e.To}{(e.Volume is null ? "" : " (walk-in)")}"))}");
@@ -297,14 +213,15 @@ public static class CookL2Command
         };
         if (Opt("--layout") is { } layoutPath) extras["layout"] = Path.GetFileName(layoutPath);
 
-        // --probes-only (ours): bake the light probes again into a package already cooked from this scene.
+        // --probes-only (Vitomir's own): bake the light probes again into a package already cooked from this scene.
         if (args.Contains("--probes-only"))
         {
             if (!File.Exists(Path.Combine(output, L2Package.ManifestFile))) { Console.Error.WriteLine($"cook: {output} is not a level package"); return 2; }
-            ModernProbeBake.Cook(scene, m => m < materialNames.Count && Named(materialNames[m], passable), layout, output, 2, Console.WriteLine, date, north);
+            ModernProbeBake.Cook(scene, m => m < materialNames.Count && Named(materialNames[m], passable), layout, output, 2, Console.WriteLine, date, north,
+                                 drawn: name => CellCook.Drawn(name, collisionOnly));   // a collision-only mesh, never drawn, casts no shade
             return 0;
         }
-        // A package is cooked afresh; anything else already there is not ours to delete.
+        // A package is cooked afresh; anything else already there is not Vitomir's to delete.
         if (Directory.Exists(output))
         {
             if (!File.Exists(Path.Combine(output, L2Package.ManifestFile)))
@@ -314,7 +231,7 @@ public static class CookL2Command
             }
             Directory.Delete(output, recursive: true);
         }
-        // The render meshes for the cells' MESH buffers (metres, the renderer's own vertex layout), one per primitive.
+        // The render meshes for the cells' MESH buffers (meters, the renderer's own vertex layout), one per primitive.
         var meshes = new List<CookMesh>(scene.Primitives.Count);
         foreach (var p in scene.Primitives)
         {
@@ -355,21 +272,22 @@ public static class CookL2Command
         if (!args.Contains("--no-textures")) CookMaterials(scene, materialNames, m => Named(m, ground), m => Named(m, passable), output);
         skyline?.Cook(output);
         CookMemory.Settle();
-        // The light probes (ours; ModernProbeBake): passable materials let light by.
+        // The light probes (Vitomir's own; ModernProbeBake): passable materials let light by.
         if (!args.Contains("--no-probes"))
-            ModernProbeBake.Cook(scene, m => m < materialNames.Count && Named(materialNames[m], passable), layout, output, 2, Console.WriteLine, date, north);
+            ModernProbeBake.Cook(scene, m => m < materialNames.Count && Named(materialNames[m], passable), layout, output, 2, Console.WriteLine, date, north,
+                                 drawn: name => CellCook.Drawn(name, collisionOnly));   // a collision-only mesh, never drawn, casts no shade
         Console.WriteLine($"cook: {result.Cells} cells, {result.FarVersions} far versions; drawn triangles {result.Lod0Triangles:N0} (LOD0), " +
                           $"{result.Lod1Triangles:N0} (LOD1), {result.FarTriangles:N0} (far); {result.CellBytes / 1048576.0:0.0} MB of cells, " +
                           $"{result.FarBytes / 1048576.0:0.0} MB of far versions; {watch.Elapsed.TotalSeconds:0}s, {CookMemory.PeakMB():N0} MB of memory at the most");
-        Console.WriteLine($"cook: play it with  vitomir-tools --level-l2 {result.Package} --player");
+        Console.WriteLine($"cook: play it with  vitomir-platform --level {result.Package}");
         return 0;
     }
 
     /// <summary>
-    /// The materials' definitions and their maps (ours, Phase 3): each glTF material to
+    /// The materials' definitions and their maps (Vitomir's own, Phase 3): each glTF material to
     /// <c>materials/&lt;name&gt;.json</c> (<see cref="L2Material"/>), each map it uses to
-    /// <c>textures/&lt;image&gt;.ktx2</c> — BC7 sRGB colour, BC7 linear data, BC5 normals, BC4 height, full mips
-    /// (<see cref="TextureCook"/>; a cut-out material's colour with mips that keep its cover) — and the manifest's
+    /// <c>textures/&lt;image&gt;.ktx2</c> — BC7 sRGB color, BC7 linear data, BC5 normals, BC4 height, full mips
+    /// (<see cref="TextureCook"/>; a cut-out material's color with mips that keep its cover) — and the manifest's
     /// <c>materialFiles</c> in its materials' order. The images are decoded here, one or two at a time.
     /// </summary>
     static void CookMaterials(GltfScene scene, List<string> names, Func<string, bool> ground, Func<string, bool> passable, string output)
@@ -396,13 +314,14 @@ public static class CookL2Command
         for (int i = 0; i < names.Count; i++)
         {
             var m = i < scene.Materials.Count ? scene.Materials[i] : GltfMaterial.Default();
-            var def = CellMaterials.Define(m, names[i], Map, ground(names[i]), passable(names[i]));
+            // The platform renderer's material reading, its texture kinds the cook's own, the same four in the same order.
+            var def = CellMaterials.Define(m, names[i], (slot, kind) => Map(slot, (TextureKind)(int)kind), ground(names[i]), passable(names[i]));
             materials.Add(def);
             var file = $"materials/{Safe(names[i])}.json";
             for (int k = 2; files.Contains(file, StringComparer.OrdinalIgnoreCase); k++) file = $"materials/{Safe(names[i])}_{k}.json";
             files.Add(file);
         }
-        // A cut-out material's base colour keeps its cover down the mips (ours; TextureCook.KeepCoverage):
+        // A cut-out material's base color keeps its cover down the mips (Vitomir's own; TextureCook.KeepCoverage):
         // the alpha its test reads is the map's times the factor's, so the map's own cutoff is the cutoff over that.
         var cutoffs = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
         foreach (var def in materials)
@@ -446,8 +365,8 @@ public static class CookL2Command
     static string Safe(string name) => new([.. name.Select(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' ? c : '_')]);
 
     /// <summary>
-    /// <c>--repeat CxR[,stepX,stepY]</c>: the scene laid down C × R times (ours, a stress level), stepped by
-    /// the given metres or else by the scene's own extent (its triangles no wider than 150 m) and 4 m more.
+    /// <c>--repeat CxR[,stepX,stepY]</c>: the scene laid down C × R times (Vitomir's own, a stress level), stepped by
+    /// the given meters or else by the scene's own extent (its triangles no wider than 150 m) and 4 m more.
     /// </summary>
     static CookRepeat Repeat(string text, GltfScene scene)
     {
@@ -467,8 +386,8 @@ public static class CookL2Command
     }
 
     /// <summary>
-    /// The torches: every flame-coloured cluster of triangles (a material named <c>flame</c> or
-    /// <c>fire</c>) as one point light a little above its middle, warm, reaching 8 m. Ours.
+    /// The torches: every flame-colored cluster of triangles (a material named <c>flame</c> or
+    /// <c>fire</c>) as one point light a little above its middle, warm, reaching 8 m. Vitomir's own.
     /// </summary>
     static List<L2Light> Torches(List<Vector3> vertices, List<int> indices, List<int> triMaterials, List<string> materials)
     {
@@ -492,7 +411,7 @@ public static class CookL2Command
     }
 
     /// <summary>
-    /// The player's start: the layout's own (<c>start</c> or <c>player_start</c>: a position in metres, Z up,
+    /// The player's start: the layout's own (<c>start</c> or <c>player_start</c>: a position in meters, Z up,
     /// and a yaw in degrees) when it has one; otherwise 1.5 m in front of its street camera looking
     /// the way the camera looks; otherwise the middle of the scene. The height is found on the ground
     /// when the level loads (<see cref="CellShell.Scene"/>).
@@ -515,7 +434,7 @@ public static class CookL2Command
         }
         else if (layout?["cameras"]?["street"] is JsonObject cam && cam["loc"] is JsonArray loc && cam["target"] is JsonArray target)
         {
-            // Blender's frame is the manifest's (metres, Z up; engine = 72 × Blender).
+            // Blender's frame is the manifest's (meters, Z up; engine = 72 × Blender).
             var from = new Vector3((float)loc[0]!, (float)loc[1]!, (float)loc[2]!);
             var to = new Vector3((float)target[0]!, (float)target[1]!, (float)target[2]!);
             var flat = Vector2.Normalize(new Vector2(to.X - from.X, to.Y - from.Y));

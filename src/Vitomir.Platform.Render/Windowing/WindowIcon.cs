@@ -6,7 +6,7 @@ using static SDL.SDL3;
 namespace Vitomir.Platform.Render.Windowing;
 
 /// <summary>
-/// **Vitomir's icon on a window** (the launcher's and the game's): the 256-pixel picture embedded here (<c>Art/vitomir_icon_256.png</c>,
+/// Vitomir's icon on a window (the launcher's and the game's): the 256-pixel picture embedded here (<c>Art/vitomir_icon_256.png</c>,
 /// the art's), decoded once and given to SDL, which scales it for the title bar and the task bar. The programs carry the same
 /// icon (<c>Art/vitomir.ico</c>, each program's <c>ApplicationIcon</c>). It changes nothing that is drawn.
 /// </summary>
@@ -21,7 +21,7 @@ public static unsafe class WindowIcon
         return Png.Decode(bytes, out int w, out int h) is { } rgba ? (rgba, w, h) : null;
     });
 
-    /// <summary>Sets the icon on <paramref name="window"/>; answers whether SDL took it (a window system without icons does not).</summary>
+    /// <summary>Sets the icon on <paramref name="window"/>; returns whether SDL took it (a window system without icons does not).</summary>
     public static bool Set(SDL_Window* window)
     {
         if (window == null || picture.Value is not { } icon) return false;

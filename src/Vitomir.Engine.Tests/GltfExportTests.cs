@@ -8,7 +8,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A level exported as glTF 2.0** (ours). A small level and the
+/// A level exported as glTF 2.0 (Vitomir's own). A small level and the
 /// Old Town are exported into the temporary folder from the install (skipping without one) and the
 /// result is read back as plain JSON: the buffer is the size the document says and every accessor
 /// fits inside its view, the triangles are exactly the fans of the surfaces the game draws, every

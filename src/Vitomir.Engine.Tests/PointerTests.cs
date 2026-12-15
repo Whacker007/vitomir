@@ -24,7 +24,7 @@ public class PointerTests
         Location.Load(files, "P1_OTDY", things: true, sky: false, scene: "OTDY_4_1", player: "Christof");
 
     /// <summary>
-    /// **What play showed, pinned against the shipped scene.** Every character Old Town places is
+    /// What play showed, pinned against the shipped scene. Every character Old Town places is
     /// `THING_AF_NEUTRAL` — the four `civ*_pe` stand-ins, the `stranger`, the two `convknight`s,
     /// the horse and the crow — so the pointer lands on none of them and the cursor stays the
     /// plain one. The second half is what makes it a regression test rather than a tautology: for
@@ -90,7 +90,7 @@ public class PointerTests
     }
 
     /// <summary>
-    /// **A secret thing needs a perceptive character to point at it.** `THING_FLAG_SECRET` wants
+    /// A secret thing needs a perceptive character to point at it. `THING_FLAG_SECRET` wants
     /// any perception at all and `THING_FLAG_TOPSECRET` wants four or more, both read off the
     /// player's own perception — the same byte the notice test compares a target's stealth
     /// against. Nothing in this tree set either bit before, so the mechanic existed in the data
@@ -163,14 +163,14 @@ public class PointerTests
         // And once it is out of the world the pick never reaches it — **not** because the gate
         // refuses it. The gate has no world test in it and neither does this; the engine's ray
         // walks a sector's own thing list, which a withdrawn thing has been unlinked from, and
-        // ours walks `Location.Things`, which it has left. Adding a world test here would be a
+        // Vitomir's walks `Location.Things`, which it has left. Adding a world test here would be a
         // guard the engine does not have, in the one place where its absence cannot bite.
         Assert.True(place.Withdraw(dropped));
         Assert.DoesNotContain(dropped, place.Things);
     }
 
     /// <summary>
-    /// **A caster points further than the verb does.** With a discipline selected, anything that
+    /// A caster points further than the verb does. With a discipline selected, anything that
     /// discipline could be cast at is pointable — so a neutral civilian, who offers the pointer
     /// nothing at all otherwise, becomes a target the moment a discipline that can take one is up.
     /// That is how you cast on somebody you cannot attack, and it is the second of the gate's two
@@ -211,16 +211,16 @@ public class PointerTests
     }
 
     /// <summary>
-    /// **The other half of the Old Town test, and the correction that earned it.** In the base game,
+    /// The other half of the Old Town test, and the correction that earned it. In the base game,
     /// against an earlier claim that the civilians are refused for neutrality, those monks can be killed and fed
     /// off, despite being neutral; and when Christof is human,
     /// all of the characters are special versions that cannot be interacted with, with a `_PE`
     /// suffix.
     ///
-    /// That is right, and the reason is stronger: **no monk template is neutral at
-    /// all.** `Civ09monk1` and `Civ10monk2` carry the ordinary civilian `0x9004040` — humanity
+    /// That is right, and the reason is stronger: <b>no monk template is neutral at
+    /// all.</b> `Civ09monk1` and `Civ10monk2` carry the ordinary civilian `0x9004040` — humanity
     /// loss and nothing that stops a blow — and only the `_PE` variants carry `0x40000`. So the
-    /// rule that keeps a mortal Christof's hands off Prague is **which people the scene places**,
+    /// rule that keeps a mortal Christof's hands off Prague is <b>which people the scene places</b>,
     /// not a property of the people: `OTDY_4_1` places `civ09monk1_pe`, `MON1_8_2` places
     /// `civ09monk1`, and the pointer treats them differently because they *are* different.
     ///
@@ -251,7 +251,7 @@ public class PointerTests
     }
 
     /// <summary>
-    /// **`NOHIGHLIGHT` and neutral are two different exclusions, and the nun proves it.** `Nun`
+    /// `NOHIGHLIGHT` and neutral are two different exclusions, and the nun proves it. `Nun`
     /// carries the ordinary civilian `ACTOR_FLAGS 0x9004040` — she can be killed and fed on — and
     /// `THINGFLAGS 0x40`, so the pointer never lands on her. Twenty-five of the shipped actor
     /// templates carry the author's flag; seventy carry the neutral bit; neither set contains the

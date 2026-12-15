@@ -8,7 +8,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A journey clears the marks** (a comparison with 1.1): every journey ends the scene it leaves
+/// A journey clears the marks (a comparison with 1.1): every journey ends the scene it leaves
 /// — the exit, the jump, the teleport — and the scene's end empties the decal
 /// pool along with the sounds, the conversation and the rest. 1.1 keeps one pool for the
 /// whole game, so a place left and come back to has lost its bullet marks and scorches, even while

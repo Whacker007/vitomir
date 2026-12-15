@@ -17,11 +17,11 @@ public class RolloverTests
         Location.Load(files, "P1_OTDY", things: true, sky: false, scene: "OTDY_4_1", player: "Christof");
 
     /// <summary>
-    /// **A thing is named by its `DESCRIPTIONID`, through the string table.** Old Town's cast
+    /// A thing is named by its `DESCRIPTIONID`, through the string table. Old Town's cast
     /// carries `OLDMAN`, `MERCHANT`, `LADY`, `MONK`, `KNIGHTOFSTJOHN` — keys, not words — and the
     /// engine resolves each one once when the template is applied (the thing keeps the key
     /// and the answer). A key nothing claims reads as itself, which is the
-    /// `.nls` lookup's own miss behaviour.
+    /// `.nls` lookup's own miss behavior.
     /// </summary>
     [Fact]
     public void A_character_is_named_by_its_description_id()
@@ -42,8 +42,8 @@ public class RolloverTests
     }
 
     /// <summary>
-    /// **A character's name is tinted by its health**, which is the one place this tree draws a
-    /// number the player can read without a bar. The description packs `0xffff<v><v>` with
+    /// <b>A character's name is tinted by its health</b>, which is the one place this tree draws a
+    /// number the player can read without a bar. The description packs `0xffff&lt;v&gt;&lt;v&gt;` with
     /// `v = health / (max + 1) x 255` truncated — red stays at full, so the ramp is white to red
     /// through pink, and a character at nothing is `0xffff0000`.
     /// </summary>
@@ -81,9 +81,9 @@ public class RolloverTests
     }
 
     /// <summary>
-    /// **Identifying an item is partly about learning what it is called.** Until then the rollover
+    /// Identifying an item is partly about learning what it is called. Until then the rollover
     /// shows the plain `DESCRIPTIONID`; afterwards it shows `ITEM_IDENTIFIEDDESC`, which is a
-    /// different string. A **magic** item (`item_flags` `0x1000`) is named in blue either way.
+    /// different string. A <b>magic</b> item (`item_flags` `0x1000`) is named in blue either way.
     /// </summary>
     [Fact]
     public void An_identified_item_is_named_differently_from_an_unidentified_one()
@@ -110,19 +110,19 @@ public class RolloverTests
     }
 
     /// <summary>
-    /// **The weapon block, against the shipped game's own screen.** A base-game shot of a
+    /// The weapon block, against the shipped game's own screen. A base-game shot of a
     /// Fine Rapier reads `Damage: 30 (Lethal)` / `Accuracy: 25  Speed: 111  1H`, and this is that,
-    /// line for line — which pins three things at once: **accuracy comes first** (it was once
-    /// the wrong way round), **speed is derived from `WEAPON_RELOADTIME`**
+    /// line for line — which pins three things at once: <b>accuracy comes first</b> (it was once
+    /// the wrong way round), <b>speed is derived from `WEAPON_RELOADTIME`</b>
     /// (<see cref="Rollover.Speed"/>) rather than from `STRIKETIME`, and the rollover reads the
-    /// **first** attack block whatever the weapon is currently set to.
+    /// <b>first</b> attack block whatever the weapon is currently set to.
     ///
     /// And two lines that show nothing and are there all the same (the description counts both whatever they
     /// hold). The third, the effects line, is empty — the rapier has no effects. The fourth: the rapier
-    /// inherits Strength and Dexterity restrictions from `_weapon_DA`, both with a value of **0**, and
+    /// inherits Strength and Dexterity restrictions from `_weapon_DA`, both with a value of <b>0</b>, and
     /// the engine's restriction renderer splits on the value rather than the type — a zero sends it to
     /// the creature-type switch, whose cases are only the six creature restrictions, so each stat row
-    /// renders as "" — **and the join keeps the two spaces between them**. Both are rows of
+    /// renders as "" — <b>and the join keeps the two spaces between them</b>. Both are rows of
     /// the large box (Vitomir once dropped both, and then kept only the two
     /// spaces).
     /// </summary>
@@ -145,7 +145,7 @@ public class RolloverTests
     }
 
     /// <summary>
-    /// **The Broadsword in the pack, line for line** — the four strings the description hands the large box:
+    /// The Broadsword in the pack, line for line — the four strings the description hands the large box:
     /// the damage, the numbers with the not-silvered space after `1H  `, the empty effects line and the
     /// restrictions' two spaces. Four rows: the empty one is a line tall.
     /// </summary>
@@ -166,7 +166,7 @@ public class RolloverTests
     }
 
     /// <summary>
-    /// **A torch, a letter: two blank rows, and the large box up all the same.** An identified item
+    /// A torch, a letter: two blank rows, and the large box up all the same. An identified item
     /// with no count, no effects and no restrictions still has its effects line and its restrictions
     /// line, both "" (two lines counted), each a kind-3 item a line tall in the box
     /// — and nothing in the status bar asks what the box holds before it puts the
@@ -202,7 +202,7 @@ public class RolloverTests
     }
 
     /// <summary>
-    /// **1.1's own words**: each case is a large
+    /// 1.1's own words: each case is a large
     /// box exactly as 1.1 shows it — the box's lines joined by " / ", an empty line left out
     /// (<see cref="AsOneLine"/>); the pack's weapons and the shelf's.
     /// Between them
@@ -261,9 +261,9 @@ public class RolloverTests
         string.Join(" / ", lines.Select(l => l.Text).Where(t => t.Length > 0));
 
     /// <summary>
-    /// **`Speed`, as 1.1 computes it**: the reload in milliseconds times the float 0.001,
+    /// `Speed`, as 1.1 computes it: the reload in milliseconds times the float 0.001,
     /// a hundred divided by that, stored to a float and truncated — at more than single precision until
-    /// it is stored, so a 1.0-second reload is **99**. The reload times are the templates' own
+    /// it is stored, so a 1.0-second reload is <b>99</b>. The reload times are the templates' own
     /// `WEAPON_RELOADTIME`; the speeds are the ones 1.1 shows (the Fine
     /// Rapier's among them). And the arithmetic alone: a zero reload is 0 (infinity's 64-bit conversion's
     /// low half), and 0.8 s, 2 s and 4 s fall just under 125, 50 and 25 as 1.0 s falls under 100.
@@ -290,7 +290,7 @@ public class RolloverTests
     }
 
     /// <summary>
-    /// **A discipline's requirements end in two spaces** (the requirements' text appends them after every check,
+    /// A discipline's requirements end in two spaces (the requirements' text appends them after every check,
     /// the last included — not the item restrictions' rule, which puts them only between rows).
     /// The large boxes as 1.1 shows them, the empty second line left out:
     /// Dread Gaze at its second level and Feed at its fifth, which has no checks and so an empty
@@ -311,7 +311,7 @@ public class RolloverTests
     }
 
     /// <summary>
-    /// **The item block, against the same source.** The quick-use rat reads `Rat` / `Charges: 1` /
+    /// The item block, against the same source. The quick-use rat reads `Rat` / `Charges: 1` /
     /// `Increase Blood +10` / `Non-Human only`, and every one of those comes from somewhere
     /// different: the name from `DESCRIPTIONID`, the count from the item's own amount with the
     /// engine's trailing space, the effect from `effects.ned`'s level-0 column through the
@@ -335,7 +335,7 @@ public class RolloverTests
     }
 
     /// <summary>
-    /// **A thrown weapon's stack is its ammo, not its charges.** The description writes the count line in
+    /// A thrown weapon's stack is its ammo, not its charges. The description writes the count line in
     /// its item branch only (`thing+4 == 1`); a weapon's count shows on the ammo line, which for a
     /// thrown one is the stack (`WEAPON_FLAG` 0x20). Vitomir showed throwing knives as `Charges: 10`
     /// as well, until a comparison with 1.1.
@@ -359,7 +359,7 @@ public class RolloverTests
     }
 
     /// <summary>
-    /// **A character gets a name and nothing else.** The description's character branch writes the tinted
+    /// A character gets a name and nothing else. The description's character branch writes the tinted
     /// name and `break`s with its line count still zero, so the large box is handed nothing — the
     /// `Health: … Blood: … Frenzy: …` line a party member shows comes from the status bar's own row
     /// rollover and goes in the *small* box. Worth pinning, because the obvious
@@ -380,9 +380,9 @@ public class RolloverTests
     }
 
     /// <summary>
-    /// **What each row under the lines does to the large box** (the textbox's add,
-    /// and its centring): every row, blank or not, is a line tall and
-    /// `itemSpacing` apart, and the block is centred down the 88-pixel box — so each row under a
+    /// What each row under the lines does to the large box (the textbox's add,
+    /// and its centering): every row, blank or not, is a line tall and
+    /// `itemSpacing` apart, and the block is centered down the 88-pixel box — so each row under a
     /// sword's two number lines lifts them by half a row, 6 pixels. In 1.1 a Dark Ages
     /// sword is four rows (`A_dark_ages_sword_is_four_rows_an_empty_one_and_one_of_two_spaces`), its
     /// first line 12 pixels above a two-row block's. The measure of a Fine Rapier screenshot
@@ -423,7 +423,7 @@ public class RolloverTests
     // --- the discipline target test -------------------------------------------------------------
 
     /// <summary>
-    /// **You cannot feed on a corpse, and this is the function that stops you.** `Feed` is
+    /// You cannot feed on a corpse, and this is the function that stops you. `Feed` is
     /// `TARGET ENEMY | TARGET FRIENDLY | NOPARTYNOTIFY` and carries no `TARGET DEAD`, so the
     /// target test refuses a dead character outright — the feed order path itself never looks at
     /// `THING_AF_DEAD` at all.
@@ -448,7 +448,7 @@ public class RolloverTests
     }
 
     /// <summary>
-    /// **The window on a corpse is the lying-still period, not the fade.** A `TARGET DEAD`
+    /// The window on a corpse is the lying-still period, not the fade. A `TARGET DEAD`
     /// discipline needs the body's fade timer still set, and the tick zeroes it the instant the
     /// fade *starts* — so for the last five seconds the corpse is on screen and already useless.
     /// </summary>
@@ -472,7 +472,7 @@ public class RolloverTests
     }
 
     /// <summary>
-    /// **An offensive discipline refuses a neutral target** — the same neutrality that keeps the
+    /// An offensive discipline refuses a neutral target — the same neutrality that keeps the
     /// pointer off a passer-by, one layer down. A discipline without the `OFFENSIVE` bit takes
     /// them, which is how you cast something helpful on somebody you cannot hit.
     /// </summary>

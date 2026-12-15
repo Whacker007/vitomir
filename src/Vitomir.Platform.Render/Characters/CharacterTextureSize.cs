@@ -6,10 +6,10 @@ namespace Vitomir.Platform.Render.Characters;
 
 /// <summary>
 /// How large a character's textures are on the GPU. The models repository's bodies carry one 4096² set each
-/// (base colour, normal, occlusion-roughness-metal: about 256 MB as RGBA8 with mips, the body alone), so the player's
+/// (base color, normal, occlusion-roughness-metal: about 256 MB as RGBA8 with mips, the body alone), so the player's
 /// <c>characterTextureLimit</c> (1024, 2048 or 4096; 2048 by default, which looks the same at the distances people are seen
 /// at for half the memory) caps a texture's side when it is uploaded: a larger one is halved by a 2 × 2 box filter until it
-/// fits (a base colour averaged in linear light, a data map as it is stored).
+/// fits (a base color averaged in linear light, a data map as it is stored).
 /// </summary>
 public static class CharacterTextureSize
 {
@@ -37,8 +37,8 @@ public static class CharacterTextureSize
 
     /// <summary>
     /// <paramref name="image"/> no larger than <paramref name="limit"/> a side: itself when it fits, else halved (each texel the
-    /// mean of the 2 × 2 it covers) until it does. <paramref name="srgb"/>: the colour is averaged in linear light and
-    /// encoded again (a base colour), else as stored (a normal or occlusion-roughness-metal map); alpha linearly either way.
+    /// mean of the 2 × 2 it covers) until it does. <paramref name="srgb"/>: the color is averaged in linear light and
+    /// encoded again (a base color), else as stored (a normal or occlusion-roughness-metal map); alpha linearly either way.
     /// </summary>
     internal static TextureImage Fit(TextureImage image, int limit, bool srgb)
     {
@@ -47,7 +47,7 @@ public static class CharacterTextureSize
         return image;
     }
 
-    /// <summary>One halving by a 2 × 2 box filter (an odd last row or column is folded into its neighbour's texel); the platform's <see cref="TextureHalving"/>, moved there.</summary>
+    /// <summary>One halving by a 2 × 2 box filter (an odd last row or column is folded into its neighbor's texel); the platform's <see cref="TextureHalving"/>, moved there.</summary>
     internal static TextureImage Halve(TextureImage image, bool srgb) => TextureHalving.Halve(image, srgb);
 
     /// <summary>

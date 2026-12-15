@@ -3,7 +3,7 @@
 namespace Vitomir.Render.Tests;
 
 /// <summary>
-/// **A frame dump's pace** (ours, <c>--frame-dump</c>): a picture at once, then one every <c>1/n</c> of a second of the
+/// A frame dump's pace (Vitomir's own, <c>--frame-dump</c>): a picture at once, then one every <c>1/n</c> of a second of the
 /// frames' steps, so a run stepped faster than the dump's rate is thinned to it and one stepped slower gives each of its
 /// frames once, never one twice to make up the rate.
 /// </summary>

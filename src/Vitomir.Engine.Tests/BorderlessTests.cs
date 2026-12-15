@@ -7,12 +7,12 @@ using Vitomir.Platform.Windowing;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The borderless window (ours).** A wide desktop can be one 7680x1440 desktop (three screens
+/// The borderless window (Vitomir's own). A wide desktop can be one 7680x1440 desktop (three screens
 /// Windows sees as a single display) with the task bar at the far right; the aim is the game
-/// run windowed and centred at 2560x1440 with no title bar, whatever the task bar's position, on top of the task
+/// run windowed and centered at 2560x1440 with no title bar, whatever the task bar's position, on top of the task
 /// bar. These pin <see cref="Borderless"/>: what <c>[window] borderless</c> and <c>--borderless</c> read as,
 /// every row of what decides between borderless and the window as it always was
-/// (<see cref="FullScreen.Start"/>, pinned by <see cref="FullScreenTests"/>), and the centring on the
+/// (<see cref="FullScreen.Start"/>, pinned by <see cref="FullScreenTests"/>), and the centering on the
 /// display's whole bounds with his numbers. The SDL side (<c>Vitomir.Platform.Render/Windowing/BorderlessHost.cs</c>) — the window
 /// without decorations, its place, on top while it has the focus — needs a real desktop and is not here.
 /// </summary>
@@ -193,7 +193,7 @@ public class BorderlessTests
     [Fact]
     public void The_task_bars_place_does_not_move_it()
     {
-        // The whole bounds are what is centred on; the usable bounds (less a task bar 72 wide at the far right) are never asked.
+        // The whole bounds are what is centered on; the usable bounds (less a task bar 72 wide at the far right) are never asked.
         var displays = new[] { new DisplayBounds("Surround", new DisplayRect(0, 0, 7680, 1440), Primary: true) };
         Assert.Equal(new DisplayRect(2560, 0, 2560, 1440), Borderless.Place(Wide, displays, keptDisplay: null));
     }

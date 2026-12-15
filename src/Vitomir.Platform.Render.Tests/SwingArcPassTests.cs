@@ -9,7 +9,7 @@ namespace Vitomir.Platform.Render.Tests;
 /// <summary>
 /// The swing's arc drawn, without a GPU (<c>Overlay/SwingArcPass.cs</c>): two triangles a quad in each layer, the
 /// tip edge at the quad's brightness times the opacity and the inner edge clear; the layer drawn through things at its share,
-/// the depth-tested one making the full opacity over it; the meeting's mark whole across the blade in its own colour; nothing
+/// the depth-tested one making the full opacity over it; the meeting's mark whole across the blade in its own color; nothing
 /// at no opacity.
 /// </summary>
 public sealed class SwingArcPassTests

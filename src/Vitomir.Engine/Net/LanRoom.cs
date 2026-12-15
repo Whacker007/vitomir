@@ -4,24 +4,25 @@
 // typed in `mpChatRoomEdit` goes to the chat's send, which in LAN mode makes it one
 // `sendto` of the message, as a broadcast, on the lobby's one socket (UDP 4994, SO_BROADCAST);
 // every machine in the room reads it off the same socket, and the lobby's pump (kind 8)
-// shows it in the room's own list as `"<%s> %s"` in the list's own colour
+// shows it in the room's own list as `"<%s> %s"` in the list's own color
 //  — not the in-game lobby line's `"%s: %s"` in 0xffddddff.
-// **Ours**: the room talks on its own socket one port above the game's (4995 for 4994), bound with
+// **In Vitomir**: the room talks on its own socket one port above the game's (4995 for 4994), bound with
 // address reuse, so that every lobby window on a machine hears the room and a game hosted on the
-// machine keeps its own port to itself; the datagram's bytes are ours too.
+// machine keeps its own port to itself; the datagram's bytes are Vitomir's too.
 //
 // The room's players: 1.1's lobby pump broadcasts this player's name every
 // 2 s (message 0x4e) on the same socket, and every machine in the room — this one too, hearing its own
 // broadcast — puts it in the room's player list (found by the sender's address, else added at
 // the end; the time heard kept), which `mpChatRoomStatus` shows as "UI_NET_PLAYER %d: %s" counted from
 // 0. Once a second a player not heard for 8 s is forgotten, the rest closed up in order and
-// the list redrawn. Here the presence goes on the room's own socket like its talk, and (ours) a player
+// the list redrawn. Here the presence goes on the room's own socket like its talk, and (Vitomir's own) a player
 // is known by a token its room drew rather than by its address, so that two lobbies on one machine —
 // one address — are two players, and a machine heard over two networks is still one. The presence is
-// also sent to this machine directly (ours), so a lobby is on its own list where the network does not
+// also sent to this machine directly (Vitomir's own), so a lobby is on its own list where the network does not
 // loop a broadcast back; the token makes the two copies one.
 using System.Net;
 using System.Net.Sockets;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Net;
 
@@ -29,14 +30,14 @@ namespace Vitomir.Engine.Net;
 public sealed class LanRoom : IDisposable
 {
     readonly Socket socket;
-    readonly byte[] buffer = new byte[NetPeer.MaxMessage + 64];
+    readonly byte[] buffer = new byte[NetLimits.MaxMessage + 64];
     readonly int port;
 
     /// <summary>A line's longest, as the edit line takes it (120 characters, `NetChat.MaxLength`).</summary>
     public const int MaxLength = NetChat.MaxLength;
 
-    /// <param name="gamePort">The game's port (4994); the room talks one above it (ours).</param>
-    public LanRoom(int gamePort = NetPeer.DefaultPort)
+    /// <param name="gamePort">The game's port (4994); the room talks one above it (Vitomir's own).</param>
+    public LanRoom(int gamePort = NetLimits.DefaultPort)
     {
         port = gamePort + 1;
         socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
@@ -62,7 +63,7 @@ public sealed class LanRoom : IDisposable
     /// <summary>The room's list holds at most 512 (no more are added at index 0x1ff and above).</summary>
     public const int MaxPlayers = 0x200;
 
-    /// <summary>Ours: who this lobby is to the room (1.1 knows a player by its address alone, one lobby a machine).</summary>
+    /// <summary>Vitomir's own: who this lobby is to the room (1.1 knows a player by its address alone, one lobby a machine).</summary>
     readonly int token = Random.Shared.Next(1, int.MaxValue);
     readonly List<(int Token, string Name, long Seen)> players = [];
     long nextPresence, nextSweep;
@@ -92,7 +93,7 @@ public sealed class LanRoom : IDisposable
             catch (SocketException) { }
     }
 
-    /// <summary>A player's presence heard: the one already listed (by its token, ours; 1.1's by its address) is refreshed, else added at the end.</summary>
+    /// <summary>A player's presence heard: the one already listed (by its token, Vitomir's own; 1.1's by its address) is refreshed, else added at the end.</summary>
     void Heard(int theirs, string name, long now)
     {
         int at = players.FindIndex(p => p.Token == theirs);
@@ -130,7 +131,7 @@ public sealed class LanRoom : IDisposable
         catch (SocketException) { }
     }
 
-    /// <summary>A player's presence as the room hears it: its name, at most 31 characters (32 bytes with the nul), and its token (ours).</summary>
+    /// <summary>A player's presence as the room hears it: its name, at most 31 characters (32 bytes with the nul), and its token (Vitomir's own).</summary>
     public static byte[] Presence(string name, int token) =>
         new NetWriter(Msg.RoomHere).I32(Protocol.Version).Str(name.Length > 31 ? name[..31] : name).I32(token).ToArray();
 
@@ -141,8 +142,8 @@ public sealed class LanRoom : IDisposable
     /// <summary>
     /// One datagram as the room reads it (the lobby's pump): a player's presence (<see cref="Presence"/>) or a
     /// line (<see cref="Saying"/>). The line's sender is found in the room's players — 1.1 by its address,
-    /// Vitomir by its token — and the line shown as `<name> text` with the
-    /// name **from the list**; a line from a sender not on the list is dropped. So a lobby's first line before its presence is heard (every 2 s) is lost, as in 1.1, and so is one
+    /// Vitomir by its token — and the line shown as `&lt;name&gt; text` with the
+    /// name <b>from the list</b>; a line from a sender not on the list is dropped. So a lobby's first line before its presence is heard (every 2 s) is lost, as in 1.1, and so is one
     /// from a player forgotten after 8 s unheard. Anything else, or of another protocol, is ignored.
     /// </summary>
     public void Hear(byte[] datagram, long now, List<string> heard)
@@ -190,7 +191,7 @@ public sealed class LanRoom : IDisposable
     }
 
     /// <summary>
-    /// A line of the room's talk as the room's list shows it: `<name> text` (`"<%s> %s"`), the
+    /// A line of the room's talk as the room's list shows it: `&lt;name&gt; text` (`"&lt;%s&gt; %s"`), the
     /// name the room's player list has for the sender (<see cref="Hear"/>).
     /// </summary>
     public static string Line(string name, string text) => $"<{name}> {text}";

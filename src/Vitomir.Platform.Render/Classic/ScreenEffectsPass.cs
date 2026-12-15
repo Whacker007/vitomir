@@ -19,20 +19,20 @@ namespace Vitomir.Platform.Render.Classic;
 ///
 /// <list type="bullet">
 /// <item>the <b>fade</b>, `materials/General/fade.nam` — <c>subblend</c>, so
-/// <c>subparticle</c>: zero + one-minus-source-colour, which <em>multiplies</em> what is there by
-/// <c>1 − colour</c>. The colour is <c>255 − level</c> on every channel, so the screen
+/// <c>subparticle</c>: zero + one-minus-source-color, which <em>multiplies</em> what is there by
+/// <c>1 − colour</c>. The color is <c>255 − level</c> on every channel, so the screen
 /// comes out at <c>level / 255</c> of itself — black at 0, untouched at 255;</item>
 /// <item>the <b>flash</b>, `whiteFlash.nam` — <c>addblend</c>, so <c>addparticle</c>: one + one,
-/// adding the flash's colour scaled by <c>intensity / 255</c>.</item>
+/// adding the flash's color scaled by <c>intensity / 255</c>.</item>
 /// </list>
 ///
 /// Both go over <b>everything</b>, the status bar and the conversation included — the engine draws
-/// them after the interface. The **filter** is not drawn: its material
+/// them after the interface. The <b>filter</b> is not drawn: its material
 /// is never set in 1.1, so
 /// the original hands its draw call no material at all. What the renderer does with that is not
 /// read.
 /// </summary>
-public sealed unsafe class ScreenEffectsPass : IClassicEffects
+public sealed unsafe class ScreenEffectsPass : IDisposable
 {
     [StructLayout(LayoutKind.Sequential)]
     struct Vertex { public Vector2 Pos; public Vector2 Uv; public Vector4 Colour; }
@@ -105,10 +105,10 @@ public sealed unsafe class ScreenEffectsPass : IClassicEffects
         return made;
     }
 
-    /// <summary>The fade's colour: <c>255 − level</c> on every channel, as a byte.</summary>
+    /// <summary>The fade's color: <c>255 − level</c> on every channel, as a byte.</summary>
     public static byte FadeByte(float level) => (byte)(int)(255f - level);
 
-    /// <summary>The flash's colour: each channel of <paramref name="color"/> times <c>intensity / 255</c>.</summary>
+    /// <summary>The flash's color: each channel of <paramref name="color"/> times <c>intensity / 255</c>.</summary>
     public static (byte R, byte G, byte B) FlashBytes(uint color, float intensity)
     {
         float f = intensity * (1f / 255f);

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Modelled on src/Vitomir.Render/CellThingPass.cs at b4185ef (its materials and its use of the modern
-// renderer's extra geometry); the skinning is the platform's own.
+// Modeled on the old program's CellThingPass.cs (Classic's cell world, removed in 2.0: its materials and its use of
+// the modern renderer's extra geometry); the skinning is the platform's own.
 using System.Numerics;
 using System.Runtime.InteropServices;
 using SDL;
@@ -13,18 +13,18 @@ namespace Vitomir.Platform.Render.Characters;
 
 /// <summary>
 /// The frame's characters, skinned on the CPU into world space and handed to the modern renderer as its
-/// extra geometry (<see cref="ModernExtra"/>), as the old program hands it 1.1's characters in a cell level:
+/// extra geometry (<see cref="ModernExtra"/>):
 /// so they are drawn by the same shader as the world, into the sun's shadow cascades (they cast their
 /// shadows on the street and on themselves), the depth-and-normal prepass (ambient occlusion at their feet)
 /// and the surfaces (the sun through the shadow maps, the sky's and the probes' ambient light, the torches,
 /// the haze), then the same tone mapping.
 /// <para>
 /// Skinning: a vertex is <c>Σ wᵢ · (v × Skin[bᵢ])</c> in model space (row vectors; <see cref="DrawnCharacter.Skin"/>
-/// is inverse bind × posed bone), then × <see cref="DrawnCharacter.World"/> (metres), then into the renderer's
-/// units. Normals go through the same matrices' rotations and are normalised.
+/// is inverse bind × posed bone), then × <see cref="DrawnCharacter.World"/> (meters), then into the renderer's
+/// units. Normals go through the same matrices' rotations and are normalized.
 /// </para>
 /// <para>
-/// Materials (the old program's, chosen by eye): the part's texture is the base colour, read as sRGB; every
+/// Materials (the old program's, chosen by eye): the part's texture is the base color, read as sRGB; every
 /// surface a dielectric of roughness 0.7 and the renderer's default reflectance; a part with
 /// <see cref="ModelPart.AlphaTest"/> drops texels whose alpha is under 1/255, as 1.1's masked batches do. Parts
 /// are drawn two-sided, so a model's winding does not matter. A UV of (0, 0) is the image's first row (its
@@ -33,8 +33,8 @@ namespace Vitomir.Platform.Render.Characters;
 /// <para>
 /// The models repository's people (parts with a <see cref="PartMaterial"/>) are drawn by their materials
 /// (<see cref="CharacterBatch"/>): glTF's metallic-roughness with the occlusion-roughness-metal map and the normal map, the
-/// base colour × its factor × the vertex colour, cut-outs, each part one- or two-sided as its material says, the cornea not at
-/// all. A texture is uploaded once in the colour space of the slot that names it (base colour sRGB, the maps linear), the same
+/// base color × its factor × the vertex color, cut-outs, each part one- or two-sided as its material says, the cornea not at
+/// all. A texture is uploaded once in the color space of the slot that names it (base color sRGB, the maps linear), the same
 /// pixels once whatever names them, and no larger than <see cref="TextureLimit"/> (halved by a box filter until it fits).
 /// </para>
 /// </summary>
@@ -49,7 +49,7 @@ internal sealed class CharacterPass : ICharacterTextures, IDisposable
 
     readonly Dictionary<string, int> colourTextures = new(StringComparer.OrdinalIgnoreCase), dataTextures = new(StringComparer.OrdinalIgnoreCase);
     readonly Dictionary<byte[], int> colourPixels = new(ReferenceEqualityComparer.Instance), dataPixels = new(ReferenceEqualityComparer.Instance);
-    // Cut-out base colours by name and cut-off, and by pixels and cut-off (their mips depend on the cut-off).
+    // Cut-out base colors by name and cut-off, and by pixels and cut-off (their mips depend on the cut-off).
     readonly Dictionary<(string, float), int> cutTextures = [];
     readonly Dictionary<(byte[], float), int> cutPixels = [];
     readonly CharacterBatch batch;
@@ -107,7 +107,7 @@ internal sealed class CharacterPass : ICharacterTextures, IDisposable
     public CharacterCost LastCost { get; private set; }
 
     /// <summary>
-    /// Whether the triangle <paramref name="a"/>, <paramref name="b"/>, <paramref name="c"/> of <paramref name="v"/> is
+    /// Returns whether the triangle <paramref name="a"/>, <paramref name="b"/>, <paramref name="c"/> of <paramref name="v"/> is
     /// wound counter-clockwise seen from the side its vertices' normals point to (the renderer's front face): its winding's
     /// normal and their sum agree. A model's own winding is not relied on (1.1's parts are drawn two-sided).
     /// </summary>
@@ -162,7 +162,7 @@ internal sealed class CharacterPass : ICharacterTextures, IDisposable
     }
 
     /// <summary>
-    /// The texture named, uploaded the first time it is asked for in the colour space of the slot asking (base colour sRGB,
+    /// The texture named, uploaded the first time it is asked for in the color space of the slot asking (base color sRGB,
     /// a normal or occlusion-roughness-metal map linear), no larger than <see cref="TextureLimit"/>; the same pixels
     /// (one <see cref="TextureImage.Rgba"/>) under another name are not uploaded again. A texture the registry does not have
     /// yet is asked for again next frame (it may be loading).
@@ -187,7 +187,7 @@ internal sealed class CharacterPass : ICharacterTextures, IDisposable
     }
 
     /// <summary>
-    /// A person's cut-out base colour (hair, beard, lashes), uploaded once for its cut-off with mips that keep its
+    /// A person's cut-out base color (hair, beard, lashes), uploaded once for its cut-off with mips that keep its
     /// coverage (<see cref="CharacterTextureSize.CoverageMips"/>), so it does not thin as it is seen smaller.
     /// </summary>
     int CutTexture(string name, bool srgb, float cutout)

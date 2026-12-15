@@ -2,13 +2,14 @@
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 using System.Numerics;
 using Vitomir.Engine.World;
-using Vitomir.Render.Modern;
+using Vitomir.Platform.Render.Modern;
+using FreeCamera = Vitomir.Platform.Render.Modern.FreeCamera;
 
 namespace Vitomir.Render.Tests;
 
 /// <summary>
-/// **The clustered lights' grid allocates nothing once it has grown, and holds what it held**
-/// (ours). An allocation ledger of the pilot town at
+/// The clustered lights' grid allocates nothing once it has grown, and holds what it held
+/// (Vitomir's own). An allocation ledger of the pilot town at
 /// <c>high</c> (12,439 frames) showed two arrays on the large object heap every frame, a <c>UInt32[]</c> of
 /// up to 185 KB and a <c>List&lt;int&gt;[]</c> of 92 KB, and 43 full collections, every one for the large
 /// heap's budget: <see cref="ModernLights.Assign"/> made the grid anew each frame. The sizes say which grid:
@@ -20,7 +21,7 @@ namespace Vitomir.Render.Tests;
 /// before made (<see cref="Before"/>, that code kept here as it was) for the same lights and view: over
 /// pictures of many sizes with one sorter used for all of them in turn, with more lights than a frame
 /// takes, and with more light indices than the buffer takes. And on a grid of that size with the Old
-/// Town's count of lights, each reaching two to seven metres, walked through with the head turning — a
+/// Town's count of lights, each reaching two to seven meters, walked through with the head turning — a
 /// walk on which the code before made exactly the ledger's arrays in every frame — once one lap of the
 /// walk has grown the arrays no frame's sorting is charged more than the runtime's own block (<see cref="Quantum"/>) on
 /// its thread, at most two frames in a hundred with no collection in them are charged anything, and the frames together
@@ -50,7 +51,7 @@ public class ModernLightGridAllocationTests
     /// nothing on its path that allocates once its arrays have grown, and alone every frame measures 0; but in runs of the
     /// whole suite (its classes run in parallel) frames are charged one block of the runtime's that the sorter did not ask
     /// for: 8,088 bytes in one frame of 720 (October), 8 to 11 frames of 720 charged 8,144 bytes each in all three
-    /// attempts of a full run, never alone. In the cloud, with three other threads allocating
+    /// attempts of a full run, never alone. On a slow machine, with three other threads allocating
     /// without pause and collections in nearly every frame, 120 frames of 4,800 were charged exactly 8,144 bytes, 111 of
     /// them with a collection inside the frame; with gentler load (collections in 38 frames of 4,800) none was. So a
     /// charge is the runtime's own book-keeping under load, not the sorter's: two such frames in a hundred are allowed, and
@@ -164,8 +165,8 @@ public class ModernLightGridAllocationTests
     static List<ModernPointLight> Town() => Lights(1141, TownLights, 200, 2, 7);
 
     /// <summary>
-    /// <paramref name="count"/> lights over a square of <paramref name="side"/> metres about the origin, one
-    /// to six metres up, reaching <paramref name="reachFrom"/> to <paramref name="reachTo"/> metres; every
+    /// <paramref name="count"/> lights over a square of <paramref name="side"/> meters about the origin, one
+    /// to six meters up, reaching <paramref name="reachFrom"/> to <paramref name="reachTo"/> meters; every
     /// seventh a spot (the grid sorts a spot by its sphere of reach, as it does a point light).
     /// </summary>
     static List<ModernPointLight> Lights(int seed, int count, float side, float reachFrom, float reachTo)

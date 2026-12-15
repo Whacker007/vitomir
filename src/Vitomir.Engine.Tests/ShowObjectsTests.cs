@@ -9,8 +9,8 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// The show-objects key (ours, <see cref="ShowObjects"/>): held, every object on screen the pointer
-/// could land on glows in the colour it would take under the pointer, and nothing alive or acting
+/// The show-objects key (Vitomir's own, <see cref="ShowObjects"/>): held, every object on screen the pointer
+/// could land on glows in the color it would take under the pointer, and nothing alive or acting
 /// does. Pinned against these places — the convent, the Old Town, a mine — and the
 /// first monastery, whose door, lever and barrels were the hover glow's own first report; then the
 /// view test, the glow it feeds, and the key itself (Left Alt, beside 1.1's Alt, remappable).
@@ -146,11 +146,11 @@ public class ShowObjectsTests
     }
 
     /// <summary>
-    /// A character is judged by its type **and** its actor record: anything with an actor is out,
+    /// A character is judged by its type <b>and</b> its actor record: anything with an actor is out,
     /// whatever its type says — the summoned, a ghost, a golem, an animal, a shape.
     /// </summary>
     /// <summary>
-    /// The feeder rats are lit, in the pointer's own colour for them (its use-a-character blue), as the item a click makes of them; the hostile rats
+    /// The feeder rats are lit, in the pointer's own color for them (its use-a-character blue), as the item a click makes of them; the hostile rats
     /// and their leaders beside them are not. A dead feeder rat is not.
     /// </summary>
     [Fact]
@@ -300,7 +300,7 @@ public class ShowObjectsTests
     }
 
     /// <summary>
-    /// **Beside 1.1's Alt, not instead of it.** A player's own bindings have <c>alt = Left Alt, Right
+    /// Beside 1.1's Alt, not instead of it. A player's own bindings have <c>alt = Left Alt, Right
     /// Alt</c>: holding Left Alt is the key held *and* the Alt flag of the click's mask, so an Alt-click
     /// is still the pick-up to the cursor or the shot at the floor. Moved elsewhere, the key sets no Alt.
     /// </summary>

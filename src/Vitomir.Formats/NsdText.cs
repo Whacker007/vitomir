@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// A scene's recooked text and its geometry file (ours), and a scene written back as the engine reads it.
+// A scene's recooked text and its geometry file (Vitomir's own), and a scene written back as the engine reads it.
 using System.Globalization;
 using System.Numerics;
 using System.Text;
@@ -8,7 +8,7 @@ using System.Text;
 namespace Vitomir.Formats;
 
 /// <summary>
-/// **A scene as text** (ours): <c>scenes/X.nsd</c> recooked is <c>scenes/X.txt</c>, a person's to read and change, and
+/// A scene as text (Vitomir's own): <c>scenes/X.nsd</c> recooked is <c>scenes/X.txt</c>, a person's to read and change, and
 /// <c>scenes/X.geometry</c>, which holds what no person edits by hand — the brush models of doors, lifts and triggers, and the light
 /// baked into each model's vertices — by the thing it belongs to.
 /// <list type="bullet">
@@ -276,8 +276,8 @@ public static class NsdText
     const uint GeometryVersion = 1;
 
     /// <summary>
-    /// The geometry file (ours): <c>VGEO</c>, version 1, a count, then for each thing that has any: its number, its brush model as the
-    /// original scene holds it (a length, 0 for none, then the bytes), and its baked vertex colours (a count, then each).
+    /// The geometry file (Vitomir's own): <c>VGEO</c>, version 1, a count, then for each thing that has any: its number, its brush model as the
+    /// original scene holds it (a length, 0 for none, then the bytes), and its baked vertex colors (a count, then each).
     /// </summary>
     static byte[] WriteGeometry(List<(uint Label, byte[]? Model, uint[] Colours)> things)
     {

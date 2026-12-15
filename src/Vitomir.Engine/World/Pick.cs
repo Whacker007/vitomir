@@ -25,7 +25,7 @@ namespace Vitomir.Engine.World;
 public readonly record struct Hit(Vector3 Point, int Sector, int Surface, int PathNode, bool Walkable, float Distance);
 
 /// <summary>
-/// What kind of result a contact is, using **the engine's own values** out of the first word of a
+/// What kind of result a contact is, using <b>the engine's own values</b> out of the first word of a
 /// result record (its first field, read in the hitscan's own loop).
 ///
 /// <b>These are not the numbers the query asks with</b>, and that is a trap worth naming loudly: a
@@ -52,17 +52,17 @@ public static class Pick
 {
     /// <summary>
     /// Which kinds of result a query asks for — the engine's query flags word, `0x1` things and
-    /// `0x2` surfaces. **Deliberately a different type from <see cref="ContactKind"/>**, whose
+    /// `0x2` surfaces. <b>Deliberately a different type from <see cref="ContactKind"/></b>, whose
     /// numbering differs, so the two cannot be passed to each other by accident.
     ///
-    /// The two shipped readings are the evidence: the **click** sets the word to `2` and gets
+    /// The two shipped readings are the evidence: the <b>click</b> sets the word to `2` and gets
     /// surfaces, so it passes through barrels and people (and `Rpg.Cursor` handles the
-    /// thing case separately); the **walker** asks for both and keeps only the thing results,
+    /// thing case separately); the <b>walker</b> asks for both and keeps only the thing results,
     /// which is why a walker is blocked by a crate and not by a wall. The hitscan sets
     /// `0x1 | 0x2 | 0x4` and wants everything.
     ///
-    /// **Bit `0x4` is pass over the dead** (identified): the query's filter (and its inline
-    /// copy) skips a character whose dead flag is set when it is on. `WorldSweep` honours it;
+    /// <b>Bit `0x4` is pass over the dead</b> (identified): the query's filter (and its inline
+    /// copy) skips a character whose dead flag is set when it is on. `WorldSweep` honors it;
     /// the name is kept so nothing that already passes it changes.
     /// </summary>
     [Flags]
@@ -75,12 +75,12 @@ public static class Pick
     ///
     /// <paramref name="rows"/> is how many of the window's rows the world is actually drawn into,
     /// from the top — fewer than <paramref name="height"/> while the status bar is up, because the
-    /// world stops above it (`Ui.StatusBar.WorldBottom`). **It has to match what was drawn or the
-    /// ray misses what the player is pointing at**: the vertical half-angle shrinks with the
+    /// world stops above it (`Ui.StatusBar.WorldBottom`). <b>It has to match what was drawn or the
+    /// ray misses what the player is pointing at</b>: the vertical half-angle shrinks with the
     /// viewport while the horizontal one does not, since the scale is pinned by the width. Zero or
     /// negative means the whole window, which is what a view with no interface over it gets.
     ///
-    /// A pixel **below** the last world row, or off the world's columns, is not on the world at all and
+    /// A pixel <b>below</b> the last world row, or off the world's columns, is not on the world at all and
     /// the caller should not be asking: the ray is still worked out, through a place the picture does
     /// not show. <see cref="WorldFrame.Shows(float, float, int, int)"/> is that test, and every pointer
     /// event asks it first.
@@ -96,7 +96,7 @@ public static class Pick
         if (rows <= 0 || rows > height) rows = height;
         // The columns the world is drawn into while a pane is up, and its magnification.
         var (x0, cols) = view.Pixels(width);
-        // Pixel to normalised device coordinates, then back out through the camera.
+        // Pixel to normalized device coordinates, then back out through the camera.
         float ndcX = 2f * (x - x0 + 0.5f) / cols - 1f;
         float ndcY = 1f - 2f * (y + 0.5f) / rows;
         float aspect = (float)cols / rows;
@@ -128,11 +128,11 @@ public static class Pick
     }
 
     /// <summary>
-    /// Whether a window pixel is on the world at all. Below the world's last row there is nothing
+    /// Returns whether a window pixel is on the world at all. Below the world's last row there is nothing
     /// to point at — not something hidden behind the status bar, but nothing drawn — so a pick
     /// there has no answer and the pointer must not take one from the geometry that would have been
     /// there. This is what keeps the cursor from turning into a sword over the interface.
-    /// **The rows alone**: whose a pointer event is, across the world's columns and under a bar that
+    /// <b>The rows alone</b>: whose a pointer event is, across the world's columns and under a bar that
     /// lies over the world as well, is <see cref="WorldFrame.Shows(float, float, int, int)"/>,
     /// which the hover and every click ask.
     /// </summary>
@@ -176,8 +176,8 @@ public static class Pick
     }
 
     /// <summary>
-    /// **What the pointer is over while things are seen through** (ours; <see cref="SeeThrough"/>): the nearest level
-    /// surface the ray meets, either side, **passing over a surface the frame drew faded where it is drawn more clear than not**
+    /// What the pointer is over while things are seen through (Vitomir's own; <see cref="SeeThrough"/>): the nearest level
+    /// surface the ray meets, either side, <b>passing over a surface the frame drew faded where it is drawn more clear than not</b>
     /// (<see cref="SeeThrough.LooksThrough"/>: anywhere on it under the x-ray, inside the soft window otherwise) — and, as the pointer's own
     /// sweep does, a Detail group's (<see cref="WorldSweep.Pointer(NilLevel, Collision?, int, Vector3, Vector3)"/>) — and the
     /// Sky and Nodraw groups, which are not drawn. So a click on the floor behind a faded wall lands on the floor. Every
@@ -212,7 +212,7 @@ public static class Pick
     }
 
     /// <summary>
-    /// Whether a point on a surface's plane is inside the surface. This is the engine's own test:
+    /// Returns whether a point on a surface's plane is inside the surface. This is the engine's own test:
     /// drop the plane's dominant axis, then require the point to be on the
     /// same side of every edge in turn. It treats every surface as convex, which 3,881 of the
     /// game's 35,266 walkable floors are not — measured over the whole game, that costs 0.06% of
@@ -266,7 +266,7 @@ public static class Pick
     /// </summary>
     public const float ClickSlack = 12f;
 
-    /// <summary><c>THING_RENDERFLAG_DONTRENDER</c>: a character hidden by a script, which the pointer does not find (ours; <see cref="PointerMeets"/>).</summary>
+    /// <summary><c>THING_RENDERFLAG_DONTRENDER</c>: a character hidden by a script, which the pointer does not find (Vitomir's own; <see cref="PointerMeets"/>).</summary>
     public const uint HiddenFlag = 0x2;
 
     /// <summary>What a ray met on its way through the world.</summary>
@@ -278,7 +278,7 @@ public static class Pick
     /// <paramref name="far"/> — which the caller sets to the distance of the surface behind it, so
     /// a character on the other side of a wall is not picked.
     ///
-    /// **Ours in method.** The engine's pointer asks its own things-only sweep out to 2,000 and then a
+    /// <b>Vitomir's in method.</b> The engine's pointer asks its own things-only sweep out to 2,000 and then a
     /// surfaces-only one up to the thing (the interface's hover, read — `collidePos`,
     /// answers surfaces only); what the *click* then does with the thing is in
     /// <see cref="Rpg.Cursor"/>. Each thing is met by the engine's own body test for its shape,
@@ -286,7 +286,7 @@ public static class Pick
     /// </summary>
     /// <param name="offers">
     /// An extra per-thing test, applied inside the walk the way the engine applies `Offers` inside
-    /// its own (`Ui.Highlight.Offers`) — so the answer is the nearest thing that **passes**, not
+    /// its own (`Ui.Highlight.Offers`) — so the answer is the nearest thing that <b>passes</b>, not
     /// the nearest thing that a later test then throws away. Null accepts everything, which is
     /// what a raw geometric query wants.
     /// </param>
@@ -296,15 +296,15 @@ public static class Pick
         NearestThing(things, origin, direction, out _, far, ignore, offers);
 
     /// <summary>
-    /// <paramref name="blocked"/> is `THING_FLAG_BLOCKSELECT` reporting for duty: **a thing the
-    /// pointer cannot take, but which stops the pointer reaching anything behind it**. The engine's
+    /// <paramref name="blocked"/> is `THING_FLAG_BLOCKSELECT` reporting for duty: <b>a thing the
+    /// pointer cannot take, but which stops the pointer reaching anything behind it</b>. The engine's
     /// rollover pass breaks out of its own iteration the moment it meets one
     /// (the hover sets its flag and stops), and the click handler then does *nothing at all* —
     /// the dispatcher answers "handled" for the whole dispatch, so the click reaches neither the
     /// thing nor the ground behind it.
     ///
     /// That combination is how the monastery's raising doors are built: `door_raise1_nhl` carries
-    /// `NO HIGHLIGHT` **and** `BLOCKSELECT`, so it is not pointable, it swallows the click, and the
+    /// `NO HIGHLIGHT` <b>and</b> `BLOCKSELECT`, so it is not pointable, it swallows the click, and the
     /// only way to open it is the switch its `DoorSwitchPivot` script is watching. Clicking the
     /// door itself is *meant* to do nothing — including not walking you into it, which is what
     /// Vitomir did, because the click fell through to the floor beyond.
@@ -322,7 +322,7 @@ public static class Pick
             // The sweep's own filter passes over a thing whose collision is off before
             // its body is looked at, so the pointer never meets it — not even to be stopped by it.
             if (thing.Has(WorldThing.Flag.DisableCollide)) continue;
-            // Ours: a thing the frame drew faded for being in the camera's way is looked through (SeeThrough).
+            // Vitomir's own: a thing the frame drew faded for being in the camera's way is looked through (SeeThrough).
             if (thing.SeeThroughLevel > 0f) continue;
             bool takeable = offers is null || offers(thing);
             // A blocker that cannot be pointed at is still in the way, so it has to be measured
@@ -339,27 +339,27 @@ public static class Pick
     }
 
     /// <summary>
-    /// How far along the pointer's ray it meets <paramref name="thing"/>'s body, or null. **The
-    /// engine's own three bodies** — the pointer's things-only sweep (the hover's
-    /// line of no thickness) meets each thing as its collide shape says: a **sphere**
-    /// about its position, a **cylinder** standing on its feet and a **box**,
+    /// Returns how far along the pointer's ray it meets <paramref name="thing"/>'s body, or null. <b>The
+    /// engine's own three bodies</b> — the pointer's things-only sweep (the hover's
+    /// line of no thickness) meets each thing as its collide shape says: a <b>sphere</b>
+    /// about its position, a <b>cylinder</b> standing on its feet and a <b>box</b>,
     /// the bounds placed by the thing's transform — through the same
     /// <see cref="WorldSweep.MeetsSphere"/>, <see cref="WorldSweep.MeetsCylinder"/> and
     /// <see cref="WorldSweep.MeetsBox"/> the rest of the engine's lines use.
     ///
     /// The box is what the level exits are. Golden Lane's way to Judith Bridge is a `tracker_thing`
-    /// with no model, a box 328 tall **centred** 144 above the floor, drawn over the level's own
+    /// with no model, a box 328 tall <b>centered</b> 144 above the floor, drawn over the level's own
     /// door. Measured as a cylinder rising from its position — the old test here, for every shape —
     /// it began at the door's middle, so only the upper half of the door took the pointer:
     /// near its top it did, lower it would not. A sphere had the
     /// same fault, its lower half missing.
     ///
-    /// **Ours:** each body is still widened by <see cref="ClickSlack"/> — a sphere's and a
+    /// <b>Vitomir's own:</b> each body is still widened by <see cref="ClickSlack"/> — a sphere's and a
     /// cylinder's radius, and a box on each of its own three axes — for a moving target and a hand on
     /// a mouse.
     ///
-    /// **A thing with no body is never met** (`COLLIDETYPE NONE`), as the engine's sweep meets none.
-    /// Until then Vitomir met a bodiless character as a cylinder of its radius — ours — and that
+    /// <b>A thing with no body is never met</b> (`COLLIDETYPE NONE`), as the engine's sweep meets none.
+    /// Until then Vitomir met a bodiless character as a cylinder of its radius — Vitomir's own — and that
     /// is what stopped a player talking to Vienna's weaponsmith: Friedrich's whetting wheel is
     /// a character of its own (`ViennaSmithyWheel`: `TALK TO`, no body, no script) standing seven units
     /// in front of him, so the pointer lit the wheel, gave the talk cursor, and a click on it went to no
@@ -368,7 +368,7 @@ public static class Pick
     /// </summary>
     public static float? PointerMeets(WorldThing thing, Vector3 origin, Vector3 direction, float far = 100_000f)
     {
-        // The engine's sweep is 2,000 long; ours stops at the surface behind instead,
+        // The engine's sweep is 2,000 long; Vitomir's stops at the surface behind instead,
         // and a box's slab clip wants a finite end.
         float length = MathF.Min(far, 100_000f);
         float d;
@@ -393,7 +393,7 @@ public static class Pick
     }
 
     /// <summary>
-    /// **Everything** a ray meets, nearest first — the query the hitscan and the projectile's
+    /// Everything a ray meets, nearest first — the query the hitscan and the projectile's
     /// contact handlers need, and the one piece of `simCollision` three features were waiting on.
     ///
     /// The engine's shape is an iterator, not a list: reset the query, cast it,
@@ -409,10 +409,10 @@ public static class Pick
     /// hit someone near. No other ordering makes the caller correct.
     ///
     /// <paramref name="ignore"/> is the query's own exclusion (which the hitscan
-    /// sets to the projectile itself). The owner skip is **not** here: the engine does
+    /// sets to the projectile itself). The owner skip is <b>not</b> here: the engine does
     /// that in the loop, per result, because it compares GUIDs rather than pointers.
     ///
-    /// Ours in method — a loop over every sector, where the engine floods portals along the ray —
+    /// Vitomir's in method — a loop over every sector, where the engine floods portals along the ray —
     /// and the same in answer.
     /// </summary>
     public static List<Contact> Trace(NilLevel? level, IEnumerable<WorldThing>? things,
@@ -467,13 +467,13 @@ public static class Pick
     {
         radius = thing.Radius > 0f ? thing.Radius : ClickRadius;
         height = thing.Height > 0f ? thing.Height : ClickHeight;
-        // A sphere stands on its centre; everything else rises from the thing's feet. Treating the
+        // A sphere stands on its center; everything else rises from the thing's feet. Treating the
         // sphere as a cylinder of the same radius is close enough for a cursor and keeps one test.
         return thing.IsActor || thing.Collide != CollideShape.None;
     }
 
     /// <summary>
-    /// Where a ray first meets an upright cylinder standing on <paramref name="feet"/>, or null.
+    /// Returns where a ray first meets an upright cylinder standing on <paramref name="feet"/>, or null.
     /// Solved on the ground plane and then clipped to the cylinder's own span, which is how every
     /// non-sphere test in the engine measures.
     /// </summary>

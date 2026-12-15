@@ -6,9 +6,9 @@ using System.Text.Json;
 namespace Vitomir.Launcher;
 
 /// <summary>
-/// **The launcher's settings** (<c>&lt;user folder&gt;\Launcher\settings.json</c>): what the player set on its pages and expects it to
-/// remember. Read at the launcher's start (a file that is not there or does not read: the defaults), written at each change through a
-/// temporary file.
+/// The launcher's settings (<c>&lt;user folder&gt;\Launcher\settings.json</c>): what the player set on its pages and expects it to
+/// remember. Read at the launcher's start (the defaults when the file is missing or can't be read), and written at each change through
+/// a temporary file.
 /// </summary>
 public sealed record LauncherSettings
 {
@@ -16,17 +16,24 @@ public sealed record LauncherSettings
     public const string FolderName = "Launcher", FileName = "settings.json";
 
     /// <summary>
-    /// **Close the launcher when the game starts** (the Play page's checkbox; off by default): Play starts the game and the launcher exits,
-    /// rather than hiding while the game runs and coming back when it ends.
+    /// Close Launcher When Game Starts (the Play page's checkbox; off by default): Play starts the game and the launcher exits, instead of
+    /// hiding while the game runs and coming back when it ends.
     /// </summary>
     public bool CloseOnStart { get; init; }
 
+    /// <summary>
+    /// Developer mode (the About page's checkbox, at the bottom so it isn't found by chance; off by default): the game is started with
+    /// <c>--developer</c>, as a command line can start it, which turns on the developer window (F10), its overlays, inspector and cheats,
+    /// and the capture key. A save made in developer mode is marked as one. [Q354]
+    /// </summary>
+    public bool DeveloperMode { get; init; }
+
     static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, WriteIndented = true };
 
-    /// <summary>The settings' file under <paramref name="userData"/>.</summary>
+    /// <summary>Returns the settings file's path under <paramref name="userData"/>.</summary>
     public static string PathIn(string userData) => Path.Combine(userData, FolderName, FileName);
 
-    /// <summary>The settings kept under <paramref name="userData"/>, or the defaults.</summary>
+    /// <summary>Reads the settings kept under <paramref name="userData"/>, or returns the defaults.</summary>
     public static LauncherSettings Read(string userData)
     {
         try
@@ -37,7 +44,7 @@ public sealed record LauncherSettings
         catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException or NotSupportedException) { return new(); }
     }
 
-    /// <summary>Writes them under <paramref name="userData"/>; answers why not, or null.</summary>
+    /// <summary>Writes the settings under <paramref name="userData"/>; returns the reason it couldn't, or null.</summary>
     public string? Write(string userData)
     {
         try

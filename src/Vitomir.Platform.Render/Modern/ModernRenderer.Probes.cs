@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Modern/ModernRenderer.Probes.cs at b4185ef, reworked for the platform.
+// Adapted from the earlier build's modern renderer (its ModernRenderer.Probes.cs), reworked for the platform; the only copy since 2.0 (the tools draw with it too).
 using System.Numerics;
 using SDL;
 using static SDL.SDL3;
@@ -8,7 +8,7 @@ using static SDL.SDL3;
 namespace Vitomir.Platform.Render.Modern;
 
 /// <summary>
-/// **Ours: the light probes in the frame** (<see cref="ModernProbes"/>).
+/// Vitomir's own: the light probes in the frame (<see cref="ModernProbes"/>).
 /// Each frame the scene's probes are given this frame's sky (the same spherical harmonics as the
 /// flat ambient light), the old model's surroundings, the sun and the sky's average radiance, and work their
 /// light out again only when those changed; the surfaces' shader reads them through slot 14. Without probes
@@ -34,9 +34,10 @@ internal sealed unsafe partial class ModernRenderer
         float units = ModernMath.UnitsPerMetre;
         frame.ProbeOrigin = new Vector4(g.Origin * units, 1);
         frame.ProbeGrid = new Vector4(1f / (g.Spacing * units), 0.5f * g.Spacing * units, ModernProbeRoom.Rise * units, g.Spacing * units);
-        // The level's rooms (ours; ModernProbeRoom): inside one the probes are read within its own air.
-        var rooms = probes.Rooms;
-        int count = Math.Min(rooms.Count, ModernProbeRoom.Most);
+        // The level's rooms (Vitomir's own; ModernProbeRoom): inside one the probes are read within its own air. The frame carries
+        // those nearest the eye.
+        var rooms = ModernProbeRoom.Nearest(probes.Rooms, new Vector3(frame.CameraPos.X, frame.CameraPos.Y, frame.CameraPos.Z) / units);
+        int count = rooms.Count;
         fixed (float* packed = frame.ProbeRooms)
             for (int i = 0; i < count; i++)
             {

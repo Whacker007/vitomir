@@ -33,7 +33,7 @@ public class FirstSightTests
     /// <summary>
     /// A character that has never reacted takes Christof on sight: the react runs (it has noticed, the
     /// scripts hear <c>awaken</c>, the wake-up holds it), and then — the bit set — the think is asked
-    /// for **now**, not after the <c>wakeupDelay</c>. Earlier, the next think waited out the delay.
+    /// for <b>now</b>, not after the <c>wakeupDelay</c>. Earlier, the next think waited out the delay.
     /// </summary>
     [Fact]
     public void The_first_sight_reacts_and_then_thinks_at_once()

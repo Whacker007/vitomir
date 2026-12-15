@@ -4,11 +4,12 @@ using System.Net;
 using Vitomir.Engine.Net;
 using Vitomir.Engine.Rpg;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Message 4's whole body and the torch on other machines**.
+/// Message 4's whole body and the torch on other machines.
 /// 1.1's flags message carries, beside a thing's flags, a character's aura, blood,
 /// mana, frenzy and money, an item's count and flags, a weapon's two loads and a container's state; it goes when the
 /// setters mark the thing (the send tests `THING_FLAG_MODIFIED`), which a change of flags, teams, aura, money or item

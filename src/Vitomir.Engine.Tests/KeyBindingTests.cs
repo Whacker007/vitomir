@@ -246,7 +246,7 @@ public class KeyBindingTests
     }
 
     /// <summary>
-    /// **Escape while a cell waits unmaps it** (<i>"have a tooltip at the very bottom underneath
+    /// Escape while a cell waits unmaps it (<i>"have a tooltip at the very bottom underneath
     /// the normal key tooltip say 'press esc to unmap'"</i>) — the clear button gone — and a command further down the
     /// list is reached by scrolling; defaults puts 1.1's keys back and Cancel keeps nothing.
     /// </summary>

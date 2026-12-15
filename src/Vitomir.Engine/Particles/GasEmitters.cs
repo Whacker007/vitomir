@@ -8,11 +8,11 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Particles;
 
 /// <summary>
-/// **Gas** (kind 1: smoke, mist, steam, a bubbling potion). A particle is born somewhere between
+/// Gas (kind 1: smoke, mist, steam, a bubbling potion). A particle is born somewhere between
 /// <c>mindist</c> and <c>maxdist</c> from the spawn point in a random direction and sets off
 /// outwards along that same direction at between <c>minspeed</c> and <c>maxspeed</c>; it then falls
 /// by <c>gravity</c> (rises, when negative), is slowed by <c>drag</c>, is pushed by
-/// <c>turbulence</c>, **grows** by <c>growthrate</c> a second, and fades from <c>startcolor</c> to
+/// <c>turbulence</c>, <b>grows</b> by <c>growthrate</c> a second, and fades from <c>startcolor</c> to
 /// <c>endcolor</c> over its life. Drawn at its size.
 /// </summary>
 public sealed class GasEmitter : Emitter
@@ -96,7 +96,7 @@ public sealed class GasEmitter : Emitter
         return push;
     }
 
-    /// <summary>The draw: at its size, in its colour.</summary>
+    /// <summary>The draw: at its size, in its color.</summary>
     public override void Collect(List<ParticleSprite> into)
     {
         int n = Active;
@@ -110,11 +110,11 @@ public sealed class GasEmitter : Emitter
 }
 
 /// <summary>
-/// **Fire** (kind 2: every torch, candle and brazier flame). Born like a gas particle, but each one
-/// remembers the X and Y it was born at and is **pulled back towards that column** every frame
+/// Fire (kind 2: every torch, candle and brazier flame). Born like a gas particle, but each one
+/// remembers the X and Y it was born at and is <b>pulled back towards that column</b> every frame
 /// (its sideways velocity loses <c>(position − home) × dt</c>), so the flames lick upwards rather
 /// than spreading. Rises by default (gravity −80), heavily damped (drag 200). It does not grow;
-/// it is drawn at its size **times its remaining life**, so a flame shrinks to a point as it dies.
+/// it is drawn at its size <b>times its remaining life</b>, so a flame shrinks to a point as it dies.
 /// </summary>
 public sealed class FireEmitter : Emitter
 {
@@ -126,7 +126,7 @@ public sealed class FireEmitter : Emitter
 
     /// <summary>
     /// The births due by now. The order of draws differs from the gas: the extra life
-    /// and the distance come from the **shared generator** rather than <c>rand()</c>, and the
+    /// and the distance come from the <b>shared generator</b> rather than <c>rand()</c>, and the
     /// distance is drawn before the direction.
     /// </summary>
     void Spawn()
@@ -161,7 +161,7 @@ public sealed class FireEmitter : Emitter
 
     /// <summary>
     /// The update: births only while the thing is in the world, then every
-    /// live particle pushed, damped, moved and **pulled home** — the pull uses the position it has
+    /// live particle pushed, damped, moved and <b>pulled home</b> — the pull uses the position it has
     /// just moved to, and leaves the vertical velocity alone.
     /// </summary>
     public override bool Update(float dt)
@@ -200,10 +200,10 @@ public sealed class FireEmitter : Emitter
 }
 
 /// <summary>
-/// **Flame** (kind 4: the flamethrower, the flame trap, a steam jet). Every particle is launched at
+/// Flame (kind 4: the flamethrower, the flame trap, a steam jet). Every particle is launched at
 /// the block's <c>velocity</c>, turned into the thing's frame, with each component scaled by a
-/// random 0.75–1.25; it then falls, is damped, and **grows from <c>startsize</c> to
-/// <c>endsize</c>** as it dies. No extra life (the flame constructor zeroes it).
+/// random 0.75–1.25; it then falls, is damped, and <b>grows from <c>startsize</c> to
+/// <c>endsize</c></b> as it dies. No extra life (the flame constructor zeroes it).
 /// </summary>
 public sealed class FlameEmitter : Emitter
 {
@@ -251,8 +251,8 @@ public sealed class FlameEmitter : Emitter
 
     /// <summary>
     /// The update. The push differs from gas and fire in two ways that are the engine's:
-    /// turbulence **replaces** gravity rather than adding to it, and with neither the push is never
-    /// written (whatever the stack held; ours: nothing). No shipped flame has neither.
+    /// turbulence <b>replaces</b> gravity rather than adding to it, and with neither the push is never
+    /// written (whatever the stack held; Vitomir's own: nothing). No shipped flame has neither.
     /// </summary>
     public override bool Update(float dt)
     {

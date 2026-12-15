@@ -5,7 +5,7 @@
 // on or off (0x19, 0x1a), a blow (0xd), a foley or a named sound (0x4b, 0x4c), a thing's flags
 // (message 4), a hitscan shot (0x50) — and tells a player's machine arriving in a place all of it at
 // once. Vitomir does the same with two halves: what is *state* (the kit, the effects, the
-// flags) is compared with what was last sent at every snapshot and the differences go (ours — 1.1's
+// flags) is compared with what was last sent at every snapshot and the differences go (Vitomir's own — 1.1's
 // senders are called from the setters themselves, and message 4 from the thing tick's end for a
 // thing they marked: the flags go when what they mark differs, `ThingFlags.Trigger`), and what is an *event* (a blow, a sound, a shot)
 // is caught where it happens on the host and goes with the next snapshot, after the things it names
@@ -14,6 +14,7 @@ using System.Runtime.CompilerServices;
 using Vitomir.Engine.Rpg;
 using Vitomir.Engine.World;
 using Vitomir.Formats;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Net;
 
@@ -22,13 +23,13 @@ public readonly record struct WornItem(int Guid, string Template, int Slot);
 
 /// <summary>
 /// A blow as message 0xd carries it: who took it, who gave it, how much it came to, the
-/// hit's kind and the damage's type; and ours, whether it killed and whether the kill cost the
+/// hit's kind and the damage's type; and Vitomir's own, whether it killed and whether the kill cost the
 /// attacker Humanity, which the host has decided; and for a death, how the death effects went on the
 /// host, which a player's machine then shows itself (<see cref="ClientSeen"/>'s death):
 /// <paramref name="Whole"/> false for a character killed in mid-air, whose death effects end at once,
 /// and <paramref name="Dusted"/> for one that turned to dust (whose bones and
-/// smoke are sent). **Ours**: 1.1's player's machine works both out from its own copy (its own death there); here the
-/// action a character died in reaches it only with the next snapshot. Not carried either (ours): 1.1's seed for
+/// smoke are sent). <b>Vitomir's own</b>: 1.1's player's machine works both out from its own copy (its own death there); here the
+/// action a character died in reaches it only with the next snapshot. Not carried either (Vitomir's own): 1.1's seed for
 /// the shared generator (the host's clock at the blow) — Vitomir's particles keep a
 /// generator of their own in each system.
 /// </summary>
@@ -118,8 +119,8 @@ public sealed partial class HostSeen
         place is not null && places.TryGetValue(place, out var seen) && NetOrders.Mode(place) == NetMode.Server ? seen : null;
 
     /// <summary>
-    /// Whether a thing is sent at all: not a projectile (each machine flies its own, `WorldWatch`) and
-    /// not one flagged `NO NET SYNC` (0x100) — ours, as the flag's name says; where 1.1 tests it is not read.
+    /// Returns whether a thing is sent at all: not a projectile (each machine flies its own, `WorldWatch`) and
+    /// not one flagged `NO NET SYNC` (0x100) — Vitomir's own, as the flag's name says; where 1.1 tests it is not read.
     /// </summary>
     static bool Synced(WorldThing t) => t.Type != ThingType.Projectile && (t.Flags & WorldThing.Flag.NoNetSync) == 0;
 
@@ -156,7 +157,7 @@ public sealed partial class HostSeen
 
     static IEnumerable<byte[]> FlagMessages(IReadOnlyList<ThingFlags> all)
     {
-        int per = (NetPeer.MaxMessage - 16) / ThingFlags.Size;
+        int per = (NetLimits.MaxMessage - 16) / ThingFlags.Size;
         for (int i = 0; i < all.Count; i += per)
         {
             var chunk = all.Skip(i).Take(per).ToList();
@@ -242,11 +243,11 @@ public sealed partial class HostSeen
     /// <summary>
     /// What a player's machine arriving in the place is told of it, after the things made and removed:
     /// where every thing the scene placed now stands when it has been moved from its place —
-    /// a door opened, a crate pushed, what a keyframe track carried (as a thing made, ours) — what every
+    /// a door opened, a crate pushed, what a keyframe track carried (as a thing made, Vitomir's own) — what every
     /// thing that is not a character is playing on its model (0x24: as a snapshot of
-    /// those things, ours), every thing's flags, every character's kit and every
+    /// those things, Vitomir's own), every thing's flags, every character's kit and every
     /// effect on a character (as 0x19), and every renamed character's name (0x53)
-    /// and every attachment (0x25). **Not sent**: revivals (the snapshot carries health and
+    /// and every attachment (0x25). <b>Not sent</b>: revivals (the snapshot carries health and
     /// death); the open teleporters are the arrival's own (`HostPlaces`).
     /// </summary>
     public List<byte[]> CatchUp(NetPlayer p)
@@ -265,7 +266,7 @@ public sealed partial class HostSeen
                 playing.Add(new ThingState(t.Guid, t.Position, t.Orientation,
                     (short)(anim.Motion?.Mode.Index ?? -1), anim.Motion?.Player.Rate ?? 0f,
                     (short)(anim.Action?.Mode.Index ?? -1), 1, anim.Action?.Player.Rate ?? 0f, float.NaN, 0));
-        int per = (NetPeer.MaxMessage - 16) / ThingState.Size;
+        int per = (NetLimits.MaxMessage - 16) / ThingState.Size;
         for (int i = 0; i < playing.Count; i += per)
         {
             var chunk = playing.Skip(i).Take(per).ToList();
@@ -330,7 +331,7 @@ public sealed partial class HostSeen
 
     /// <summary>
     /// A foley the host plays (message 0x4b): the thing, the event and where it is
-    /// placed. **Ours**: not a projectile's (each machine flies its own), not an animation's keyframe
+    /// placed. <b>Vitomir's own</b>: not a projectile's (each machine flies its own), not an animation's keyframe
     /// (each machine plays its own animations, <see cref="Local"/>), not the `moving` loop (the host
     /// stops it by its channel, which does not cross), and nothing for a thing with no foley set.
     /// </summary>
@@ -367,7 +368,7 @@ public sealed partial class HostSeen
 
     /// <summary>
     /// While one is open, the foley played is this machine's own and is not relayed — an animation's
-    /// keyframe noise, which every machine plays from the animation it is showing (ours).
+    /// keyframe noise, which every machine plays from the animation it is showing (Vitomir's own).
     /// </summary>
     public static LocalNoise Local() { local++; return default; }
 

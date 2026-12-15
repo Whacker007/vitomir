@@ -1,0 +1,12 @@
+{
+  "id": "tactical",
+  "name": "Tactical test module",
+  "description": "Tokens on a grid, each with a queue of steps; every round's end resolves the next step of each token in initiative order, and the clock can stop at a round's end when a token sights one of another side. The platform's test of time in rounds, lasting names and timers owned by a place, written against the platform's API alone. Run headless from its tests; not shipped to players.",
+  "version": "0.1.0",
+  "platform": "2.16.0",
+  "kind": "rules",
+  "dependencies": {},
+  "assembly": "bin/Vitomir.Modules.Tactical.dll",
+  "type": "Vitomir.Modules.Tactical.TacticalModule",
+  "overrides": []
+}

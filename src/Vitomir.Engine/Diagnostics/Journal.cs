@@ -169,7 +169,7 @@ public sealed class Journal : IDisposable
             _ => value.ToString() ?? "",
         };
         // A tab or a newline would split the line; a double quote would confuse the quoting. All
-        // three are neutralised whether or not the value ends up quoted, so a parser can trust that
+        // three are neutralized whether or not the value ends up quoted, so a parser can trust that
         // a field is `key=token` or `key="one token with spaces"` and nothing else.
         s = s.Replace('\t', ' ').Replace('\n', ' ').Replace('\r', ' ').Replace('"', '\'');
         return s.Contains(' ') ? '"' + s + '"' : s;

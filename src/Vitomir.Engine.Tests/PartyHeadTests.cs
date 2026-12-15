@@ -20,8 +20,8 @@ public class PartyHeadTests
     };
 
     /// <summary>
-    /// The row is centred on the **party size**, and each head steps one gap left of the last.
-    /// A full party of four spans 3.3 to −3.3; a party of one sits dead centre.
+    /// The row is centered on the <b>party size</b>, and each head steps one gap left of the last.
+    /// A full party of four spans 3.3 to −3.3; a party of one sits dead center.
     /// </summary>
     [Theory]
     [InlineData(1, 0f)]
@@ -41,7 +41,7 @@ public class PartyHeadTests
     }
 
     /// <summary>
-    /// **The gap lands at the end of the row, not in the missing member's slot.** The engine only
+    /// The gap lands at the end of the row, not in the missing member's slot. The engine only
     /// advances the offset when a head actually drew (the head's draw answers 0 for an actor with no head
     /// model), so everybody after the gap shifts one place across and stops lining up with their own
     /// status row. It is reachable in shipped data — `HEADchristoph_da.nod` is in no archive.
@@ -71,8 +71,8 @@ public class PartyHeadTests
     }
 
     /// <summary>
-    /// The state precedence, which is 1.1's own order: **dead beats staked
-    /// beats frenzied**, and everything else is the resting pair — hurt while
+    /// The state precedence, which is 1.1's own order: <b>dead beats staked
+    /// beats frenzied</b>, and everything else is the resting pair — hurt while
     /// `THING_AF2_LIMPING` is up, idle otherwise.
     /// </summary>
     [Fact]
@@ -138,7 +138,7 @@ public class PartyHeadTests
 
     /// <summary>
     /// The head camera's projection, against the numbers the projection computes for the status bar's own
-    /// rectangle. This is the test that pins the framing: the fov is **horizontal**, so the scales
+    /// rectangle. This is the test that pins the framing: the fov is <b>horizontal</b>, so the scales
     /// come out 3.73 and 13.46, and reading the 30° as vertical instead would give 1.03 and 3.73 —
     /// a head three and a half times too small, which is what this tree drew before the framing
     /// was found.
@@ -215,7 +215,7 @@ public class PartyHeadTests
         Assert.Equal(onMotion, PartyHeads.OnMotionChannel(mode));
 
     /// <summary>
-    /// **An impact is over when it has played** (a portrait that had been hit
+    /// An impact is over when it has played (a portrait that had been hit
     /// kept its impact as a state). Once the head's action channel is empty the one-shot comes off
     /// the actor, so the hurt face can show again and the next impact plays; a feed that has
     /// already moved on from its bite, and the states, are left alone.
@@ -244,7 +244,7 @@ public class PartyHeadTests
     /// <list type="bullet">
     /// <item>`ErikHead.nms` has its `head_hurt` line commented out, so a wounded Erik keeps
     /// playing his idle;</item>
-    /// <item>`HEADwolf.nms` names `wolfHEAD_feed.nad`, which is **in no archive** — only
+    /// <item>`HEADwolf.nms` names `wolfHEAD_feed.nad`, which is <b>in no archive</b> — only
     /// `WolfHead_idle`, `WolfHead_bite` and `WolfHead_impact` ship — so a wolf's head does not
     /// change while it feeds.</item>
     /// </list>
@@ -300,7 +300,7 @@ public class PartyHeadTests
     }
 
     /// <summary>
-    /// **The bite's lunge holds its last frame until the feed** (ours): the head's <c>head_bite</c> is shorter than the body's bite
+    /// The bite's lunge holds its last frame until the feed (Vitomir's own): the head's <c>head_bite</c> is shorter than the body's bite
     /// opening, and a finished one-shot hands the head back to its idle, so the portrait looked around for a moment between the lunge
     /// and the feed. Held from outside, the action channel stays on its last frame past the mode's end and is not handed back; the
     /// feed then takes it over.

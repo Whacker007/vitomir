@@ -23,7 +23,7 @@ public enum EmitShape
     /// <summary>A rectangle ±<c>emitwidth</c> by ±<c>emitheight</c> in the thing's X/Y plane.</summary>
     Rectangle = 3,
     /// <summary>
-    /// A ball of <c>emitradius</c> — **around the world's origin, not the emitter**: case 4 of
+    /// A ball of <c>emitradius</c> — <b>around the world's origin, not the emitter</b>: case 4 of
     /// The shape returns the offset it drew and never adds the position or turns it by the frame.
     /// One shipped emitter (<c>flameSphere</c>) uses it, so its flames appear at the map's origin.
     /// </summary>
@@ -69,7 +69,7 @@ public sealed class EmitterSettings
     /// die before the next is born (the gas parser's own floor; the flame's has none).
     /// </summary>
     public uint MaxParticles { get; set; }
-    /// <summary><c>birthrate</c>: **milliseconds between births**, not births per second. 100 by default.</summary>
+    /// <summary><c>birthrate</c>: <b>milliseconds between births</b>, not births per second. 100 by default.</summary>
     public uint BirthRate { get; set; } = 100;
     /// <summary>
     /// Up to this many milliseconds are added at random to every gap between births: 20 for
@@ -79,8 +79,8 @@ public sealed class EmitterSettings
     /// <summary><c>lifespan</c>: how long a particle lives, in milliseconds. 1000 by default.</summary>
     public uint Lifespan { get; set; } = 1000;
     /// <summary>
-    /// Up to this many milliseconds are added at random to each particle's life: **1000 for gas
-    /// and fire, 0 for flame**, from the constructors. It is why a torch whose block says a 35 ms
+    /// Up to this many milliseconds are added at random to each particle's life: <b>1000 for gas
+    /// and fire, 0 for flame</b>, from the constructors. It is why a torch whose block says a 35 ms
     /// lifespan still shows flames living up to a second.
     /// </summary>
     public uint LifeJitter { get; set; }
@@ -95,15 +95,15 @@ public sealed class EmitterSettings
     /// set by the gas constructor.
     /// </summary>
     public float SizeVariance { get; set; }
-    /// <summary><c>startcolor</c>, ARGB: the colour of a newborn particle. White by default.</summary>
+    /// <summary><c>startcolor</c>, ARGB: the color of a newborn particle. White by default.</summary>
     public uint StartColor { get; set; } = 0xffffffff;
-    /// <summary><c>endcolor</c>, ARGB: the colour it fades to. The gas constructor makes it 0.</summary>
+    /// <summary><c>endcolor</c>, ARGB: the color it fades to. The gas constructor makes it 0.</summary>
     public uint EndColor { get; set; } = 0xffffffff;
     /// <summary><c>mindist</c>, <c>maxdist</c>: how far from the spawn point a particle starts.</summary>
     public float MinDist { get; set; }
     public float MaxDist { get; set; }
     /// <summary>
-    /// <c>minspeed</c>, <c>maxspeed</c>. The <c>minspeed</c> line writes **both**, so a
+    /// <c>minspeed</c>, <c>maxspeed</c>. The <c>minspeed</c> line writes <b>both</b>, so a
     /// block that gives only a minimum has no spread — which is what the file's header says it
     /// means, and which also means a <c>maxspeed</c> written above its <c>minspeed</c> is lost.
     /// </summary>
@@ -124,7 +124,7 @@ public sealed class EmitterSettings
     /// </summary>
     public float Drag { get; set; }
     /// <summary>
-    /// <c>gravity</c>: a pull **down** the world's Z of this many units a second, every
+    /// <c>gravity</c>: a pull <b>down</b> the world's Z of this many units a second, every
     /// second — so the negative values fire uses make it rise. Fire and flame default to −80.
     /// </summary>
     public float Gravity { get; set; }
@@ -152,12 +152,12 @@ public sealed class EmitterSettings
     public uint MaxBirthRate { get; set; } = 100;
     /// <summary><c>count</c>: a burst is 1 to <c>count + 1</c> sparks.</summary>
     public int Count { get; set; }
-    /// <summary><c>startcolormin</c>, <c>startcolormax</c>: a spark's colour, one draw between them.</summary>
+    /// <summary><c>startcolormin</c>, <c>startcolormax</c>: a spark's color, one draw between them.</summary>
     public uint StartColorMin { get; set; }
     public uint StartColorMax { get; set; }
 
     /// <summary>
-    /// <c>minbirthrate</c>, <c>maxbirthrate</c> as a **spurt** reads them (floats;
+    /// <c>minbirthrate</c>, <c>maxbirthrate</c> as a <b>spurt</b> reads them (floats;
     /// <c>birthrate</c> writes both): the milliseconds between one group's drops,
     /// <c>trunc(min + rand × (max − min))</c>. The base constructor makes both 100.
     /// </summary>
@@ -180,7 +180,7 @@ public sealed class EmitterSettings
 
     /// <summary>
     /// <c>rotvel</c>: a shock ring's or a pad's spin, degrees a second. The
-    /// parser reads <c>(x,y,z)</c> into x, **z, y** — the second and third
+    /// parser reads <c>(x,y,z)</c> into x, <b>z, y</b> — the second and third
     /// swapped — and the update hands the three on in memory order as roll, pitch and yaw,
     /// so the file's <c>(0,90,0)</c> is a turn about the vertical: <see cref="RotVel"/> holds them in
     /// memory order, (roll, pitch, yaw).
@@ -188,9 +188,9 @@ public sealed class EmitterSettings
     public Vector3 RotVel { get; set; }
 
     /// <summary>
-    /// <c>endcolormin</c>, <c>endcolormax</c>: a magic particle's end colour is drawn between the
+    /// <c>endcolormin</c>, <c>endcolormax</c>: a magic particle's end color is drawn between the
     /// pair (<c>endcolor</c> writes both; the file has no other key for them), and a
-    /// ring band's top edge ends in a field (<c>endcolor</c> writes it with the colour, <c>endcolormax</c>
+    /// ring band's top edge ends in a field (<c>endcolor</c> writes it with the color, <c>endcolormax</c>
     /// alone). A ring's top edge starts in <see cref="StartColorMax"/> the same way.
     /// </summary>
     public uint EndColorMin { get; set; }
@@ -367,17 +367,17 @@ public sealed class EmitterSettings
             }
         }
         if (MaxParticles != 0 || !(gas || fire || flame)) return;
-        // Ours: a birthrate of 0 would divide by zero in the engine; no shipped block has one.
+        // Vitomir's own: a birthrate of 0 would divide by zero in the engine; no shipped block has one.
         if (BirthRate == 0) { MaxParticles = 2; return; }
         if ((gas || fire) && Lifespan <= BirthRate) MaxParticles = 2;
         else MaxParticles = Lifespan / BirthRate << 1;
     }
 
     /// <summary>
-    /// The trail's parser: material, lifespan, birthrate, the two colours, the two ends and
+    /// The trail's parser: material, lifespan, birthrate, the two colors, the two ends and
     /// the flags; then the segment count — twice the segments a lifespan holds, or 2 when a segment
     /// outlives the gap to the next (note: <c>&lt;</c> here where the gas parser has <c>&lt;=</c>) —
-    /// **held to 300**.
+    /// <b>held to 300</b>.
     /// </summary>
     void ApplyTrail(NpdEmitter block)
     {
@@ -446,7 +446,7 @@ public sealed class EmitterSettings
     /// <summary>
     /// The spurt's parser. Its keys differ from the gas's in three ways that matter:
     /// <c>birthrate</c> goes to the float pair rather than the whole number;
-    /// <c>minspeed</c> writes **only** the minimum (<c>speed</c> writes both); and <c>startsize</c>
+    /// <c>minspeed</c> writes <b>only</b> the minimum (<c>speed</c> writes both); and <c>startsize</c>
     /// writes the minimum and maximum size. The particle count, when no <c>maxparticles</c> line gives
     /// it, is worked from the untouched base <c>birthrate</c> (100): <c>numgroups × 2</c> when
     /// <c>lifespan ≤ 100</c>, else <c>lifespan / 100 × numgroups × 2</c> — every shipped block gives it.
@@ -520,7 +520,7 @@ public sealed class EmitterSettings
     /// <summary>
     /// The shock's parser, which the pad uses too (it shares the routine):
     /// material, lifespan, <c>startsize</c>, <c>endsize</c>, <c>birthrate</c>, <c>maxparticles</c>,
-    /// <c>count</c>, <c>growthrate</c>, the two colours, <c>velocity</c> and <c>rotvel</c> (read with
+    /// <c>count</c>, <c>growthrate</c>, the two colors, <c>velocity</c> and <c>rotvel</c> (read with
     /// its y and z swapped, <see cref="RotVel"/>). No <c>maxparticles</c> means 20.
     /// </summary>
     void ApplyShock(NpdEmitter block)
@@ -636,7 +636,7 @@ public sealed class EmitterSettings
     /// <summary>
     /// The beam's parser: <c>subtype</c>, material, lifespan, <c>startsize</c>,
     /// <c>endsize</c>, <c>birthrate</c>, <c>count</c> (how many beams, 0 for no end),
-    /// <c>size</c> (a segment's length), the two colours, <c>turbulence</c> (how far the wobble
+    /// <c>size</c> (a segment's length), the two colors, <c>turbulence</c> (how far the wobble
     /// goes), <c>updaterate</c>, <c>delay</c>, <c>texturerate</c> and <c>frequency</c>; then the
     /// count of beams alive at once, <c>lifespan / birthrate × 2</c> or 2 (no <c>maxparticles</c>
     /// case).
@@ -697,7 +697,7 @@ public sealed class EmitterSettings
 
     /// <summary>
     /// The liquid's parser: material, lifespan, <c>startsize</c>, <c>birthrate</c>, the two
-    /// colours, <c>mindist</c>/<c>maxdist</c>, <c>gravity</c>, <c>numgroups</c>, <c>mingroup</c>,
+    /// colors, <c>mindist</c>/<c>maxdist</c>, <c>gravity</c>, <c>numgroups</c>, <c>mingroup</c>,
     /// <c>maxgroup</c>, <c>groupcohesion</c>, <c>cohesion</c> and the speeds — <c>speed</c> and
     /// <c>minspeed</c> alike write both, <c>maxspeed</c> the maximum. No <c>maxparticles</c> case:
     /// <c>lifespan / birthrate × 2</c>, or 2.

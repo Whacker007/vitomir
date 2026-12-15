@@ -150,7 +150,7 @@ public class SoundGameTests
 
     /// <summary>
     /// Dying is heard twice over — the voice and the fall — and whatever the character was still
-    /// saying through a conversation line is cut off. **But the cry is swallowed**: cutting the line
+    /// saying through a conversation line is cut off. <b>But the cry is swallowed</b>: cutting the line
     /// off does not free the mouth (the death stops the channel and leaves the line's end alone), and
     /// a voice on a busy mouth is refused, so somebody killed mid-sentence dies with only the fall.
     /// </summary>
@@ -232,8 +232,8 @@ public class SoundGameTests
         Assert.Equal(Vitomir.Engine.Ai.PartyStance.Neutral, christof.Actor.Stance);
     }
     /// <summary>
-    /// The pip beside a party member's bars takes them in or out of the formation, and **the
-    /// member** answers for itself: Wilhem's <c>vox_stopfollow</c> out of it — the
+    /// The pip beside a party member's bars takes them in or out of the formation, and <b>the
+    /// member</b> answers for itself: Wilhem's <c>vox_stopfollow</c> out of it — the
     /// "I stand" of 1.1 — and <c>vox_startfollow</c> back in. Regroup and disperse are
     /// called out by the steered character: <c>vox_regroup</c>, and <c>vox_stopfollow</c> again.
     /// </summary>

@@ -7,8 +7,8 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// The game camera's two choices of ours (<see cref="CameraChoices"/>): how far up it turns (the base game stops at 20°
-/// below level; ours goes to level by default) without changing how far back it sits over the base game's range, and the
+/// The game camera's two choices of Vitomir's (<see cref="CameraChoices"/>): how far up it turns (the base game stops at 20°
+/// below level; Vitomir's goes to level by default) without changing how far back it sits over the base game's range, and the
 /// smoothing on steps, which takes a riser out of where the camera looks and pays it back, while the walker stays where
 /// the base game puts it. A new camera is the base game's; a recording's <c>camera</c> line puts its own back.
 /// </summary>

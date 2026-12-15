@@ -14,15 +14,15 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Rpg;
 
 /// <summary>
-/// **Whether a discipline may be cast at a thing** — one routine
+/// Whether a discipline may be cast at a thing — one routine
 /// that three separate open questions were waiting on: the two routes past the pointer gate
 /// (`Ui.Highlight.Offers`), the window for doing something with a corpse, and
 /// why you cannot feed on one.
 ///
 /// The offsets check each other. The definition's flags word and its range — and the `.ndd`
 /// column order is `flags type minDist maxDist`, so flags at `0x6c` puts `maxDist` at exactly
-/// `0x78`, which is what the range test reads. Worth knowing because **the file's own header calls
-/// `maxDist` "maximum distance to cast (for AI)"** and it is nothing of the sort: this test
+/// `0x78`, which is what the range test reads. Worth knowing because <b>the file's own header calls
+/// `maxDist` "maximum distance to cast (for AI)"</b> and it is nothing of the sort: this test
 /// enforces it for the player too.
 /// </summary>
 public static class DisciplineTarget
@@ -31,23 +31,23 @@ public static class DisciplineTarget
     /// The target test, in the engine's own order.
     ///
     /// <list type="number">
-    /// <item>**Range first**, straight-line between the two things, against the discipline's
+    /// <item><b>Range first</b>, straight-line between the two things, against the discipline's
     /// `maxDist`. Nothing out of reach is a target of anything.</item>
-    /// <item>An **item, weapon or armour** is a target only of a `TARGET INVENTORY` discipline, and
+    /// <item>An <b>item, weapon or armor</b> is a target only of a `TARGET INVENTORY` discipline, and
     /// nothing else about it is looked at.</item>
-    /// <item>A **character** carrying `THING_AF_PICKUP` or `THING_AF_TALKTO` is never a target —
+    /// <item>A <b>character</b> carrying `THING_AF_PICKUP` or `THING_AF_TALKTO` is never a target —
     /// a body you can carry and a person you can talk to are both out, before anything else.</item>
-    /// <item>A **living** character: friendly needs `TARGET FRIENDLY`; otherwise it needs
-    /// `TARGET ENEMY` **and** must not be the case below.</item>
-    /// <item>**An `OFFENSIVE` discipline refuses a `NEUTRAL` target** — in single player only; the
+    /// <item>A <b>living</b> character: friendly needs `TARGET FRIENDLY`; otherwise it needs
+    /// `TARGET ENEMY` <b>and</b> must not be the case below.</item>
+    /// <item><b>An `OFFENSIVE` discipline refuses a `NEUTRAL` target</b> — in single player only; the
     /// engine lets it through in multiplayer (on a host), which is a clause that can
     /// never fire here and is recorded rather than written. This is the same neutrality that keeps
     /// the pointer off a passer-by, doing the same job one layer down.</item>
-    /// <item>A **dead** character needs `TARGET DEAD`, and then must be either
+    /// <item>A <b>dead</b> character needs `TARGET DEAD`, and then must be either
     /// `THING_TYPE_PLAYER` or still have its fade timer
     /// (<see cref="Actor.FadeAt"/>) — which is the 30-second window, not the 35, because the timer
     /// is zeroed the instant the fade *starts*. A friendly corpse then needs `TARGET FRIENDLY`;
-    /// **an unfriendly one needs nothing further** — the engine returns a literal 1 rather than
+    /// <b>an unfriendly one needs nothing further</b> — the engine returns a literal 1 rather than
     /// the `TARGET ENEMY` bit, so a `TARGET DEAD` discipline works on any enemy body whether or
     /// not it could have been cast on them alive.</item>
     /// <item>Everything else — a prop, a container, a region — is never a target.</item>
@@ -94,7 +94,7 @@ public static class DisciplineTarget
 
 /// <summary>
 /// One discipline a character knows — the engine's 0x34-byte instance, one per character
-/// per discipline, each with **its own** script object.
+/// per discipline, each with <b>its own</b> script object.
 ///
 /// | # | field |
 /// |---|---|
@@ -119,16 +119,16 @@ public sealed class Discipline
     public WorldThing? Owner { get; set; }
 
     /// <summary>
-    /// How far it has been advanced, **−1 to 4**. Levels count from zero, as they
+    /// How far it has been advanced, <b>−1 to 4</b>. Levels count from zero, as they
     /// do everywhere else in this engine: the blood cost table is indexed by the level directly.
-    /// **−1 is known and not yet learnt** — "[Cannot use yet]" in the pane, refused by the cast
+    /// <b>−1 is known and not yet learnt</b> — "[Cannot use yet]" in the pane, refused by the cast
     /// (the cast test's step 7), hidden outside the advancement screen, and what a tome or a level-up of
     /// the discipline before it in its group leaves behind.
     /// </summary>
     public int Level { get; set; }
 
     /// <summary>
-    /// Which of the six quick slots it sits in, or **−1** for none. The status
+    /// Which of the six quick slots it sits in, or <b>−1</b> for none. The status
     /// bar's refresh indexes its slot controls by exactly this, and the AI's chooser
     /// weights a discipline in a slot five times over.
     /// </summary>
@@ -158,7 +158,7 @@ public sealed class Discipline
     public const uint FromScroll = 0x10;
 
     /// <summary>
-    /// How many times it has been cast, counted **before** `actorcast` is sent — so the first
+    /// How many times it has been cast, counted <b>before</b> `actorcast` is sent — so the first
     /// cast of a learnt discipline reports 1. A scroll's starts at 100 and a temporary one at
     /// 10,000,000, so a script can tell those apart by the number alone.
     /// </summary>
@@ -192,7 +192,7 @@ public sealed class Discipline
 
 /// <summary>
 /// A character's disciplines: the list, and the one it has selected.
-/// **Newest first**: the engine prepends every new instance, so everything that walks
+/// <b>Newest first</b>: the engine prepends every new instance, so everything that walks
 /// the list — the AI's chooser and its `now % n`, the status bar's slot refresh (where of two
 /// claiming one slot the one later in the list, the older, is the one shown), the save — sees the
 /// most recent first. This list appended until then.
@@ -208,7 +208,7 @@ public sealed class DisciplineList
     public Discipline? Current { get; set; }
 
     /// <summary>
-    /// Puts an instance at the **head** of the list, as 1.1 does. For a caller that has its own
+    /// Puts an instance at the <b>head</b> of the list, as 1.1 does. For a caller that has its own
     /// reasons — a test, the `--disciplines` option; the game's own way in is
     /// <see cref="DisciplineBook.SetLevel"/>, which also unlocks the next of the group.
     /// </summary>
@@ -273,10 +273,10 @@ public sealed class DisciplineList
 public static class DisciplineBook
 {
     /// <summary>
-    /// The character's instance of a discipline, made when it has none. **It finds
-    /// first**: a character that already knows the discipline gets the one it has. A new one is
+    /// The character's instance of a discipline, made when it has none. <b>It finds
+    /// first</b>: a character that already knows the discipline gets the one it has. A new one is
     /// level −1, no slot, flagged <see cref="Discipline.Unannounced"/>, with its own script object —
-    /// **and when the script layer is running and cannot make that object, no instance at all**
+    /// <b>and when the script layer is running and cannot make that object, no instance at all</b>
     /// (1.1 frees it and answers 0). A <paramref name="temporary"/> one is always new, flagged
     /// so, counts from 10,000,000 and is not put on the list.
     /// </summary>
@@ -302,8 +302,8 @@ public static class DisciplineBook
 
     /// <summary>
     /// `SetDisciplineLevel`: find the discipline or make it, set its level (held to
-    /// −1..4), and — for any level but −1 — clear its "new" flag and **unlock the next discipline of
-    /// its group** (the next row of `game.ndd` in the same group) at −1, with its "new" flag cleared,
+    /// −1..4), and — for any level but −1 — clear its "new" flag and <b>unlock the next discipline of
+    /// its group</b> (the next row of `game.ndd` in the same group) at −1, with its "new" flag cleared,
     /// when the character does not already know it. That is the whole of the unlock chain: learning
     /// Feed makes Blood Healing learnable, Blood Healing Blood Strength, and so on down the group.
     /// A <paramref name="temporary"/> one is made fresh and selected instead. Null when it could not
@@ -370,7 +370,7 @@ public static class DisciplineBook
 
     /// <summary>
     /// The interface's ear for a discipline let go: the pane's rows and the bar's slots
-    /// that hold it are emptied, and **when its icon is on the cursor the cursor is itself again**
+    /// that hold it are emptied, and <b>when its icon is on the cursor the cursor is itself again</b>
     /// — so a drag carrying it drops nothing (<see cref="Ui.DisciplineDrag.LetGo"/>).
     /// </summary>
     public static event Action<WorldThing, Discipline>? LetGo;

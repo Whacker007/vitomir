@@ -10,8 +10,8 @@ public sealed partial class Location
 {
     /// <summary>
     /// <c>CodexPlayer.TeleportPartyToEntrance(player, entrance)</c> (the party's start move
-    /// with kind **0**). The same party move as <see cref="TeleportPartyToConversation"/> — which is
-    /// the same move with kind 1 — over the **player starts** instead of the conversation starts: every
+    /// with kind <b>0</b>). The same party move as <see cref="TeleportPartyToConversation"/> — which is
+    /// the same move with kind 1 — over the <b>player starts</b> instead of the conversation starts: every
     /// member onto its own start of group <paramref name="group"/> (the entrance), the leader on the
     /// first, turned the way it faces, with its walk and its order dropped. Refused as a whole for an
     /// empty party, and a member with no start stops the moving there, the ones before it moved.
@@ -33,7 +33,7 @@ public sealed partial class Location
             member.Sector = start.Sector;
             Props?.Moved(member, was, member.Sector);
             // The ground under it found without moving it; the walk is stopped and
-            // the order cancelled — as the conversation's move does.
+            // the order canceled — as the conversation's move does.
             if (Player is { } p && ReferenceEquals(p.Thing, member)) p.Ground(snap: false);
             else member.Mind?.Walker.Ground(snap: false);
             member.Mind?.Walker.Stop();

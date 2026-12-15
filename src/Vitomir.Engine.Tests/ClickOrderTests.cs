@@ -9,9 +9,9 @@ namespace Vitomir.Engine.Tests;
 
 /// <summary>
 /// The two modifier arms of the ground click Vitomir had not written:
-/// **Alt** fires a ranged weapon at the floor — only with nothing on the
-/// cursor and a ranged attack current, at once, with no approach — and **Space** turns in place
-/// (the move order's bit-8 branch) without cancelling what the character was doing. And Space on a target,
+/// <b>Alt</b> fires a ranged weapon at the floor — only with nothing on the
+/// cursor and a ranged attack current, at once, with no approach — and <b>Space</b> turns in place
+/// (the move order's bit-8 branch) without canceling what the character was doing. And Space on a target,
 /// the hold attack: the strike plays where the attacker stands.
 /// </summary>
 public class ClickOrderTests
@@ -112,7 +112,7 @@ public class ClickOrderTests
 
     /// <summary>
     /// The end of a swing: only with the repeat-attack option, at whatever is under the
-    /// pointer now; the left button asks for the **first** attack even with Shift held (1.1 tests
+    /// pointer now; the left button asks for the <b>first</b> attack even with Shift held (1.1 tests
     /// Windows' shift key codes against its scan-code array, which are Mute and Calculator), the
     /// middle button for the second, and Space for the hold.
     /// </summary>
@@ -130,7 +130,7 @@ public class ClickOrderTests
     }
 
     /// <summary>
-    /// The quality of life <c>heldshift</c>: with it on, the left button held with Shift goes on asking for the **second** attack;
+    /// The quality of life <c>heldshift</c>: with it on, the left button held with Shift goes on asking for the <b>second</b> attack;
     /// without Shift, the first as ever; the middle button the second either way.
     /// </summary>
     [Fact]

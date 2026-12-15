@@ -5,8 +5,8 @@
 // after every advancement and when the player leaves); its join sends the numbers in the join,
 // every discipline and its level and every item carried (which the
 // host makes and answers with its GUID). The advancement's answer is the same
-// numbers (message 0x36) and disciplines (0x38). This record is ours: the parts of
-// that record Vitomir's actor has, written as JSON in the `.vplayer` and as our bytes on the wire.
+// numbers (message 0x36) and disciplines (0x38). This record is Vitomir's own: the parts of
+// that record Vitomir's actor has, written as JSON in the `.vplayer` and as Vitomir's bytes on the wire.
 using Vitomir.Engine.Rpg;
 using Vitomir.Engine.World;
 
@@ -70,8 +70,8 @@ public sealed record NetSheet
 
     /// <summary>
     /// The second actor flags (THING_AF2_*), which 1.1's join carries after the first and the host
-    /// sets on the joiner whole too (before it adds the joined bit 0x400) — **stale state bits
-    /// included**, as 1.1 does: whatever the character had when it was written back (the whole
+    /// sets on the joiner whole too (before it adds the joined bit 0x400) — <b>stale state bits
+    /// included</b>, as 1.1 does: whatever the character had when it was written back (the whole
     /// actor is written) — limping (0x2), in a conversation (0x8), the talking hands (0x10), speaking (0x40), a
     /// base stat changed on a host (0x10000000) — comes into the game with it. Null for a sheet written before
     /// it was kept (a `.vplayer` without it, protocol 18): the character keeps its template's.
@@ -114,7 +114,7 @@ public sealed record NetSheet
     }
 
     /// <summary>
-    /// The kept effects put back (ours in the way of it — 1.1 loads the actor record whole): every
+    /// The kept effects put back (Vitomir's in the way of it — 1.1 loads the actor record whole): every
     /// effect the character was made with but worn gear's comes off, and each kept one goes on as it
     /// was, its clocks counted from this place's now, as a load puts a saved effect back (no script:
     /// a Codex effect's script state is not kept). An effect `effects.ned` does not have is dropped.
@@ -171,7 +171,7 @@ public sealed record NetSheet
         if (withPack) Reeffect(thing, place);
         if (withPack) a.Cash = Math.Max(0, Cash);
         // A character written back dead is revived at a tenth of its health and blood as it is loaded
-        // (the character select's load revives it at 0.1 and 0.1, with the sound). **Ours**: here, as the
+        // (the character select's load revives it at 0.1 and 0.1, with the sound). **In Vitomir**: here, as the
         // host makes it, and without the revive's sound, which 1.1 plays over the select screen.
         if (Dead && withPack) Damage.Revive(thing, 0.1f, 0.1f, sound: false);
     }

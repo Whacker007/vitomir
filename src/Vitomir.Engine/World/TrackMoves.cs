@@ -5,14 +5,14 @@
 namespace Vitomir.Engine.World;
 
 /// <summary>
-/// **The tracker's frame, with the sector the thing is now in**. Each
+/// The tracker's frame, with the sector the thing is now in. Each
 /// frame a <see cref="WorldThing.MoveTrack"/> thing is moved along (<see cref="WorldThing.Advance"/>)
 /// the engine files it again by where it now is:
 /// <list type="bullet">
-/// <item>a **straight** move re-finds the sector from the old one and, when it
+/// <item>a <b>straight</b> move re-finds the sector from the old one and, when it
 /// has changed, moves the thing between the sectors' lists (the sector change, which carries its region bits
 /// over, <see cref="Regions.Crossed"/>) — no surface, and no region test;</item>
-/// <item>a **swing** about a pivot sets the whole matrix through `SetTransform`:
+/// <item>a <b>swing</b> about a pivot sets the whole matrix through `SetTransform`:
 /// the same re-find and move, and then the region test, so a swinging thing
 /// is heard entering and leaving regions as anything put somewhere is. SetTransform's ground ray
 /// for the thing's surface is not kept: Vitomir holds a surface only for a walker, and

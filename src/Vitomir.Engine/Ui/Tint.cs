@@ -1,12 +1,12 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The interface's colours and our lettering's dress, as its passes give them (moved from Vitomir.Render's Overlay.cs and
+// The interface's colors and the lettering's dress, as its passes give them (moved from Vitomir.Render's Overlay.cs and
 // UiRenderer.cs; the passes emit into the draw list from the engine now).
 using Vitomir.Platform.Interface;
 
 namespace Vitomir.Engine.Ui;
 
-/// <summary>One colour, as the interface and the overlay want it.</summary>
+/// <summary>One color, as the interface and the overlay want it.</summary>
 public readonly record struct Tint(float R, float G, float B, float A = 1f)
 {
     public static readonly Tint White = new(1f, 1f, 1f);
@@ -19,11 +19,11 @@ public readonly record struct Tint(float R, float G, float B, float A = 1f)
 
     public Tint Fade(float a) => this with { A = A * a };
 
-    /// <summary>The draw list's colour, the same four numbers.</summary>
+    /// <summary>The draw list's color, the same four numbers.</summary>
     public Rgba Rgba => new(R, G, B, A);
 
     /// <summary>
-    /// A packed 0xAARRGGBB, which is how the game's own UI carries a colour — the transcript's
+    /// A packed 0xAARRGGBB, which is how the game's own UI carries a color — the transcript's
     /// alternating white and `0xafafaf`, and a control's declared background.
     /// </summary>
     public static Tint From(uint argb) =>
@@ -32,7 +32,7 @@ public readonly record struct Tint(float R, float G, float B, float A = 1f)
 }
 
 /// <summary>
-/// **How a line of our lettering is dressed** (ours): an outline round the face, a soft shadow off it and a glow
+/// How a line of Vitomir's lettering is dressed (Vitomir's own): an outline round the face, a soft shadow off it and a glow
 /// round it, each optional (null for none). Sizes are fractions of the em, so a style looks the same at every size.
 /// </summary>
 public readonly record struct LetterStyle(Tint? Outline = null, float OutlineWidth = 0f,
@@ -42,7 +42,7 @@ public readonly record struct LetterStyle(Tint? Outline = null, float OutlineWid
     /// <summary>Plain: the face alone.</summary>
     public static readonly LetterStyle Plain = new();
 
-    /// <summary>The draw list's look, the same numbers (a dress left out is a colour of all zeros, as the shader took it).</summary>
+    /// <summary>The draw list's look, the same numbers (a dress left out is a color of all zeros, as the shader took it).</summary>
     public TextLook Look => new(Outline?.Rgba ?? default, OutlineWidth, Shadow?.Rgba ?? default, new System.Numerics.Vector2(ShadowX, ShadowY),
                                 ShadowSoftness, Glow?.Rgba ?? default, GlowReach);
 }

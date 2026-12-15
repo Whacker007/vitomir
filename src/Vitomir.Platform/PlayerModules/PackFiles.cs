@@ -4,103 +4,59 @@ using Vitomir.Formats;
 
 namespace Vitomir.Platform.PlayerModules;
 
-/// <summary>
-/// **The kinds of a player module's files** (a module may be several). <see cref="Look"/>: textures, materials, skins' sets,
-/// sounds, text strings and films, each player's own. <see cref="World"/>: chronicles and their files, levels, scenes, templates,
-/// conversations, quests, stores, paths, the game's tables, the models (a model's bounding box is its thing's collision box and
-/// reach) and their motions, which change what is played. <see cref="Interface"/>:
-/// the interface's layouts (<c>.nui</c>), pictures and fonts (<c>ui\</c>). A module with any <see cref="World"/> file is a
-/// <b>rules module</b> (<see cref="PackKindWords.IsRules"/>): every machine of a network game must have it, and a save names it.
-/// </summary>
-[Flags]
-public enum PackKinds { Look = 1, World = 2, Interface = 4 }
-
-/// <summary>The kinds as the manifest and the lines word them.</summary>
-public static class PackKindWords
-{
-    /// <summary>One kind from its word (<c>look</c>, <c>world</c>, <c>interface</c>), or null.</summary>
-    public static PackKinds? Parse(string? word) => word switch
-    {
-        "look" => PackKinds.Look,
-        "world" => PackKinds.World,
-        "interface" => PackKinds.Interface,
-        _ => null,
-    };
-
-    /// <summary>The kinds in a set, in the order look, world, interface.</summary>
-    public static IEnumerable<string> List(PackKinds kinds)
-    {
-        if (kinds.HasFlag(PackKinds.Look)) yield return "look";
-        if (kinds.HasFlag(PackKinds.World)) yield return "world";
-        if (kinds.HasFlag(PackKinds.Interface)) yield return "interface";
-    }
-
-    /// <summary>The kinds as one word list (<c>look, interface</c>), or <c>no data</c>.</summary>
-    public static string Words(PackKinds kinds) => kinds == 0 ? "no data" : string.Join(", ", List(kinds));
-
-    /// <summary>Whether a module of these kinds changes the rules or the world (a network game's machines must agree on it).</summary>
-    public static bool IsRules(PackKinds kinds) => kinds.HasFlag(PackKinds.World);
-}
-
-/// <summary>What one file of a pack is to the import.</summary>
+/// <summary>What one file of a pack is, to the import.</summary>
 public enum PackFileClass
 {
-    /// <summary>Data of 1.1's that a module may replace or add (its kind in <see cref="PackFile.Kind"/>).</summary>
+    /// <summary>Data of 1.1's that a module may replace or add to (its kind is in <see cref="PackFile.Kind"/>).</summary>
     Data,
-    /// <summary>Script code (a <c>.class</c>, a <c>.java</c>, the scripts' folder): refused.</summary>
+    /// <summary>Script code (a <c>.class</c>, a <c>.java</c>, the scripts folder): refused.</summary>
     Code,
-    /// <summary>A program or what changes one (an <c>.exe</c>, a <c>.dll</c>, an <c>.asi</c>, a wrapper, ReShade): refused.</summary>
+    /// <summary>A program, or something that changes one (an <c>.exe</c>, a <c>.dll</c>, an <c>.asi</c>, a wrapper, ReShade): refused.</summary>
     Program,
-    /// <summary>Neither (a readme, an <c>.ini</c>, a picture of the pack): kept aside as a document, never read by the game.</summary>
+    /// <summary>Neither (a readme, an <c>.ini</c>, a picture of the pack): kept aside as a document and never read by the game.</summary>
     Document,
     /// <summary>A <c>.nob</c> archive at the pack's top: mounted as the module's archive (its entries are its data).</summary>
     Archive,
 }
 
-/// <summary>One file of a pack as the import classes it: its class, its kind when it is data, and what it was for when it is refused.</summary>
+/// <summary>One file of a pack as the import classifies it: its class, its kind when it is data, and what it was for when it is refused.</summary>
 public sealed record PackFile(PackFileClass Class, PackKinds Kind, string Why);
 
 /// <summary>
-/// **How the import reads a pack's files** by their 1.1 paths: which top folders are 1.1's (<see cref="TopFolders"/>, in 1.1's own
-/// spelling), the kind of each data file (by its top folder and extension), and what is refused — script code and what changes the
-/// program, each named with what it was for where that is known.
+/// How the import reads a pack's files by their 1.1 paths: which top folders are 1.1's (<see cref="TopFolders"/>, in 1.1's own
+/// spelling), the kind of each data file (by its top folder and extension), and what is refused (script code, and anything that changes
+/// the program), each named with what it was for where that is known.
 /// </summary>
 public static class PackFiles
 {
     /// <summary>
-    /// Whether a film's first bytes are a Bink film's (<c>BIK</c>, or Bink 2's own three letters). A module's film that is not (empty, or a
-    /// blanked <c>#Dummy.bik</c>) takes 1.1's film of that name out: the game skips it, as it skips a film it cannot open.
+    /// Returns whether a movie's first bytes are a Bink movie's (<see cref="BinkHead.IsFilm(ReadOnlySpan{byte})"/>). A module's movie that
+    /// isn't (empty, or a blanked <c>#Dummy.bik</c>) takes 1.1's movie of that name out: the game skips it, as it skips a movie it can't open.
     /// </summary>
-    public static bool IsBinkFilm(ReadOnlySpan<byte> head) =>
-        head.Length >= 4 && (head[0] == 'B' && head[1] == 'I' && head[2] == 'K' || head[0] == 'K' && head[1] == 'B' && head[2] == '2');
+    public static bool IsBinkFilm(ReadOnlySpan<byte> head) => BinkHead.IsFilm(head);
 
-    /// <summary>As <see cref="IsBinkFilm(ReadOnlySpan{byte})"/>, of a file's first four bytes.</summary>
-    public static bool IsBinkFilm(string path)
-    {
-        Span<byte> head = stackalloc byte[4];
-        using var s = File.OpenRead(path);
-        return IsBinkFilm(head[..s.ReadAtLeast(head, 4, throwOnEndOfStream: false)]);
-    }
+    /// <summary>The same as <see cref="IsBinkFilm(ReadOnlySpan{byte})"/>, for a file's first four bytes.</summary>
+    public static bool IsBinkFilm(string path) => BinkHead.IsFilm(path);
 
     /// <summary>
-    /// 1.1's top folders, as 1.1 spells them: the archives' (<c>3d</c>, <c>materials</c>, <c>ui</c>, …) and the loose ones
-    /// (<c>Chronicles</c>, <c>Video</c>; <c>Sounds</c> is both, spelt as the archives do). <c>Codex</c> is 1.1's scripts' folder: its
-    /// files are code, refused.
+    /// 1.1's top folders, as 1.1 spells them: the archives' (<c>3d</c>, <c>materials</c>, <c>ui</c>, …) and the loose ones (<c>Chronicles</c>,
+    /// <c>Video</c>; <c>Sounds</c> is both, spelled as the archives spell it). <c>Codex</c> is 1.1's scripts folder: its files are code, and
+    /// refused.
     /// </summary>
     public static readonly string[] TopFolders =
         ["3d", "conversations", "levels", "materials", "misc", "paths", "quests", "scenes", "sounds", "stores", "strings", "ui", "Chronicles", "Video", "Codex"];
 
-    /// <summary>The folders whose files are each player's own looks.</summary>
+    /// <summary>The folders whose files are each player's own look.</summary>
     static readonly string[] LookFolders = ["materials", "sounds", "strings", "Video"];
 
     /// <summary>The folders whose files change the world or the rules.</summary>
     static readonly string[] WorldFolders = ["conversations", "levels", "misc", "paths", "quests", "scenes", "stores", "Chronicles"];
 
-    /// <summary>1.1's spelling of a top folder, matched without regard to case; null when it is none of 1.1's.</summary>
+    /// <summary>Returns 1.1's spelling of a top folder, matched ignoring case; null when it isn't one of 1.1's.</summary>
     public static string? TopFolder(string name) =>
         TopFolders.FirstOrDefault(t => string.Equals(t, name, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>Extensions of script code.</summary>
+    /// <summary>The extensions of script code.</summary>
     static readonly Dictionary<string, string> CodeExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
         [".class"] = "script code (a compiled Java class)",
@@ -108,7 +64,7 @@ public static class PackFiles
         [".jar"] = "script code (a Java archive)",
     };
 
-    /// <summary>Extensions of programs and what changes one.</summary>
+    /// <summary>The extensions of programs, and of things that change one.</summary>
     static readonly Dictionary<string, string> ProgramExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
         [".exe"] = "a program",
@@ -132,7 +88,7 @@ public static class PackFiles
         [".fxh"] = "a shader of a post-processing injector (ReShade's)",
     };
 
-    /// <summary>Program files known by name, with what each was for.</summary>
+    /// <summary>Program files known by name, with what each one was for.</summary>
     static readonly Dictionary<string, string> KnownPrograms = new(StringComparer.OrdinalIgnoreCase)
     {
         ["vampire.exe"] = "the game's program, patched (Vitomir is a program of its own and does not run it)",
@@ -153,7 +109,7 @@ public static class PackFiles
         ["reshadepreset.ini"] = "ReShade's settings, a post-processing injector's",
     };
 
-    /// <summary>Folders whose every file belongs to a program (a wrapper's, an injector's).</summary>
+    /// <summary>Folders whose files all belong to a program (a wrapper's, an injector's).</summary>
     static readonly Dictionary<string, string> ProgramFolders = new(StringComparer.OrdinalIgnoreCase)
     {
         ["reshade-shaders"] = "ReShade's shaders, a post-processing injector's",
@@ -162,15 +118,15 @@ public static class PackFiles
     };
 
     /// <summary>
-    /// The rules file (ours, the Classic game's <c>rules.cfg</c>): at the top of a module's data, the rules numbers it changes. It
-    /// is data of the world's kind, so a module carrying one is a rules module (every machine of a network game must have it, and a
-    /// save names it).
+    /// The rules file (Vitomir's own, the Classic game's <c>rules.cfg</c>): at the top of a module's data, it holds the rules numbers the
+    /// module changes. It is data of the world's kind, so a module carrying one is a rules module (every machine in a network game must have
+    /// it, and a save names it).
     /// </summary>
     public const string RulesFile = "rules.cfg";
 
     /// <summary>
-    /// **A file the packer's own system left in the pack**, not the mod's: anything under a Mac's <c>__MACOSX</c> folder, a Mac's
-    /// <c>.DS_Store</c> and AppleDouble <c>._name</c> files, Windows' <c>Thumbs.db</c> and <c>desktop.ini</c>.
+    /// Returns whether a file was left in the pack by the packer's own system, not the mod: anything under a Mac's <c>__MACOSX</c> folder, a
+    /// Mac's <c>.DS_Store</c> and AppleDouble <c>._name</c> files, and Windows' <c>Thumbs.db</c> and <c>desktop.ini</c>.
     /// </summary>
     public static bool IsSystemLitter(string path)
     {
@@ -183,10 +139,10 @@ public static class PackFiles
     }
 
     /// <summary>
-    /// **One file of a pack, by its path from the pack's top** (<c>/</c> separated, the top folder already 1.1's spelling where it is
-    /// one of 1.1's): code and program files refused, wherever they are; a <c>.nob</c> at the top an archive; the rules file
-    /// (<see cref="RulesFile"/>) at the top data of the world's kind; a file under one of 1.1's top folders data of its kind;
-    /// anything else a document.
+    /// Classifies one file of a pack, by its path from the pack's top (separated by <c>/</c>, with the top folder already in 1.1's spelling
+    /// where it is one of 1.1's): code and program files are refused, wherever they are; a <c>.nob</c> at the top is an archive; the rules
+    /// file (<see cref="RulesFile"/>) at the top is data of the world's kind; a file under one of 1.1's top folders is data of its kind; and
+    /// anything else is a document.
     /// </summary>
     public static PackFile Classify(string path)
     {
@@ -200,7 +156,7 @@ public static class PackFiles
             if (ProgramFolders.TryGetValue(s, out var folder)) return new(PackFileClass.Program, 0, folder);
         if (CodeExtensions.TryGetValue(ext, out var code)) return new(PackFileClass.Code, 0, code);
         if (ProgramExtensions.TryGetValue(ext, out var program)) return new(PackFileClass.Program, 0, program);
-        // A patch (TextPatch, 2026-12-02, Q159-Q163): of a text file only, its kind the patched file's.
+        // A patch (TextPatch) of a text file only; its kind is the patched file's. [Q159–Q163]
         if (TextPatch.Patched(path) is { } target)
             return TextPatch.FormOf(target) == TextPatch.Form.None
                 ? new(PackFileClass.Document, 0, $"a patch of {target}, which cannot be patched: only text files the game reads by their parts are (strings, templates, scenes, camera paths, the tables in misc, player characters, chronicles, AIs, motion sets, materials, foley, stores, voices, interface layouts, journals), the rest replace whole")
@@ -214,20 +170,20 @@ public static class PackFiles
         if (TopFolder(segments[0]) is not { } top) return new(PackFileClass.Document, 0, $"not in one of 1.1's folders ({segments[0]})");
         if (top == "Codex") return new(PackFileClass.Code, 0, "the scripts' folder (Codex): script code");
         if (ext.Equals(".nob", StringComparison.OrdinalIgnoreCase)) return new(PackFileClass.Document, 0, "an archive inside a folder (1.1 mounts only those at the top)");
-        // A .txt is a document but in misc\ (1.1's own), and the recooked text of a template, a scene or a camera path (Formats.Recooked).
+        // A .txt is a document, except in misc\ (1.1's own) and the recooked text of a template, a scene or a camera path (Formats.Recooked).
         if (DocumentExtensions.Contains(ext) && !(top == "misc" && ext.Equals(".txt", StringComparison.OrdinalIgnoreCase)) && RecookedText(path) is null)
             return new(PackFileClass.Document, 0, "a readme, settings or a picture of the pack's (no file of 1.1's kind)");
         return new(PackFileClass.Data, KindOf(top, ext), "");
     }
 
-    /// <summary>Extensions of files a pack carries for people, not the game (1.1's only such data is <c>misc\</c>'s one <c>.txt</c>).</summary>
+    /// <summary>The extensions of files a pack carries for people, not for the game (1.1's only such data is the one <c>.txt</c> in <c>misc\</c>).</summary>
     static readonly HashSet<string> DocumentExtensions = new(StringComparer.OrdinalIgnoreCase)
         { ".txt", ".md", ".rtf", ".pdf", ".doc", ".docx", ".htm", ".html", ".url", ".jpg", ".jpeg", ".png", ".gif", ".ini", ".cfg", ".log", ".nfo" };
 
     /// <summary>
-    /// A data file's kind by its top folder (1.1's spelling) and extension: a model is the world's, as its bounding box is its thing's
-    /// collision box and reach, and so is a model's motion, as it times what is done; the rest of <c>3d\</c> (textures, materials,
-    /// skins' sets) is the look's.
+    /// Returns a data file's kind by its top folder (in 1.1's spelling) and extension. A model is the world's, since its bounding box is its
+    /// object's collision box and reach, and so is a model's motion, since it times what is done; the rest of <c>3d\</c> (textures,
+    /// materials, skin sets) is the look's.
     /// </summary>
     static PackKinds KindOf(string top, string ext)
     {
@@ -239,7 +195,7 @@ public static class PackFiles
         return PackKinds.World;
     }
 
-    /// <summary>What a data file is, in a word, for the lines (<c>a texture</c>, <c>a model</c>, …).</summary>
+    /// <summary>Returns what a data file is, in a word, for the lines (<c>a texture</c>, <c>a model</c>, …).</summary>
     public static string What(string path) => Path.GetExtension(path).ToLowerInvariant() switch
     {
         ".tga" => "a texture",
@@ -269,8 +225,8 @@ public static class PackFiles
     };
 
     /// <summary>
-    /// What recooked text a file is by its path (<see cref="Recooked"/>): a template (<c>misc/Templates/&lt;file&gt;/&lt;name&gt;.txt</c>),
-    /// a scene (<c>scenes/&lt;name&gt;.txt</c>) or a camera path (<c>paths/&lt;name&gt;.txt</c>); null for any other.
+    /// Returns what recooked text a file is, by its path (<see cref="Recooked"/>): a template (<c>misc/Templates/&lt;file&gt;/&lt;name&gt;.txt</c>),
+    /// a scene (<c>scenes/&lt;name&gt;.txt</c>) or a camera path (<c>paths/&lt;name&gt;.txt</c>); null for anything else.
     /// </summary>
     public static Recooked.Form? RecookedText(string path)
     {
@@ -284,12 +240,12 @@ public static class PackFiles
     }
 }
 
-/// <summary>A pack the import knows by its name: the id, name and description it gets, and what the import says of it.</summary>
+/// <summary>A pack the import knows by its name: the id, name and description it gets, and what the import says about it.</summary>
 public sealed record KnownPack(string Key, string Id, string Name, string Description, string Note);
 
 /// <summary>
-/// **The packs the import recognises** by their folder's, zip's or archive's name (a small table; nothing of theirs is in Vitomir):
-/// each gets a plain id and name instead of one made from its file name, its version from the name (<c>v1.0</c> is 1.0.0), and a note.
+/// The packs the import recognizes by their folder's, zip's or archive's name (a small table; none of their content is in Vitomir).
+/// Each gets a plain id and name instead of one made from its file name, its version from the name (<c>v1.0</c> is 1.0.0), and a note.
 /// </summary>
 public static class KnownPacks
 {
@@ -303,7 +259,7 @@ public static class KnownPacks
             + "name actions 1.1 does not have: when its StatusBarSP.nui is the one Vitomir recognises, they are bound to Vitomir's own (the advancement screen, the vault)"),
     ];
 
-    /// <summary>The known pack a name is (its id-like form holding the key), or null.</summary>
+    /// <summary>Returns the known pack a name refers to (when its id-like form holds the key), or null.</summary>
     public static KnownPack? Of(string name)
     {
         string id = PlayerModuleImport.IdFrom(name);
@@ -311,11 +267,11 @@ public static class KnownPacks
     }
 
     /// <summary>
-    /// A version from a pack's name, or null when it names none: <c>…_v1.0</c>, <c>v2.1.3</c>; or a download's folder named
+    /// Returns a version from a pack's name, or null when it names none: <c>…_v1.0</c>, <c>v2.1.3</c>, or a download's folder named
     /// <c>&lt;name&gt;-&lt;a&gt;-&lt;b&gt;-&lt;c&gt;</c> (a.b.c). A download from Nexus Mods is named
-    /// <c>&lt;name&gt;-&lt;its mod id&gt;-&lt;its version, dashes for dots&gt;-&lt;the Unix time of its upload&gt;</c>, so with that trailing time
-    /// (9 to 11 digits) the first number is the site's mod id and the rest the version: <c>VTMR Crimson Edition-12-1-0-1726673430</c>
-    /// is Crimson Edition 1.0 (mod 12, uploaded 2024-09-18).
+    /// <c>&lt;name&gt;-&lt;its mod id&gt;-&lt;its version, with dashes for dots&gt;-&lt;the Unix time of its upload&gt;</c>, so with that
+    /// trailing time (9 to 11 digits), the first number is the site's mod id and the rest is the version:
+    /// <c>VTMR Crimson Edition-12-1-0-1726673430</c> is Crimson Edition 1.0 (mod 12, uploaded 2024-09-18).
     /// </summary>
     public static Modules.ModuleVersion? VersionIn(string name)
     {
@@ -333,7 +289,7 @@ public static class KnownPacks
         return plain.Success ? new Modules.ModuleVersion(N(plain.Groups[1].Value), N(plain.Groups[2].Value), N(plain.Groups[3].Value)) : null;
     }
 
-    /// <summary>The first version named by <paramref name="names"/> (<see cref="VersionIn"/>), the pack's own folder's first.</summary>
+    /// <summary>Returns the first version named by <paramref name="names"/> (<see cref="VersionIn"/>), checking the pack's own folder first.</summary>
     public static Modules.ModuleVersion? VersionIn(IEnumerable<string?> names) =>
         names.Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => VersionIn(n!)).FirstOrDefault(v => v is not null);
 }

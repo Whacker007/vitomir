@@ -1,12 +1,12 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Modern/ModernAmbient.cs at b4185ef, reworked for the platform.
+// Adapted from the earlier build's modern renderer (its ModernAmbient.cs), reworked for the platform; the only copy since 2.0 (the tools draw with it too).
 using System.Numerics;
 
 namespace Vitomir.Platform.Render.Modern;
 
 /// <summary>
-/// The modern path's ambient light as spherical harmonics (ours).
+/// The modern path's ambient light as spherical harmonics (Vitomir's own).
 /// Two sets of nine coefficients, already convolved with the cosine so a shader gets a surface's
 /// irradiance from its normal alone (Ramamoorthi and Hanrahan, "An Efficient Representation for
 /// Irradiance Environment Maps"):
@@ -82,7 +82,7 @@ internal static class ModernAmbient
         Vector3 sky;
         if (light.Physical)
         {
-            // The physically based sky (ours): its sky-view table at the ground, as the sky shader reads it.
+            // The physically based sky (Vitomir's own): its sky-view table at the ground, as the sky shader reads it.
             var lut = ModernAtmosphere.For(s.AtmosphereAerosols, s.GroundAlbedo).GroundSkyView(light.ToSun);
             sky = light.SunIntensity * ModernAtmosphere.ReadSkyView(lut, d, light.ToSun, 0f);
             if (s.Clouds.Cover > 0f)

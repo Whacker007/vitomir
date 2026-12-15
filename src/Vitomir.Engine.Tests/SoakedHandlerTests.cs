@@ -6,12 +6,12 @@ using Vitomir.Engine.Features;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The guard under one declaration**, as <see cref="LocomotionTagTests"/> guards the gait
+/// The guard under one declaration, as <see cref="LocomotionTagTests"/> guards the gait
 /// Fixes. The Fix `soakedvoid` is declared presentation: its switch point (<c>CodexScenes.Soaked</c>) decides
 /// which script methods the soak message calls — 1.1 looks `soaked` up by name and full signature (the callback
 /// table has <c>soaked(IIFIFI)F</c>), so a handler declared returning `void` is never
-/// called, and with the Fix on it is. A script could do anything, so the declaration is true only if **the
-/// handlers the Fix calls do nothing the rules read** — which is a fact about the install's scripts, and this
+/// called, and with the Fix on it is. A script could do anything, so the declaration is true only if <b>the
+/// handlers the Fix calls do nothing the rules read</b> — which is a fact about the install's scripts, and this
 /// reads it from their source text: the classes that declare a `void soaked` of that signature are exactly the
 /// two the declaration names (<see cref="GameFeatures.SoakedVoidHandlers"/>), and the body of each does nothing
 /// but set or end a shell on a character. A mod's class with such a handler would be run too, whatever it does;

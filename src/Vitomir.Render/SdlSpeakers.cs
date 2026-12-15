@@ -10,13 +10,13 @@ using static SDL.SDL3;
 namespace Vitomir.Render;
 
 /// <summary>
-/// **The SDL device behind <see cref="AudioOutput"/>**. The original opens a 22,050 Hz, 16-bit stereo wave-out device
+/// The SDL device behind <see cref="AudioOutput"/>. The original opens a 22,050 Hz, 16-bit stereo wave-out device
 /// through Miles and lets Miles mix on its own timer; here the platform's output asks the module's source for a
 /// little more each frame and queues it on an SDL stream opened at the source's format, which SDL converts for the real
 /// device. Everything is on the frame loop's thread: the mixer is never touched from SDL's. What is mixed, when and how
 /// much is the output's; this is only the queue and the clock.
 /// </summary>
-public sealed unsafe class SdlSpeakers : IAudioDevice
+internal sealed unsafe class SdlSpeakers : IAudioDevice
 {
     SDL_AudioStream* stream;
 

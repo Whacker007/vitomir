@@ -113,13 +113,13 @@ public enum EffectFlags : uint
     DiesWithCreator = 0x10,
     /// <summary>Show the value as a percentage.</summary>
     Percentage = 0x20,
-    /// <summary>Synchronised only to the owner.</summary>
+    /// <summary>Synchronized only to the owner.</summary>
     OwnerOnly = 0x40,
     /// <summary>Not synchronised.</summary>
     NotSynced = 0x80,
     /// <summary>Not saved.</summary>
     NotSaved = 0x100,
-    /// <summary>Can be cancelled.</summary>
+    /// <summary>Can be canceled.</summary>
     Cancellable = 0x200,
 }
 
@@ -141,11 +141,11 @@ public sealed record NedEffect(string Name, string Icon, int Row, string Script,
     public const int Levels = 6;
 
     /// <summary>
-    /// The value at a level. **Levels count from zero**: the game asserts
+    /// The value at a level. <b>Levels count from zero</b>: the game asserts
     /// `bByValue || (level &lt; EFFECT_NUMLEVELS)` against 5 and then indexes the array directly,
     /// with no adjustment. The file's own header labels the columns `v1`..`v6`, which reads as
-    /// one-based and is the trap — every shipped item sets level **0** and takes the first column,
-    /// and the jewellery ladder confirms it from the other end: `ringOnyx` is level 0 at 25 gold,
+    /// one-based and is the trap — every shipped item sets level <b>0</b> and takes the first column,
+    /// and the jewelry ladder confirms it from the other end: `ringOnyx` is level 0 at 25 gold,
     /// `ringSilver` level 1 at 50, `ringGold` level 2 at 100, `ringDiamond` level 3 at 500, for
     /// +5, +10, +15 and +20 Appearance. A one-based reading makes the first two identical and the
     /// price ladder nonsense.
@@ -208,7 +208,7 @@ public sealed class NedFile
     /// `" \r\t\n"` — is skipped whole, so an empty line goes and so does an indented
     /// row;</item>
     /// <item>the seventeen columns must all be read (<see cref="Columns"/>), or the line is dropped;</item>
-    /// <item>the name is lowered and **a name already read drops the line** — the
+    /// <item>the name is lowered and <b>a name already read drops the line</b> — the
     /// first line of a name wins (the table lookup before anything is kept);</item>
     /// <item>a stat effect (types 1–3) naming a stat past <see cref="LastStat"/>, or a soak or damage
     /// effect (types 4–8) naming a damage type past <see cref="LastDamageType"/>, is dropped — and
@@ -220,10 +220,10 @@ public sealed class NedFile
     /// </list>
     /// No shipped line meets any of these but the comments: all 187 rows are read either way.
     ///
-    /// Ours, where 1.1's `sscanf` would go on differently: a column that does not parse whole drops
+    /// Vitomir's own, where 1.1's `sscanf` would go on differently: a column that does not parse whole drops
     /// the line (1.1 would read the number's head and carry the rest into the next column), and
     /// the name, icon and script are not held to 1.1's 32-byte buffers. The `fgets` of 511 characters
-    /// that would split a longer line is not modelled; the longest shipped line is well
+    /// that would split a longer line is not modeled; the longest shipped line is well
     /// short of it. And the list the reader builds runs backwards (each row is put at the head),
     /// which nothing but the teardown walks, so <see cref="All"/> keeps file order.
     /// </summary>

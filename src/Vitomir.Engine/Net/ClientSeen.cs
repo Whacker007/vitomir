@@ -82,8 +82,8 @@ public sealed partial class ClientSeen
     /// <summary>
     /// What a character wears, as the host has it (the item made in its pack if this
     /// machine has not got it, and worn; at the join, the four worn slots at once, 1.1's 0xe). Each item is found by the host's GUID or made from its template,
-    /// put in its slot, and the character takes up what it fights with, its shield and its armour
-    /// (the picture half of the equip, `Equipment.Restore`) — **not** the
+    /// put in its slot, and the character takes up what it fights with, its shield and its armor
+    /// (the picture half of the equip, `Equipment.Restore`) — <b>not</b> the
     /// item's effects, which come as effects, nor its script (the equip tells neither on a player's
     /// machine). Somebody else's character wears exactly the list; this player's own keeps
     /// its pack, which the host's sheet sends. The utility item held in the off hand — a torch — goes through its
@@ -127,7 +127,7 @@ public sealed partial class ClientSeen
     /// <summary>
     /// The setters an equip reaches, for what is worn now (the equip's switch on the item's type): the
     /// weapon in hand, or the built-in one with none, and the locomotion chosen again;
-    /// the shield on the off arm; the armour and its body model. A weapon swap
+    /// the shield on the off arm; the armor and its body model. A weapon swap
     /// in force keeps the hand as it is.
     /// </summary>
     static void Dress(WorldThing body, Actor a, List<Item> worn)
@@ -181,7 +181,7 @@ public sealed partial class ClientSeen
     /// <summary>
     /// The right click on a cancellable effect icon on a player's machine: the
     /// request goes to the host with the host's GUID for the effect, and the host ends it;
-    /// nothing is taken off here until it says so. Answers whether the place is a player's machine that
+    /// nothing is taken off here until it says so. Returns whether the place is a player's machine that
     /// sent it — then the icon's own removal is not made.
     /// </summary>
     public static bool Cancel(WorldThing steered, Effect effect)
@@ -284,7 +284,7 @@ public sealed partial class ClientSeen
     /// <summary>
     /// A hitscan shot the host fired: fired here the same way from this machine's
     /// copy of the shooter, so its flash, tracer, impact and noises are this machine's own; it hurts
-    /// nobody here (`Damage.Apply`). **Ours**: this machine's own dice aim its spread.
+    /// nobody here (`Damage.Apply`). <b>Vitomir's own</b>: this machine's own dice aim its spread.
     /// </summary>
     void Fire(ThingFired f)
     {

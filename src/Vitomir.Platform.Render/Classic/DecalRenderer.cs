@@ -13,22 +13,22 @@ namespace Vitomir.Platform.Render.Classic;
 /// Draws a place's decals — the explosions' wall marks and the projectiles' impact marks
 /// (the engine's <c>Decals</c>, sent in the snapshot as <see cref="ClassicDecal"/>s) — as `rlDirect.dll` draws them.
 ///
-/// **Where**: in the surface-group draw, after the group's own surfaces (in both of the
+/// <b>Where</b>: in the surface-group draw, after the group's own surfaces (in both of the
 /// draw plan's branches), the group's decal list walked in link
 /// order, each decal drawn only when its surface was drawn this frame (the surface's drawn
 /// stamp against the frame's). Here every surface is drawn every frame — Vitomir has no portal
 /// visibility — so every decal is, and they go in one run after the level's opaque surfaces and the
-/// light blobs. **Ours**: the order among decals is the table's, not each group's list's (newest
+/// light blobs. <b>Vitomir's own</b>: the order among decals is the table's, not each group's list's (newest
 /// first); only overlapping marks in blending modes could tell.
 ///
-/// **How**: the polygon as a fan (Direct3D's triangle fan, FVF 0x144: transformed,
-/// one colour, one set of coordinates) with the decal's texture coordinates, every point given the
-/// decal's colour — its red, green, blue and alpha floats packed as a byte each (the 1.5 × 2²³ trick,
+/// <b>How</b>: the polygon as a fan (Direct3D's triangle fan, FVF 0x144: transformed,
+/// one color, one set of coordinates) with the decal's texture coordinates, every point given the
+/// decal's color — its red, green, blue and alpha floats packed as a byte each (the 1.5 × 2²³ trick,
 /// always in range here) — in the material's own mode chosen as a particle's is (the material's second
 /// mode, <see cref="DrawPlan.ForParticle"/>; a material with <c>pass</c>
 /// lines goes through its pass list), with the material's layer-0 slide. The shipped marks:
 /// `BulletMark1` and `ExplosionMark1` are `subblend` — <c>subparticle</c>, the frame darkened by the
-/// texture times the colour, so a fading mark (its colour going to black) lightens away —
+/// texture times the color, so a fading mark (its color going to black) lightens away —
 /// and `DCLBloodSpatter3` is one <c>saturate_decal</c> pass.
 /// </summary>
 public sealed unsafe class DecalRenderer : IDisposable
@@ -87,20 +87,12 @@ public sealed unsafe class DecalRenderer : IDisposable
         }
         if (count > runStart) runs.Add(new Run(runMat, runStart, count - runStart));
 
-        uint bytes = (uint)(count * sizeof(SceneVertex));
-        var map = SDL_MapGPUTransferBuffer(gpu.Device, transfer, true);
-        fixed (SceneVertex* src = vertices) Buffer.MemoryCopy(src, (void*)map, bytes, bytes);
-        SDL_UnmapGPUTransferBuffer(gpu.Device, transfer);
-        var copy = SDL_BeginGPUCopyPass(cmd);
-        var from = new SDL_GPUTransferBufferLocation { transfer_buffer = transfer, offset = 0 };
-        var to = new SDL_GPUBufferRegion { buffer = vertexBuffer, offset = 0, size = bytes };
-        SDL_UploadToGPUBuffer(copy, &from, &to, true);
-        SDL_EndGPUCopyPass(copy);
+        gpu.UploadCycled(cmd, transfer, vertexBuffer, vertices.AsSpan(0, count));
         return true;
     }
 
     /// <summary>
-    /// The decal's colour as the original renderer packs it: alpha, red, green, blue from the decal's four colour
+    /// The decal's color as the original renderer packs it: alpha, red, green, blue from the decal's four color
     /// floats (red, green, blue, alpha), each rounded to a byte.
     /// </summary>
     public static uint Pack(Vector4 c)

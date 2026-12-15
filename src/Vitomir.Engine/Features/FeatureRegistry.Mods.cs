@@ -1,12 +1,12 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Rule 3 (ours): a mod that does not tolerate a rules feature in force is refused, by name. Built and tested with
+// Rule 3 (Vitomir's own): a mod that does not tolerate a rules feature in force is refused, by name. Built and tested with
 // invented mods; nothing calls it yet, because there is no mod manifest to read a declaration from.
 namespace Vitomir.Engine.Features;
 
 /// <summary>
-/// What a mod says of itself for rule 3 (ours): its name and the rules features (by <see cref="Feature.Id"/>) it
-/// was written to work with. **A stand-in** until a mod's manifest carries this.
+/// What a mod says of itself for rule 3 (Vitomir's own): its name and the rules features (by <see cref="Feature.Id"/>) it
+/// was written to work with. <b>A stand-in</b> until a mod's manifest carries this.
 /// </summary>
 public sealed record ModDeclaration(string Name, IReadOnlyList<string> Tolerates);
 
@@ -19,7 +19,7 @@ public sealed record ModRefusal(ModDeclaration Mod, IReadOnlyList<string> NotTol
 public sealed partial class FeatureRegistry
 {
     /// <summary>
-    /// **Rule 3**: the mods among <paramref name="mods"/> that cannot be loaded into a game played with
+    /// Rule 3: the mods among <paramref name="mods"/> that cannot be loaded into a game played with
     /// <paramref name="rulesOn"/> (a save's <c>rules</c>, or <see cref="RulesOn(IEnumerable{Feature})"/> of what is
     /// in force), each with the features it does not tolerate. A mod is asked only about features that count
     /// (<see cref="Feature.Counts"/>): one that is presentation is allowed with any mod, as it is with the

@@ -64,7 +64,7 @@ public class AdvancementTests
     }
 
     /// <summary>
-    /// The Nosferatu's weakness bars **Appearance only** (`game.ncd` weakness 0x4, the price tests stat
+    /// The Nosferatu's weakness bars <b>Appearance only</b> (`game.ncd` weakness 0x4, the price tests stat
     /// 13) — their Charisma and Manipulation go up like anyone's — and the Cappadocians' cap of 25 on
     /// Appearance stops the button there.
     /// </summary>
@@ -123,7 +123,7 @@ public class AdvancementTests
 
     /// <summary>
     /// Celerity for a Brujah — one of their three: learning it pays its own 500 and the group's
-    /// 1,000; then 500 × 1.4, 2, 4 and 8. **The 1.4 step is 700**, not 699: the multiply is single
+    /// 1,000; then 500 × 1.4, 2, 4 and 8. <b>The 1.4 step is 700</b>, not 699: the multiply is single
     /// precision, as 1.1 computes it.
     /// </summary>
     [Fact]
@@ -160,7 +160,7 @@ public class AdvancementTests
     }
 
     /// <summary>
-    /// The group's price is paid on its **first** discipline only; the common disciplines' group costs
+    /// The group's price is paid on its <b>first</b> discipline only; the common disciplines' group costs
     /// nothing, and belongs to no clan — so Feed is 750 × 1.25 and Blood Healing 250 × 1.25, truncated.
     /// </summary>
     [Fact]
@@ -221,7 +221,7 @@ public class AdvancementTests
     /// <summary>
     /// The revert puts both experience figures, both stat rows and every level back — and takes away a
     /// discipline the purchase opened — but installs the snapshot's copies, which were made in reverse,
-    /// so **each revert reverses the discipline list**.
+    /// so <b>each revert reverses the discipline list</b>.
     /// </summary>
     [Fact]
     public void Revert_restores_everything_and_reverses_the_discipline_list()

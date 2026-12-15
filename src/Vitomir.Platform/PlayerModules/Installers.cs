@@ -6,12 +6,12 @@ using System.Text.RegularExpressions;
 namespace Vitomir.Platform.PlayerModules;
 
 /// <summary>
-/// **A pack that is an installer, and a pack made for 1.1's <c>-user</c> switch.** Some of 1.1's mods shipped as installers.
-/// Vitomir runs no program a pack brings; it reads inside the kinds it can read without running them (<see cref="Readable"/>: a
-/// Windows Installer package, a cabinet, a self-extracting zip, 7-Zip or RAR) and refuses the rest by their kind (Inno Setup's among
-/// them), saying to install it into a copy of 1.1 and add that folder (the import then takes only what is not 1.1's own,
+/// Handles a pack that is an installer, and a pack made for 1.1's <c>-user</c> switch. Some of 1.1's mods shipped as installers. Vitomir
+/// runs no program a pack brings; it reads inside the kinds it can read without running them (<see cref="Readable"/>: a Windows
+/// Installer package, a cabinet, or a self-extracting zip, 7-Zip or RAR) and refuses the rest by their kind (Inno Setup's among them),
+/// saying to install the mod into a copy of 1.1 and add that folder (the import then takes only what isn't 1.1's own,
 /// <see cref="PlayerModuleImport"/>). A mod started with <c>-user &lt;folder&gt;</c> (1.1's switch: that folder's files and archives
-/// over the game's) has its data in that folder, which the import finds by the line that starts it.
+/// take precedence over the game's) has its data in that folder, which the import finds from the line that starts it.
 /// </summary>
 public static partial class Installers
 {
@@ -19,8 +19,8 @@ public static partial class Installers
     const int Searched = 4 << 20;
 
     /// <summary>
-    /// What kind of installer or self-extracting archive a file is, by its first bytes and the marks its maker leaves, or null when it
-    /// is none Vitomir knows (a plain program, or not a program).
+    /// Returns what kind of installer or self-extracting archive a file is, by its first bytes and the marks its maker leaves, or null when
+    /// it is none that Vitomir knows (a plain program, or not a program).
     /// </summary>
     public static string? Kind(Stream file, string name)
     {
@@ -41,7 +41,7 @@ public static partial class Installers
         return null;
     }
 
-    /// <summary>As <see cref="Kind(Stream, string)"/>, of a file on disk.</summary>
+    /// <summary>The same as <see cref="Kind(Stream, string)"/>, for a file on disk.</summary>
     public static string? Kind(string path)
     {
         using var s = File.OpenRead(path);
@@ -49,10 +49,10 @@ public static partial class Installers
     }
 
     /// <summary>
-    /// How to unpack an installer or a self-extractor Vitomir reads without running it — a Windows Installer package
-    /// (<see cref="WindowsInstaller"/>), a cabinet (<see cref="Cabinet"/>), a self-extracting zip, 7-Zip or RAR (SharpCompress) —
-    /// into a folder, returning how the mod is started where the package says so; null for anything else (a pack, or an installer of
-    /// a kind it cannot read, Inno Setup's among them).
+    /// Returns how to unpack an installer or self-extractor that Vitomir reads without running it (a Windows Installer package,
+    /// <see cref="WindowsInstaller"/>; a cabinet, <see cref="Cabinet"/>; a self-extracting zip, 7-Zip or RAR, through SharpCompress) into a
+    /// folder, returning how the mod is started where the package says so; null for anything else (a pack, or an installer of a kind it
+    /// can't read, Inno Setup's among them).
     /// </summary>
     public static Func<string, string, IReadOnlyList<string>>? Readable(string path)
     {
@@ -89,7 +89,7 @@ public static partial class Installers
     const string SevenZip = "a self-extracting 7-Zip archive", Rar = "a self-extracting RAR archive";
     const string Msi = "a Windows Installer package (.msi)", Cab = "a cabinet archive (Microsoft's .cab)";
 
-    /// <summary>Whether a kind <see cref="Kind(Stream, string)"/> names is one Vitomir reads inside when it is added on its own.</summary>
+    /// <summary>Returns whether a kind that <see cref="Kind(Stream, string)"/> names is one Vitomir reads inside when it is added on its own.</summary>
     public static bool CanRead(string kind) => kind is Msi or Cab or SevenZip or Rar;
 
     /// <summary>What a pack's installer of a kind Vitomir reads is told: to add it on its own.</summary>
@@ -111,7 +111,7 @@ public static partial class Installers
 
     static void Put(string to, string name, byte[] data) { using var s = new MemoryStream(data); Put(to, name, s); }
 
-    /// <summary>A file unpacked under <paramref name="to"/>, refused when its name would put it anywhere else.</summary>
+    /// <summary>Unpacks a file under <paramref name="to"/>, refusing it when its name would put it anywhere else.</summary>
     static void Put(string to, string name, Stream data)
     {
         var parts = name.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries);
@@ -123,14 +123,14 @@ public static partial class Installers
         data.CopyTo(file);
     }
 
-    /// <summary>Why an installer is refused, and what to do instead: one line, said after its name and kind.</summary>
+    /// <summary>Why an installer is refused, and what to do instead: one line, shown after its name and kind.</summary>
     public const string Why =
         "Vitomir cannot read inside this kind of installer, and it runs no program a pack brings, so it cannot install it either. " +
         "Install it into a copy of 1.1 (never the copy Vitomir imported from) and add that folder: the import takes only the files " +
         "that are not 1.1's own";
 
     /// <summary>
-    /// The folder a start line names with <c>-user</c> (<c>vampire -user ChroniclesDamned -console</c>), in a script's text or a
+    /// Returns the folder that a start line names with <c>-user</c> (<c>vampire -user ChroniclesDamned -console</c>), in a script's text or a
     /// shortcut's (whose arguments are UTF-16), or null.
     /// </summary>
     public static string? UserFolder(byte[] file)
@@ -140,7 +140,7 @@ public static partial class Installers
         return null;
     }
 
-    /// <summary>Whether a pack's file is a start line that may name a <c>-user</c> folder (a script or a shortcut).</summary>
+    /// <summary>Returns whether a pack's file is a start line that may name a <c>-user</c> folder (a script or a shortcut).</summary>
     public static bool IsStartLine(string path) =>
         path.EndsWith(".bat", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".cmd", StringComparison.OrdinalIgnoreCase)
         || path.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase);

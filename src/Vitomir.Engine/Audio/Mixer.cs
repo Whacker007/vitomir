@@ -89,7 +89,7 @@ public sealed class Channel
 }
 
 /// <summary>
-/// The mixer: **4 flat channels, 16 positional ones and 8 streams**, each a
+/// The mixer: <b>4 flat channels, 16 positional ones and 8 streams</b>, each a
 /// record the game drives and Miles plays. Everything the game does to a sound goes through here,
 /// and the rules that decide what a player hears are the mixer's, not the callers':
 ///
@@ -215,7 +215,7 @@ public sealed class Mixer : Vitomir.Platform.Audio.IAudioSource
     }
 
     /// <summary>
-    /// `Mixer::Play` — flat, or a stream for a stream. Answers the channel's id, or 0 when
+    /// `Mixer::Play` — flat, or a stream for a stream. Returns the channel's id, or 0 when
     /// nothing could be had. <paramref name="rate"/> −1 is "the recording's own".
     /// </summary>
     public int Play2D(Sound? sound, float volume, float pan, uint flags, int rate = -1)
@@ -587,7 +587,7 @@ public sealed class Mixer : Vitomir.Platform.Audio.IAudioSource
     }
 
     /// <summary>
-    /// **The most a refill decodes at once**, per channel (ours): two MPEG frames of 1,152. The stream's
+    /// The most a refill decodes at once, per channel (Vitomir's own): two MPEG frames of 1,152. The stream's
     /// buffer only ever grows — to what the longest frame's mix asked for — and a refill that filled all
     /// of it decoded that much at once whenever the cursor ran out. After a half-second frame that was
     /// about 1.7 s of a 44.1 kHz song in one go, some 30 ms of work, on a frame every 1.6 s for as long

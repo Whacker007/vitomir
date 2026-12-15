@@ -7,11 +7,11 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Particles;
 
 /// <summary>
-/// **Spurt** (kind 13: <c>blood0</c> on a beheaded body's neck, <c>headBlood</c> on every severed
+/// Spurt (kind 13: <c>blood0</c> on a beheaded body's neck, <c>headBlood</c> on every severed
 /// head, <c>neckBlood</c>, the water spouts and drips, <c>moltenSplash</c>). A spurt has
-/// <c>numgroups</c> **jets**. Each jet is a point on the emitter's shape and a direction —
+/// <c>numgroups</c> <b>jets</b>. Each jet is a point on the emitter's shape and a direction —
 /// <c>velocity</c> plus a random unit vector × <c>velocityvar</c>, made a unit vector — both
-/// **kept in the thing's own frame**, so the jet rides the thing: a head that tumbles sprays the
+/// <b>kept in the thing's own frame</b>, so the jet rides the thing: a head that tumbles sprays the
 /// way it now faces. A jet keeps its aim for <c>mingroup</c>..<c>maxgroup</c> milliseconds and is
 /// then aimed afresh. Every <c>minbirthrate</c>..<c>maxbirthrate</c> milliseconds it sheds a drop:
 /// at the jet's point, along the jet's direction at <c>minspeed</c>..<c>maxspeed</c>, of a size
@@ -91,15 +91,15 @@ public sealed class SpurtEmitter : Emitter
     /// The drops due by now, jet by jet, only while not dying and with a thing. A jet
     /// whose time is up is aimed afresh first (and so sheds nothing this frame: its clock is now). A
     /// backlog older than a lifespan is forgotten — and the test is unsigned, so a jet whose next drop
-    /// is still **in the future** reads as having a huge backlog and is put back to
+    /// is still <b>in the future</b> reads as having a huge backlog and is put back to
     /// <c>now − lifespan</c>: nearly every frame each jet sheds a lifespan's worth of drops at once
     /// (<c>blood0</c>: six), all from the same point along the same line at their different speeds.
     /// That is what makes a spurt a stream rather than a drop every half second, and it is 1.1's
     /// arithmetic (an unsigned subtraction and compare, as the original does), kept. Each drop: its death <c>lifespan</c> after it fell
     /// due, its size (<c>rand()</c>), its velocity — the jet's direction turned by the thing's
-    /// **current** frame × a speed (<c>rand()</c>) — and its place, the jet's point in
-    /// the current frame; the next is <c>trunc(min + rand × (max − min))</c> milliseconds on. **A late
-    /// drop is not moved on for its lateness** (unlike gas and sparks): a slow frame's drops start
+    /// <b>current</b> frame × a speed (<c>rand()</c>) — and its place, the jet's point in
+    /// the current frame; the next is <c>trunc(min + rand × (max − min))</c> milliseconds on. <b>A late
+    /// drop is not moved on for its lateness</b> (unlike gas and sparks): a slow frame's drops start
     /// together.
     /// </summary>
     void Shed()
@@ -134,7 +134,7 @@ public sealed class SpurtEmitter : Emitter
                                          AxisY.Z * at.Y + AxisZ.Z * at.Z + AxisX.Z * at.X + Origin.Z);
                 uint gap = (uint)(int)(rng.Unit() * (s.MaxBirthGap - s.MinBirthGap) + s.MinBirthGap);
                 next += gap;
-                // Ours: a gap of 0 never ends the loop in 1.1 either; no shipped block has one.
+                // Vitomir's own: a gap of 0 never ends the loop in 1.1 either; no shipped block has one.
                 if (gap == 0) break;
             }
             g.NextBirth = next;

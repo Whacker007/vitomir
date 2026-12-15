@@ -2,9 +2,10 @@
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 // A player's side of a network game: joining (1.1's 0x3b and its answer 0x3c),
 // the room while it forms, the world the host sends, the orders sent back and the chat
-// out. 1.1's is over DirectPlay; ours over `NetPeer`.
+// out. 1.1's is over DirectPlay; Vitomir's over `INetPeer`.
 using System.Net;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Net;
 
@@ -25,8 +26,8 @@ public enum ClientState
 /// <summary>A player's session with a host.</summary>
 public sealed partial class GameClient : IOrderSink, IDisposable
 {
-    readonly NetPeer peer;
-    readonly Connection link;
+    readonly INetPeer peer;
+    readonly INetConnection link;
     readonly string password;
     readonly Dictionary<int, PlayerInfo> players = [];
     WorldMirror? mirror;
@@ -36,13 +37,14 @@ public sealed partial class GameClient : IOrderSink, IDisposable
     /// The character to bring, sent straight after the welcome (the command line's `--join`, the tests); null for the lobby's
     /// join, whose player chooses one in the room (<see cref="Choose"/>).
     /// </param>
-    public GameClient(NetPeer peer, IPEndPoint host, NetCharacter? me, string password = "")
+    public GameClient(INetPeer peer, IPEndPoint host, NetCharacter? me, string password = "")
     {
         this.peer = peer;
+        peer.Rules = Protocol.Wire;
         Me = me;
         this.password = password;
         peer.Log ??= line => Log?.Invoke(line);                          // the transport's own lines
-        Connectors.Current.BeforeKnock(peer, host);                      // the connector seam: a path opened first, when a way needs one
+        NetTape.Network.Connector.BeforeKnock(peer, host);                      // the connector seam: a path opened first, when a way needs one
         link = peer.Connect(host);
         Scenes = new ClientScenes(m => { if (State == ClientState.Playing) peer.Send(link, Channel.Reliable, m); });
         Texts = new ClientTexts(m => { if (State == ClientState.Playing) peer.Send(link, Channel.Reliable, m); }, () => AvatarGuid);
@@ -120,11 +122,11 @@ public sealed partial class GameClient : IOrderSink, IDisposable
     /// <summary>The round trip to the host (1.1's "Ping reply: %d msec").</summary>
     public float RoundTripMs => link.RoundTripMs;
 
-    /// <summary>A chat line to show, in words, with its colour; and the speaker's thing, whose lips move.</summary>
+    /// <summary>A chat line to show, in words, with its color; and the speaker's thing, whose lips move.</summary>
     public event Action<string, uint, WorldThing?>? Chatted;
     /// <summary>The host asked this machine to open the haven vault's pane (<see cref="Msg.Vault"/>, <see cref="StoryVault.Asked"/>).</summary>
     public event Action? VaultAsked;
-    /// <summary>A line for the message box, in words, with its colour.</summary>
+    /// <summary>A line for the message box, in words, with its color.</summary>
     public event Action<string, uint>? Posted;
     /// <summary>The host has started the game: load the place now.</summary>
     public event Action? Started;
@@ -171,10 +173,10 @@ public sealed partial class GameClient : IOrderSink, IDisposable
             {
                 case NetEventKind.Connected:
                 {
-                    // The password proved over the session and never sent (PasswordProof), and this machine's build and data
-                    // (NetIdentity); the proof's place is fixed (NetPeer.HelloProofAt), for the tape's mask. The character is
+                    // The password proved over the session and never sent (the network's INetwork.Proof), and this machine's build and data
+                    // (NetIdentity); the proof's place is fixed (Protocol.HelloProofAt), for the tape's mask. The character is
                     // chosen in the room (protocol 23; GameClient.Room.cs).
-                    var w = new NetWriter(Msg.Hello).I32(Protocol.Version).Bytes(PasswordProof.Make(password, link.Binding));
+                    var w = new NetWriter(Msg.Hello).I32(Protocol.Version).Bytes(NetTape.Network.Proof(password, link.Binding));
                     Identity.Write(w);
                     peer.Send(link, Channel.Reliable, w.ToArray());
                     break;
@@ -185,7 +187,7 @@ public sealed partial class GameClient : IOrderSink, IDisposable
                     break;
                 case NetEventKind.Message:
                     // Whatever the host sends that does not read is dropped and counted, never thrown out of the loop;
-                    // a host that keeps sending it is left (NetPeer.Nonsense).
+                    // a host that keeps sending it is left (INetPeer.Nonsense).
                     try { Receive(new NetReader(e.Data)); }
                     catch (Exception x) when (x is not OutOfMemoryException)
                     {
@@ -230,7 +232,7 @@ public sealed partial class GameClient : IOrderSink, IDisposable
                 for (int i = 0; i < n; i++) { var p = PlayerInfo.Read(r); players[p.Slot] = p; }
                 Switches(HostSwitches.Read(r));
                 State = ClientState.Room;
-                // The wire kept alive from the welcome too, not only through the load (ours): a room's frame can stall this
+                // The wire kept alive from the welcome too, not only through the load (Vitomir's own): a room's frame can stall this
                 // machine past the transport's ten seconds — a slow machine's did as it came to choose its character, and the host
                 // gave it up meanwhile. Kept on through the load; let go once in (Enter) or gone.
                 keepAlive ??= peer.KeepAliveWhile();
@@ -473,7 +475,7 @@ public sealed partial class GameClient : IOrderSink, IDisposable
 
     /// <summary>
     /// The pack as the host has it: each item found (or made) on this machine and put in its slot and
-    /// cell. **Read-only** — moving things about in the pack on this machine is not sent to the host
+    /// cell. <b>Read-only</b> — moving things about in the pack on this machine is not sent to the host
     /// yet (1.1's 0x13 … 0x17), and the next sheet puts them back.
     /// </summary>
     void Carried(WorldThing me, List<(int Guid, string Template, int Slot, short X, short Y, int Amount)> carried)
@@ -570,7 +572,7 @@ public sealed partial class GameClient : IOrderSink, IDisposable
         peer.Send(link, order.Kind == OrderKind.Aim ? Channel.Unreliable : Channel.Reliable, w.ToArray());
     }
 
-    /// <summary>How often a held push is sent again (ours), well inside the host's <see cref="GameServer.DriveStaleMs"/>.</summary>
+    /// <summary>How often a held push is sent again (Vitomir's own), well inside the host's <see cref="GameServer.DriveStaleMs"/>.</summary>
     public const int DriveResendMs = 100;
 
     /// <summary>
@@ -585,7 +587,7 @@ public sealed partial class GameClient : IOrderSink, IDisposable
     int driveRepeats;
 
     /// <summary>
-    /// The keyboard's push on this machine's character, in world x and y (`[qol] driving`, ours): sent
+    /// The keyboard's push on this machine's character, in world x and y (`[qol] driving`, Vitomir's own): sent
     /// unreliably when it changes and every <see cref="DriveResendMs"/> while it is held; the host
     /// walks the character (`GameServer`) and the world comes back in the snapshots.
     /// </summary>
@@ -594,13 +596,13 @@ public sealed partial class GameClient : IOrderSink, IDisposable
     /// <summary>
     /// The push as <see cref="Drive(System.Numerics.Vector2, bool)"/> sends it, and with her own walker, <paramref name="walker"/>,
     /// her keyboard walk predicted here for this frame's <paramref name="seconds"/> (<see cref="OwnWalk.Drive"/>): she moves at once and
-    /// the host's snapshots correct her. Answers whether this machine moved her.
+    /// the host's snapshots correct her. Returns whether this machine moved her.
     /// </summary>
     public bool Drive(System.Numerics.Vector2 push, bool run, Player? walker, float seconds)
     {
         if (State != ClientState.Playing || AvatarGuid == 0) return false;
         bool moved = walker is not null && Own.Drive(walker, push, run, seconds, Paused, Strikes.Pending || Casts.Waiting, RoundTripMs);
-        long now = NetTape.Clock(Environment.TickCount64);           // a replay's tape, when one is in
+        long now = peer.Tape?.Clock(Environment.TickCount64) ?? Environment.TickCount64;   // a replay's tape, when one is in
         bool moving = push.LengthSquared() > 1e-6f;
         bool changed = push != lastDrive || run != lastRun;
         if (changed) driveRepeats = Own.Drives ? DriveRepeats : 0;

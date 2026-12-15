@@ -8,7 +8,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A companion steps out of the driven character's way** (ours). Driven
+/// A companion steps out of the driven character's way (Vitomir's own). Driven
 /// with the keys straight at Wilhem standing in front of him, Christof used to stop against him for
 /// good; now Wilhem walks aside and Christof goes through. An enemy in the same place is not moved.
 /// </summary>

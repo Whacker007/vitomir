@@ -5,13 +5,14 @@
 using System.Globalization;
 using System.Runtime.InteropServices;
 using SDL;
+using Vitomir.Platform.Hosting;
 using Vitomir.Platform.Render.Classic;
 using static SDL.SDL3;
 
 namespace Vitomir.Platform.Render.Windowing;
 
 /// <summary>
-/// A harness for the game's own input path (ours). <c>--ui-click x,y[;x,y...]</c> is a left click at
+/// A harness for the game's own input path (Vitomir's own). <c>--ui-click x,y[;x,y...]</c> is a left click at
 /// each window pixel in turn, and <c>--ui-type text</c> is that text typed and Enter pressed after the
 /// last of them. A step of <c>--ui-click</c> may also be <c>r:x,y</c> (a right click there — the
 /// world's cast), <c>key:Ctrl+V</c> (a key pressed and let go, in the key page's names, with the
@@ -23,7 +24,7 @@ namespace Vitomir.Platform.Render.Windowing;
 /// (the clipboard set to them, <c>\r\n</c> written as such), <c>move:x,y</c> (the pointer moved there,
 /// no button), <c>focus:out</c> and <c>focus:in</c> (the window losing and gaining the focus) or <c>wait:n</c> (n frames with nothing). In place of <c>x,y</c> a click, a right click
 /// or a move may name a template — <c>r:@cappadocian</c> — and lands on the nearest living one where it
-/// is drawn on the frame the step goes in (<see cref="HarnessAim"/>); <c>size:WxH</c> makes the window that size (ours, a resize). Every step goes in through <c>SDL_PushEvent</c>, so it comes out of the same poll a
+/// is drawn on the frame the step goes in (<see cref="HarnessAim"/>); <c>size:WxH</c> makes the window that size (Vitomir's own, a resize). Every step goes in through <c>SDL_PushEvent</c>, so it comes out of the same poll a
 /// hand's click comes out of and meets every handler a real one meets, in the same order — which is
 /// the point: <c>--shop-click</c> and <c>--menu-click</c> call a handler directly, and a click some
 /// Earlier handler swallows would pass them and fail the player. One step a frame from the tenth
@@ -119,7 +120,7 @@ public sealed unsafe class ScriptedInput : IScriptedInput
                 continue;
             }
             if (at.StartsWith("shot:", StringComparison.OrdinalIgnoreCase)) { input.shots[input.steps.Count] = at[5..]; input.steps.Enqueue([]); continue; }
-            // `winshot:path.png` (ours): the whole window as it was last presented, with the bars a picture
+            // `winshot:path.png` (Vitomir's own): the whole window as it was last presented, with the bars a picture
             // in borderless full screen has beside it — `shot:` is the picture alone (PictureHost.WindowShot).
             if (at.StartsWith("winshot:", StringComparison.OrdinalIgnoreCase))
             {
@@ -128,10 +129,10 @@ public sealed unsafe class ScriptedInput : IScriptedInput
                 PictureHost.KeepWhole = true;
                 continue;
             }
-            // `quit` (ours): the window closed, as its close button or Alt+F4 does (SDL's quit event): a player's way
+            // `quit` (Vitomir's own): the window closed, as its close button or Alt+F4 does (SDL's quit event): a player's way
             // out of any screen, wherever its buttons lie on whatever size the window came up at.
             if (at.Equals("quit", StringComparison.OrdinalIgnoreCase)) { input.steps.Enqueue([Quit()]); continue; }
-            // `size:WxH` (ours): the window made that size, as a hand dragging its corner does.
+            // `size:WxH` (Vitomir's own): the window made that size, as a hand dragging its corner does.
             if (at.StartsWith("size:", StringComparison.OrdinalIgnoreCase))
             {
                 var wh = at[5..].Split('x').Select(v => int.Parse(v, CultureInfo.InvariantCulture)).ToArray();
@@ -296,7 +297,7 @@ public sealed unsafe class ScriptedInput : IScriptedInput
         | ((m & SDL_Keymod.SDL_KMOD_ALT) != 0 ? ScriptKey.Alt : 0);
 
     /// <summary>
-    /// A text event. Its string is ours to keep alive for as long as SDL may read it, and a harness
+    /// A text event. Its string is Vitomir's to keep alive for as long as SDL may read it, and a harness
     /// run is short, so it is simply never freed.
     /// </summary>
     static SDL_Event Text(string text)

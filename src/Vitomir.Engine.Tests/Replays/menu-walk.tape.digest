@@ -1,0 +1,21 @@
+vitomir-digest 3
+# the simulation at the end of each frame of a replay tape; a thing's row only when it changed
+# menu-walk.tape, recorded on linux-x64
+m 0 show MainMenu
+m 31 click MainMenu mmoptionsbutton
+m 31 show Options
+m 43 click Options opkeybindsbutton
+m 43 show vitomirKeys
+m 55 click vitomirKeys kbcancelbutton
+m 55 hide vitomirKeys
+m 67 click Options opfixesbutton
+m 67 show vitomirFixes
+m 79 click vitomirFixes fxcancelbutton
+m 79 hide vitomirFixes
+m 91 click Options opdisplaybutton
+m 91 show OptionsDisplay
+m 103 click OptionsDisplay opdisadvancedoptionsbutton
+m 154 click OptionsDisplay opdiscancelbutton
+m 154 hide OptionsDisplay
+m 166 click Options opdonebutton
+m 166 hide Options

@@ -10,7 +10,7 @@ namespace Vitomir.Platform.Render.Classic;
 /// <summary>What <see cref="ParticleRenderer"/> borrows from the world renderer beyond what the sky and the walk ring do.</summary>
 public sealed unsafe partial class WorldRenderer
 {
-    /// <summary>Whether a material's textures are up yet (<see cref="Sync"/> uploads new ones once a frame).</summary>
+    /// <summary>Returns whether a material's textures are up yet (<see cref="Sync"/> uploads new ones once a frame).</summary>
     internal bool HasMaterial(int index) => index >= 0 && index < materialTextures.Length;
 
     /// <summary>One of a material's images by number, held to the ones it has.</summary>

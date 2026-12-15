@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The replay harness's tape: ours entirely — 1.1 has no such thing.
+// The replay harness's tape: Vitomir's entirely — 1.1 has no such thing.
 using System.Globalization;
 using System.Text;
 
@@ -36,7 +36,7 @@ public readonly record struct TapeLine(string Kind, string[] Fields)
 }
 
 /// <summary>
-/// **The replay tape** (ours; <c>--replay</c> and <c>--replay-check</c></i>): what a
+/// <b>The replay tape</b> (Vitomir's own; <c>--replay</c> and <c>--replay-check</c>): what a
 /// run's outcome depends on, one line a record, in the order the run read it. The head says how the run
 /// was launched — its arguments (<c>arg</c>), the random seed (<c>seed</c>), the Fixes and quality-of-life
 /// switches, the rules file's numbers and the key bindings in force (<c>fixes</c>, <c>qol</c>, <c>rules</c>, <c>keys</c>), the save it loaded
@@ -59,8 +59,8 @@ public static class ReplayTape
     public const string FirstMagic = "vitomir-tape 1";
 
     /// <summary>
-    /// The tape a recording writes for what <c>--record</c> was given (ours). A file's name is the tape. A
-    /// **folder** — a path that ends in a separator, or one that is a folder already — gets a tape of its own
+    /// The tape a recording writes for what <c>--record</c> was given (Vitomir's own). A file's name is the tape. A
+    /// <b>folder</b> — a path that ends in a separator, or one that is a folder already — gets a tape of its own
     /// name in it, <c>play-&lt;date&gt;-&lt;time&gt;.tape.gz</c>, so the same launch line records every session
     /// to a new tape and none is written over (the play recordings kept as replay baselines).
     /// </summary>
@@ -212,7 +212,7 @@ public sealed class TapeReader
         return new TapeReader(reader);
     }
 
-    /// <summary>Every head line of that kind's fields, in order (<c>arg</c> gives the launch's arguments).</summary>
+    /// <summary>Returns every head line of that kind's fields, in order (<c>arg</c> gives the launch's arguments).</summary>
     public IEnumerable<string[]> HeadOf(string kind) => Head.Where(l => l.Kind == kind).Select(l => l.Fields);
 
     /// <summary>

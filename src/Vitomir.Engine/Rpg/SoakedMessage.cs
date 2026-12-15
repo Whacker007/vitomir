@@ -7,7 +7,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Rpg;
 
 /// <summary>
-/// The soak roll's tail: with both rolls made, **a soak of exactly 0 goes nowhere**,
+/// The soak roll's tail: with both rolls made, <b>a soak of exactly 0 goes nowhere</b>,
 /// and any other is handed to the `soaked` message with the character, the attacker, the blow as
 /// `damaged` left it, the damage type and the soak — and what the scripts answer is the soak the blow
 /// loses. The scripts are the place's (<see cref="Ground.Scripts.Soaked"/>); with none, the

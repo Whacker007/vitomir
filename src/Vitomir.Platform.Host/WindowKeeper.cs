@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The borderless window, for the platform: the primary display,
-// the platform's log, and the arithmetic in Vitomir.Platform.Presentation.WindowPlacement.
+// The borderless window, for the platform: the primary display, the platform's log, and the arithmetic in
+// Vitomir.Platform.Presentation.WindowPlacement.
 using SDL;
 using Vitomir.Platform.Presentation;
 using static SDL.SDL3;
@@ -9,10 +9,9 @@ using static SDL.SDL3;
 namespace Vitomir.Platform.Host;
 
 /// <summary>
-/// The part of the centred window that asks SDL (the rules and the arithmetic are
-/// <see cref="WindowPlacement"/>): the primary display's whole bounds, the window made without decorations at
-/// their centre (<see cref="OpenCentred"/>), and a window with no title bar kept above every other window, the
-/// task bar included, while it has the input focus (<see cref="Tick"/>, once a frame).
+/// The part of the centered window that asks SDL (the rules and the arithmetic are in <see cref="WindowPlacement"/>): the primary
+/// display's whole bounds, the window made without decorations at their center (<see cref="OpenCentred"/>), and a window with no
+/// title bar kept above every other window, the taskbar included, while it has the input focus (<see cref="Tick"/>, once a frame).
 /// </summary>
 static unsafe class WindowKeeper
 {
@@ -20,10 +19,9 @@ static unsafe class WindowKeeper
     static bool? onTop;
 
     /// <summary>
-    /// The window: no decorations, not resizable, its inside <paramref name="width"/> by <paramref name="height"/>
-    /// (cut to the display's when the display is smaller), at the centre of the primary display's whole bounds —
-    /// placed before it is first shown — and kept (<see cref="Keep"/>). Says where it went, and its size in
-    /// pixels when that is not its size. Null when SDL could not make it.
+    /// Opens the window: no decorations, not resizable, its inside <paramref name="width"/> by <paramref name="height"/> (cut to the
+    /// display's size when the display is smaller), at the center of the primary display's whole bounds (placed before it is first shown),
+    /// and kept (<see cref="Keep"/>). Logs where it went, and its size in pixels when that differs. Returns null when SDL couldn't make it.
     /// </summary>
     public static SDL_Window* OpenCentred(string title, int width, int height, Action<string> say)
     {
@@ -58,10 +56,10 @@ static unsafe class WindowKeeper
     }
 
     /// <summary>
-    /// Once a frame: a kept window is above every other window while it has the input focus and not when it
-    /// has not (<see cref="WindowPlacement.OnTop"/>), asked of SDL only when that changes. Read from the window's
-    /// own flags, not from the focus events, so it holds whichever loop is running. Nothing for a window with a
-    /// title bar (never kept) or one gone full screen.
+    /// Once a frame: a kept window is above every other window while it has the input focus, and not when it doesn't
+    /// (<see cref="WindowPlacement.OnTop"/>); SDL is asked only when that changes. It is read from the window's own flags, not from the
+    /// focus events, so it holds whichever loop is running. Nothing is done for a window with a title bar (never kept) or one gone full
+    /// screen.
     /// </summary>
     public static void Tick()
     {

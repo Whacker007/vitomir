@@ -8,7 +8,7 @@ namespace Vitomir.Engine.Ai;
 public sealed partial class Minds
 {
     /// <summary>
-    /// **The body's half of the peds' ready test** — `pedwander`'s and
+    /// The body's half of the peds' ready test — `pedwander`'s and
     /// `pedfly`'s, the same five tests in the same order: not walking,
     /// the busy stamp run out, not dead (flag `0x10000000`), not restrained
     /// (second flag word `0x80`), and in a place. Only then is a spot rolled.

@@ -2,16 +2,17 @@
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 using System.Numerics;
 using Vitomir.Engine.World;
-using Vitomir.Render.Modern;
+using Vitomir.Platform.Render.Modern;
+using FreeCamera = Vitomir.Platform.Render.Modern.FreeCamera;
 
 namespace Vitomir.Render.Tests;
 
 /// <summary>
-/// The cumulus as the GPU draws them (ours; ModernClouds.hlsli): a 20 m square of ground under the
+/// The cumulus as the GPU draws them (Vitomir's own; ModernClouds.hlsli): a 20 m square of ground under the
 /// morning look's sun, at a moment the CPU twin (<see cref="ModernClouds"/>) says is clear over it and at
 /// one it says is under a cloud. Under clear sky the clouds change nothing on the ground; under a cloud
 /// the sunlit ground goes dark; a sky full of cloud is whiter than a clear one. Their shaders compile and
-/// run on any device, the cloud's software Vulkan included.
+/// run on any device, a software Vulkan device included.
 /// </summary>
 [Collection("headless")]
 public class ModernCloudFrameTests(Headless h)
@@ -45,7 +46,7 @@ public class ModernCloudFrameTests(Headless h)
         return s;
     }
 
-    /// <summary>The picture's mean channels round world point <paramref name="p"/> (or the centre of the screen).</summary>
+    /// <summary>The picture's mean channels round world point <paramref name="p"/> (or the center of the screen).</summary>
     Func<Vector3?, Vector3> Render(ModernSettings settings, FreeCamera camera)
     {
         using var scene = new ModernScene(h.Gpu!, Ground());
@@ -89,7 +90,7 @@ public class ModernCloudFrameTests(Headless h)
         Assert.SkipWhen(h.Skip is not null, h.Skip ?? "");
         var camera = new FreeCamera { Position = new Vector3(0, -9 * M, 6 * M), Yaw = 90, Pitch = -30 };
         float clearAt = MomentWhen(v => v >= 1f), darkAt = MomentWhen(v => v < 0.03f);
-        // Around the middle, where the CPU looked; the shadows are hundreds of metres across, so the square is all in or out.
+        // Around the middle, where the CPU looked; the shadows are hundreds of meters across, so the square is all in or out.
         var points = new[] { Vector3.Zero, new Vector3(-3 * M, 2 * M, 0), new Vector3(3 * M, -2 * M, 0) };
         var none = Render(Morning(0f, clearAt), camera);
         var clear = Render(Morning(0.35f, clearAt), camera);

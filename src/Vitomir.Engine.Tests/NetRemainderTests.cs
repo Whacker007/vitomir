@@ -8,14 +8,15 @@ using Vitomir.Engine.Net;
 using Vitomir.Engine.Rpg;
 using Vitomir.Engine.World;
 using Vitomir.Formats;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Multiplayer's remainder** (a comparison with 1.1's gap 1):
+/// Multiplayer's remainder (a comparison with 1.1's gap 1):
 /// a chat line moves the speaker's lips — motion `talk`, the mouth busy three seconds, the `Speaking` bit and the
 /// white shell, ended by the actor's frame — on each machine the line reaches; the
-/// host's held fire **with a thing** strikes at once and flags the thing `TARGETTED`,
+/// host's held fire <b>with a thing</b> strikes at once and flags the thing `TARGETTED`,
 /// where Vitomir gave the attack order; and the host hands the haven vault for another
 /// player's character to that player's machine (message 0x47).
 /// </summary>
@@ -141,7 +142,7 @@ public class NetRemainderTests
     [Fact]
     public void A_speaker_walking_by_the_keys_keeps_her_walk_and_gets_no_talk()
     {
-        // Ours: the keys' walk (which 1.1 has not got) counts as a walk under way, as a click's route does.
+        // Vitomir's own: the keys' walk (which 1.1 has not got) counts as a walk under way, as a click's route does.
         using var files = Install.Open();
         var place = Location.Load(files, "P1_MON1", sky: false, scene: "MON1_8_2", player: "Christof");
         var sim = new Simulation(place);
@@ -160,7 +161,7 @@ public class NetRemainderTests
     [Fact]
     public void A_wave_plays_on_a_standing_speaker_and_not_on_a_moving_one()
     {
-        // 1.1 seen (two machines, 2026-12-04): a wave is cut the moment the character moves, and she moves at once.
+        // 1.1 seen on two machines: a wave is cut the moment the character moves, and she moves at once.
         using var files = Install.Open();
         var place = Location.Load(files, "P1_MON1", sky: false, scene: "MON1_8_2", player: "Christof");
         var sim = new Simulation(place);

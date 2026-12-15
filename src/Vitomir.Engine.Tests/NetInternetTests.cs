@@ -6,11 +6,12 @@ using System.Net.Sockets;
 using Vitomir.Engine.Net;
 using Vitomir.Engine.Rpg;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The network game made internet-ready**:
+/// The network game made internet-ready:
 /// the network-conditions simulator, the sealed session (a tampered datagram and one sent again
 /// dropped, a wrong password refused and the password never on the wire, an older build's knock answered with
 /// UI_NET_BADPROTOCOL), the join's check of the build and the data, the per-address limit, the keep-alive under a load
@@ -18,7 +19,7 @@ namespace Vitomir.Engine.Tests;
 /// </summary>
 public class NetInternetTests
 {
-    static IPEndPoint Local(NetPeer peer) => new(IPAddress.Loopback, peer.Port);
+    static IPEndPoint Local(INetPeer peer) => new(IPAddress.Loopback, peer.Port);
 
     static bool Until(Func<bool> done, int ms, params Action[] turns)
     {
@@ -79,7 +80,7 @@ public class NetInternetTests
         using var guest = new NetPeer(0, seed: 2) { Sim = new NetSim(new NetSim.Spec(LatencyMs: 120), 1) };
         var link = guest.Connect(Local(host));
         Assert.True(Until(() => link.Open, 5000, () => host.Poll(), () => guest.Poll()));
-        Connection? far = null;
+        INetConnection? far = null;
         var got = new List<long>();
         var clock = System.Diagnostics.Stopwatch.StartNew();
         long sent = 0;
@@ -287,7 +288,7 @@ public class NetInternetTests
     [Fact]
     public void An_older_builds_knock_meets_1_1s_bad_protocol_in_its_own_wire()
     {
-        using var host = new NetPeer(0, seed: 1) { Listening = true, Sim = null };
+        using var host = new NetPeer(0, seed: 1) { Listening = true, Sim = null, Rules = Protocol.Wire };
         var lines = new List<string>();
         host.Log = lines.Add;
         using var raw = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
@@ -317,7 +318,7 @@ public class NetInternetTests
         Assert.Equal(Msg.Refused, refused.Kind);
         Assert.Equal("UI_NET_BADPROTOCOL", refused.Str());
         Assert.Equal(1, host.Stats.OldWire);
-        Assert.Contains(lines, l => l.Contains("UI_NET_BADPROTOCOL") && l.Contains("older"));
+        Assert.Contains(lines, l => l.Contains("refused") && l.Contains("older"));
         Assert.Empty(host.Connections);
     }
 
@@ -407,9 +408,10 @@ public class NetInternetTests
 
     /// <summary>
     /// The keep-alive at the simulator's settings and (players far away) at a round trip of 250 ms with the same jitter and
-    /// loss: a player whose first load outlasts the transport's ten seconds of silence stays joined.
+    /// loss: a player whose first load outlasts the transport's ten seconds of silence stays joined. A timing test (it plays
+    /// at the wall clock, on threads, with a twelve-second load and a twenty-second wait), so it runs alone in the timing run.
     /// </summary>
-    [Theory]
+    [Theory, Trait("Category", "Timing")]
     [InlineData(80)]
     [InlineData(250)]
     public void A_player_loading_longer_than_the_timeout_stays_joined_under_the_simulator(int latency)
@@ -454,7 +456,7 @@ public class NetInternetTests
     }
 
     /// <summary>
-    /// **A player whose machine stalls in the game's room** past the transport's ten seconds — a slow machine did in the room of
+    /// A player whose machine stalls in the game's room past the transport's ten seconds — a slow machine did in the room of
     /// a game under way, and the host gave it up while it was still choosing — stays joined: the wire is kept
     /// alive from the welcome (<see cref="GameClient"/>), and after the stall its character is chosen and accepted as ever.
     /// </summary>
@@ -508,14 +510,14 @@ public class NetInternetTests
             record.CopyTo(p, 22);
             return p;
         }
-        var taped = NetPeer.Masked(Packet(0, hello), 22 + hello.Length);
-        Assert.Equal(new byte[32], taped.AsSpan(22 + NetPeer.HelloProofAt + 1, 32).ToArray());
-        Assert.Equal(hello[..(NetPeer.HelloProofAt + 1)], taped.AsSpan(22, NetPeer.HelloProofAt + 1).ToArray());
-        Assert.Equal(hello[(NetPeer.HelloProofAt + 33)..], taped.AsSpan(22 + NetPeer.HelloProofAt + 33).ToArray());
+        var taped = NetPeer.Masked(Packet(0, hello), 22 + hello.Length, Protocol.Wire);
+        Assert.Equal(new byte[32], taped.AsSpan(22 + Protocol.HelloProofAt + 1, 32).ToArray());
+        Assert.Equal(hello[..(Protocol.HelloProofAt + 1)], taped.AsSpan(22, Protocol.HelloProofAt + 1).ToArray());
+        Assert.Equal(hello[(Protocol.HelloProofAt + 33)..], taped.AsSpan(22 + Protocol.HelloProofAt + 33).ToArray());
         // Any other record is as it was: a Hello-like message later on, and a chat line.
         var later = Packet(3, hello);
-        Assert.Equal(later, NetPeer.Masked(later, later.Length));
+        Assert.Equal(later, NetPeer.Masked(later, later.Length, Protocol.Wire));
         var say = Packet(0, new NetWriter(Msg.Say).Str("hello").ToArray());
-        Assert.Equal(say, NetPeer.Masked(say, say.Length));
+        Assert.Equal(say, NetPeer.Masked(say, say.Length, Protocol.Wire));
     }
 }

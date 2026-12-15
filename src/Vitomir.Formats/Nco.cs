@@ -6,7 +6,7 @@
 // knowing before the grammar:
 //
 //   * **an `.nco` holds no dialogue.** Every line is an *identifier* — `Kazi_10_1_103` — and the
-//     words come out of the localised strings (`.nls`). The generator that wrote these files put the
+//     words come out of the localized strings (`.nls`). The generator that wrote these files put the
 //     English text in a trailing `//` comment for the reader's benefit, and the engine never sees it.
 //     So a conversation is a graph, not a script.
 //   * **the vocabulary is seven keywords and nothing else.** The parser is a chain of
@@ -42,20 +42,20 @@ public enum NcoStep
 /// |---|---|---|---|---|---|
 /// | flags | <see cref="Flags"/> | <see cref="Flags"/> | <see cref="Flags"/> | — | — |
 /// | extra time | <see cref="ExtraMs"/> | <see cref="ExtraMs"/> | <see cref="ExtraMs"/> | — | — |
-/// | first text, 32 bytes | <see cref="Id"/> | <see cref="Id"/> | <see cref="Id"/> | <see cref="Event"/> | <see cref="Pause"/>, as an **int** |
-/// | second text, 32 bytes | <see cref="Speaker"/> | <see cref="Event"/> | <see cref="Code"/>, as an **int** | *the resolved event index* | — |
-/// | resolved target | the speaker's **thing GUID** | *the resolved event index* | — | — | — |
-/// | display name | the speaker's **display name** | — | — | — | — |
+/// | first text, 32 bytes | <see cref="Id"/> | <see cref="Id"/> | <see cref="Id"/> | <see cref="Event"/> | <see cref="Pause"/>, as an <b>int</b> |
+/// | second text, 32 bytes | <see cref="Speaker"/> | <see cref="Event"/> | <see cref="Code"/>, as an <b>int</b> | *the resolved event index* | — |
+/// | resolved target | the speaker's <b>thing GUID</b> | *the resolved event index* | — | — | — |
+/// | display name | the speaker's <b>display name</b> | — | — | — | — |
 ///
 /// The last two rows are filled in after the file is read, not by the parser: a pass over the file resolves
-/// every `JUMP:`'s and `ANSWERGOTO:`'s target name to an **event index** once the whole file is in —
+/// every `JUMP:`'s and `ANSWERGOTO:`'s target name to an <b>event index</b> once the whole file is in —
 /// a `JUMP:` over its own second text and an `ANSWERGOTO:` into its resolved target — and the start fills a
 /// `LINE:`'s last two when a conversation starts. A target that matches no event is
-/// **left alone rather than reported**, so an `ANSWERGOTO:` that named nothing would silently go to
+/// <b>left alone rather than reported</b>, so an `ANSWERGOTO:` that named nothing would silently go to
 /// event 0. Every shipped target resolves.
 ///
 /// Every string the engine keeps is <b>32 bytes, truncated without complaint</b>, and so is every
-/// token: the tokeniser stops copying a token at 32 characters. No shipped file comes
+/// token: the tokenizer stops copying a token at 32 characters. No shipped file comes
 /// near it — the longest token in all 310 is well under — so the cap is recorded rather than
 /// exercised.
 /// </summary>
@@ -63,7 +63,7 @@ public sealed record NcoLine
 {
     public NcoStep Kind { get; init; }
 
-    /// <summary>The line's identifier, which is a key into the localised strings, not the words.</summary>
+    /// <summary>The line's identifier, which is a key into the localized strings, not the words.</summary>
     public string Id { get; init; } = "";
 
     /// <summary>Who says it — a cast name like `Christof`. 95 distinct across the shipped files.</summary>
@@ -76,40 +76,40 @@ public sealed record NcoLine
     public int Code { get; init; }
 
     /// <summary>
-    /// A <see cref="NcoStep.Delay"/>'s wait, **in milliseconds**, from a file that writes seconds.
-    /// The parser reads the token with `atof`, **multiplies it by 1000.0**, makes it positive and
-    /// truncates; the runtime then adds that to the engine's millisecond clock. The 58 shipped delays read **0.5 to 8** and mean
+    /// A <see cref="NcoStep.Delay"/>'s wait, <b>in milliseconds</b>, from a file that writes seconds.
+    /// The parser reads the token with `atof`, <b>multiplies it by 1000.0</b>, makes it positive and
+    /// truncates; the runtime then adds that to the engine's millisecond clock. The 58 shipped delays read <b>0.5 to 8</b> and mean
     /// exactly what they look like: half a second to eight seconds.
     ///
-    /// **Read wrongly once**, when the multiply by 1000 was
+    /// <b>Read wrongly once</b>, when the multiply by 1000 was
     /// missed and the field was recorded as raw milliseconds. Nothing about this field is a bug.
     /// </summary>
     public int Pause { get; init; }
 
     /// <summary>
-    /// The optional fourth token — and it is not spare, it is **flags on the line**,
+    /// The optional fourth token — and it is not spare, it is <b>flags on the line</b>,
     /// read by the runtime:
     ///
     /// <list type="bullet">
-    /// <item>bits <c>1</c>, <c>2</c>, <c>4</c> and <c>8</c> pick the voice's **volume** — 50%, 63%,
+    /// <item>bits <c>1</c>, <c>2</c>, <c>4</c> and <c>8</c> pick the voice's <b>volume</b> — 50%, 63%,
     /// 87%, 100%, tested in that order, and <b>75% when none of them is set</b>;</item>
-    /// <item>bit <c>0x10</c> means **do not wait for the line**: the step's own length becomes just
+    /// <item>bit <c>0x10</c> means <b>do not wait for the line</b>: the step's own length becomes just
     /// <see cref="ExtraMs"/>.</item>
     /// </list>
     ///
-    /// **No shipped line has a fourth token**, so every line in the game plays at 75% and waits.
+    /// <b>No shipped line has a fourth token</b>, so every line in the game plays at 75% and waits.
     /// </summary>
     public int Flags { get; init; }
 
     /// <summary>
-    /// The optional fifth token: **milliseconds added to however long the step takes**
+    /// The optional fifth token: <b>milliseconds added to however long the step takes</b>
     /// (a step lasts <c>length + 500 + this</c>). Never present in the shipped data.
     /// </summary>
     public int ExtraMs { get; init; }
 }
 
 /// <summary>
-/// One event: a name and the steps under it. The engine's record is **40 bytes** — a 32-byte name,
+/// One event: a name and the steps under it. The engine's record is <b>40 bytes</b> — a 32-byte name,
 /// a count and a pointer — and the steps are copied out of a staging buffer when the next `EVENT:`
 /// or `CONVERSATION:` arrives.
 ///
@@ -126,7 +126,7 @@ public sealed class NcoConversation(string name, int number)
     public string Name { get; } = name;
 
     /// <summary>
-    /// The second token of the `CONVERSATION:` line. **Zero in all 310 shipped files**, so what it
+    /// The second token of the `CONVERSATION:` line. <b>Zero in all 310 shipped files</b>, so what it
     /// would do is unknown; recorded because it is parsed.
     /// </summary>
     public int Number { get; } = number;
@@ -157,7 +157,7 @@ public sealed class NcoFile
     /// <summary>
     /// Lines the engine would ignore that were not blank and not a comment — so a check over the
     /// shipped files can say the vocabulary is complete. It is: all 310 files together produce
-    /// **2,518 content lines and nothing dropped**.
+    /// <b>2,518 content lines and nothing dropped</b>.
     /// </summary>
     public List<string> Dropped { get; } = [];
 
@@ -175,9 +175,9 @@ public sealed class NcoFile
     /// leading whitespace, ignore it when the first character left is `\0`, `\r`, `\n`, `#`, or the
     /// start of a `//`, and otherwise split it on whitespace and match the first token.
     ///
-    /// Three of the seven keywords want an **exact** token count and the engine drops the line
+    /// Three of the seven keywords want an <b>exact</b> token count and the engine drops the line
     /// otherwise: `EVENT:`, `JUMP:` and `DELAY:` want 2. `LINE:`, `ANSWERGOTO:` and `ANSWERRETURN:`
-    /// want **more than 2** and read a 4th and 5th if they are there. `CONVERSATION:` wants more
+    /// want <b>more than 2</b> and read a 4th and 5th if they are there. `CONVERSATION:` wants more
     /// than 1.
     /// </summary>
     public static NcoFile Read(ReadOnlySpan<byte> data, string fileName)
@@ -260,11 +260,11 @@ public sealed class NcoFile
     }
 
     /// <summary>
-    /// A `DELAY:`'s wait: `atof`, **times a thousand**, made positive, then truncated — so the
+    /// A `DELAY:`'s wait: `atof`, <b>times a thousand</b>, made positive, then truncated — so the
     /// file's seconds become the engine's milliseconds (a float, times 1000.0,
     /// made positive, then truncated).
     ///
-    /// **The multiply was missed the first time this was worked out**, and the conclusion drawn from that
+    /// <b>The multiply was missed the first time this was worked out</b>, and the conclusion drawn from that
     /// — that a delay is milliseconds and the longest pause in the game is eight of them — was
     /// wrong and is retracted. It cost the convent's collapse: a
     /// three-second beat became three milliseconds, so Christof's fall and the fade over it were

@@ -8,9 +8,9 @@ namespace Vitomir.Engine.Tests;
 /// <summary>
 /// The walker's own `simWalker::WalkTo` and the detour's use of it, as the
 /// A comparison with 1.1 read them and they were built. WalkTo
-/// searches **before** it touches anything, so a walk with no way there leaves the walker on the
-/// route it had; a real route sets the waypoint bit and **leaves the detour bit and its
-/// held goal**, so a route ordered mid-detour ends by walking back to the old goal; a
+/// searches <b>before</b> it touches anything, so a walk with no way there leaves the walker on the
+/// route it had; a real route sets the waypoint bit and <b>leaves the detour bit and its
+/// held goal</b>, so a route ordered mid-detour ends by walking back to the old goal; a
 /// goal on the walker's own ground clears both. And the detour walks to its spot through
 /// the same WalkTo, a search from where the walker stands. And the attack order stops the
 /// walk and leaves the close-in's half-second retry alone (gap 4). The scene is
@@ -109,7 +109,7 @@ public class WalkOrderTests
     }
 
     /// <summary>
-    /// **The detour's walk is a search**: whatever spot the roll picked, the
+    /// The detour's walk is a search: whatever spot the roll picked, the
     /// walker is on its way there by the search's own answer from where it stood — a route when the
     /// spot is on other ground, a straight leg when it is on the same — and never through a wall.
     /// The Cappadocian is walked into Christof from twelve directions round him on the stair's

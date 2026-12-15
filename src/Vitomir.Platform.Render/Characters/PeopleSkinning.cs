@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Ours: what the CPU's skinning of the models repository's people is spared when several are about.
+// Vitomir's own: what the CPU's skinning of the models repository's people is spared when several are about.
 using System.Numerics;
 using Vitomir.Platform.Presentation;
 using Vitomir.Platform.Render.Modern;
@@ -9,8 +9,8 @@ namespace Vitomir.Platform.Render.Characters;
 
 /// <summary>
 /// How the frame's people of the models repository are skinned when there are several (the townsfolk on the crowd): the
-/// skinning is on the CPU (about 2.5 ms a person a frame on the cloud's processor; the GPU would need a skinning shader, which this
-/// project cannot compile in the cloud). Presentation only: none of it reaches the simulation, the hit volumes or a recording.
+/// skinning is on the CPU (about 2.5 ms a person a frame on a test machine's processor; the GPU would need a skinning shader, which this
+/// project's build cannot compile everywhere). Presentation only: none of it reaches the simulation, the hit volumes or a recording.
 /// <list type="bullet">
 /// <item><b>Only people in view</b> (<see cref="Cull"/>): a person whose bounds, grown by <see cref="ShadowReach"/> for the shadow it casts
 /// into the picture, are wholly outside the view's cone is not skinned or drawn.</item>
@@ -27,7 +27,7 @@ public sealed record PeopleSkinning
     /// <summary>Whether a person out of view is left out.</summary>
     public bool Cull { get; init; } = true;
 
-    /// <summary>How far past a person's bounds its shadow may reach into the picture (m): the sun low at dusk throws it a few metres.</summary>
+    /// <summary>How far past a person's bounds its shadow may reach into the picture (m): the sun low at dusk throws it a few meters.</summary>
     public float ShadowReach { get; init; } = 4f;
 
     /// <summary>Within this of the eye a person is skinned every frame (m).</summary>
@@ -48,7 +48,7 @@ public sealed record PeopleSkinning
     /// <summary>Every person skinned every frame, in view or not.</summary>
     public static readonly PeopleSkinning EveryFrame = new() { Cull = false, MidEvery = 1, FarEvery = 1 };
 
-    /// <summary>How often a person <paramref name="metres"/> from the eye is skinned (1: every frame).</summary>
+    /// <summary>Returns how often a person <paramref name="metres"/> from the eye is skinned (1: every frame).</summary>
     public int Every(float metres) => Math.Max(1, metres <= NearMetres ? 1 : metres <= FarMetres ? MidEvery : FarEvery);
 }
 
@@ -58,13 +58,13 @@ public sealed record PeopleSkinning
 /// </summary>
 public readonly record struct CharacterCost(double SkinMilliseconds, double UploadMilliseconds, int Vertices, int Skinned, int Reused, int Culled);
 
-/// <summary>The view a frame's people are skinned for (<see cref="PeopleSkinning"/>): the eye and the cone round its direction, in metres.</summary>
+/// <summary>The view a frame's people are skinned for (<see cref="PeopleSkinning"/>): the eye and the cone round its direction, in meters.</summary>
 internal readonly struct SkinView
 {
     readonly Vector3 forward;
     readonly float cosLimit, sinLimit;
 
-    /// <summary>The eye (metres).</summary>
+    /// <summary>The eye (meters).</summary>
     public Vector3 Eye { get; }
 
     /// <summary>Whether there is a view (a default one sees everything, at no distance).</summary>
@@ -83,7 +83,7 @@ internal readonly struct SkinView
         Has = true;
     }
 
-    /// <summary>Whether a sphere (metres) is at least partly within the cone (or round the eye).</summary>
+    /// <summary>Returns whether a sphere (meters) is at least partly within the cone (or round the eye).</summary>
     public bool Sees(Vector3 centre, float radius)
     {
         if (!Has) return true;
@@ -91,13 +91,13 @@ internal readonly struct SkinView
         float along = Vector3.Dot(d, forward);
         float distance = d.Length();
         if (distance <= radius) return true;
-        // The sphere is outside the cone when its centre is further from the cone's surface than its radius.
+        // The sphere is outside the cone when its center is further from the cone's surface than its radius.
         float across = MathF.Sqrt(MathF.Max(0f, distance * distance - along * along));
         float outside = across * cosLimit - along * sinLimit;
         return outside <= radius;
     }
 
-    /// <summary>The distance from the eye (metres; 0 with no view).</summary>
+    /// <summary>The distance from the eye (meters; 0 with no view).</summary>
     public float Distance(Vector3 point) => Has ? Vector3.Distance(point, Eye) : 0f;
 }
 

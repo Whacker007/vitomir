@@ -3,6 +3,7 @@
 // The 1.1 look, in the platform's renderer.
 // The draw list's model inserts drawn: the party heads and the character screens' portrait,
 // each from its snapshot scene. Reads no engine object (UiBoundaryTests).
+using System.Numerics;
 using SDL;
 using Vitomir.Platform.Interface;
 using static SDL.SDL3;
@@ -12,7 +13,7 @@ using Vitomir.Platform.Presentation.Classic;
 namespace Vitomir.Platform.Render.Classic;
 
 /// <summary>
-/// **The model inserts drawn** (<see cref="DrawKind.Model"/>; the party heads and the character screens' portrait):
+/// The model inserts drawn (<see cref="DrawKind.Model"/>; the party heads and the character screens' portrait):
 /// each snapshot scene by id with a world renderer of its own, which is what gets the materials and the draw modes
 /// for nothing, and a depth target the size of the picture. A genuine break in the UI's 2D stream: 1.1 flushes the pending
 /// 2D batch on the way in and on the way out. Reads only the scene and the insert.
@@ -70,8 +71,27 @@ public sealed unsafe class SceneInserts(Gpu gpu) : IModelInserts, IDisposable
             SDL_SetGPUViewport(pass, &view);
             renderer.DrawOpaque(cmd, pass, d.Transform, BatchLayer.Thing);
         }
+        // Then each model's blended parts, after every model's opaque ones, as the world's frame draws them: a model drawn
+        // whole, as 1.1 draws it here. Until 2.0 only the opaque and masked parts were, so a model whose body or clothes
+        // are blended (a mod's character, a wraith) stood in the window with those parts missing (a player's GitHub report).
+        foreach (var d in draws)
+        {
+            renderer.Only = d.Identity;
+            renderer.DrawTranslucent(cmd, pass, d.Transform, EyeOf(d.Transform));
+        }
         renderer.Only = null;
         SDL_EndGPURenderPass(pass);
+    }
+
+    /// <summary>
+    /// Where the camera stands in the model's own space, for the blended parts' far-first order: the point the transform
+    /// sends to w = 0 at the center of the picture, (0, 0, 1, 0) taken back through its inverse.
+    /// </summary>
+    internal static Vector3 EyeOf(Matrix4x4 transform)
+    {
+        if (!Matrix4x4.Invert(transform, out var back)) return Vector3.Zero;
+        var e = Vector4.Transform(new Vector4(0f, 0f, 1f, 0f), back);
+        return MathF.Abs(e.W) > 1e-12f ? new Vector3(e.X, e.Y, e.Z) / e.W : Vector3.Zero;
     }
 
     void EnsureDepth(Scene s, int width, int height)

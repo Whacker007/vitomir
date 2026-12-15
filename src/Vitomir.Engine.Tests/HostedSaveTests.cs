@@ -7,11 +7,11 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Where a hosted save starts** (`Net.NetSaves.Start`, as 1.1 does, and
+/// <b>Where a hosted save starts</b> (`Net.NetSaves.Start`, as 1.1 does, and
 /// which saves a host can reach). A network game loaded from a save starts at the
 /// chronicle's revive location and entrance — the save's own when a script moved it — wherever the save
 /// was taken, and builds that place from the save's record of it; the place it was taken in waits with
-/// the rest. A single-player game's save is not hosted at all: 1.1's host sees only `SaveGames\MP<n>`.
+/// the rest. A single-player game's save is not hosted at all: 1.1's host sees only `SaveGames\MP&lt;n&gt;`.
 /// A `--host --load SP3` (Prague, the monastery) had put the monastery's scene on the inn's level.
 /// </summary>
 public class HostedSaveTests

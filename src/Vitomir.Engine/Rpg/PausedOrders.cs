@@ -7,17 +7,17 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Rpg;
 
 /// <summary>
-/// **An order refused while the game is paused says so**. Three orders open with the same
+/// <b>An order refused while the game is paused says so</b>. Three orders open with the same
 /// test — the attack on a thing, the attack on a point and the cast:
 /// busy (<c>now &lt), dead (flag <c>0x10000000</c>) or held
 /// (second flag word <c>0x80</c>) answers 2, and before it does, **when the one refused is the
 /// character being steered and the game pause is up **, it
 /// puts <c>RPG_CANTDOACTION</c> — "This character is currently busy, can't issue new orders now." —
-/// in the message box in the box's own grey. With the clock stopped a busy character
+/// in the message box in the box's own gray. With the clock stopped a busy character
 /// stays busy, so this is what a click on the world gets between the Pause key and the next.
 /// Unpaused, the same refusal is silent. The move, use, take, drop and feed orders say nothing.
 /// The pause is the host's (<see cref="Session.Paused"/>: the front end's Pause key and the menus that
-/// stop the clock; ours, since the engine keeps no pause of its own).
+/// stop the clock; Vitomir's own, since the engine keeps no pause of its own).
 /// </summary>
 public static class PausedOrders
 {

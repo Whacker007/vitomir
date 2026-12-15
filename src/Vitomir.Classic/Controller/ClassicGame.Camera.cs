@@ -35,10 +35,10 @@ unsafe sealed partial class ClassicGame
         gameCamera = location.Player is not null && Arg("--pos") is null;
         worldCam = new WorldCamera
         {
-            // How far up it turns and whether it is smoothed on steps (ours, CameraChoices: the settings, or a recording's own).
+            // How far up it turns and whether it is smoothed on steps (Vitomir's own, CameraChoices: the settings, or a recording's own).
             UpLimit = CameraChoices.Up,
             SmoothSteps = CameraChoices.Steps,
-            // How far out it zooms, and whether what is in its way is seen through rather than pulled in front of (ours too).
+            // How far out it zooms, and whether what is in its way is seen through rather than pulled in front of (Vitomir's too).
             ZoomOut = CameraChoices.Out,
             SeeThrough = CameraChoices.SeeThrough,
             // The cutscene eye's pull-in: onto the first wall between the shot's subject and the eye.
@@ -91,7 +91,7 @@ unsafe sealed partial class ClassicGame
         frame.Game.Aim = Aim;
         // The story's films: shown in the game's own film state, the game held.
         // Headless, only for `--film-at`, a still of one.
-        filmScreen = new FilmScreen(host, gpu, uiOut, ui, files, Flag("--no-video") || headless is not null && Arg("--film-at") is null
+        filmScreen = new FilmScreen(host, gpu, ui, files, Flag("--no-video") || headless is not null && Arg("--film-at") is null
             ? null : FFmpegTool.Find(Arg("--ffmpeg")), audio, speakers, tape);
         filmScreen.Networked = () => net is not null;                          // `skipstoryfilms` is single player's
         filmScreen.Film.Opened = endText.LetGo;                                 // a film's start lets the end text go
@@ -102,7 +102,7 @@ unsafe sealed partial class ClassicGame
             filmScreen.Film.Ended = scenes.FilmEnded;
             scenes.Camera = worldCam;
             scenes.Talk = talk;
-            // `RPG_NEWRANKGAINED` goes to the message log in yellow; the console is ours.
+            // `RPG_NEWRANKGAINED` goes to the message log in yellow; the console is Vitomir's own.
             // A new rank goes to the message log in yellow with the interface's bell —
             // `Session.RankGained`, which a quest's experience reaches too.
             session.Ranked = (who, rank) => Console.WriteLine($"  rank: {Watch.Name(who)} reached rank {rank}");
@@ -234,7 +234,7 @@ unsafe sealed partial class ClassicGame
 
     // The game camera's frame worked out now rather than at the next step: for a still, and for
     // anything that has just moved the player without the world stepping.
-    // `--camera-yaw`, `--camera-pitch` and `--camera-zoom <scale>` for a headless still (harness, ours): the game camera's
+    // `--camera-yaw`, `--camera-pitch` and `--camera-zoom <scale>` for a headless still (harness, Vitomir's own): the game camera's
     // angles and zoom set outright before the still, and its distance taken where it is heading at once (the still has no
     // time for it to ease out). The zoom is held to what the run lets it reach (0.1 to `--camera-out`).
     void HarnessCamera()
@@ -282,7 +282,7 @@ unsafe sealed partial class ClassicGame
 
     // **The pointer is pinned for the whole swivel.** Relative mode gives the camera its deltas and
     // stops the absolute position reaching `Pointer`, so the drawn cursor holds still while the
-    // swivel is on — but the *system* pointer has been travelling the whole time, and the first
+    // swivel is on — but the *system* pointer has been traveling the whole time, and the first
     // motion after the release carries wherever it got to. Play found it with an item on the
     // cursor: hold right, sweep across, let go, and the sword jumps to the edge of the screen or
     // off it. So we remember where it was and put it back.
@@ -311,7 +311,7 @@ unsafe sealed partial class ClassicGame
         Pointer(lookAnchorX, lookAnchorY, uw, uh);
     }
 
-    // The swivel lock's centred look (ours, Engine.Ui.CentreLook): anything opened ends it; while it
+    // The swivel lock's centered look (Vitomir's own, Engine.Ui.CentreLook): anything opened ends it; while it
     // holds, the pointer, the pick and the cursor's point are the middle of the world's view, every frame.
     void CentredLook()
     {

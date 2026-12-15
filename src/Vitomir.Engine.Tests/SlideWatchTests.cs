@@ -7,7 +7,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The slide watch** (a diagnostic of ours): a character that goes somewhere while its body is not walking is said once in the
+/// The slide watch (a diagnostic of Vitomir's): a character that goes somewhere while its body is not walking is said once in the
 /// log, with what its channels hold, and once more when it walks again; one that walks, or stands still, says nothing.
 /// </summary>
 public class SlideWatchTests

@@ -46,7 +46,7 @@ public class StowTests
     }
 
     /// <summary>
-    /// The repack empties the **pack only** and re-places largest first — height 3 down to 1 and,
+    /// The repack empties the <b>pack only</b> and re-places largest first — height 3 down to 1 and,
     /// inside each, width 3 down to 1. The worn item and the belt are not touched.
     /// </summary>
     [Fact]
@@ -79,6 +79,31 @@ public class StowTests
         Assert.Equal((3, 0), belt.Cell);
     }
 
+    /// <summary>
+    /// The repair <c>repackkeeps</c>: a full pack of thirteen whose largest-first layout fits only twelve. 1.1 leaves the
+    /// thirteenth owned and in no container; here the repack puts every item back at its own cell.
+    /// </summary>
+    [Fact]
+    public void A_repack_that_cannot_fit_everything_again_leaves_the_pack_as_it_was()
+    {
+        var (_, actor) = Who();
+        (int Size, (int, int) Cell)[] layout =
+        [
+            (5, (7, 0)), (7, (3, 3)), (1, (2, 0)), (2, (9, 0)), (2, (3, 0)), (5, (0, 0)), (1, (5, 2)),
+            (7, (8, 3)), (4, (5, 0)), (7, (0, 3)), (2, (4, 0)), (1, (2, 2)), (7, (6, 3)),
+        ];
+        var items = layout.Select(l => new Item { Name = $"size {l.Size}", Type = ItemType.General, IconSize = l.Size, Location = Slot.Inventory, Cell = l.Cell }).ToList();
+        foreach (var item in items) actor.Inventory.Add(item);
+
+        Stow.Repack(actor);
+
+        for (int i = 0; i < items.Count; i++)
+        {
+            Assert.Equal(Slot.Inventory, items[i].Location);
+            Assert.Equal(layout[i].Cell, items[i].Cell);
+        }
+    }
+
     [Fact]
     public void Money_and_quest_items_never_take_a_cell()
     {
@@ -91,8 +116,8 @@ public class StowTests
     }
 
     /// <summary>
-    /// The base game's behaviour, and the stow's non-steered branch, in the same order:
-    /// **into the pack; rearranged if it has to be; then the hand; then refused.**
+    /// The base game's behavior, and the stow's non-steered branch, in the same order:
+    /// <b>into the pack; rearranged if it has to be; then the hand; then refused.</b>
     ///
     /// Five single cells in row 1, at columns 1, 3, 5, 7 and 8, block every 2 x 3 window the pack
     /// has — a 2 x 3 needs three of the four rows, so anything in row 1 is inside all of them — and
@@ -120,7 +145,7 @@ public class StowTests
 
     /// <summary>
     /// The one place the steered character differs, and it is visible on the same pack: the stow
-    /// asks `pActor == GetCurrentControl()` **before** it repacks, so the character you are driving
+    /// asks `pActor == GetCurrentControl()` <b>before</b> it repacks, so the character you are driving
     /// puts it on his cursor rather than tidying up.
     /// </summary>
     [Fact]
@@ -150,6 +175,37 @@ public class StowTests
         Assert.Same(first, actor.Held);
     }
 
+    /// <summary>
+    /// A hand-over refused leaves the item in nobody else's list (GitHub #16). The portrait's give, as the status bar
+    /// makes it: out of the giver's hand, the cascade into the companion's keeping, and on a refusal back on the giver's
+    /// cursor. With the companion's pack and hand full the cascade refuses, and the item must not stay in the companion's
+    /// list: there it was one item in two inventories, drawn over the companion's things wherever the giver put it.
+    /// </summary>
+    [Fact]
+    public void A_refused_hand_over_leaves_the_item_in_nobody_else_s_list()
+    {
+        var (giver, christof) = Who();
+        var (taker, wilhem) = Who();
+        for (int i = 0; i < 40; i++) { var it = Cell(); wilhem.Inventory.Add(it); Stow.Place(wilhem, it, Slot.Inventory); }
+        for (int i = 0; i < 5; i++) { var it = Cell(); wilhem.Inventory.Add(it); Stow.Place(wilhem, it, Slot.QuickUse); }
+        Assert.Equal(StowResult.ToHand, Stow.Put(taker, Cell(), steering: false));     // his hand full too
+
+        var sword = Sword();
+        Assert.True(Ground.Hand(giver, sword));
+        Ground.ClearHand(giver);
+        Assert.Equal(StowResult.Refused, Stow.Put(taker, sword, steering: false));
+        Assert.True(Ground.Hand(giver, sword));
+        Assert.DoesNotContain(sword, wilhem.Inventory.Items);
+        Assert.Same(sword, christof.Held);
+
+        // Put in the giver's own pack, it is in his alone.
+        christof.Inventory.Add(sword);
+        Ground.ClearHand(giver);
+        Assert.True(Stow.Place(christof, sword, Slot.Inventory));
+        Assert.DoesNotContain(sword, wilhem.Inventory.Items);
+        Assert.Equal(45, wilhem.Inventory.Items.Count(i => i.Location != Slot.None));
+    }
+
     [Fact]
     public void The_reach_and_the_walk_threshold_are_the_engines_own_numbers()
     {
@@ -164,15 +220,15 @@ public class StowTests
     }
 
     /// <summary>
-    /// **The space-drop's landing point, and the one thing Vitomir does not reproduce.**
+    /// The space-drop's landing point, and the one thing Vitomir does not reproduce.
     ///
     /// Within the reach the item goes exactly where you clicked. Beyond it, the drop order computes
-    /// `delta * 50 + origin` using the *same* constant as the threshold and never normalises the
+    /// `delta * 50 + origin` using the *same* constant as the threshold and never normalizes the
     /// vector — three multiplications by a constant and no division — so a click 100 units away
     /// throws the item 5,000 units, onto walkable ground often enough to lose it for good.
     ///
-    /// That is a **repair** rather than a Fix (<see cref="Repairs.DropLanding"/>): always applied,
-    /// no switch, because losing the player's property is not a behaviour worth recognising. This
+    /// That is a <b>repair</b> rather than a Fix (<see cref="Repairs.DropLanding"/>): always applied,
+    /// no switch, because losing the player's property is not a behavior worth recognizing. This
     /// test is therefore the repaired arithmetic, and the original's is quoted in the comment above
     /// rather than being reachable in code.
     /// </summary>
@@ -197,7 +253,7 @@ public class StowTests
     }
 
     /// <summary>
-    /// **The belt takes one-cell icons only** (the free-cell search tests the icon's grid mask, and the strip
+    /// The belt takes one-cell icons only (the free-cell search tests the icon's grid mask, and the strip
     /// puts the belt's 0x200 in it only for a 1 x 1 icon): a 2 x 1 item — `launch_grenades` is the
     /// one shipped — is refused by the 5 x 1 belt it would fit, and the cascade lays it in the pack.
     /// </summary>
@@ -216,7 +272,7 @@ public class StowTests
     }
 
     /// <summary>
-    /// **What is stowed is owned by whoever stowed it** — the list link writes
+    /// What is stowed is owned by whoever stowed it — the list link writes
     /// the item's owner. An item handed over on a portrait left the giver's keeping with no owner and
     /// arrived in the new pack still with none, so a shop refused to buy it from its new keeper (in
     /// play, Wilhem's broadsword, buckler and rags given to Christof, and not one

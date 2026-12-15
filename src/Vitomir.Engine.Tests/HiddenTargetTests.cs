@@ -9,19 +9,19 @@ using Vitomir.Engine.Ui;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **An enemy and a hidden Christof**, from a play-test on the `SP3` save (Monastery 1)
+/// An enemy and a hidden Christof, from a play-test on the `SP3` save (Monastery 1)
 /// with <c>sethide 3</c>: the Cappadocian kept walking to exactly where Christof was while he
 /// was hidden and stood on the same spot, overlapping him.
 ///
-/// Two halves, and only one of them was ours. **Walking at him is 1.1's**: a target the enemy mode
+/// Two halves, and only one of them was Vitomir's own. <b>Walking at him is 1.1's</b>: a target the enemy mode
 /// cannot make out (stealth above perception) sends it into the approach
-/// (mode 16, `now + 10000`), and the approach orders a walk at the target's **live**
+/// (mode 16, `now + 10000`), and the approach orders a walk at the target's <b>live</b>
 /// position every half second (the move order on the target's position, flag 0x100) — no last-seen spot is kept —
 /// until the bodies are within ten units, and lets the target go when the ten seconds are up.
-/// **Standing inside him was ours**: 1.1's walker is stopped by any character ahead of it,
+/// <b>Standing inside him was Vitomir's own</b>: 1.1's walker is stopped by any character ahead of it,
 /// whose flood starts from the sector the new feet are in;
 /// Vitomir looked sixteen units up with its own sector test, which in the first monastery's hall
-/// answers a sector whose flood never reaches the one both of them stand in, so the walker met
+/// returns a sector whose flood never reaches the one both of them stand in, so the walker met
 /// nobody at all.
 /// </summary>
 public class HiddenTargetTests
@@ -55,8 +55,8 @@ public class HiddenTargetTests
     /// 32 and 31.3) and, while the two stand in the same sector, never gets inside it. Once it
     /// walked through him to within 14 units.
     ///
-    /// **Why only in the same sector.** A thing is kept in one sector's list, the one its own
-    /// position is in, and the walker's flood steps into a neighbour only across a portal
+    /// <b>Why only in the same sector.</b> A thing is kept in one sector's list, the one its own
+    /// position is in, and the walker's flood steps into a neighbor only across a portal
     /// the walker is within its own radius of. So a walker more than its radius past a
     /// portal does not meet somebody standing just the other side of it, and the two bodies can
     /// overlap by up to a radius there — the engine's, and it happens in this very walk once the
@@ -85,7 +85,7 @@ public class HiddenTargetTests
     /// <summary>
     /// The whole of it, as it was played: the Cappadocian is fighting Christof when he hides
     /// (stealth 3 against its perception of 0). It cannot make him out, so it goes into the approach
-    /// and walks at where he stands — 1.1's, and pinned here — but ends up **against** him, not in
+    /// and walks at where he stands — 1.1's, and pinned here — but ends up <b>against</b> him, not in
     /// him, and after the approach's ten seconds it lets him go and goes back to its search.
     /// </summary>
     [Fact]
@@ -123,12 +123,12 @@ public class HiddenTargetTests
     }
 
     /// <summary>
-    /// **The shuffle, and it is 1.1's** — the same play-test and save: the Cappadocian kept
+    /// The shuffle, and it is 1.1's — the same play-test and save: the Cappadocian kept
     /// coming up, stopping very briefly, moving away and stopping briefly, back and forth, until
     /// it turned on Wilhem. Nothing in the chain stops her at his body:
     /// <list type="bullet">
-    /// <item>the approach orders a walk at his **own position** every half second while
-    /// the two bodies are ten units or more apart — the centres' distance in three dimensions less
+    /// <item>the approach orders a walk at his <b>own position</b> every half second while
+    /// the two bodies are ten units or more apart — the centers' distance in three dimensions less
     /// both radii (`_DAT_004eb634`) — and when they are nearer it orders nothing, but it
     /// does not stop the walk it already gave;</item>
     /// <item>that walk runs until his body stops it, a step short of touching. The leg's
@@ -144,7 +144,7 @@ public class HiddenTargetTests
     /// Her Heightened Senses (the cast in the play-test's log) is the enemy mode reaching for a sense discipline
     /// the first time it cannot notice its target; at her level it gives perception 2
     /// (`ef_disc_hsenses`), under his 3 standing still — but a walking Christof is at 2 and
-    /// is seen. What made the settle show a different fight was ours: it ran `sethide 3` before the
+    /// is seen. What made the settle show a different fight was Vitomir's own: it ran `sethide 3` before the
     /// first step, so she never saw him and took Wilhem at once; a windowed run types it on the tenth
     /// frame, after she has taken Christof, and a settle does the same (`SettleConsole`).
     /// </summary>
@@ -181,7 +181,7 @@ public class HiddenTargetTests
     }
 
     /// <summary>
-    /// **A new order does not end a wait, nor forget it**: walked into
+    /// A new order does not end a wait, nor forget it: walked into
     /// Christof, the Cappadocian waits for him; ordered again mid-wait — as the approach and the
     /// manoeuvre do — she is still waiting, and when the wait is out and he is still there she steps
     /// round him rather than waiting a second time, because nothing cleared the "waited for a person"
@@ -213,7 +213,7 @@ public class HiddenTargetTests
 
     /// <summary>
     /// The second question from the same play-test: clicked a few times while hidden,
-    /// the Cappadocian gave no feed and no animation. **A click is never a feed in 1.1.**
+    /// the Cappadocian gave no feed and no animation. <b>A click is never a feed in 1.1.</b>
     /// The cursor's verb on a character that is alive, not talk-to, not neutral and not a
     /// friend is the attack (2), whatever the one clicking is doing or hiding behind — the verb looks
     /// at the target's flags and the team test and nothing else — and the pointer still offers her,
@@ -229,10 +229,10 @@ public class HiddenTargetTests
     }
 
     /// <summary>
-    /// **Feeding is the Feed discipline** (pick it — F — and right-click her; the shipped
+    /// Feeding is the Feed discipline (pick it — F — and right-click her; the shipped
     /// `DisciplineFeed` asks only `NOFEED` and the ghoul rule, then the `Feed` native gives the order
     /// the feed order), and hiding changes none of it: Christof walks up (ACTION 7) and bites.
-    /// She is armed, awake, hostile and not mesmerised, so **she resists**: his chance is 20 a level of
+    /// She is armed, awake, hostile and not mesmerized, so <b>she resists</b>: his chance is 20 a level of
     /// Feed plus his Wits less hers, held to 5..95 — with Feed at level 0, as in the save, that is his
     /// Wits less hers — and whether or not the bite lands she is told she was attacked and
     /// takes him as her target. A failed bite plays `feedfailed`, which is the animation

@@ -9,7 +9,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A put-down that walks rings the point it walks to** (`Rpg/PutDownOrder.cs`). 1.1's put-down order
+/// A put-down that walks rings the point it walks to (`Rpg/PutDownOrder.cs`). 1.1's put-down order
 /// ends, for the steered character, by setting the walk-target ring at the point (in single
 /// player and on a player's machine alike), as the move order does; Vitomir
 /// had set it for a move order only. A put-down done at once with space held, and a refused one,

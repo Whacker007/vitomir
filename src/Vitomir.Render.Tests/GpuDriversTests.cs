@@ -3,7 +3,7 @@
 namespace Vitomir.Render.Tests;
 
 /// <summary>
-/// **Which GPU driver the game opens (ours).** The new town crashed on its first frame under
+/// Which GPU driver the game opens (Vitomir's own). The new town crashed on its first frame under
 /// SDL's Direct3D 12 driver on a fast NVIDIA card and runs on Vulkan, so on Windows the levels
 /// build tries Vulkan first and SDL's own choice only when no Vulkan device can be made; <c>--gpu</c> names
 /// one driver and nothing else is tried. These pin <see cref="GpuDrivers.Order"/> and the one line the

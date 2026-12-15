@@ -5,7 +5,7 @@ using Vitomir.Platform.Presentation;
 namespace Vitomir.Platform.Interface.Tests;
 
 /// <summary>
-/// **Streamer mode on the platform's own game's options** (one platform setting, shown in each game's options): the
+/// Streamer mode on the platform's own game's options (one platform setting, shown in each game's options): the
 /// Controls page's Platform row shows it as it stands, Cancel leaves it, OK puts the toggle in force. Process-wide: run alone.
 /// </summary>
 [Collection(nameof(StreamerRowCollection))]

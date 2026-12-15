@@ -6,8 +6,8 @@ using Vitomir.Engine.World;
 namespace Vitomir.Scripting.Tests;
 
 /// <summary>
-/// **`soaked`, sent as 1.1 sends it** (*"Yes"*), and **the Fix `soakedvoid`** (a
-/// bug to fix, clearly not intended behaviour). 1.1 offers a character's soak to its
+/// `soaked`, sent as 1.1 sends it (*"Yes"*), and <b>the Fix `soakedvoid`</b> (a
+/// bug to fix, clearly not intended behavior). 1.1 offers a character's soak to its
 /// scripts but finds a `soaked` only when it returns `float`, and both shipped
 /// ones return `void`. So these tests compile two test-only classes of their own (<see cref="SoakProbe"/>):
 /// one with the engine's `float` shape, which must be heard with its arguments, in its order, its
@@ -114,7 +114,7 @@ public class SoakedTests(Scripts s)
     }
 
     /// <summary>
-    /// **What the Fix shows**: the shipped handlers of Fortitude and Skin of the Adder, each holding its
+    /// What the Fix shows: the shipped handlers of Fortitude and Skin of the Adder, each holding its
     /// character (their `CaptureThing` in `effectstarted`), set a white shell — `SetShell("white",
     /// 0x5000, 0, 1, 1, …)`: in over a second, out over the next (0x4000), then gone — when the soak is
     /// above 0 and at least the blow. 1.1 never calls them; with the Fix it does, and a blow the soak

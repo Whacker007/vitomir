@@ -7,7 +7,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Anim;
 
 /// <summary>
-/// **The keyframe tags a script hears** — the keyframe tag dispatcher's cases
+/// The keyframe tags a script hears — the keyframe tag dispatcher's cases
 /// 13, 14 and 15 (the SDK's `Codex1`, `Codex2`, `Codex3`): the thing whose animation crossed the
 /// tag has `keytag(thingGuid, n, captureId)` sent to its scripts, `n` being
 /// the tag less 13 — 0, 1 or 2. Any thing that animates, character or not: the dispatcher's other
@@ -25,7 +25,7 @@ public static class CodexTags
     /// <summary>`Codex3` (15), the last (case 0xf).</summary>
     public const uint Last = 15;
 
-    /// <summary>Whether a tag is one of the three.</summary>
+    /// <summary>Returns whether a tag is one of the three.</summary>
     public static bool Is(NadTag tag) => tag.Type is >= First and <= Last;
 
     /// <summary>

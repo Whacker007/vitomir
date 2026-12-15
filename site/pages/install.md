@@ -24,7 +24,7 @@
 3. **Start `vitomir-launcher.exe`** in that folder. Vitomir is not signed, so Windows may say it protected your PC:
    choose **More info**, then **Run anyway**.
 4. **Choose where your saves go.** On the first start the launcher asks where to keep your saves, settings and logs (your
-   user folder). The usual place is `%LOCALAPPDATA%\Vitomir`; you can also pick a folder of your own, or keep everything
+   user folder). The default location is `%LOCALAPPDATA%\Vitomir`; you can also pick a folder of your own, or keep everything
    inside the Vitomir folder (portable).
 5. **Setup** finds your copy of the game, checks its files and imports them into your user folder. It finds the Steam
    and GOG copies by itself; if yours is somewhere else, point it at the folder. Then press **Play**.
@@ -46,7 +46,7 @@ Your original saves are only read.
   days for the best. You choose, movie by
   movie, which version plays. The tools are portable, are never installed in Windows, and can be removed from that page
   at any time.
-- **Shortcuts.** Setup's last section makes a Desktop and a Start menu shortcut, if you want them.
+- **Shortcuts.** The last section of Setup makes a **Desktop Shortcut** and a **Start Menu Shortcut**, if you want them.
 
 ## Updating and removing
 
@@ -58,6 +58,7 @@ Your original saves are only read.
 
 ## If something goes wrong
 
-The launcher's **About** page has **Copy details for a bug report**. Paste that into a
-[bug report](https://github.com/Whacker007/vitomir/issues), with what you did and what happened. The [FAQ](faq.md) has a list of
+The launcher's **About** page has **Make Bug Report…**. It makes a zip file of your system details, Vitomir's settings and its
+recent logs, and your most recent save if you choose, with your user name, your computer's name and network addresses removed.
+Attach it to a [bug report](https://github.com/Whacker007/vitomir/issues), with what you did and what happened. The [FAQ](faq.md) has a list of
 common questions.

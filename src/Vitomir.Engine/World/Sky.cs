@@ -10,8 +10,8 @@ namespace Vitomir.Engine.World;
 
 /// <summary>
 /// A scene's sky: the SKYINFO model (3d/models) posed by the SKYINFO animation (3d/anims), which the
-/// scene starts at 30 frames a second, looping. The original draws it centred on the camera with no
-/// rotation, fully lit (vertex colours white), without fog or depth writes, and only through the
+/// scene starts at 30 frames a second, looping. The original draws it centered on the camera with no
+/// rotation, fully lit (vertex colors white), without fog or depth writes, and only through the
 /// screen area of the level's Sky surfaces (see <see cref="SkyWindow"/>). The animation advances
 /// only on frames where the sky is drawn.
 /// </summary>

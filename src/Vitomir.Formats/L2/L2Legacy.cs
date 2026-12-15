@@ -7,18 +7,18 @@ using System.Text;
 namespace Vitomir.Formats.L2;
 
 /// <summary>
-/// The legacy chunks of an L2 cell (ours): a 1.1 level carried whole, in the
+/// The legacy chunks of an L2 cell (Vitomir's own): a 1.1 level carried whole, in the
 /// `.nil`'s own encoding, so a converted level loads into exactly the model <see cref="NilLevel.Read"/>
 /// builds.
 ///
-/// - <c>L1SC</c> (version 1): the NIL's bytes from offset 8 — the global light, the ambient colour,
+/// - <c>L1SC</c> (version 1): the NIL's bytes from offset 8 — the global light, the ambient color,
 ///   the materials list and every sector (planes, surface planes, collision tree, vertices, sector
 ///   vertices, groups, surfaces, portals, lights) — laid out as the NIL lays them out.
 /// - <c>L1PG</c> (version 1): the path graph, as the NIL stores it.
 /// - <c>L1LM</c> (version 1): the lightmap pages, RGB565 with the NIL's zero-run packing.
 ///
-/// Positions in these chunks stay in **engine units** (72 to the metre), as in the `.nil`; only the
-/// manifest speaks metres. The encoder writes from the model, not by copying the file, and the
+/// Positions in these chunks stay in <b>engine units</b> (72 to the meter), as in the `.nil`; only the
+/// manifest speaks meters. The encoder writes from the model, not by copying the file, and the
 /// decoder rebuilds the NIL stream and reads it with the one NIL reader, so every check that reader
 /// makes (mirrored portals, indices in range, the file consumed to the end) is made again.
 /// </summary>

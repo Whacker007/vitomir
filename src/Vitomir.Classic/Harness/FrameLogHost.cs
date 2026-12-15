@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// `--frame-log <file.csv>` (ours): the part of the frame log that reads
+// `--frame-log <file.csv>` (Vitomir's own): the part of the frame log that reads
 // the clock, the process and the renderers' counters and writes the file. `Engine.Diagnostics.FrameLog` has
 // the rows' arithmetic.
 using System.Diagnostics;
@@ -80,16 +80,13 @@ sealed class FrameLogHost : IDisposable
         rows++;
     }
 
-    /// <summary>The totals now, the cells in, and the process's memory.</summary>
+    /// <summary>The totals now and the process's memory.</summary>
     FrameLogSample Sample()
     {
         var frame = renderer();
-        // A cell level's streaming (which only vitomir-tools draws: ICellWorld).
-        var stream = frame.Below?.Stream ?? default;
-        var totals = new FrameLogTotals(stream.Loads, stream.Unloads, stream.TextureLoads, stream.TextureShrinks, stream.UploadedBytes,
-                                        frame.World.PipelinesMade, frame.World.TexturesMade, GC.CollectionCount(0), GC.CollectionCount(2));
+        var totals = new FrameLogTotals(frame.World.PipelinesMade, frame.World.TexturesMade, GC.CollectionCount(0), GC.CollectionCount(2));
         using var process = Process.GetCurrentProcess();
-        return new FrameLogSample(totals, stream.ResidentCells, process.WorkingSet64 / 1048576.0, GC.GetTotalMemory(false) / 1048576.0);
+        return new FrameLogSample(totals, process.WorkingSet64 / 1048576.0, GC.GetTotalMemory(false) / 1048576.0);
     }
 
     public void Dispose()

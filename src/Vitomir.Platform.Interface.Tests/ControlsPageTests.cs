@@ -87,112 +87,6 @@ public sealed class ControlsPageTests
     }
 
     [Fact]
-    public void The_swing_arc_slider_shows_its_opacity_off_at_nothing_and_OK_takes_it()
-    {
-        // ("An option in the menu to make it lighter or darker").
-        var page = Fixtures.LaidPage(2560, 1440, current: Fixtures.Defaults() with { SwingArcOpacity = 25f });
-        var s = page.Screen;
-        Assert.Equal("25 %", s.Data.Text("swingArcText"));
-        var arc = (Slider)s.Find("swingArcOpacity")!;
-        Assert.Equal((0f, 100f), (arc.Min, arc.Max));
-        s.SetFocus(arc);
-        s.Key(UiKey.Right);
-        foreach (var a in s.TakeActions()) page.Handle(a);
-        Assert.Equal("30 %", s.Data.Text("swingArcText"));
-        for (int i = 0; i < 30; i++) s.Key(UiKey.Left);
-        foreach (var a in s.TakeActions()) page.Handle(a);
-        Assert.Equal("Off", s.Data.Text("swingArcText"));
-        s.Key(UiKey.Right);
-        s.Key(UiKey.Right);
-        foreach (var a in s.TakeActions()) page.Handle(a);
-        page.Handle(new UiAction("ok", "", s.Data, null));
-        Assert.Equal(PageOutcome.Accepted, page.Outcome);
-        Assert.Equal(10f, page.Values.SwingArcOpacity);
-        // Its toggle is listed with the other overlays, unbound.
-        Assert.Contains(ControlsPage.Order, o => o.Action == "swingArc");
-    }
-
-    [Fact]
-    public void The_new_rows_show_their_values_and_OK_takes_them()
-    {
-        // Melee framing (off), the crosshair in melee (20 %), the combat log (on, top right;
-        // off or a corner), the attack direction (automatic, mouse, keys), the camera's action sway and follow.
-        var page = Fixtures.LaidPage(2560, 1440);
-        var s = page.Screen;
-        Assert.Equal("Off", s.Data.Text("meleeFraming"));
-        Assert.Equal("20 %", s.Data.Text("meleeReticleText"));
-        Assert.Equal("Top Right", s.Data.Text("combatLog"));
-        Assert.Equal("Keys", s.Data.Text("attackDirection"));   // the movement keys by default
-        Assert.Equal("4 cm", s.Data.Text("actionSwayText"));
-        Assert.Equal("0.08 s", s.Data.Text("followText"));
-        void Nudge(string id, int times, UiKey key = UiKey.Right)
-        {
-            s.SetFocus(s.Find(id)!);
-            for (int i = 0; i < times; i++) s.Key(key);
-            foreach (var a in s.TakeActions()) page.Handle(a);
-        }
-        Nudge("meleeFraming", 1);
-        Nudge("meleeReticle", 2);              // 20 → 30 %
-        Nudge("combatLog", 3);                 // Top Right → Top Left → Bottom Right → Bottom Left
-        Nudge("attackDirection", 1, UiKey.Left);   // Keys → Mouse
-        Nudge("actionSway", 6);                // 4 → 10 cm
-        Nudge("follow", 8, UiKey.Left);        // 0.08 → 0 s
-        Assert.Equal("On", s.Data.Text("meleeFraming"));
-        Assert.Equal("30 %", s.Data.Text("meleeReticleText"));
-        Assert.Equal("Bottom Left", s.Data.Text("combatLog"));
-        Assert.Equal("Mouse", s.Data.Text("attackDirection"));
-        Assert.Equal("10 cm", s.Data.Text("actionSwayText"));
-        Assert.Equal("Rigid", s.Data.Text("followText"));
-        page.Handle(new UiAction("ok", "", s.Data, null));
-        Assert.Equal(PageOutcome.Accepted, page.Outcome);
-        var v = page.Values;
-        Assert.True(v.MeleeFraming);
-        Assert.Equal(30f, v.MeleeReticleOpacity);
-        Assert.True(v.ShowCombatLog);
-        Assert.Equal(Presentation.LogCorner.BottomLeft, v.CombatLogCorner);
-        Assert.Equal("mouse", v.AttackDirection);
-        Assert.Equal(10f, v.ActionSway);
-        Assert.Equal(0f, v.ThirdPersonFollow);
-        // The log off keeps its corner for when it is on again.
-        var off = Fixtures.LaidPage(2560, 1440, current: Fixtures.Defaults() with { ShowCombatLog = false, CombatLogCorner = Presentation.LogCorner.TopLeft });
-        Assert.Equal("Off", off.Screen.Data.Text("combatLog"));
-        off.Handle(new UiAction("ok", "", off.Screen.Data, null));
-        Assert.False(off.Values.ShowCombatLog);
-        Assert.Equal(Presentation.LogCorner.TopLeft, off.Values.CombatLogCorner);
-        // Its toggle action is listed with the other overlays, unbound; an attack direction the page does not know shows as the default, Keys.
-        Assert.Contains(ControlsPage.Order, o => o.Action == "combatLog");
-        Assert.Equal("Keys", Fixtures.LaidPage(2560, 1440, current: Fixtures.Defaults() with { AttackDirection = "sideways" }).Screen.Data.Text("attackDirection"));
-    }
-
-    [Fact]
-    public void The_head_motion_and_field_of_view_sliders_show_their_values_and_OK_takes_them()
-    {
-        var page = Fixtures.LaidPage(2560, 1440, current: Fixtures.Defaults() with { HeadMotion = 50f, FieldOfView = 80f });
-        var s = page.Screen;
-        Assert.Equal("50 %", s.Data.Text("headMotionText"));
-        Assert.Equal("80°", s.Data.Text("fieldOfViewText"));
-        var motion = (Slider)s.Find("headMotion")!;
-        var field = (Slider)s.Find("fieldOfView")!;
-        Assert.Equal((0f, 100f), (motion.Min, motion.Max));
-        Assert.Equal((60f, 110f), (field.Min, field.Max));
-        s.SetFocus(motion);
-        s.Key(UiKey.Left);
-        s.SetFocus(field);
-        s.Key(UiKey.Right);
-        foreach (var a in s.TakeActions()) page.Handle(a);
-        Assert.Equal("45 %", s.Data.Text("headMotionText"));
-        Assert.Equal("81°", s.Data.Text("fieldOfViewText"));
-        // All the way down: no head motion at all is a value of its own, not "unset".
-        s.SetFocus(motion);
-        for (int i = 0; i < 30; i++) s.Key(UiKey.Left);
-        foreach (var a in s.TakeActions()) page.Handle(a);
-        page.Handle(new UiAction("ok", "", s.Data, null));
-        Assert.Equal(PageOutcome.Accepted, page.Outcome);
-        Assert.Equal(0f, page.Values.HeadMotion);
-        Assert.Equal(81f, page.Values.FieldOfView);
-    }
-
-    [Fact]
     public void OK_takes_the_cells_the_slider_and_the_toggles_and_Cancel_leaves_the_players_own()
     {
         var mine = Fixtures.Defaults();
@@ -202,8 +96,6 @@ public sealed class ControlsPageTests
         page.Press(InputSource.Key(27));          // X, crouch in one scheme
         s.SetFocus(s.Find("invert"));
         s.Key(UiKey.Enter);
-        s.SetFocus(s.Find("facing"));
-        s.Key(UiKey.Right);
         s.SetFocus(s.Find("sensitivity"));
         s.Key(UiKey.Right);
         foreach (var a in s.TakeActions()) page.Handle(a);
@@ -212,7 +104,6 @@ public sealed class ControlsPageTests
         Assert.Equal(PageOutcome.Accepted, page.Outcome);
         Assert.Equal(["X"], page.Values.Bindings["crouch"]);
         Assert.True(page.Values.InvertY);
-        Assert.Equal(ThirdPersonFacing.View, page.Values.Facing);
         Assert.Equal(0.0023f, page.Values.MouseSensitivity, 0.000001f);
         // The player's own values were not touched: the page works on a copy until the host takes it.
         Assert.Equal(["C"], mine.Bindings["crouch"]);
@@ -257,7 +148,7 @@ public sealed class ControlsPageTests
         page.Press(InputSource.Key(27));
         Assert.Equal(["crouch"], page.Asking!.Value.Others);     // asked about crouch only, not cancel
         page.Answer(false);
-        Assert.Equal("Crouch", page.Lost is { } lost ? ControlsPage.Order.First(o => o.Action == lost).Label : null);
+        Assert.Equal("Crouch", page.Lost is { } lost ? Fixtures.Main.First(o => o.Action == lost).Label : null);
         Assert.Equal(["X"], page.Values.Bindings["cancel"]);
     }
 
@@ -288,9 +179,35 @@ public sealed class ControlsPageTests
         mine.Bindings["castSpell"] = ["Mouse 4"];
         var page = Fixtures.Page(mine);
         var labels = page.Screen.Data.Items("actions").Select(r => r.Text("label")).ToList();
-        Assert.Equal(ControlsPage.Order.Select(o => o.Label).Append("Cast Spell"), labels);
+        Assert.Equal(Fixtures.Main.Select(o => o.Label).Append("Cast Spell"), labels);
         Assert.Equal("Move Forward", labels[0]);
         Assert.Equal("Mouse 4", page.Screen.Data.Items("actions")[^1].Text("key0"));
+    }
+
+    [Fact]
+    public void The_actions_listed_and_their_words_are_the_game_s_declaration_any_game_s()
+    {
+        // Another game's page (the platform's page, its own actions): its order and words, its second group under its own
+        // heading, one it does not list, and an action it did not declare named from its identifier.
+        var listed = new ControlsActions([new("fire", "Fire!"), new("move", "Move")], "Orders",
+                                         [new("halt", "Halt"), new("charge", "Charge")], ["secret"]);
+        var bindings = new Dictionary<string, string[]>(StringComparer.Ordinal)
+        {
+            ["move"] = ["W"], ["fire"] = ["Space"], ["charge"] = ["C"], ["halt"] = ["X"], ["secret"] = ["Q"], ["lookAround"] = ["V"],
+        };
+        var values = Fixtures.Defaults() with { Bindings = bindings };
+        var page = new ControlsPage(new ScreenLoader(), listed, null, values, values, Fixtures.Code, Fixtures.Name);
+        page.Screen.Layout(new UiMetrics(2560, 1440));
+        var d = page.Screen.Data;
+        Assert.Equal(["Fire!", "Move", "Look Around"], d.Items("actions").Select(r => r.Text("label")));
+        Assert.Equal(["Halt", "Charge"], d.Items("slotActions").Select(r => r.Text("label")));
+        Assert.Equal("Orders", ((TextPiece)page.Screen.Find("quickSlotsHeading")!).Words);
+        Assert.DoesNotContain("secret", page.Actions());
+        Assert.Equal("Look Around", listed.Label("lookAround"));
+        Assert.True(listed.Lists("halt"));
+        Assert.False(listed.Lists("secret"));
+        // None declared: every action the bindings have, by its identifier.
+        Assert.Equal("Fire", ControlsActions.None.Label("fire"));
     }
 
     [Fact]
@@ -299,7 +216,7 @@ public sealed class ControlsPageTests
         // "Quick Slot 1" … "Quick Slot 8", in the page's form (two cells), after the other actions.
         var page = Fixtures.LaidPage(2560, 1440);
         var d = page.Screen.Data;
-        Assert.Equal(QuickSlotButtons.Actions, page.QuickSlotActions());
+        Assert.Equal(Fixtures.QuickSlots.Select(r => r.Action), page.QuickSlotActions());
         var rows = d.Items("slotActions");
         Assert.Equal(Enumerable.Range(1, 8).Select(n => $"Quick Slot {n}"), rows.Select(r => r.Text("label")));
         Assert.Equal(Enumerable.Range(1, 8).Select(n => $"{n}"), rows.Select(r => r.Text("key0")));
@@ -307,11 +224,11 @@ public sealed class ControlsPageTests
         Assert.DoesNotContain(d.Items("actions"), r => r.Text("action").StartsWith("slot", StringComparison.Ordinal));
         Assert.True(page.Screen.Find("quickSlotsHeading")!.Parent!.Shown);
         Assert.Equal("Quick Slots", ((TextPiece)page.Screen.Find("quickSlotsHeading")!).Words);
-        Assert.Equal("HUD", ControlsPage.Label("hud"));
+        Assert.Equal("HUD", Fixtures.Actions.Label("hud"));
         Assert.Contains("hud", page.MainActions());
         // A file with no slots (none to show) has no heading.
         var none = Fixtures.Defaults();
-        foreach (var a in QuickSlotButtons.Actions) none.Bindings.Remove(a);
+        foreach (var a in Fixtures.QuickSlots.Select(r => r.Action)) none.Bindings.Remove(a);
         var bare = Fixtures.LaidPage(2560, 1440, current: none);
         Assert.False(bare.Screen.Find("quickSlotsHeading")!.Parent!.Shown);
     }
@@ -348,27 +265,6 @@ public sealed class ControlsPageTests
     }
 
     [Fact]
-    public void Always_run_is_on_by_default_beside_inverting_the_view_and_the_page_turns_it_off()
-    {
-        var page = Fixtures.LaidPage(2560, 1440);
-        var s = page.Screen;
-        Assert.True(page.Values.AlwaysRun);
-        Assert.Equal("On", s.Data.Text("alwaysRun"));
-        // The free-pointer key's row is gone (a held and a toggled action now). the view's column is grouped, and
-        // Always Run is the first row under the Movement heading.
-        Assert.Null(s.Find("pointerKey"));
-        var heading = s.Find("movementHeading")!.Rect;
-        var always = s.Find("alwaysRun")!.Rect;
-        Assert.True(always.Y > heading.Y && always.Y - heading.Y < 3 * heading.Height, $"Always Run at {always}, the Movement heading at {heading}");
-        s.SetFocus(s.Find("alwaysRun"));
-        s.Key(UiKey.Enter);
-        foreach (var a in s.TakeActions()) page.Handle(a);
-        page.Handle(new UiAction("ok", "", s.Data, null));
-        Assert.Equal(PageOutcome.Accepted, page.Outcome);
-        Assert.False(page.Values.AlwaysRun);
-    }
-
-    [Fact]
     public void Switch_mode_is_not_listed_and_the_pointers_click_is_listed_sharing_attacks_button()
     {
         // DI: click mode is not the enhanced game's; a file's Tab on switchMode is kept but not shown.
@@ -377,7 +273,7 @@ public sealed class ControlsPageTests
         var page = Fixtures.Page(mine);
         Assert.DoesNotContain("switchMode", page.Actions());
         Assert.Contains("pointerClick", page.Actions());
-        Assert.DoesNotContain(ControlsPage.Order, o => o.Action == "switchMode");
+        Assert.DoesNotContain(Fixtures.Main, o => o.Action == "switchMode");
         Assert.Equal(["Tab"], page.Values.Bindings["switchMode"]);
 
         // The click and attack share Mouse Left: binding one there does not take it from the other.
@@ -401,7 +297,7 @@ public sealed class ControlsPageTests
             Assert.Equal(actions.IndexOf(held) + 1, actions.IndexOf(toggled));
             var row = rows[actions.IndexOf(toggled)];
             Assert.EndsWith(" (Toggle)", row.Text("label"));
-            Assert.StartsWith(ControlsPage.Label(held), row.Text("label"));
+            Assert.StartsWith(Fixtures.Actions.Label(held), row.Text("label"));
             Assert.Equal("", row.Text("key0"));
             Assert.Equal("", row.Text("key1"));
             Assert.NotNull(page.Cell(toggled, 0));
@@ -410,7 +306,7 @@ public sealed class ControlsPageTests
         page.Wait("crouchToggle", 0);
         page.Press(InputSource.Key(6));            // C, crouch's and cancel's by default
         page.Answer(false);                        // moved
-        Assert.Equal("Crouch", page.Lost is { } lost ? ControlsPage.Label(lost) : null);
+        Assert.Equal("Crouch", page.Lost is { } lost ? Fixtures.Actions.Label(lost) : null);
         Assert.Equal(["C"], Keys(page, "crouchToggle"));
         Assert.Empty(Keys(page, "crouch"));
         Assert.Equal(["C"], Keys(page, "cancel"));
@@ -434,53 +330,5 @@ public sealed class ControlsPageTests
         Assert.Empty(table.Problems);
         Assert.True(table.TryGet(InputSource.Key(27), out var action) && action == "crouchToggle");
         Assert.True(table.Cancels(InputSource.Key(27)));
-    }
-
-    [Fact]
-    public void The_field_of_view_is_vertical_or_across_each_kept_on_its_own_and_OK_takes_both()
-    {
-        // The slider in vertical degrees (60 to 110) or across (70 to 140), switching without drift.
-        var page = Fixtures.LaidPage(2560, 1440);
-        var s = page.Screen;
-        Assert.Equal(FieldOfViewAxis.Vertical, page.Values.FieldOfViewAxis);
-        Assert.Equal("Vertical", s.Data.Text("fieldOfViewAxis"));
-        Assert.True(s.Find("fieldOfView")!.Shown);
-        Assert.False(s.Find("fieldOfViewHorizontal")!.Shown);
-        Assert.Equal("80°", s.Data.Text("fieldOfViewText"));
-
-        void Choose(string id, UiKey key, int times = 1)
-        {
-            s.SetFocus(s.Find(id));
-            for (int i = 0; i < times; i++) s.Key(key);
-            foreach (var a in s.TakeActions()) page.Handle(a);
-        }
-        Choose("fieldOfViewAxis", UiKey.Enter);
-        Assert.Equal(FieldOfViewAxis.Horizontal, page.Values.FieldOfViewAxis);
-        Assert.False(s.Find("fieldOfView")!.Shown);
-        var across = (Slider)s.Find("fieldOfViewHorizontal")!;
-        Assert.True(across.Shown);
-        Assert.Equal((70f, 140f), (across.Min, across.Max));
-        Assert.Equal("112° across", s.Data.Text("fieldOfViewText"));
-        Choose("fieldOfViewHorizontal", UiKey.Right, 3);
-        Assert.Equal("115° across", s.Data.Text("fieldOfViewText"));
-        // Back and forth: each axis keeps its own value.
-        for (int i = 0; i < 4; i++) Choose("fieldOfViewAxis", UiKey.Enter);
-        Assert.Equal("115° across", s.Data.Text("fieldOfViewText"));
-        Choose("fieldOfViewAxis", UiKey.Enter);
-        Assert.Equal("80°", s.Data.Text("fieldOfViewText"));
-        Choose("fieldOfViewAxis", UiKey.Enter);
-        page.Handle(new UiAction("ok", "", s.Data, null));
-        Assert.Equal(PageOutcome.Accepted, page.Outcome);
-        Assert.Equal((FieldOfViewAxis.Horizontal, 80f, 115f), (page.Values.FieldOfViewAxis, page.Values.FieldOfView, page.Values.FieldOfViewHorizontal));
-
-        // Opened again with those values (the settings' round trip through the page), it shows them.
-        var again = Fixtures.LaidPage(2560, 1440, current: page.Values);
-        Assert.Equal("Horizontal", again.Screen.Data.Text("fieldOfViewAxis"));
-        Assert.Equal("115° across", again.Screen.Data.Text("fieldOfViewText"));
-        again.Handle(new UiAction("ok", "", again.Screen.Data, null));
-        Assert.Equal((FieldOfViewAxis.Horizontal, 80f, 115f), (again.Values.FieldOfViewAxis, again.Values.FieldOfView, again.Values.FieldOfViewHorizontal));
-        // Defaults put the vertical 80 back, with 112 across kept for when the axis is switched.
-        again.Handle(new UiAction("defaults", "", again.Screen.Data, null));
-        Assert.Equal((FieldOfViewAxis.Vertical, 80f, 112f), (again.Values.FieldOfViewAxis, again.Values.FieldOfView, again.Values.FieldOfViewHorizontal));
     }
 }

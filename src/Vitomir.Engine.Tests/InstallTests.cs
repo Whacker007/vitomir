@@ -8,15 +8,15 @@ namespace Vitomir.Engine.Tests;
 /// The one test that fails when there is no game data, so that a run which tested almost nothing
 /// cannot report success.
 ///
-/// Most of this suite reads the player's own install and **skips** without it, which is the right
-/// behaviour for a tree that ships no game content — but it has a failure mode nobody wants. On
-/// A run came back `failed: 0, Build succeeded` having **skipped 165 of its 316 tests**,
+/// Most of this suite reads the player's own install and <b>skips</b> without it, which is the right
+/// behavior for a tree that ships no game content — but it has a failure mode nobody wants. On
+/// A run came back `failed: 0, Build succeeded` having <b>skipped 165 of its 316 tests</b>,
 /// because the install was not found that minute; the summary looked exactly like a healthy run.
 /// A suite that silently tests nothing is worse than one that fails, because it is believed.
 ///
 /// So: if the install is missing, this test fails and names the paths it looked in. A tree that
 /// genuinely has no game data — CI, or somebody reading the source — sets `VTMR_NO_GAME_DATA` and
-/// gets the old behaviour back for this test too.
+/// gets the old behavior back for this test too.
 /// </summary>
 public class InstallTests
 {

@@ -10,19 +10,19 @@ namespace Vitomir.Engine.Ai;
 public sealed partial class Minds
 {
     /// <summary>
-    /// **Every pet let go** — the list walk 1.1 has twice, byte for byte: once in the party's scene end
+    /// Every pet let go — the list walk 1.1 has twice, byte for byte: once in the party's scene end
     /// for each member after taking him out of the world,
     /// and once in the actor's destructor before it frees the list.
     /// For each slot with a GUID in it, the pet is looked up; when it is
     /// still a character (type 0 or 7) with a mind, still marked a pet (bit 0x4) and still
     /// this master's, it is released as a pet whose effect has ended is
-    /// (<see cref="ReleasePet"/>): a **summoned** one runs from its master, afraid, fades
-    /// out over five seconds and is gone; a **beckoned** animal loses the mark and goes back to its
+    /// (<see cref="ReleasePet"/>): a <b>summoned</b> one runs from its master, afraid, fades
+    /// out over five seconds and is gone; a <b>beckoned</b> animal loses the mark and goes back to its
     /// home mode. The slot is emptied whether or not the pet was found.
     /// </summary>
     /// <remarks>
     /// A released summoned pet's five seconds run on the clock of the place it was left in — so a
-    /// place Vitomir keeps loaded (ours: 1.1 writes the place away) lets it fade when the party
+    /// place Vitomir keeps loaded (Vitomir's own: 1.1 writes the place away) lets it fade when the party
     /// comes back to it, if its clock has not run on while away.
     /// </remarks>
     public void ReleasePets(Mind master)
@@ -40,7 +40,7 @@ public sealed partial class Minds
     }
 
     /// <summary>
-    /// **The party leaves a place**: each member's pets are let go (the walk over the
+    /// The party leaves a place: each member's pets are let go (the walk over the
     /// master's list, when the member has a list) — the leader's and every companion's. Nothing
     /// follows its master through an exit.
     /// </summary>
@@ -51,7 +51,7 @@ public sealed partial class Minds
     }
 
     /// <summary>
-    /// **A master's destroyed** (the actor's destructor): his pets are let go before the
+    /// A master's destroyed (the actor's destructor): his pets are let go before the
     /// list is freed — an enemy summoner's elemental is released when his body is taken
     /// away, not when he dies. The list goes with him.
     /// </summary>
@@ -63,9 +63,9 @@ public sealed partial class Minds
     }
 
     /// <summary>
-    /// **The pets take their master's new target** (from <c>SetTarget</c>
+    /// The pets take their master's new target (from <c>SetTarget</c>
     /// whenever the master has a list). Each pet found that has a mind and is
-    /// not afraid (mode 12), dazed (11), mesmerised (10), frenzied
+    /// not afraid (mode 12), dazed (11), mesmerized (10), frenzied
     /// (9) or possessed (<see cref="Mind.FlagPossessed"/>) is given it through its
     /// own <c>SetTarget</c> (<see cref="SetTarget"/>): checked there, and reacted to by a pet that has
     /// not yet noticed anybody. A <c>null</c> is handed on too, so a master who lets his target go
@@ -74,7 +74,7 @@ public sealed partial class Minds
     /// </summary>
     /// <remarks>
     /// The set-target's third argument skips this; no call read passes anything but 0 for it. A pet that is
-    /// somebody's master hands the target on again; the depth is capped here (ours), where 1.1 would
+    /// somebody's master hands the target on again; the depth is capped here (Vitomir's own), where 1.1 would
     /// recurse without end round a circle of masters that nothing makes.
     /// </remarks>
     internal void PetsFollow(Mind master, WorldThing? asked)
@@ -94,6 +94,6 @@ public sealed partial class Minds
         finally { following--; }
     }
 
-    /// <summary>How deep <see cref="PetsFollow"/> has gone (ours: a guard against a circle of masters).</summary>
+    /// <summary>How deep <see cref="PetsFollow"/> has gone (Vitomir's own: a guard against a circle of masters).</summary>
     int following;
 }

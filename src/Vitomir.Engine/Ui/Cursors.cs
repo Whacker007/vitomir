@@ -13,7 +13,7 @@
 // y=0 is the picture's **top**. Mode 1's offset is (0,0), which therefore puts the pointer's point
 // at the artwork's **top left**, and the artwork agrees: `cursorDefault`, `cursorAttack` and
 // `cursorScroll` all draw a blade whose tip touches the canvas's top-left corner. Mode 0 is
-// (w/2, h/2), the centre, and that is the one a carried item gets.
+// (w/2, h/2), the center, and that is the one a carried item gets.
 namespace Vitomir.Engine.Ui;
 
 /// <summary>
@@ -26,7 +26,7 @@ public enum CursorId
     Default = 0,
     /// <summary>`cursorAttack` — an actor on another side that is not talkable and not liftable.</summary>
     Attack = 1,
-    /// <summary>`cursorPickup` — an item, a weapon, armour, or a body flagged <c>can be picked up</c>.</summary>
+    /// <summary>`cursorPickup` — an item, a weapon, armor, or a body flagged <c>can be picked up</c>.</summary>
     Pickup = 2,
     /// <summary>`cursorTalk` — an actor flagged <c>can be talked to</c> (flag `0x80`).</summary>
     Talk = 3,
@@ -117,7 +117,7 @@ public static class Cursors
     };
 
     /// <summary>
-    /// Where the glyph's quad goes in `.nui` space — **bottom left**, because that is the corner
+    /// Where the glyph's quad goes in `.nui` space — <b>bottom left</b>, because that is the corner
     /// this project's UI draw takes and `.nui` y counts up. The pointer is at
     /// (<paramref name="x"/>, <paramref name="y"/>) in that same space.
     /// </summary>

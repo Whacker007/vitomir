@@ -8,7 +8,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Scripting.Tests;
 
 /// <summary>
-/// **A scene that walks the player.** `OLDT_7_4` — the night Christof is Embraced — fades in, plays
+/// A scene that walks the player. `OLDT_7_4` — the night Christof is Embraced — fades in, plays
 /// a camera path, and one second later sends Christof running at 220 into Ecaterina's region with
 /// `SendActorToPos`. Entering the region is what makes him a vampire. In the first wave
 /// a headless harness saw him stand still for twenty seconds while the path played:

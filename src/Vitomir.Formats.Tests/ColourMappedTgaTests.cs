@@ -3,12 +3,12 @@
 namespace Vitomir.Formats.Tests;
 
 /// <summary>
-/// **A colour-mapped TGA** (a mod's: Chronicles of the Damned ships six) reads as the picture its maker drew: an index a pixel into
+/// A color-mapped TGA (a mod's: Chronicles of the Damned ships six) reads as the picture its maker drew: an index a pixel into
 /// its palette. 1.1's reader takes such a file's palette and indices for 32-bit pixels (Q165: Vitomir shows the picture instead).
 /// </summary>
 public class ColourMappedTgaTests
 {
-    /// <summary>A 2x2 picture of a three-colour palette (blue, green, red, as the file holds them), 8-bit indices, bottom row first.</summary>
+    /// <summary>A 2x2 picture of a three-color palette (blue, green, red, as the file holds them), 8-bit indices, bottom row first.</summary>
     static byte[] Mapped(bool rle, int first = 0)
     {
         var file = new List<byte> { 0, 1, (byte)(rle ? 9 : 1), (byte)first, 0, 3, 0, 24, 0, 0, 0, 0, 2, 0, 2, 0, 8, 0 };

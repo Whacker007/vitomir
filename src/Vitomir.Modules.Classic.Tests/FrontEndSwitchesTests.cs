@@ -18,7 +18,7 @@ public sealed class FrontEndSwitchesTests
     static readonly Dictionary<string, string?> settings = new()
     {
         ["window"] = null, ["fullscreen"] = null, ["borderless"] = "1280x720", ["size"] = "1280x720", ["gpu"] = "vulkan",
-        ["ui-layout"] = "fit", ["menu-lettering"] = "ours", ["camera-up"] = "-10", ["camera-steps"] = "off", ["camera-out"] = "2", ["gamma"] = "1.2", ["skip-intro"] = null, ["no-video"] = null,
+        ["ui-layout"] = "fit", ["camera-up"] = "-10", ["camera-steps"] = "off", ["camera-out"] = "2", ["gamma"] = "1.2", ["skip-intro"] = null, ["no-video"] = null,
         ["ffmpeg"] = "ffmpeg", ["mute"] = null, ["fix"] = "all", ["qol"] = "freecamera", ["no-qol"] = "freecamera",
         ["menu"] = null, ["credits"] = null, ["devmode"] = null, ["log"] = "Debug", ["log-folder"] = "logs", ["log-keep"] = "5",
         ["no-log-file"] = null, ["no-log-console"] = null, ["config"] = "vitomir.ini", ["no-upnp"] = null, ["streamer"] = null,
@@ -54,6 +54,7 @@ public sealed class FrontEndSwitchesTests
     public void The_developers_settings_alone_are_the_front_end_too()
     {
         Assert.True(RunSettings.FrontEndWanted(["--log-window"]));
+        Assert.True(RunSettings.FrontEndWanted(["--menu-lettering", "1.1"]));     // a developer's since 2.0 (Q375)
         Assert.True(RunSettings.FrontEndWanted(["--no-predict"]));
         Assert.True(RunSettings.FrontEndWanted(["--net-sim", "latency=200,jitter=20,loss=2"]));
         Assert.True(RunSettings.FrontEndWanted(["--streamer", "--window", "--skip-intro"]));

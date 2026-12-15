@@ -29,7 +29,7 @@ public class ProjectileTests
 
     /// <summary>
     /// The whole launch rests on one identity: the orientation <see cref="Projectiles.Facing"/>
-    /// builds must turn a thing's **+Y** into the direction asked for. If it does not, every
+    /// builds must turn a thing's <b>+Y</b> into the direction asked for. If it does not, every
     /// projectile template's `PHYSICS_VELOCITY 0, s, 0` points somewhere else.
     /// </summary>
     [Fact]
@@ -64,7 +64,7 @@ public class ProjectileTests
     // ---- the velocity frame, which is the bug this closes -----------------------------------------
 
     /// <summary>
-    /// `PHYSICS_VELOCITY` is in the thing's **own** frame and the finalize rotates it into the world
+    /// `PHYSICS_VELOCITY` is in the thing's <b>own</b> frame and the finalize rotates it into the world
     /// once. A projectile aimed along world −X therefore leaves with its
     /// speed along world −X, not along +Y.
     /// </summary>
@@ -102,8 +102,8 @@ public class ProjectileTests
     // ---- the muzzle and the aim point ------------------------------------------------------------
 
     /// <summary>
-    /// Half the **height** for a cylinder — which is every character and 1,766 of the 2,619 shipped
-    /// templates — and half the **radius** for anything else. A thing with no body is aimed at its
+    /// Half the <b>height</b> for a cylinder — which is every character and 1,766 of the 2,619 shipped
+    /// templates — and half the <b>radius</b> for anything else. A thing with no body is aimed at its
     /// own origin.
     /// </summary>
     [Theory]
@@ -120,7 +120,7 @@ public class ProjectileTests
     }
 
     /// <summary>
-    /// The caller's offset is **body space**: a script says "ten units in front of me" and the
+    /// The caller's offset is <b>body space</b>: a script says "ten units in front of me" and the
     /// engine rotates it, so the script never has to know which way the character faces.
     /// </summary>
     [Fact]
@@ -154,7 +154,7 @@ public class ProjectileTests
     };
 
     /// <summary>
-    /// The piece three features were waiting on: **every** thing a ray meets, nearest first, rather
+    /// The piece three features were waiting on: <b>every</b> thing a ray meets, nearest first, rather
     /// than only the nearest. That ordering is what lets a shot walk past its owner and a corpse to
     /// reach whoever is behind them.
     /// </summary>
@@ -193,8 +193,8 @@ public class ProjectileTests
     }
 
     /// <summary>
-    /// The two encodings, asserted so nobody later "tidies" them into one: a **query** asks with
-    /// `0x1` things and `0x2` surfaces, a **result** comes back `0x2` thing and `0x4` surface.
+    /// The two encodings, asserted so nobody later "tidies" them into one: a <b>query</b> asks with
+    /// `0x1` things and `0x2` surfaces, a <b>result</b> comes back `0x2` thing and `0x4` surface.
     /// </summary>
     [Fact]
     public void The_query_flags_and_the_result_kinds_are_deliberately_different_numbers()
@@ -208,7 +208,7 @@ public class ProjectileTests
     // ---- the damage pool -------------------------------------------------------------------------
 
     /// <summary>
-    /// `PROJECT_DAMAGE` is **ten times a dice count**, not hit points: `floor(value / 10)` rolls of
+    /// `PROJECT_DAMAGE` is <b>ten times a dice count</b>, not hit points: `floor(value / 10)` rolls of
     /// 1 to 10, plus `rand01 x` the remainder. So `arrow` (40) is four d10 and can never do less
     /// than 4 or more than 40, and `proj_bullet` (65) is six d10 plus up to five.
     /// </summary>
@@ -262,8 +262,8 @@ public class ProjectileTests
     };
 
     /// <summary>
-    /// The three refusals, and the second is the one worth remembering: **you cannot shoot a
-    /// corpse.** The shot goes through it and carries on to whatever is behind.
+    /// The three refusals, and the second is the one worth remembering: <b>you cannot shoot a
+    /// corpse.</b> The shot goes through it and carries on to whatever is behind.
     /// </summary>
     [Fact]
     public void A_shot_passes_through_a_corpse()
@@ -285,7 +285,7 @@ public class ProjectileTests
 
     /// <summary>
     /// Five of the nine thing types are passed straight through — an item, a region, another
-    /// projectile, a weapon and armour. So a shot is not stopped by the sword lying on the floor
+    /// projectile, a weapon and armor. So a shot is not stopped by the sword lying on the floor
     /// between you and the archer.
     /// </summary>
     [Theory]
@@ -310,7 +310,7 @@ public class ProjectileTests
 
     /// <summary>
     /// `PROJ_BULLET` rewrites the shot's own damage type against the undead: bashing when the
-    /// **accuracy margin** is under twenty, lethal at twenty or more (the hit compares the roll's
+    /// <b>accuracy margin</b> is under twenty, lethal at twenty or more (the hit compares the roll's
     /// answer — this test said "points rolled" until then, and so did the code). A human takes
     /// whatever the template said. Forty shots, so both answers come up for the undead.
     /// </summary>
@@ -390,8 +390,8 @@ public class ProjectileTests
 
     /// <summary>
     /// A firearm end to end: it never flies. `proj_bullet` carries `PROJ_INSTANT_FIRE`, so the
-    /// launch resolves it in the same frame and **the projectile is gone by the time `Fire`
-    /// returns** — whatever it hit or did not. What it leaves is its burst where it struck a wall
+    /// launch resolves it in the same frame and <b>the projectile is gone by the time `Fire`
+    /// returns</b> — whatever it hit or did not. What it leaves is its burst where it struck a wall
     /// (`exp_smokepuff`: the hitscan hands the wall to `OnSurfaceContact`, and every
     /// bullet bursts on a wall) and its mark.
     /// </summary>
@@ -441,7 +441,7 @@ public class ProjectileTests
     }
 
     /// <summary>
-    /// Asking for something that is not a projectile leaves **nothing behind**: the engine builds the
+    /// Asking for something that is not a projectile leaves <b>nothing behind</b>: the engine builds the
     /// thing, sees the type, and calls its destructor. A reimplementation that checked the template
     /// first would answer the same but would not have made and unmade a thing, which is observable
     /// through the GUID counter.

@@ -9,7 +9,7 @@ using Xunit;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The module SDK as a modder has it** (1.2.0): its version, the rules a status bar button is held to, a button put on the bar, and
+/// The module SDK as a modder has it (1.2.0): its version, the rules a status bar button is held to, a button put on the bar, and
 /// the SDK's download for the Releases page (tools/sdk) made and used: its sample module built outside the solution against the
 /// package alone, added as a player adds one, and its two buttons clicked in the game.
 /// </summary>
@@ -87,18 +87,41 @@ public sealed class ModuleSdkTests
 
     /// <summary>The repository's top folder (where src/Vitomir.slnx is), above the tests' own folder; null when they run elsewhere.</summary>
     /// <summary>
-    /// The site's Modding page links straight to the SDK's zip in the latest release, which the Release workflow attaches by
-    /// the SDK's own version: when that version changes, the link changes with it, or the page's download is a dead link.
+    /// The site's Modding page links straight to the SDK's zip in the latest release, which the Release workflow attaches by the
+    /// release's own version (2.0; the Classic SDK's own until then): when that version changes, the link changes with it, or the
+    /// page's download is a dead link.
     /// </summary>
     [Fact]
-    public void The_Modding_page_s_download_names_the_SDK_s_own_version()
+    public void The_Modding_page_s_download_names_the_release_s_version()
     {
         string? repository = Repository();
         Assert.SkipWhen(repository is null, "the repository's site/pages is not above the tests' folder");
         string page = File.ReadAllText(Path.Combine(repository!, "site", "pages", "modding.md"));
-        Assert.Contains($"/releases/latest/download/Vitomir-Classic-SDK-{SdkVersion.Current}.zip)", page);
+        Assert.Contains($"/releases/latest/download/Vitomir-SDK-{Vitomir.Platform.ReleaseVersion.Number}.zip)", page);
         string workflow = File.ReadAllText(Path.Combine(repository!, ".github", "workflows", "release.yml"));
         Assert.Contains(@"out\sdk\*.zip", workflow);
+    }
+
+    /// <summary>
+    /// The platform SDK's versions are the API's (2.0): the API's package, the platform's template package, the template's own
+    /// reference and manifest, and the tactical sample's reference all say <see cref="PlatformApi.Version"/>, so a module made from
+    /// the download is built for the platform that ships with it and the loader never refuses it as newer.
+    /// </summary>
+    [Fact]
+    public void The_platform_SDK_s_package_template_and_sample_name_the_API_s_version()
+    {
+        string? repository = Repository();
+        Assert.SkipWhen(repository is null, "the repository's tools/sdk is not above the tests' folder");
+        string api = Vitomir.Platform.Modules.PlatformApi.Version.ToString();
+        string Read(params string[] path) => File.ReadAllText(Path.Combine([repository!, .. path]));
+        Assert.Contains($"<PackageVersion>{api}</PackageVersion>", Read("src", "Vitomir.Platform.Api", "Vitomir.Platform.Api.csproj"));
+        Assert.Contains($"<Version>{api}</Version>", Read("tools", "sdk", "platform-templates", "Vitomir.Platform.Templates.csproj"));
+        string template = Path.Combine("tools", "sdk", "platform-templates", "content", "vitomir-platform-module");
+        Assert.Contains($"""<PackageReference Include="Vitomir.Platform.Api" Version="{api}" />""", Read(template, "MyModule.csproj"));
+        Assert.Contains($"\"platform\": \"{api}\"", Read(template, "module.json"));
+        Assert.Contains($"""<PackageReference Include="Vitomir.Platform.Api" Version="{api}" />""",
+                        Read("tools", "sdk", "platform", "tactical", "Vitomir.Modules.Tactical.csproj"));
+        Assert.Contains($"\"platform\": \"{api}\"", Read("src", "Vitomir.Modules.Tactical", "module.json"));
     }
 
     static string? Repository()
@@ -110,9 +133,10 @@ public sealed class ModuleSdkTests
     }
 
     /// <summary>
-    /// **Pilot 1**: the SDK's download made (tools/sdk, with its check: each sample built against the package alone, and a module made
-    /// from the template and built), the sample's module folder added as a player adds one (code only when allowed), and its two
-    /// buttons clicked on the bar: the vault, and the advancement screen.
+    /// Pilot 1: the SDK's download made (tools/sdk, with its check: each sample built against its package alone, a module made
+    /// from each template and built, and the platform's guard tried), the Classic sample's module folder added as a player adds one
+    /// (code only when allowed) and its two buttons clicked on the bar: the vault, and the advancement screen; and the platform's
+    /// sample, as the download builds it, passed by the program's module checker.
     /// </summary>
     [Fact]
     public async Task The_SDK_download_is_made_and_its_sample_s_buttons_open_the_vault_and_the_advancement_screen()
@@ -131,11 +155,11 @@ public sealed class ModuleSdkTests
                 var errors = p.StandardError.ReadToEndAsync(TestContext.Current.CancellationToken);
                 await p.WaitForExitAsync(TestContext.Current.CancellationToken);
                 Assert.True(p.ExitCode == 0, await output + await errors);
-                Assert.Contains("sdk: check: every sample and the template built into a module folder", await output);
+                Assert.Contains("sdk: check: every sample and both templates built into a module folder, and the guard held", await output);
             }
-            string version = SdkVersion.Current;
-            Assert.True(File.Exists(Path.Combine(work, "sdk", $"Vitomir-Classic-SDK-{version}.zip")));
-            string module = Path.Combine(work, "sdk", $"Vitomir-Classic-SDK-{version}", "samples", "StatusBarButtons", "bin", "Release", "net10.0", "module");
+            string name = $"Vitomir-SDK-{Vitomir.Platform.ReleaseVersion.Number}";
+            Assert.True(File.Exists(Path.Combine(work, "sdk", name + ".zip")));
+            string module = Path.Combine(work, "sdk", name, "Classic", "samples", "StatusBarButtons", "bin", "Release", "net10.0", "module");
 
             string user = Path.Combine(work, "user");
             var env = new Dictionary<string, string> { ["VITOMIR_USERDATA"] = user };
@@ -151,13 +175,20 @@ public sealed class ModuleSdkTests
                 Assert.Contains($"is on the status bar", output);
                 Assert.Contains(said, output);
             }
+
+            // The platform's sample as the download built it, passed by the module checker as a modder runs it.
+            string tactical = Path.Combine(work, "sdk", name, "Platform", "samples", "Tactical", "bin", "Release", "net10.0");
+            var (checkedCode, checkedOutput) = ReplayBaselineTests.RunProgram(env, app, ["--check-modules", "--modules", tactical]);
+            Assert.True(checkedCode == 0, checkedOutput);
+            Assert.Contains("tactical 0.1.0: Tactical test module (rules, bin/Vitomir.Modules.Tactical.dll, platform API", checkedOutput);
+            Assert.Contains("check-modules: all well", checkedOutput);
         }
         finally { try { Directory.Delete(work, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
     }
 }
 
 /// <summary>
-/// **A player module's scripts in the game** (1.2.0): a pack with a <c>module.json</c> and a <c>Codex</c> folder is added as any pack
+/// A player module's scripts in the game (1.2.0): a pack with a <c>module.json</c> and a <c>Codex</c> folder is added as any pack
 /// is (scripts are not code that runs with the player's rights, so nothing is asked), and the game's scripts take its class over the
 /// shipped ones; a module whose script reaches the network is refused when the game starts, by name, and the game does not start.
 /// </summary>

@@ -8,7 +8,7 @@ using Vitomir.Formats;
 namespace Vitomir.Scripting.Tests;
 
 /// <summary>
-/// The emitter natives (`CodexThing.EnableEmitter` and its neighbours) against the
+/// The emitter natives (`CodexThing.EnableEmitter` and its neighbors) against the
 /// Convent's candles, and the one script that makes a flame out of nothing: `TorchBearer`, whose
 /// `created` spawns a `torchFlame` and hangs it on the bearer's hand. What is pinned is what 1.1
 /// does: disabling an emitter only hides it (it keeps spawning), a thing with no emitter answers
@@ -98,8 +98,8 @@ public class ParticleNativeTests(Scripts s)
     }
 
     /// <summary>
-    /// The colour pair: the setter packs three floats into the start or end
-    /// colour as red, green and blue — a component past 255 spills into its neighbour — and the
+    /// The color pair: the setter packs three floats into the start or end
+    /// color as red, green and blue — a component past 255 spills into its neighbor — and the
     /// getter answers (−1, −1, −1) whatever it is asked, because it reads nothing.
     /// </summary>
     [Fact]

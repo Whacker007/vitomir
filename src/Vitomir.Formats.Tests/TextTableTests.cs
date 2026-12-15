@@ -5,7 +5,7 @@ using Vitomir.Formats;
 namespace Vitomir.Formats.Tests;
 
 /// <summary>
-/// **The formatter** (ours, <see cref="TextTable"/>): values never changed, only the white space between them; comments and blank lines
+/// The formatter (Vitomir's own, <see cref="TextTable"/>): values never changed, only the white space between them; comments and blank lines
 /// kept; a table's rows lined up across a file's sections, a keyword's lines with each other, a comment naming the columns with them;
 /// a long value pushing only its own line along; the line ends kept; and laying a laid-out file out again changes nothing.
 /// </summary>

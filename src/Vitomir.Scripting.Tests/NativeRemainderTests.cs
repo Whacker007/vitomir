@@ -25,8 +25,16 @@ public class NativeRemainderTests(Scripts s)
         // A `weather_effects` prop carries the `Weather` script, as Vienna's streets place one.
         var weather = m.Where.Spawn("weather_effects", m.Christof)!;
         Assert.Contains("Weather", m.Scenes.Running);
+        // The change is the world's trigger, about the place and no thing, heard after the Weather script answered it.
+        var world = m.Where.Guids.Platform;
+        var heard = new List<(Vitomir.Platform.Core.Trigger Trigger, bool Snowing)>();
+        world.Story.On(ClassicTriggers.WeatherChanged,
+            t => heard.Add((t, m.Where.Things.Any(x => x.Template.Equals("snow", StringComparison.OrdinalIgnoreCase)))));
 
         Place.Call(s, "Codex.SetWeatherEffect", null, "snow");
+        var change = Assert.Single(heard);
+        Assert.Equal((world.PlaceOf(m.Where), Vitomir.Platform.Core.EntityId.None), (change.Trigger.Place, change.Trigger.Subject));
+        Assert.True(change.Snowing);
         Assert.Equal("snow", Place.Call(s, "Codex.GetWeatherEffect", null)?.ToString());
         var snow = m.Where.Things.SingleOrDefault(t => t.Template.Equals("snow", StringComparison.OrdinalIgnoreCase));
         Assert.NotNull(snow);

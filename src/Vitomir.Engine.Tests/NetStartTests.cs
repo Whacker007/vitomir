@@ -4,11 +4,12 @@ using System.Net;
 using Vitomir.Engine.Net;
 using Vitomir.Engine.Ui;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Start into a game under way** and **players named by their names**, with
+/// Start into a game under way and <b>players named by their names</b>, with
 /// a host and players on localhost against the install. The session's stage (the lobby's) is 1
 /// until the host's place is loaded in a started game and then 2, sent to every player (message 0x33)
 /// and in the join's answer; a player's lobby lights Start only at 2 and its Start asks
@@ -60,7 +61,7 @@ public class NetStartTests
         return new Game { Server = server, Place = place };
     }
 
-    /// <summary>A player's machine; <paramref name="lobby"/> leaves Start to be pressed (the lobby's), else it asks in by itself (ours).</summary>
+    /// <summary>A player's machine; <paramref name="lobby"/> leaves Start to be pressed (the lobby's), else it asks in by itself (Vitomir's own).</summary>
     static Player Join(Vfs.GameFiles files, Game game, string name, bool lobby)
     {
         var p = new Player
@@ -96,7 +97,7 @@ public class NetStartTests
         Assert.Equal(SessionStage.Forming, game.Server.Stage);
         Assert.Equal(ClientState.Room, anna.Client.State);
         Assert.Equal(SessionStage.Forming, anna.Client.Stage);
-        // A Start sent now is not answered (ours: 1.1's button is greyed).
+        // A Start sent now is not answered (Vitomir's own: 1.1's button is grayed).
         anna.Client.AskIn();
         for (int i = 0; i < 20; i++) All();
         Assert.Equal(ClientState.Room, anna.Client.State);
@@ -198,7 +199,7 @@ public class NetStartTests
     {
         using var files = Install.Open();
         var text = new Strings(files);
-        // `"%s '%s'."` of UI_NET_YOUAREHOSTING and the game's name — ours to show.
+        // `"%s '%s'."` of UI_NET_YOUAREHOSTING and the game's name — Vitomir's to show.
         Assert.Equal($"{text["UI_NET_YOUAREHOSTING"]} 'Midnight at the Inn'.", LobbyLines.Hosting("Midnight at the Inn", k => text[k]));
         Assert.EndsWith("'Midnight at the Inn'.", LobbyLines.Hosting("Midnight at the Inn", k => text[k]));
     }

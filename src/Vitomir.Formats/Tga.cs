@@ -3,8 +3,8 @@
 namespace Vitomir.Formats;
 
 /// <summary>
-/// TGA image decoded to RGBA8, rows top-down. The game ships uncompressed true-colour (24/32-bit)
-/// and one 8-bit greyscale texture; run-length and colour-mapped variants are read too for mods.
+/// TGA image decoded to RGBA8, rows top-down. The game ships uncompressed true-color (24/32-bit)
+/// and one 8-bit grayscale texture; run-length and color-mapped variants are read too for mods.
 /// </summary>
 public sealed class TgaImage
 {
@@ -30,9 +30,9 @@ public sealed class TgaImage
                    : grey ? bpp != 8 : bpp is not (24 or 32))
             throw r.Error($"TGA {bpp} bpp not supported for type {imageType}");
         r.Skip(idLength);
-        // **A colour-mapped TGA** (ours, 2026-12-02, Q165: a mod's, Chronicles of the Damned's six): an index a pixel into a palette.
+        // **A color-mapped TGA** (Vitomir's own, Q165: a mod's, Chronicles of the Damned's six): an index a pixel into a palette.
         // 1.1's reader looks at neither the map's type nor the image's and takes such a file's palette and indices for 32-bit
-        // pixels, scrambled; Vitomir shows the picture its maker drew. A palette in a true-colour file is skipped, as the format says.
+        // pixels, scrambled; Vitomir shows the picture its maker drew. A palette in a true-color file is skipped, as the format says.
         byte[]? palette = null;
         if (colorMapType == 1)
         {
@@ -106,7 +106,7 @@ public sealed class TgaImage
 
     /// <summary>
     /// A picture as the file 1.1's own interface art is: uncompressed, 32 bits a pixel with its alpha, bottom
-    /// row first (ours: what the interface art tool writes).
+    /// row first (Vitomir's own: what the interface art tool writes).
     /// <paramref name="rgba"/> is R, G, B, A with row 0 the top, as <see cref="Rgba"/> is.
     /// </summary>
     public static byte[] Write(int width, int height, ReadOnlySpan<byte> rgba)

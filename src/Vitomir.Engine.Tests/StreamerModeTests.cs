@@ -8,7 +8,7 @@ using Vitomir.Platform.Presentation;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Streamer mode in the Classic game's screens**: each place an address, the user's folder or a
+/// Streamer mode in the Classic game's screens: each place an address, the user's folder or a
 /// secret would show is hidden with it on and shown with it off. The join screen's address box draws a dot for each character typed (a
 /// password box stars always); the menus' lists (the lobby's games, its room's talk and status) and the message box (the ~
 /// console's lines, the router's and the connections' lines a host is told) and the chat box hide them as they are laid out;

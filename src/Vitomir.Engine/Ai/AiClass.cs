@@ -35,7 +35,7 @@ public enum AiMode
     Mesmerized = 10,
     Dazed = 11,
     Afraid = 12,
-    /// <summary>Spelt <c>posessing</c> in the engine's own table.</summary>
+    /// <summary>Spelled <c>posessing</c> in the engine's own table.</summary>
     Possessing = 13,
     Majesty = 14,
     /// <summary>No handler. What a <c>behaviorClass 4</c> character starts in.</summary>
@@ -54,7 +54,7 @@ public enum AiMode
 ///
 /// Two of them settle an open reading: <see cref="NoEnemySearch"/> gates the `searchStyle 0`
 /// handler and <see cref="NoGuardSearch"/> gates the `searchStyle 1` one — so style 1 really is
-/// the **guard** search, which is where the crime test lives.
+/// the <b>guard</b> search, which is where the crime test lives.
 /// </summary>
 public static class AiMainFlag
 {
@@ -70,7 +70,7 @@ public static class AiMainFlag
     /// <summary>
     /// The two quick-slot filters, and the player's Control Options menu is what sets them
     /// (`masquerade.ini`'s <c>UseQuickDisc</c> and <c>UseQuickItems</c>). They bind only a
-    /// **player-type** character: with one set, an AI-driven party member may use only what is in
+    /// <b>player-type</b> character: with one set, an AI-driven party member may use only what is in
     /// its six quick discipline slots or its five quick item slots, and never
     /// reach into the pack. An enemy ignores them entirely.
     /// </summary>
@@ -80,7 +80,7 @@ public static class AiMainFlag
     /// <summary>Stops the two <c>enemysearch</c> handlers: style 0, style 1.</summary>
     public const uint NoEnemySearch = 0x8000, NoGuardSearch = 0x10000;
     /// <summary>
-    /// Stops the hunt an **Attack**-stance party member runs — a 2,500-unit sweep every
+    /// Stops the hunt an <b>Attack</b>-stance party member runs — a 2,500-unit sweep every
     /// 300 ms for the nearest thing it is allowed to fight. This is why an aggressive party goes
     /// after civilians unprompted.
     /// </summary>

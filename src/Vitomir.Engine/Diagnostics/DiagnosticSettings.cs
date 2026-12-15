@@ -51,7 +51,7 @@ public sealed class DiagnosticSettings
     public bool Console { get; set; } = true;
 
     /// <summary>
-    /// <c>[log] window = on</c> (ours, a developer's): the game opens its log window, a viewer of its own (a process of its
+    /// <c>[log] window = on</c> (Vitomir's own, a developer's): the game opens its log window, a viewer of its own (a process of its
     /// own whose X ends only it) showing its lines at the console's level, as <c>--log-window</c> and the console's <c>logwindow</c>
     /// do. Windows alone; off by default.
     /// </summary>
@@ -101,7 +101,7 @@ public sealed class DiagnosticSettings
     /// <summary>
     /// Applies one source's key/value pairs. Keys are the INI file's, without the section prefix:
     /// <c>debug</c>, <c>level</c>, <c>level.&lt;category&gt;</c>, <c>file</c>, <c>console</c>.
-    /// Anything unrecognised, or a level that isn't a level, is reported and otherwise ignored.
+    /// Anything unrecognized, or a level that isn't a level, is reported and otherwise ignored.
     /// </summary>
     public void Apply(IEnumerable<KeyValuePair<string, string>> pairs, SettingSource source, Action<string>? complain = null)
     {

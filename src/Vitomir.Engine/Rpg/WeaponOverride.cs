@@ -6,7 +6,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Rpg;
 
 /// <summary>
-/// **The claws swap.** Feral Claws, the Black Gloves, and a score of cutscenes that put a pistol or
+/// The claws swap. Feral Claws, the Black Gloves, and a score of cutscenes that put a pistol or
 /// a stake in somebody's hand reach it through `CodexActor.OverrideActorWeapon` and
 /// `CancelOverrideActorWeapon`. The engine's side is two small functions and one bit:
 /// <c>THING_AF2_WEAPONOVERRIDE</c> (second flag word bit 4) says a swap is in force, and while it
@@ -29,7 +29,7 @@ public static class WeaponOverride
     /// character's model, when it has one. The bit is set last.
     ///
     /// The engine does the fist calls twice, once on the model and once on
-    /// sub-model slot 0 when it is filled — the armour that stands in for the body;
+    /// sub-model slot 0 when it is filled — the armor that stands in for the body;
     /// <see cref="NamedShapes.Fists"/> does both.
     /// </summary>
     /// <returns>False when a swap was already in force and nothing changed.</returns>
@@ -53,10 +53,10 @@ public static class WeaponOverride
     /// <summary>
     /// The swap's end, the reverse, and only when a swap is in force. The bit comes off first; the weapon
     /// kept aside goes back into the hand when there is one (the engine tests it is a
-    /// weapon thing, type 5) — **when there is none, the swapped-in weapon stays in the hand**,
+    /// weapon thing, type 5) — <b>when there is none, the swapped-in weapon stays in the hand</b>,
     /// which cannot happen to a character with an `ACTOR_WEAPON`, since its bare hands are a weapon
-    /// too; the off hand kept aside goes back when there is one (an armour thing, type 6);
-    /// both are forgotten. Then the fists are shown again — **whether or not the swap hid them** —
+    /// too; the off hand kept aside goes back when there is one (an armor thing, type 6);
+    /// both are forgotten. Then the fists are shown again — <b>whether or not the swap hid them</b> —
     /// unless the talking hands are up (<c>THING_AF2_USINGHANDS</c>, which hides them for a
     /// conversation of its own).
     /// </summary>
@@ -74,7 +74,7 @@ public static class WeaponOverride
         return true;
     }
 
-    /// <summary>Whether a swap is in force: <c>THING_AF2_WEAPONOVERRIDE</c>.</summary>
+    /// <summary>Returns whether a swap is in force: <c>THING_AF2_WEAPONOVERRIDE</c>.</summary>
     public static bool Active(Actor actor) => actor.Has2(Actor.Flag2.WeaponOverride);
 
     /// <summary>
@@ -83,7 +83,7 @@ public static class WeaponOverride
     /// <see cref="Actor.Weapon"/> (<see cref="HeldModel.Weapon"/>): a claw carries
     /// `SPECIFIC MODELS`, so it is drawn as `christof_claws` and not by skeleton.
     ///
-    /// <para>**A new weapon is drawn, even where the old one was hidden.** 1.1 keeps the hide bit
+    /// <para>A new weapon is drawn, even where the old one was hidden. 1.1 keeps the hide bit
     /// (`EnableActorWeapon`, a conversation's putting away) on the weapon's sub-model instance (+0x14), and
     /// `SetWeapon` loads a fresh instance when the weapon changes, so the bit goes with the old one. Vitomir keeps it on the actor (<see cref="Actor.WeaponHidden"/>), so it is cleared here:
     /// the locket a conversation puts in Christof's hand while he talks (`CTDY_6_1`, after the mines) is

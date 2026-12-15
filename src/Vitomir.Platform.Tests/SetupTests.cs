@@ -7,8 +7,8 @@ using Vitomir.Platform.Setup;
 namespace Vitomir.Platform.Tests;
 
 /// <summary>
-/// **The setup and import tool's working half**, on fake folder trees, a small fake manifest and a fake machine
-/// (the cloud has no registry): the manifest's text and its rules, the one this program carries, finding GOG's and Steam's copies, the
+/// The setup and import tool's working half, on fake folder trees, a small fake manifest and a fake machine
+/// (Linux has no registry): the manifest's text and its rules, the one this program carries, finding GOG's and Steam's copies, the
 /// check (missing, changed by size, changed in place, the overriding files left out, the rest ignored), the import (copied, verified,
 /// the marker last, carried on, set aside, refused by name, no room, the scripts whole or not at all), the imported data at a start,
 /// 1.1's own saves listed and imported without writing over one, and FFmpeg not found.
@@ -457,7 +457,7 @@ public sealed class SetupTests : IDisposable
     }
 
     /// <summary>
-    /// The game runs Codex.nob's own classes, so **the SDK's sources are never imported**, whole, changed or absent; the check
+    /// The game runs Codex.nob's own classes, so <b>the SDK's sources are never imported</b>, whole, changed or absent; the check
     /// still says how they stand. An older import's sources (a marker that says it took them) are set aside by the next import, and a
     /// start of the older one still checks them.
     /// </summary>
@@ -646,6 +646,25 @@ public sealed class SetupTests : IDisposable
         Assert.Equal("winget install --exact --id Gyan.FFmpeg", FFmpegSearch.WingetLine);
     }
 
+    /// <summary>A file that is no program for this system is passed over before it is run: on Windows, running one (text, or
+    /// a DOS program with no PE header) puts up Windows' own "Unsupported 16-Bit Application" box, which held every test run
+    /// until someone clicked OK.</summary>
+    [Fact]
+    public void Only_a_program_for_this_system_is_run_as_ffmpeg()
+    {
+        string text = Path.Combine(root, "text.exe");
+        File.WriteAllText(text, "not a program");
+        Assert.False(FFmpegSearch.LooksRunnable(text));
+        string dos = Path.Combine(root, "dos.exe");                               // MZ, then no PE header where it points
+        var stub = new byte[128]; stub[0] = (byte)'M'; stub[1] = (byte)'Z'; BitConverter.GetBytes(64).CopyTo(stub, 0x3C);
+        File.WriteAllBytes(dos, stub);
+        Assert.False(FFmpegSearch.LooksRunnable(dos));
+        Assert.False(FFmpegSearch.LooksRunnable(Path.Combine(root, "empty.exe")));  // not there
+        File.WriteAllBytes(Path.Combine(root, "empty.exe"), []);
+        Assert.False(FFmpegSearch.LooksRunnable(Path.Combine(root, "empty.exe")));
+        Assert.True(FFmpegSearch.LooksRunnable(Environment.ProcessPath!));         // the test run's own program
+    }
+
     // ---- verify and repair the imported game files ---------------------------------------------------------------------------------
 
     [Fact]
@@ -679,7 +698,7 @@ public sealed class SetupTests : IDisposable
         var refused = DataVerify.Repair(bad, cancel: cancel);
         Assert.False(refused.Repaired);
         Assert.Contains("is not as the manifest has it either (Video/intro.bik: other bytes than the manifest's)", refused.Refusal, StringComparison.Ordinal);
-        Assert.Contains("Import again", refused.Refusal, StringComparison.Ordinal);
+        Assert.Contains("import it again", refused.Refusal, StringComparison.Ordinal);
         Assert.False(File.Exists(Path.Combine(target, "Chronicles", "Prague.nsc")));
 
         File.WriteAllText(Path.Combine(install, "Video", "intro.bik"), "film film film");

@@ -8,10 +8,10 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **When a companion joins a fight, by stance** — in play on the `SP3` save, at the
+/// When a companion joins a fight, by stance — in play on the `SP3` save, at the
 /// standard stance, Wilhem did not attack until he was attacked directly. That is
-/// 1.1's. The party think never searches except on **Offensive** (stance 0, the hunt
-/// the companion's search); on **Neutral** and **Defensive** a companion takes a target only when he is handed one:
+/// 1.1's. The party think never searches except on <b>Offensive</b> (stance 0, the hunt
+/// the companion's search); on <b>Neutral</b> and <b>Defensive</b> a companion takes a target only when he is handed one:
 /// somebody goes for a party member — every swing and every feed's resist roll, whose party
 /// half is the rally — the player orders an attack (the attack order's tail), or a blow worth switching
 /// for lands on him. An enemy walking up to him, standing over him or taking him
@@ -60,7 +60,7 @@ public class CompanionStanceTests
     }
 
     /// <summary>
-    /// **Neutral** (and Defensive, the same here, since he is the one attacked): Wilhem lets her walk
+    /// Neutral (and Defensive, the same here, since he is the one attacked): Wilhem lets her walk
     /// up and stand at him, and takes her only once she goes for him.
     /// </summary>
     [Theory]
@@ -83,7 +83,7 @@ public class CompanionStanceTests
     }
 
     /// <summary>
-    /// **Offensive**: his own hunt (every 300 ms, within his AI file's `searchDist`) finds
+    /// Offensive: his own hunt (every 300 ms, within his AI file's `searchDist`) finds
     /// her before she reaches him.
     /// </summary>
     [Fact]

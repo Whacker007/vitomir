@@ -7,7 +7,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The Fix `gunreach`** (ours). An attacker may fire when the
+/// The Fix `gunreach` (Vitomir's own). An attacker may fire when the
 /// gap between the two bodies is within the weapon's reach, and the shot is a ray of the
 /// projectile's range from the muzzle — which stands less far forward than the shooter's
 /// radius, so from the very edge of the reach the ray ends short of the target. The Fix lengthens the

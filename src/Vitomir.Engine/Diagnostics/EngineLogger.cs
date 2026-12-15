@@ -2,7 +2,7 @@
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 // The sinks. Microsoft's ILogger is the API — it is the one every C# tool already understands, and
 // its source generator gives allocation-free logging when a level is off — but the implementation
-// behind it is ours, so the engine carries no dependency-injection or configuration machinery and
+// behind it is Vitomir's own, so the engine carries no dependency-injection or configuration machinery and
 // the log format is one we choose.
 using System.Text;
 using Microsoft.Extensions.Logging;
@@ -48,7 +48,7 @@ public sealed class EngineLoggerFactory(DiagnosticSettings settings, params ILog
         }
     }
 
-    /// <summary>**Ours**: one more sink on the running factory, until <see cref="Remove"/> (<see cref="Diag.Listen"/>).</summary>
+    /// <summary>Vitomir's own: one more sink on the running factory, until <see cref="Remove"/> (<see cref="Diag.Listen"/>).</summary>
     internal void Add(ILogSink sink) { lock (loggers) if (!disposed) sinks.Add(sink); }
 
     /// <summary>The sink <see cref="Add"/> put on, taken off; it is not disposed.</summary>
@@ -69,7 +69,7 @@ public sealed class EngineLoggerFactory(DiagnosticSettings settings, params ILog
     }
 
     /// <summary>
-    /// Closes the sinks. **Under the same lock <see cref="Write"/> holds**, because
+    /// Closes the sinks. <b>Under the same lock <see cref="Write"/> holds</b>, because
     /// <see cref="Diag"/> is a global and whoever replaces it may be doing so while something else
     /// is part-way through a line — a test class in another thread, or a worker still logging while
     /// the game shuts down. Without the lock that is a disposed stream being written to, which is
@@ -224,7 +224,7 @@ public sealed class FileLogSink : ILogSink
     }
 
     /// <summary>
-    /// **A log sink does not throw.** Whatever has gone wrong with the file — the disk filled, the
+    /// A log sink does not throw. Whatever has gone wrong with the file — the disk filled, the
     /// handle was closed underneath us — the one thing that must not happen is a diagnostic turning
     /// into a crash in the middle of reporting something else. So a write that fails closes the
     /// file and the sink goes quiet for the rest of the run.

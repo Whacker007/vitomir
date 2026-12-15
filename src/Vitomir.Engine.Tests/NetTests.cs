@@ -4,6 +4,7 @@ using System.Net;
 using System.Numerics;
 using Vitomir.Engine.Net;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Tests;
 
@@ -16,7 +17,7 @@ namespace Vitomir.Engine.Tests;
 /// </summary>
 public class NetTests
 {
-    static IPEndPoint Local(NetPeer peer) => new(IPAddress.Loopback, peer.Port);
+    static IPEndPoint Local(INetPeer peer) => new(IPAddress.Loopback, peer.Port);
 
     /// <summary>
     /// Waits until <paramref name="frames"/> of a game's 30 a second have passed on the wall clock since <paramref name="since"/> began:
@@ -49,7 +50,7 @@ public class NetTests
         using var guest = new NetPeer(0, seed: 2) { DropRate = 0.3 };
         var link = guest.Connect(Local(host));
         var got = new List<int>();
-        Connection? far = null;
+        INetConnection? far = null;
         void Host()
         {
             foreach (var e in host.Poll())
@@ -282,8 +283,8 @@ public class NetTests
     }
 
     /// <summary>
-    /// **A player can drive** (only the host could; on Erik's machine only clicks walked).
-    /// `[qol] driving` is ours, and 1.1's network has nothing for it: the player's machine sends its
+    /// A player can drive (only the host could; on Erik's machine only clicks walked).
+    /// `[qol] driving` is Vitomir's own, and 1.1's network has nothing for it: the player's machine sends its
     /// push (`GameClient.Drive`) and the host walks the character with it, as its own keyboard walks
     /// its own; a push that stops coming stops the character.
     /// </summary>
@@ -304,7 +305,7 @@ public class NetTests
         // (Held until she has gone 40, at most twice as long: under the simulator a share of the pushes is lost on the way)
         // The frames keep a game's pace on the wall clock. Her machine sends the push again every 100 ms of the wall clock
         // and the host holds one for 300 ms of its own frames; run as fast as they go (about 3 ms a frame) a push held only
-        // 10 frames of every 30, and one lost under the simulator left one hold in 60 frames, 38 units (the cloud's an earlier build run).
+        // 10 frames of every 30, and one lost under the simulator left one hold in 60 frames, 38 units (as one run showed).
         var paced = System.Diagnostics.Stopwatch.StartNew();
         for (int i = 0; i < 120 && (i < 60 || Vector3.Distance(hers.Position, from) <= 40f); i++)
         {
@@ -334,7 +335,7 @@ public class NetTests
     }
 
     /// <summary>
-    /// **Whose switch it is**: the ones that change the game are the host's and
+    /// Whose switch it is: the ones that change the game are the host's and
     /// reach every player in the welcome — here the host has driving off and bodycollision on — while
     /// the purely visual ones and the controls stay each machine's own and are not sent at all. And
     /// the host's `driving` governs: with it off, a player's push walks nobody.
@@ -381,7 +382,7 @@ public class NetTests
 
     /// <summary>
     /// What a host sends is laid over by name, and only a switch the registry declares the host's: `all` is no
-    /// switch's name (it had been honoured, flipping the machine's own with the rest), a machine's own is left
+    /// switch's name (it had been honored, flipping the machine's own with the rest), a machine's own is left
     /// alone and so is a name this build does not have. And the pair is settled afterwards: a combination the
     /// registry refuses does not stay in force because a host's switches arrived.
     /// </summary>

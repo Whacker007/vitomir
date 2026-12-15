@@ -9,12 +9,12 @@ using Vitomir.Platform.Setup;
 namespace Vitomir.Launcher;
 
 /// <summary>
-/// **vitomir-launcher**: with no switch, the launcher's window. A developer's switches (with <c>--developer</c>, which the game is
-/// then started with too): <c>--manifest &lt;file&gt;</c> (the setup checks and imports against another manifest, as
-/// <c>--setup</c>'s), <c>--location &lt;folder&gt;</c> (the start's check made of another folder, as if it ran from there),
+/// vitomir-launcher: with no switch, opens the launcher's window. Developer switches (with <c>--developer</c>, which the game is then
+/// started with too): <c>--manifest &lt;file&gt;</c> (the setup checks and imports against another manifest, as with <c>--setup</c>),
+/// <c>--location &lt;folder&gt;</c> (the start's check is made of another folder, as if the launcher ran from there),
 /// <c>--headless --steps "&lt;steps&gt;" [--size WxH]</c> (no window: <see cref="LauncherSteps"/>), and <c>-- &lt;words&gt;</c> (the
-/// game's command line after <c>--game classic</c>). Its lines go to <c>&lt;user data&gt;\Logs\launcher.log</c> (the one before kept as
-/// <c>launcher.previous.log</c>) and, for a developer's headless run, the terminal.
+/// game's command line after <c>--game classic</c>). Its lines go to <c>&lt;user data&gt;\Logs\launcher.log</c> (the previous one is
+/// kept as <c>launcher.previous.log</c>) and, for a developer's headless run, to the terminal.
 /// </summary>
 public static class Program
 {
@@ -38,8 +38,8 @@ public static class Program
         bool headless = cli.Flag("--headless");
         if (headless || cli.Flag("--help")) TextConsole.Open(TextConsole.Wanted.Terminal);
         if (cli.Flag("--help") || cli.Flag("-h")) { Console.WriteLine(Usage); return 0; }
-        // The user folder as chosen (VITOMIR_USERDATA, vitomir.ini, the usual place). On a first start (none chosen yet) or with a bad ini
-        // the log waits in memory: nothing is written in a folder the player has not chosen; it goes there once one is (LauncherOptions.LogTo).
+        // The user folder as chosen (VITOMIR_USERDATA, vitomir.ini, or the default location). On a first start (none chosen yet), or with a bad
+        // ini, the log waits in memory: nothing is written to a folder the player hasn't chosen, and it goes there once one is (LauncherOptions.LogTo).
         var folder = UserData.Choice;
         bool ready = folder.Chosen && folder.Problem is null;
         using var log = new LauncherLog(ready ? Path.Combine(folder.Folder, "Logs") : null, echo: headless);
@@ -66,13 +66,13 @@ public static class Program
         }
         string program = SetupCommand.ProgramPath();
         SetupPage MakeSetup(string userData) =>
-            new(new SetupService(userData, manifest, ThisMachine.Instance, new ProgramSaveImporter(program, userData), PlatformVersion.Text), WindowsShell.Instance, say);
+            new(new SetupService(userData, manifest, ThisMachine.Instance, new ProgramSaveImporter(program, userData), PlatformVersion.Record), WindowsShell.Instance, say);
         var options = new LauncherOptions
         {
             Developer = developer, GameArgs = game, Folder = folder, UserData = folder.Folder, GameProgram = program,
             NewSetup = MakeSetup, LogTo = userData => log.MoveTo(Path.Combine(userData, "Logs")),
         };
-        var service = new SetupService(options.UserData, manifest, ThisMachine.Instance, new ProgramSaveImporter(options.GameProgram, options.UserData), PlatformVersion.Text);
+        var service = new SetupService(options.UserData, manifest, ThisMachine.Instance, new ProgramSaveImporter(options.GameProgram, options.UserData), PlatformVersion.Record);
         var launcher = new Launcher(options, new SetupPage(service, WindowsShell.Instance, say), ProcessGame.Start, WindowsShell.Instance, say);
         foreach (var p in launcher.Problems) say($"launcher: {p}");
         string where = cli.Arg("--location") ?? options.ProgramFolder;
@@ -89,7 +89,7 @@ public static class Program
     }
 }
 
-/// <summary>The launcher's log: <c>launcher.log</c> in the logs folder, each line stamped; the one before kept as <c>launcher.previous.log</c>.</summary>
+/// <summary>The launcher's log: <c>launcher.log</c> in the logs folder, each line timestamped; the previous one is kept as <c>launcher.previous.log</c>.</summary>
 public sealed class LauncherLog : IDisposable
 {
     StreamWriter? file;
@@ -97,7 +97,7 @@ public sealed class LauncherLog : IDisposable
     readonly object gate = new();
     readonly DateTime start = DateTime.UtcNow;
 
-    /// <summary>The log in <paramref name="folder"/> (the one there before kept as <c>launcher.previous.log</c>), or, with none, kept in memory until <see cref="MoveTo"/> names one.</summary>
+    /// <summary>Opens the log in <paramref name="folder"/> (keeping the previous one as <c>launcher.previous.log</c>), or, with no folder, keeps it in memory until <see cref="MoveTo"/> names one.</summary>
     public LauncherLog(string? folder, bool echo)
     {
         this.echo = echo;
@@ -122,9 +122,9 @@ public sealed class LauncherLog : IDisposable
     }
 
     /// <summary>
-    /// **The log moved to <paramref name="folder"/>** (the user folder's <c>Logs</c>, once it is chosen or moved): the file there is closed
-    /// and its whole text taken along when the new folder holds a copy of it (a move's), then the lines go on there; the lines kept in memory
-    /// on a first start are written first.
+    /// Moves the log to <paramref name="folder"/> (the user folder's <c>Logs</c>, once it is chosen or moved). The file there is closed, and
+    /// its whole text is carried over when the new folder holds a copy of it (after a move); then the lines continue there. Lines kept in
+    /// memory on a first start are written first.
     /// </summary>
     public void MoveTo(string folder)
     {
@@ -147,7 +147,7 @@ public sealed class LauncherLog : IDisposable
         }
     }
 
-    /// <summary>The log file, or null while it waits for a user folder (or could not be made).</summary>
+    /// <summary>The log file, or null while it waits for a user folder (or couldn't be created).</summary>
     public string? Path { get; private set; }
 
     public void Say(string line)

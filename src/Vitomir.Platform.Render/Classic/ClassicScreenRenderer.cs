@@ -6,17 +6,16 @@
 // The screen renderer's drawing half (the module never draws); what goes on the black
 // is the module's (Vitomir.Classic's ScreenFrame emits it).
 using SDL;
+using Vitomir.Platform.Presentation.Classic;
 using static SDL.SDL3;
 
 namespace Vitomir.Platform.Render.Classic;
 
 /// <summary>Clears to black and draws what goes over it (<see cref="ClassicOver"/>: the menus, the floating texts, the pointer).</summary>
-public sealed unsafe class ClassicScreenRenderer(Gpu gpu) : IClassicScreen
+public sealed unsafe class ClassicScreenRenderer(Gpu gpu)
 {
-    /// <summary>The same into a host's picture (<see cref="GpuPicture"/>).</summary>
-    public void Draw(in GpuPicture picture, ClassicOver? over) => Draw(picture.Commands, picture.Target, picture.Width, picture.Height, over);
-
-    public void Draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, int width, int height, ClassicOver? over)
+    /// <summary>Black onto <paramref name="target"/>, and <paramref name="over"/> on it, drawn by <paramref name="drawers"/>.</summary>
+    public void Draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, int width, int height, ClassicOver? over, OverDrawers drawers)
     {
         var color = new SDL_GPUColorTargetInfo
         {
@@ -26,15 +25,15 @@ public sealed unsafe class ClassicScreenRenderer(Gpu gpu) : IClassicScreen
         var pass = SDL_BeginGPURenderPass(cmd, &color, 1, null);
         SDL_EndGPURenderPass(pass);
         // A screen with no world: no frame under what goes over it (the screen's fade and flash draw nothing).
-        over?.Draw(cmd, target, width, height, null);
+        if (over is not null) drawers.Draw(over, cmd, target, width, height, null);
     }
 
     /// <summary>One frame with no window, as RGBA with the top row first.</summary>
-    public byte[] Still(int width, int height, ClassicOver? over)
+    public byte[] Still(int width, int height, ClassicOver? over, OverDrawers drawers)
     {
         var target = gpu.CreateTarget(width, height, gpu.ColorFormat, SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_COLOR_TARGET);
         var cmd = SDL_AcquireGPUCommandBuffer(gpu.Device);
-        Draw(cmd, target, width, height, over);
+        Draw(cmd, target, width, height, over, drawers);
         SDL_SubmitGPUCommandBuffer(cmd);
         var pixels = gpu.Download(target, width, height);
         SDL_ReleaseGPUTexture(gpu.Device, target);

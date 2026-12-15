@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// What the multiplayer screens keep between runs besides the last character and the most players (ours): the game a
+// What the multiplayer screens keep between runs besides the last character and the most players (Vitomir's own): the game a
 // Host Game makes at once — its name, chronicle and options as the host last set them in Game Setup — and the address
 // a player last joined by. 1.1 keeps none of it (its create screen is filled afresh each time, and its Internet was WON's).
 using System.Globalization;
@@ -12,9 +12,9 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Ui;
 
 /// <summary>
-/// **The game Host Game makes, and the address Join Game asks with** (ours), kept under <see cref="LastPlayer.Section"/> of the
+/// The game Host Game makes, and the address Join Game asks with (Vitomir's own), kept under <see cref="LastPlayer.Section"/> of the
 /// player's own <c>vitomir.ini</c> as the last character is (<see cref="LastPlayer"/>): <c>gamename</c>, <c>chronicle</c> and
-/// <c>gameoptions</c> written by Game Setup's OK, <c>lastaddress</c> by a join by address. **The password is never kept.** With
+/// <c>gameoptions</c> written by Game Setup's OK, <c>lastaddress</c> by a join by address. <b>The password is never kept.</b> With
 /// nothing kept, a game is 1.1's create screen's defaults: <c>UI_NET_DEFAULTGAME</c> for the name, the first multiplayer
 /// chronicle, no password, Auto Storyteller alone ticked, and the most players kept by <see cref="MostPlayersOption"/>.
 /// </summary>
@@ -62,7 +62,7 @@ public static class MpSetup
     /// <summary>Keeps the address as typed.</summary>
     public static void KeepAddress(string settingsPath, string address) => SettingsFile.Set(settingsPath, LastPlayer.Section, AddressKey, address);
 
-    /// <summary>The box's words for a join nobody answered (within the transport's five seconds, <see cref="NetPeer.ConnectTimeoutMs"/>).</summary>
+    /// <summary>The box's words for a join nobody answered (within the transport's five seconds, <see cref="NetLimits.ConnectTimeoutMs"/>).</summary>
     public static string NoAnswer(IPEndPoint host) => $"No game answered at {host}.";
 
     /// <summary>A room's line for a player with no character yet.</summary>

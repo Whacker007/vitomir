@@ -73,7 +73,7 @@ public interface IPcmSource : IDisposable
 {
     int Rate { get; }
     int Channels { get; }
-    /// <summary>Fills <paramref name="into"/> with interleaved samples; answers how many were written (0 at the end).</summary>
+    /// <summary>Fills <paramref name="into"/> with interleaved samples; returns how many were written (0 at the end).</summary>
     int Read(Span<short> into);
     /// <summary>Back to the start, for a loop.</summary>
     void Rewind();

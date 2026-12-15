@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Modern/ModernRenderer.cs at b4185ef, reworked for the platform.
+// Adapted from the earlier build's modern renderer (its ModernRenderer.cs), reworked for the platform; the only copy since 2.0 (the tools draw with it too).
 using System.Numerics;
 using System.Runtime.InteropServices;
 using SDL;
@@ -9,7 +9,7 @@ using static SDL.SDL3;
 namespace Vitomir.Platform.Render.Modern;
 
 /// <summary>
-/// The modern path's world renderer (ours). It draws
+/// The modern path's world renderer (Vitomir's own). It draws
 /// a <see cref="ModernScene"/> from a <see cref="FreeCamera"/>:
 /// <list type="number">
 /// <item>the scene's lights sorted into clusters on the CPU and uploaded (<see cref="ModernLights"/>);</item>
@@ -19,8 +19,9 @@ namespace Vitomir.Platform.Render.Modern;
 /// (ModernVolume.hlsl), each smoothed by a depth-aware blur;</item>
 /// <item>the surfaces into a linear HDR target with reversed, infinite depth (there is no far clip),
 /// physically based (ModernPbr.hlsl), each pixel shaded once (the depth must equal the prepass's), then
-/// the sky where nothing was drawn, then blended surfaces back to front — all through the same height
-/// fog and the shafts' in-scatter;</item>
+/// the sky where nothing was drawn, then blended surfaces back to front — glass that transmits in two
+/// draws, what is behind it multiplied by what it lets through and then its own light added
+/// (ModernTransmission.hlsli) — all through the same height fog and the shafts' in-scatter;</item>
 /// <item>bloom (a chain of halvings and back) and the sun's visibility for the lens flare;</item>
 /// <item>tone mapping: bloom and flare, exposure, ACES or AgX, sRGB encoding, a grade;</item>
 /// <item>FXAA into the target.</item>
@@ -50,9 +51,11 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
         public Vector4 BaseColorFactor, MrFactors, Emissive, TexSets, Flags;
         public Vector4 Relief, Leaf;   // ours: parallax, foliage, the large-scale variation (ModernPbr.hlsl)
         public Vector4 Tiling;         // ours: hex tiling (ModernHex.hlsli)
+        public Vector4 Transmit;       // glass (ModernMaterial.hlsli, ModernTransmission.hlsli)
+        public Vector4 Through;        // wax and thin cloth (KHR_materials_diffuse_transmission; ModernPbr.hlsl): rgb its colour, w its factor
     }
 
-    /// <summary>The surfaces' and shadows' vertex constants: the view-projection and, ours, the foliage's sway (ModernFoliage.hlsli).</summary>
+    /// <summary>The surfaces' and shadows' vertex constants: the view-projection and, Vitomir's own, the foliage's sway (ModernFoliage.hlsli).</summary>
     [StructLayout(LayoutKind.Sequential)]
     struct VertexUniforms
     {
@@ -60,7 +63,7 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
         public Vector4 Sway;
     }
 
-    /// <summary>The prepass's constants: the cut-out and, ours, the roughness that marks surfaces for screen-space reflections.</summary>
+    /// <summary>The prepass's constants: the cut-out and, Vitomir's own, the roughness that marks surfaces for screen-space reflections.</summary>
     [StructLayout(LayoutKind.Sequential)]
     struct CutUniforms
     {
@@ -68,8 +71,26 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
         public Vector4 Tiling;   // ours: the roughness read through hex tiling's cells
     }
 
-    /// <summary>The surface shader's sampler slots (ModernPbr.hlsl): the material's five maps, the shadows, occlusion, shafts, the lights' cubes (twice), the height map, the atmosphere's three tables, the light probes and a spare.</summary>
+    /// <summary>The surface shader's sampler slots (ModernPbr.hlsl): the material's five maps, the shadows, occlusion, shafts, the lights' cubes, glass's transmission map, the height map, the atmosphere's three tables, the light probes and the screen's reflections.</summary>
     const int SurfaceSamplers = 16;
+    /// <summary>Glass's first draw's sampler slots (ModernGlassFilter.hlsl): the base color, the metal-roughness map, the transmission map and a spare.</summary>
+    const int GlassFilterSamplers = 4;
+
+    /// <summary>How a surface pipeline blends into the picture.</summary>
+    enum SurfaceBlend
+    {
+        /// <summary>Not at all: opaque and cut-out surfaces, shaded where the prepass left their depth.</summary>
+        None,
+        /// <summary>By the surface's alpha, over what is behind.</summary>
+        Alpha,
+        /// <summary>Glass's first draw: the picture multiplied by the shader's color.</summary>
+        Filter,
+        /// <summary>Glass's second draw: the shader's color added.</summary>
+        Add,
+    }
+
+    /// <summary>The surface shader's mode (ModernMaterial.hlsli's <c>Flags.z</c>): opaque, blended by its alpha, or glass's own light.</summary>
+    enum SurfaceMode { Opaque = 0, Blended = 1, GlassLight = 2 }
 
     void PushVertex(SDL_GPUCommandBuffer* cmd, Matrix4x4 viewProj, Vector4 sway)
     {
@@ -80,6 +101,7 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
     readonly Gpu gpu;
     readonly SDL_GPUTextureFormat outputFormat, shadowFormat;
     readonly SDL_GPUGraphicsPipeline*[] surface = new SDL_GPUGraphicsPipeline*[4];   // [blend * 2 + doubleSided]
+    readonly SDL_GPUGraphicsPipeline*[] glassFilter = new SDL_GPUGraphicsPipeline*[2], glassLight = new SDL_GPUGraphicsPipeline*[2];   // [doubleSided]
     readonly SDL_GPUGraphicsPipeline*[] prepass = new SDL_GPUGraphicsPipeline*[2];   // [doubleSided]
     readonly SDL_GPUGraphicsPipeline* shadowPipeline, shadowPipelineCulled, skyPipeline, tonemapPipeline, fxaaPipeline;
     readonly SDL_GPUSampler* shadowSampler, postSampler, pointSampler;
@@ -96,7 +118,7 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
     public int LastLights { get; private set; }
     /// <summary>
     /// The last frame's depth (reversed: nearer is larger; the size it was drawn at), kept after the frame, for what
-    /// is drawn into the finished picture in the world (ours, the reach highlight). Null before the first frame.
+    /// is drawn into the finished picture in the world (Vitomir's own, the reach highlight). Null before the first frame.
     /// </summary>
     internal SDL_GPUTexture* SceneDepth => depth;
     const SDL_GPUTextureFormat HdrFormat = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT;
@@ -122,7 +144,15 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
         var fs = ModernDevice.LoadShader(gpu, "ModernPbr", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, SurfaceSamplers, 2, 3);
         for (int blend = 0; blend < 2; blend++)
             for (int two = 0; two < 2; two++)
-                surface[blend * 2 + two] = SurfacePipeline(vs, fs, blend == 1, two == 1);
+                surface[blend * 2 + two] = SurfacePipeline(vs, fs, blend == 1 ? SurfaceBlend.Alpha : SurfaceBlend.None, two == 1);
+        // Glass's two draws (ModernTransmission.hlsli): the filter's own fragment shader, then the surfaces' adding.
+        var gfs = ModernDevice.LoadShader(gpu, "ModernGlassFilter", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, GlassFilterSamplers, 2);
+        for (int two = 0; two < 2; two++)
+        {
+            glassFilter[two] = SurfacePipeline(vs, gfs, SurfaceBlend.Filter, two == 1);
+            glassLight[two] = SurfacePipeline(vs, fs, SurfaceBlend.Add, two == 1);
+        }
+        SDL_ReleaseGPUShader(gpu.Device, gfs);
         // The prepass shares the shading pass's vertex shader, so their depths are bit for bit the same.
         var pfs = ModernDevice.LoadShader(gpu, "ModernPrepass", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, 2, 1);
         for (int two = 0; two < 2; two++) prepass[two] = PrepassPipeline(vs, pfs, two == 1);
@@ -173,11 +203,12 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
         front_face = SDL_GPUFrontFace.SDL_GPU_FRONTFACE_COUNTER_CLOCKWISE,
     };
 
-    SDL_GPUGraphicsPipeline* SurfacePipeline(SDL_GPUShader* vs, SDL_GPUShader* fs, bool blend, bool doubleSided)
+    SDL_GPUGraphicsPipeline* SurfacePipeline(SDL_GPUShader* vs, SDL_GPUShader* fs, SurfaceBlend blendMode, bool doubleSided)
     {
         var desc = stackalloc SDL_GPUVertexBufferDescription[1];
         var attrs = stackalloc SDL_GPUVertexAttribute[6];
         var b = new SDL_GPUColorTargetBlendState();
+        bool blend = blendMode != SurfaceBlend.None;
         if (blend)
         {
             b.enable_blend = true;
@@ -186,6 +217,14 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
             b.dst_color_blendfactor = SDL_GPUBlendFactor.SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
             b.src_alpha_blendfactor = SDL_GPUBlendFactor.SDL_GPU_BLENDFACTOR_ONE;
             b.dst_alpha_blendfactor = SDL_GPUBlendFactor.SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
+        }
+        if (blendMode is SurfaceBlend.Filter or SurfaceBlend.Add)
+        {
+            // Glass (ModernTransmission.hlsli): the target times the color, then plus the color; its alpha kept.
+            b.src_color_blendfactor = blendMode == SurfaceBlend.Filter ? SDL_GPUBlendFactor.SDL_GPU_BLENDFACTOR_ZERO : SDL_GPUBlendFactor.SDL_GPU_BLENDFACTOR_ONE;
+            b.dst_color_blendfactor = blendMode == SurfaceBlend.Filter ? SDL_GPUBlendFactor.SDL_GPU_BLENDFACTOR_SRC_COLOR : SDL_GPUBlendFactor.SDL_GPU_BLENDFACTOR_ONE;
+            b.src_alpha_blendfactor = SDL_GPUBlendFactor.SDL_GPU_BLENDFACTOR_ZERO;
+            b.dst_alpha_blendfactor = SDL_GPUBlendFactor.SDL_GPU_BLENDFACTOR_ONE;
         }
         var color = new SDL_GPUColorTargetDescription { format = HdrFormat, blend_state = b };
         var info = new SDL_GPUGraphicsPipelineCreateInfo
@@ -252,7 +291,7 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
                 front_face = SDL_GPUFrontFace.SDL_GPU_FRONTFACE_COUNTER_CLOCKWISE,
                 // A slope-scaled bias for the surfaces the sun grazes; the receiver's normal offset does the rest.
                 // No clamp: a clamp needs Vulkan's depthBiasClamp feature, which SDL does not turn on (the
-                // validation layer's VUID-…-00754), and 0.01 of a cascade's depth was metres, never reached.
+                // validation layer's VUID-…-00754), and 0.01 of a cascade's depth was meters, never reached.
                 enable_depth_bias = true, depth_bias_constant_factor = 1f, depth_bias_slope_factor = 1.5f, depth_bias_clamp = 0f,
                 enable_depth_clip = false,
             },
@@ -338,7 +377,7 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
         camera.View * ModernMath.ReversedInfinitePerspective(camera.VerticalFov, aspect, camera.Near);
 
     /// <summary>
-    /// The view-projection shifted by (<paramref name="jx"/>, <paramref name="jy"/>) in normalised device
+    /// The view-projection shifted by (<paramref name="jx"/>, <paramref name="jy"/>) in normalized device
     /// units, for temporal anti-aliasing: every point moves by the same fraction of a pixel.
     /// </summary>
     public static Matrix4x4 Jittered(FreeCamera camera, float aspect, float jx, float jy)
@@ -349,7 +388,7 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
         return camera.View * proj;
     }
 
-    /// <summary>The frame's draws in the passes' orders, in lists kept from frame to frame (ours).</summary>
+    /// <summary>The frame's draws in the passes' orders, in lists kept from frame to frame (Vitomir's own).</summary>
     readonly ModernDrawOrder order = new();
 
     /// <summary>Draws <paramref name="scene"/> from <paramref name="camera"/> into <paramref name="target"/>
@@ -368,7 +407,7 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
             viewProj = Jittered(camera, aspect, j.X * 2f / w, j.Y * 2f / h);
         }
         var planes = ModernMath.FrustumPlanes(unjittered);
-        // What the camera sees, sorted for the passes, in lists that are kept from frame to frame (ours; ModernDrawOrder).
+        // What the camera sees, sorted for the passes, in lists that are kept from frame to frame (Vitomir's own; ModernDrawOrder).
         order.See(scene.Draws, scene.Source, planes, camera.Position);
         var seen = order.Seen;
         LastDrawn = seen.Count;
@@ -378,7 +417,7 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
         var frame = FrameFor(scene, camera, aspect, light, viewProj, w, h, out var cascades, out int count);
 
         // SDL's Direct3D 12 driver has one heap of 2,048 sampler descriptors for the frame and writes past its
-        // end: a frame that would is not drawn, and the run stops with the reason (ours;
+        // end: a frame that would is not drawn, and the run stops with the reason (Vitomir's own;
         // ModernRenderer.Budget.cs). Never so on Vulkan.
         bool sun = Settings.Shadows && count > 0 && light.ToSun.Z > 0.01f && light.SunIntensity > 0f;
         if (!SamplersFit(scene, camera, seen, planes, cascades, sun ? count : 0)) return;
@@ -391,9 +430,9 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
         // The shadowed lights' cubes, drawn again only when the lights that cast shadows change (the scene is static).
         if (shadowed.Count > 0 && !PointShadowsCurrent(scene)) PointShadowPass(cmd, scene);
 
-        // The atmosphere's tables, when the sun or the eye's height has changed (ours; ModernRenderer.Atmosphere.cs).
+        // The atmosphere's tables, when the sun or the eye's height has changed (Vitomir's own; ModernRenderer.Atmosphere.cs).
         UpdateAtmosphere(cmd, light, camera, frame.Fog.Z);
-        // The light probes' light, when the sky has changed (ours; ModernRenderer.Probes.cs).
+        // The light probes' light, when the sky has changed (Vitomir's own; ModernRenderer.Probes.cs).
         UpdateProbes(cmd, scene, light, ref frame);
 
         // 3. Depth and normals.
@@ -408,7 +447,7 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
         if (ao) AmbientOcclusionPass(cmd, frame, scene, camera);
         if (shafts) VolumePass(cmd, frame);
 
-        // 5. The screen's reflections on smooth surfaces, traced into the previous frame's picture (ours;
+        // 5. The screen's reflections on smooth surfaces, traced into the previous frame's picture (Vitomir's own;
         // ModernRenderer.Ssr.cs); then the surfaces, which read them, the sky, the blended surfaces.
         if (SsrOn) SsrPass(cmd, ref frame); else ssrDrawn = false;
         MainPass(cmd, scene, camera, aspect, seen, viewProj, frame, planes);
@@ -509,7 +548,7 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
                 var group = order.Opaque[side];
                 if (group.Count == 0) continue;
                 BindSurface(cmd, pass, surface[side], viewProj, frame, storage);
-                foreach (var d in group) DrawSurface(cmd, pass, scene, d, shared, blended: false);
+                foreach (var d in group) DrawSurface(cmd, pass, scene, d, shared, SurfaceMode.Opaque);
             }
         }
         ExtraSurfaces(cmd, pass, viewProj, frame, storage, shared, planes);   // a cell level's characters (ours)
@@ -526,19 +565,29 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
         skyBindings[6] = cloudNoise[0]; skyBindings[7] = cloudNoise[1];   // the clouds' noise (ours)
         SDL_BindGPUFragmentSamplers(pass, 0, skyBindings, 8);
         SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
-        // Blended surfaces, farthest first.
+        // Blended surfaces and glass, farthest first.
         if (scene.Vertices != null)
         {
             var blended = order.Blended;
             if (blended.Count > 0)
             {
                 BindScene(pass, scene);
-                bool? bound = null;
+                bool? bound = null;   // the sidedness of the blending pipeline bound; none after glass's
                 foreach (var d in blended)
                 {
-                    bool two = scene.Material(d.Material).DoubleSided;
+                    var m = scene.Material(d.Material);
+                    bool two = m.DoubleSided;
+                    if (m.Transmission > 0f)
+                    {
+                        // Glass (ModernTransmission.hlsli): what is behind it multiplied by what it lets through, then its own light added.
+                        DrawGlassFilter(cmd, pass, scene, d, glassFilter[two ? 1 : 0], viewProj, frame);
+                        BindSurface(cmd, pass, glassLight[two ? 1 : 0], viewProj, frame, storage);
+                        DrawSurface(cmd, pass, scene, d, shared, SurfaceMode.GlassLight);
+                        bound = null;
+                        continue;
+                    }
                     if (bound != two) { BindSurface(cmd, pass, surface[2 + (two ? 1 : 0)], viewProj, frame, storage); bound = two; }
-                    DrawSurface(cmd, pass, scene, d, shared, blended: true);
+                    DrawSurface(cmd, pass, scene, d, shared, SurfaceMode.Blended);
                 }
             }
         }
@@ -556,7 +605,7 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
     }
 
     void DrawSurface(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* pass, ModernScene scene, ModernScene.Draw d,
-                     SDL_GPUTextureSamplerBinding* shared, bool blended)
+                     SDL_GPUTextureSamplerBinding* shared, SurfaceMode mode)
     {
         var m = scene.Material(d.Material);
         PushVertex(cmd, surfaceViewProj, SwayFor(m));
@@ -566,22 +615,66 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
         bindings[2] = scene.Binding(m.NormalTexture, srgb: false, normal: true);
         bindings[3] = scene.Binding(m.OcclusionTexture, srgb: false);
         bindings[4] = scene.Binding(m.EmissiveTexture, srgb: true);
-        bindings[5] = shared[0]; bindings[6] = shared[1]; bindings[7] = shared[2]; bindings[8] = bindings[9] = shared[3];
+        bindings[5] = shared[0]; bindings[6] = shared[1]; bindings[7] = shared[2]; bindings[8] = shared[3];
+        bindings[9] = scene.Binding(TransmissionMapOf(m), srgb: false);   // glass's, or the diffuse transmission's (white for anything else)
         bindings[10] = scene.Binding(ReliefOrWeights(m), srgb: false);
         bindings[11] = shared[4]; bindings[12] = shared[5]; bindings[13] = shared[6];
         bindings[14] = shared[7]; bindings[15] = SsrBinding(shared[1]);   // the screen's reflections (ours)
         SDL_BindGPUFragmentSamplers(pass, 0, bindings, SurfaceSamplers);
-        var u = new MaterialUniforms
-        {
-            BaseColorFactor = m.BaseColorFactor,
-            MrFactors = new Vector4(m.MetallicFactor, m.RoughnessFactor, m.NormalScale, m.OcclusionTexture.Present ? m.OcclusionStrength : 0f),
-            Emissive = new Vector4(m.EmissiveFactor * m.EmissiveStrength, ModernWater.Flag(m)),   // w: open water (ours)
-            TexSets = new Vector4(m.BaseColorTexture.TexCoord, m.MetallicRoughnessTexture.TexCoord, m.NormalTexture.TexCoord, m.OcclusionTexture.TexCoord),
-            Flags = new Vector4(m.EmissiveTexture.TexCoord, m.NormalTexture.Present ? 1 : 0, blended ? 1 : 0, m.SpecularFactor),
-            Relief = ReliefFor(m),
-            Leaf = new Vector4(m.Foliage ? 1 : 0, m.Translucency, MacroFor(m) ? 1 : 0, m.HeightTexture.TexCoord),
-            Tiling = TilingFor(m),
-        };
+        var u = MaterialFor(m, mode);
+        SDL_PushGPUFragmentUniformData(cmd, 1, (nint)(&u), (uint)sizeof(MaterialUniforms));
+        SDL_DrawGPUIndexedPrimitives(pass, d.IndexCount, 1, d.FirstIndex, d.BaseVertex, 0);
+    }
+
+    MaterialUniforms MaterialFor(GltfMaterial m, SurfaceMode mode) => new()
+    {
+        BaseColorFactor = m.BaseColorFactor,
+        MrFactors = new Vector4(m.MetallicFactor, m.RoughnessFactor, m.NormalScale, m.OcclusionTexture.Present ? m.OcclusionStrength : 0f),
+        Emissive = new Vector4(m.EmissiveFactor * m.EmissiveStrength, ModernWater.Flag(m)),   // w: open water (ours)
+        TexSets = new Vector4(m.BaseColorTexture.TexCoord, m.MetallicRoughnessTexture.TexCoord, m.NormalTexture.TexCoord, m.OcclusionTexture.TexCoord),
+        Flags = new Vector4(m.EmissiveTexture.TexCoord, m.NormalTexture.Present ? 1 : 0, (int)mode, m.SpecularFactor),
+        Relief = ReliefFor(m),
+        Leaf = new Vector4(m.Foliage ? 1 : 0, m.Translucency, MacroFor(m) ? 1 : 0, m.HeightTexture.TexCoord),
+        Tiling = TilingFor(m),
+        Transmit = TransmitFor(m),
+        Through = ThroughFor(m),
+    };
+
+    /// <summary>
+    /// Glass's constants (ModernMaterial.hlsli's <c>Transmit</c>): the factor, its map's set, whether alpha is coverage, the cut-off.
+    /// For a material that is not glass, the set is the diffuse transmission's map's (the two share the slot: glass's overrides).
+    /// </summary>
+    internal static Vector4 TransmitFor(GltfMaterial m) => new(
+        m.Transmission, TransmissionMapOf(m).TexCoord, m.AlphaMode == GltfAlphaMode.Blend ? 1 : 0, m.AlphaMode == GltfAlphaMode.Mask ? m.AlphaCutoff : -1f);
+
+    /// <summary>
+    /// The diffuse transmission's constants (ModernMaterial.hlsli's <c>Through</c>): its color, and its factor
+    /// (0 for glass, whose transmission overrides it, and for anything without it).
+    /// </summary>
+    internal static Vector4 ThroughFor(GltfMaterial m) => new(m.DiffuseTransmissionColor, m.Transmission > 0f ? 0f : m.DiffuseTransmission);
+
+    /// <summary>The map the surfaces' transmission slot holds: glass's (red), else the diffuse transmission's (alpha).</summary>
+    internal static GltfTextureSlot TransmissionMapOf(GltfMaterial m) =>
+        m.Transmission > 0f || m.DiffuseTransmission <= 0f ? m.TransmissionTexture : m.DiffuseTransmissionTexture;
+
+    /// <summary>
+    /// Glass's first draw (ModernGlassFilter.hlsl): the picture behind the surface multiplied by what it lets through.
+    /// Its own pipeline and four samplers; the second draw, the surface's own light, is <see cref="DrawSurface"/>'s.
+    /// </summary>
+    void DrawGlassFilter(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* pass, ModernScene scene, ModernScene.Draw d,
+                         SDL_GPUGraphicsPipeline* pipeline, Matrix4x4 viewProj, FrameUniforms frame)
+    {
+        var m = scene.Material(d.Material);
+        SDL_BindGPUGraphicsPipeline(pass, pipeline);
+        surfaceViewProj = viewProj;
+        PushVertex(cmd, viewProj, SwayFor(m));
+        SDL_PushGPUFragmentUniformData(cmd, 0, (nint)(&frame), (uint)sizeof(FrameUniforms));
+        var bindings = stackalloc SDL_GPUTextureSamplerBinding[GlassFilterSamplers];
+        bindings[0] = scene.Binding(m.BaseColorTexture, srgb: true);
+        bindings[1] = scene.Binding(m.MetallicRoughnessTexture, srgb: false);
+        bindings[2] = bindings[3] = scene.Binding(m.TransmissionTexture, srgb: false);
+        SDL_BindGPUFragmentSamplers(pass, 0, bindings, GlassFilterSamplers);
+        var u = MaterialFor(m, SurfaceMode.GlassLight);
         SDL_PushGPUFragmentUniformData(cmd, 1, (nint)(&u), (uint)sizeof(MaterialUniforms));
         SDL_DrawGPUIndexedPrimitives(pass, d.IndexCount, 1, d.FirstIndex, d.BaseVertex, 0);
     }
@@ -761,6 +854,8 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
         Release(ref hdr); Release(ref depth); Release(ref ldr); Release(ref normals); Release(ref shadowAtlas);
         DisposePost();
         foreach (var p in surface) SDL_ReleaseGPUGraphicsPipeline(gpu.Device, p);
+        foreach (var p in glassFilter) SDL_ReleaseGPUGraphicsPipeline(gpu.Device, p);
+        foreach (var p in glassLight) SDL_ReleaseGPUGraphicsPipeline(gpu.Device, p);
         foreach (var p in prepass) SDL_ReleaseGPUGraphicsPipeline(gpu.Device, p);
         SDL_ReleaseGPUGraphicsPipeline(gpu.Device, shadowPipeline);
         SDL_ReleaseGPUGraphicsPipeline(gpu.Device, shadowPipelineCulled);

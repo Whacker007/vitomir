@@ -6,11 +6,12 @@ using System.Numerics;
 using Vitomir.Engine.Net;
 using Vitomir.Engine.Rpg;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Her own keyboard walk predicted** (<see cref="OwnWalk.Drive"/>): the push (<c>[qol] driving</c>) moves her on
+/// Her own keyboard walk predicted (<see cref="OwnWalk.Drive"/>): the push (<c>[qol] driving</c>) moves her on
 /// her machine at once, the host's snapshots correct her, letting go stands her at once, and every refusal of the host's is either
 /// seen on her machine first or given back to the snapshots. The rules on the plain wire, turned frame by frame; the measure at five
 /// round trips, a timing test.
@@ -271,7 +272,7 @@ public sealed partial class NetPredictionTests
     sealed record Drove(string Kind, double FirstStepMs, long Frames, OwnWalk.Counts Counts, float Apart, float Moved, string Note);
 
     /// <summary>
-    /// **Her keyboard walk measured**: at each round trip, with the simulator on her machine alone (2 % loss, 20 ms jitter) and 30
+    /// Her keyboard walk measured: at each round trip, with the simulator on her machine alone (2 % loss, 20 ms jitter) and 30
     /// frames a second, a press off (the earlier build's way) and, with prediction, a press of each kind — a run let go in the open (a stop), a walk
     /// turned half-way, a run into a wall and along it, a run into another character standing in her way: from the press to her first
     /// step on her machine, and how often and how far the host's snapshots corrected her, and where she and the host's copy of her stand

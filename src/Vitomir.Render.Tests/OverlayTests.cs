@@ -78,7 +78,7 @@ public class OverlayTests
         int At(int i, int x, int y) => ((y * count * OverlayFont.Width) + i * OverlayFont.Width + x) * 4 + 3;
         Assert.Equal(0, rgba[At(a, 0, 0)]);
         Assert.Equal(255, rgba[At(a, 2, 0)]);
-        // And every colour channel is white, so a glyph tints to whatever the caller asks for.
+        // And every color channel is white, so a glyph tints to whatever the caller asks for.
         Assert.Equal(255, rgba[At(a, 0, 0) - 1]);
     }
 

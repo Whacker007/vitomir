@@ -26,7 +26,7 @@ public class StartingKitTests
     };
 
     /// <summary>
-    /// **Christof's own two lines, verbatim from `misc/Christof.NPC`.** The broadsword is
+    /// Christof's own two lines, verbatim from `misc/Christof.NPC`. The broadsword is
     /// `ITEM_TYPE 1` so `Item.SlotsFor` sends it to the right weapon slot; the letter is a general
     /// item with no slot of its own, and `belt` names the quick-use strip outright.
     /// </summary>
@@ -58,7 +58,7 @@ public class StartingKitTests
     }
 
     /// <summary>
-    /// A template the install has not got is **reported**, not thrown and not silently dropped —
+    /// A template the install has not got is <b>reported</b>, not thrown and not silently dropped —
     /// which is what a mod naming something it forgot to ship looks like.
     /// </summary>
     [Fact]
@@ -115,7 +115,7 @@ public class StartingKitTests
     }
 
     /// <summary>
-    /// **Every shipped `.NPC`'s kit is given out without a single item going nowhere.** Eighteen
+    /// Every shipped `.NPC`'s kit is given out without a single item going nowhere. Eighteen
     /// files, and between them they name the templates a mod would be copying.
     /// </summary>
     [Fact]

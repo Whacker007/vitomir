@@ -9,10 +9,10 @@ namespace Vitomir.Engine.Save;
 /// <summary>
 /// The order a load leaves a character's discipline list in. 1.1 writes the list head first
 /// and reads it back one record at a time through the game's own way in:
-/// each name is found or made — and a made one goes on the **front** — then its
+/// each name is found or made — and a made one goes on the <b>front</b> — then its
 /// level is set, which for any level but −1 opens the next discipline of its group at −1 on
 /// the front when the character does not know it yet, and last the record's flags, quick slot and cast
-/// count go on the instance. So **every load turns the list round**, a group's next discipline sitting
+/// count go on the instance. So <b>every load turns the list round</b>, a group's next discipline sitting
 /// in front of the one that opened it when it comes later in the file — and since everything that walks
 /// the list meets the newest first (the AI's ladder, among them), which discipline a
 /// companion reaches for first can change across a save and a load. The first reading of version 5 saves

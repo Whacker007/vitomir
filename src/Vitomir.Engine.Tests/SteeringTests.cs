@@ -80,7 +80,7 @@ public class SteeringTests
     }
 
     /// <summary>
-    /// Tab is the next member round, and it does **not** pass over the
+    /// Tab is the next member round, and it does <b>not</b> pass over the
     /// dead — a fallen companion can be taken over by Tab, and so can nobody else's.
     /// </summary>
     [Fact]
@@ -95,7 +95,7 @@ public class SteeringTests
     }
 
     /// <summary>
-    /// **The one let go follows the one taken.** The party follows whoever is steered (the follow's
+    /// The one let go follows the one taken. The party follows whoever is steered (the follow's
     /// follow reads the selected member), so after F7 it is Christof who walks after Wilhem.
     /// </summary>
     [Fact]
@@ -127,7 +127,7 @@ public class SteeringTests
     }
 
     /// <summary>
-    /// **Control passes on when the steered one falls**: with a
+    /// Control passes on when the steered one falls: with a
     /// companion still standing the game goes on through them. And when they leave the party
     /// the same. With nobody left standing the search asks for the party's end
     /// and control stays where it was.

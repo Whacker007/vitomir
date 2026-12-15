@@ -5,16 +5,16 @@
 namespace Vitomir.Platform.Render.Windowing;
 
 /// <summary>
-/// **What a run asks of the console**, from its command line alone, a pure function tested on every OS. Both
+/// What a run asks of the console, from its command line alone, a pure function tested on every OS. Both
 /// programs are windowed (<c>WinExe</c>), so a shell gives its prompt back at once; the only tie to the terminal left was
 /// attaching to it, which wrote the game's lines after the prompt and tied the game to that console (closing it ended the game).
-/// So **a game in a window attaches to nothing** (<see cref="TextConsole.Wanted.Nothing"/>; its lines are kept in its log), and
+/// So <b>a game in a window attaches to nothing</b> (<see cref="TextConsole.Wanted.Nothing"/>; its lines are kept in its log), and
 /// only these attach to the terminal they were started from:
 ///
 /// - the dedicated host (<c>--headless-server</c>): a console window of its own, always;
 /// - the log window's viewer (<c>--log-viewer</c> first): a console window of its own, no prompt;
 /// - <c>vitomir-tools</c>' <c>--text-window</c>: the terminal, or a window of its own when there is none;
-/// - **the runs whose whole job is text**, that print and stop or run with no window (<see cref="Exe"/>, <see cref="Platform"/>):
+/// - <b>the runs whose whole job is text</b>, that print and stop or run with no window (<see cref="Exe"/>, <see cref="Platform"/>):
 ///   the terminal it was started from, when there is one.
 /// </summary>
 public static class TextRuns
@@ -31,7 +31,7 @@ public static class TextRuns
         "--sweep", "--story-sweep", "--replay-folder", "--replay-check",
         "--ui-art-list", "--ui-art-sheet", "--ui-art-cut", "--ui-art-one",
         "--install-data", "--verify-data", "--import-to", "--log-bundle",
-        "--export-gltf", "--relayout-l2", "--probes-at", "--cook-l2", "--convert-l2", "--stream-fly",
+        "--export-gltf", "--relayout-l2", "--probes-at", "--cook-l2", "--convert-l2",
     ];
 
     /// <summary>
@@ -47,7 +47,7 @@ public static class TextRuns
     ];
 
     /// <summary>
-    /// **The decision's input**: what the run asks of the console, from its command line. <paramref name="platform"/> is
+    /// The decision's input: what the run asks of the console, from its command line. <paramref name="platform"/> is
     /// <c>vitomir-platform.exe</c> (its own text runs and the module's both count).
     /// </summary>
     public static TextConsole.Wanted WantedFor(IReadOnlyList<string> args, bool platform)

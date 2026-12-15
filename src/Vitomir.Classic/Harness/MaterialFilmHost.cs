@@ -13,7 +13,7 @@ static class MaterialFilmHost
     /// What `CodexScenes.OpenMaterialFilm` is: the player's FFmpeg, looked for the first time a script
     /// asks (a mod's call; no shipped script makes one), and the film found as a story film is found
     /// (<see cref="Films.Find(GameFiles, string, bool)"/>). 1.1 hands the script's name to <c>BinkOpen</c>
-    /// as it is, so it is found from the game's folder; ours looks in <c>Video\</c> first,
+    /// as it is, so it is found from the game's folder; Vitomir's looks in <c>Video\</c> first,
     /// as for every film; 1.1's own film, never a version the launcher's Films page made larger (its picture would only be cut off). Null — no FFmpeg, <paramref name="off"/>, no file — is a film that will not
     /// open, and the call does nothing.
     /// </summary>

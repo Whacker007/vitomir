@@ -9,7 +9,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The carried torch**: a utility
+/// The carried torch: a utility
 /// item held is its own thing in the world, attached to the hand bone its `ITEM_TAG` names in the
 /// holder's motion set, and its `CARRY SPECIAL` flag (0x800) puts the holder in the `util_` motions.
 /// These pin the setter, the stance's two mode pickers, the two-handed rule

@@ -4,15 +4,15 @@
 // news into — "Christof dies.", "Quest log has been updated.", "You pickup 30 gold."
 namespace Vitomir.Engine.Ui;
 
-/// <summary>One line of the log and the colour it was written in (<c>0xAARRGGBB</c>).</summary>
-/// <param name="Colour">0 for the box's own colour, which is what an item added without one gets.</param>
+/// <summary>One line of the log and the color it was written in (<c>0xAARRGGBB</c>).</summary>
+/// <param name="Colour">0 for the box's own color, which is what an item added without one gets.</param>
 public readonly record struct Message(string Text, uint Colour);
 
 /// <summary>
 /// The status bar's message box (`sbTextbox`, `maxItems=100`). Things are
-/// **appended** to it and the box drops its oldest line when a hundred-and-first
+/// <b>appended</b> to it and the box drops its oldest line when a hundred-and-first
 /// arrives. What goes in is almost always a string-table line with its blanks filled in
-/// (<see cref="Format"/>), in one of three colours: the box's own, <b>red</b> for a death and
+/// (<see cref="Format"/>), in one of three colors: the box's own, <b>red</b> for a death and
 /// <b>yellow</b> for good news.
 /// </summary>
 public sealed class MessageLog
@@ -20,7 +20,7 @@ public sealed class MessageLog
     /// <summary>The box's `maxItems`.</summary>
     public const int MaxItems = 100;
 
-    /// <summary>The colours the engine writes with: a death and good news.</summary>
+    /// <summary>The colors the engine writes with: a death and good news.</summary>
     public const uint Own = 0, Red = 0xFFFF0000u, Yellow = 0xFFFFFF00u;
 
     readonly List<Message> lines = [];

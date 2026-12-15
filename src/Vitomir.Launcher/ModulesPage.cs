@@ -9,31 +9,32 @@ using Vitomir.Platform.Setup;
 
 namespace Vitomir.Launcher;
 
-/// <summary>One module of the game's list as the Modules page shows it: its id, whether it is on, the module (null when it is not imported or does not open, with why).</summary>
+/// <summary>One module of the game's list as the Modules page shows it: its id, whether it is enabled, and the module (null, with the reason, when it isn't imported or doesn't open).</summary>
 public sealed record ModuleView(string Id, bool On, PlayerModule? Module, string? Broken);
 
 /// <summary>
-/// **A pack whose module id is in the list already, from another source** (the import refused it as
-/// <see cref="ModuleRefusal.AlreadyThere"/>): the pack, the id, the module in the list (its name and where it came from). The launcher
-/// asks *Replace X?* and answers with <see cref="ModulesPage.StartReplace"/> or <see cref="ModulesPage.ForgetReplace"/>.
+/// A pack whose module id is already in the list, from another source (the import refused it as <see cref="ModuleRefusal.AlreadyThere"/>):
+/// the pack, the id, and the module in the list (its name and where it came from). The launcher asks <i>Replace X?</i> and answers with
+/// <see cref="ModulesPage.StartReplace"/> or <see cref="ModulesPage.ForgetReplace"/>.
 /// </summary>
 public sealed record ReplaceQuestion(string Source, string Id, string Name, string From);
 
 /// <summary>
-/// **A pack that carries code** (1.2.0, the module SDK; the import refused it as <see cref="ModuleRefusal.CarriesCode"/>, nothing written): the
-/// pack, how it was being added (its id, whether over another, the verb), its name and its assembly. The launcher asks *Add X?* and answers
-/// with <see cref="ModulesPage.StartWithCode"/> or <see cref="ModulesPage.ForgetCode"/>.
+/// A pack that carries code (since 1.2.0, the module SDK; the import refused it as <see cref="ModuleRefusal.CarriesCode"/>, and nothing was
+/// written): the pack, how it was being added (its id, whether over another module, the verb), its name and its assembly. The launcher
+/// asks <i>Add X?</i> and answers with <see cref="ModulesPage.StartWithCode"/> or <see cref="ModulesPage.ForgetCode"/>.
 /// </summary>
 public sealed record CodeQuestion(string Source, string? Id, bool Replace, string? Verb, string Name, string Assembly);
 
 /// <summary>
-/// **The Modules page's working half**: the player's modules of the Classic game **through <see cref="PlayerModuleStore"/>** (the same calls
-/// <c>vitomir-platform --setup module-…</c> makes): the game's list in the player's order, each on or off (<see cref="Toggle"/>), moved a
-/// place (<see cref="Move"/>), sorted by dependencies (<see cref="Sort"/>), removed (<see cref="Remove"/>), a pack added from a folder, a zip
-/// or a <c>.nob</c> with its progress (<see cref="StartAdd"/>, <see cref="Cancel"/>); and **the problems list**, the start's own resolution and
-/// checks (<see cref="PlayerModuleStore.Prepare"/>) made again after every change on a thread of its own (<see cref="Recheck"/>), with the
-/// acceptance of a combination's warnings (<see cref="Accept"/>). The import and the checks run on threads of their own; their ends are
-/// taken on the launcher's thread by <see cref="Poll"/>. Nothing here knows SDL or the screen.
+/// The Modules page's logic. It handles the player's modules of the Classic game <b>through <see cref="PlayerModuleStore"/></b> (the
+/// same calls <c>vitomir-platform --setup module-…</c> makes): the game's list in the player's order, each module enabled or disabled
+/// (<see cref="Toggle"/>), moved one place (<see cref="Move"/>), sorted by dependencies (<see cref="Sort"/>) or removed
+/// (<see cref="Remove"/>), and a pack added from a folder, a zip or a <c>.nob</c>, with its progress (<see cref="StartAdd"/>,
+/// <see cref="Cancel"/>). It also keeps <b>the problems list</b>: the start's own resolution and checks
+/// (<see cref="PlayerModuleStore.Prepare"/>), run again after every change on a thread of their own (<see cref="Recheck"/>), and the
+/// acceptance of a combination's warnings (<see cref="Accept"/>). The import and the checks run on threads of their own, and
+/// <see cref="Poll"/> takes their ends on the launcher's thread. Nothing here knows SDL or the screen.
 /// </summary>
 public sealed class ModulesPage
 {
@@ -48,7 +49,7 @@ public sealed class ModulesPage
     int generation;
 
     /// <param name="store">The game's player modules (the user folder's).</param>
-    /// <param name="baseFolder">The base game's files the checks read, as the game's start would take them (the imported data, else a developer's install), or null.</param>
+    /// <param name="baseFolder">The base game's files the checks read, as the game's start would find them (the imported data, or else a developer's install), or null.</param>
     /// <param name="say">The launcher's log.</param>
     public ModulesPage(PlayerModuleStore store, Func<string?> baseFolder, Action<string> say)
     {
@@ -60,24 +61,24 @@ public sealed class ModulesPage
     /// <summary>The store it works through.</summary>
     public PlayerModuleStore Store => store;
 
-    /// <summary>The game's list in the player's order, then any module imported and not listed (off).</summary>
+    /// <summary>The game's list in the player's order, followed by any module that is imported but not listed (disabled).</summary>
     public IReadOnlyList<ModuleView> Rows { get; private set; } = [];
 
     /// <summary>
-    /// The module on that keeps the game's saves in a folder of its own (its <c>module.json</c>'s <c>saves</c>; the last in the order,
-    /// as the game takes it), or null: the Folders page's "Your saves" opens that folder while it is on.
+    /// The enabled module that keeps the game's saves in a folder of its own (its <c>module.json</c>'s <c>saves</c>; the last such module
+    /// in the order, as the game takes it), or null. While it is enabled, the Folders page's "Your Saves" opens that folder.
     /// </summary>
     public PlayerModule? SavesOn => Rows.LastOrDefault(r => r.On && r.Module?.Manifest.Saves is not null)?.Module;
 
-    /// <summary>What the list's file got wrong (it does not read), or null.</summary>
+    /// <summary>What is wrong with the list's file (it can't be read), or null.</summary>
     public string? ListProblem { get; private set; }
 
-    /// <summary>The last check of the modules on (null before the first, or while none is on and nothing is wrong).</summary>
+    /// <summary>The last check of the enabled modules (null before the first, or while none is enabled and nothing is wrong).</summary>
     public ModuleStart? Start { get; private set; }
 
     /// <summary>
-    /// **Which module wins** (1.2.0, Q164; <see cref="OverrideReport"/>): made with each check, of the modules on in their order; null
-    /// before the first, while none is on, or when the base game's files are not at hand.
+    /// Which Module Wins (since 1.2.0, Q164; <see cref="OverrideReport"/>): made with each check, for the enabled modules in their order.
+    /// Null before the first check, while none is enabled, or when the base game's files aren't available.
     /// </summary>
     public OverrideReport? Overrides { get; private set; }
 
@@ -85,10 +86,10 @@ public sealed class ModulesPage
     public bool OverridesOpen { get; set; }
     public bool OverridesAll { get; set; }
 
-    /// <summary>Whether the report's lines are grouped by the module whose file or value is used (else in the order of their files).</summary>
+    /// <summary>Whether the report's lines are grouped by the module whose file or value is used (otherwise in the order of their files).</summary>
     public bool OverridesByModule { get; set; }
 
-    /// <summary>Whether the check of the modules on runs now (its result is not yet the combination's).</summary>
+    /// <summary>Whether the check of the enabled modules is running now (its result isn't yet the current combination's).</summary>
     public bool Checking { get { lock (gate) return checking is { IsCompleted: false } || checkDone is not null || stale; } }
     bool stale;
 
@@ -105,25 +106,25 @@ public sealed class ModulesPage
         }
     }
 
-    /// <summary>What the pack being imported is (its file or folder's name), while it is.</summary>
+    /// <summary>The name of the pack being imported (its file or folder's name), while one is.</summary>
     public string AddingName { get; private set; } = "";
 
-    /// <summary>What the last import or sort said, in words (the refused files listed, each with why).</summary>
+    /// <summary>The result of the last import or sort, in words (the refused files listed, each with the reason).</summary>
     public IReadOnlyList<PageLine> Result { get; private set; } = [];
 
-    /// <summary>The pack the last add found a module of its id in the list for, waiting for the player's answer (Replace or Cancel), or null.</summary>
+    /// <summary>The pack for which the last add found a module of the same id in the list, waiting for the player's answer (Replace or Cancel), or null.</summary>
     public ReplaceQuestion? ReplaceAsked { get; private set; }
 
     /// <summary>The pack the last add found to carry code, waiting for the player's answer (Add or Cancel), or null.</summary>
     public CodeQuestion? CodeAsked { get; private set; }
 
     /// <summary>
-    /// The modules whose details are open under their rows (one or several; none when the page first shows): a row's chevron or its name
-    /// opens and closes them.
+    /// The modules whose details are open under their rows (one or several; none when the page first shows). A row's chevron or its
+    /// name opens and closes them.
     /// </summary>
     public HashSet<string> Open { get; } = new(StringComparer.Ordinal);
 
-    /// <summary>The modules whose list of files not used (the program files left out at their import) is open in their details.</summary>
+    /// <summary>The modules whose list of unused files (the program files left out when they were imported) is open in their details.</summary>
     public HashSet<string> NotUsedOpen { get; } = new(StringComparer.Ordinal);
 
     /// <summary>The module being verified now (its Verify), or null.</summary>
@@ -132,18 +133,18 @@ public sealed class ModulesPage
     Action? verifyDone;
     string? verifyingId;
 
-    /// <summary>What the last Verify said, and of which module.</summary>
+    /// <summary>The result of the last Verify, and the module it was for.</summary>
     public (string Id, IReadOnlyList<PageLine> Lines)? VerifyResult { get; private set; }
 
-    /// <summary>How many changes and ends have been taken (the launcher fills its lists again when it moves).</summary>
+    /// <summary>How many changes and ends have been taken (the launcher fills its lists again when this changes).</summary>
     public int Ends { get; private set; }
 
-    /// <summary>A test's hook: told each progress report of an import on its own thread.</summary>
+    /// <summary>A test's hook: called with each progress report of an import, on the import's thread.</summary>
     internal Action<SetupProgress>? OnProgress { get; set; }
 
     // ---- the list ---------------------------------------------------------------------------------------------------------------
 
-    /// <summary>**A look**: the game's list and the imported modules read again, and the modules on checked again.</summary>
+    /// <summary>Reads the game's list and the imported modules again, and checks the enabled modules again.</summary>
     public void Refresh()
     {
         ReadList();
@@ -169,7 +170,7 @@ public sealed class ModulesPage
         Ends++;
     }
 
-    /// <summary>A module turned on or off (its checkbox); the list read and checked again.</summary>
+    /// <summary>Enables or disables a module (its checkbox), then reads and checks the list again.</summary>
     public void Toggle(string id, bool on)
     {
         if (Importing) return;
@@ -178,7 +179,7 @@ public sealed class ModulesPage
         Changed();
     }
 
-    /// <summary>A module moved a place up (<paramref name="by"/> -1) or down (+1).</summary>
+    /// <summary>Moves a module one place up (<paramref name="by"/> −1) or down (+1).</summary>
     public void Move(string id, int by)
     {
         if (Importing) return;
@@ -188,8 +189,8 @@ public sealed class ModulesPage
     }
 
     /// <summary>
-    /// **A row dropped at another place** (dragged by its handle, or moved by Alt+Up or Alt+Down): the module at <paramref name="from"/> of
-    /// the list put at <paramref name="to"/>, the others keeping their order; the list read and checked again.
+    /// Handles a row dropped at another place (dragged by its handle, or moved with Alt+Up or Alt+Down): puts the module at
+    /// <paramref name="from"/> in the list at <paramref name="to"/>, the others keeping their order, then reads and checks the list again.
     /// </summary>
     public void MoveTo(int from, int to)
     {
@@ -205,8 +206,9 @@ public sealed class ModulesPage
     }
 
     /// <summary>
-    /// **Verify** (a module's details): its files hashed against its import record (<see cref="PlayerModule.VerifyAndMark"/>) on a thread of
-    /// its own; a module whose files are not as imported is an error at every check until it is removed and added again, and said so.
+    /// Verify (in a module's details): hashes its files against its import record (<see cref="PlayerModule.VerifyAndMark"/>) on a thread
+    /// of its own. A module whose files aren't as imported is an error at every check until it is removed and added again, and the page
+    /// says so.
     /// </summary>
     public bool StartVerify(string id)
     {
@@ -227,7 +229,7 @@ public sealed class ModulesPage
                     {
                         int files = module.Record.Files.Count(f => f.In is null) + module.Record.Archives.Count;
                         VerifyResult = (id, problems.Count == 0
-                            ? [new(files == 1 ? "Verified: its file is as imported." : $"Verified: all {N(files)} files are as imported.")]
+                            ? [new(files == 1 ? "Verified: its file matches the imported copy." : $"Verified: all {N(files)} files match the imported copy.")]
                             : [new($"{N(problems.Count)} of its files {(problems.Count == 1 ? "is" : "are")} not as imported: {string.Join("; ", problems.Take(4).Select(SetupWords.Plain))}{(problems.Count > 4 ? "; ..." : "")}.", true),
                                new("Remove it and add it again from its pack.", true)]);
                         say($"modules page: verified {id}: {(problems.Count == 0 ? "as imported" : $"{problems.Count} files not as imported, marked an error until it is added again")}");
@@ -244,7 +246,7 @@ public sealed class ModulesPage
         return true;
     }
 
-    /// <summary>**Sort by dependencies**: each module after what it needs or loads after, said in a line.</summary>
+    /// <summary>Sort by Dependencies: puts each module after what it needs or loads after, and says so in a line.</summary>
     public void Sort()
     {
         if (Importing) return;
@@ -256,7 +258,7 @@ public sealed class ModulesPage
         Changed();
     }
 
-    /// <summary>A module removed (its imported copy; the pack it came from is never touched). Answers why not, or null.</summary>
+    /// <summary>Removes a module (its imported copy; the pack it came from is never touched). Returns the reason it can't, or null.</summary>
     public string? Remove(string id)
     {
         if (Importing) return "a module is being imported";
@@ -281,13 +283,13 @@ public sealed class ModulesPage
     // ---- adding a pack ----------------------------------------------------------------------------------------------------------
 
     /// <summary>
-    /// **Adds a pack** (a folder, a zip or a <c>.nob</c>) on a thread of its own: imported by <see cref="PlayerModuleStore.Add"/>, with 1.1's
-    /// own spelling of its paths when the base game's files are at hand; at its end the refused files listed with why, the documents kept
-    /// aside counted, the notes said, and the list checked again. Nothing while one runs.
+    /// Adds a pack (a folder, a zip or a <c>.nob</c>) on a thread of its own, imported by <see cref="PlayerModuleStore.Add"/>, using 1.1's
+    /// own spelling of its paths when the base game's files are available. At its end it lists the refused files with the reasons,
+    /// counts the documents set aside, reports the notes, and checks the list again. Does nothing while an import is running.
     /// </summary>
     public bool StartAdd(string source) => StartAdd(source, null, false, null);
 
-    /// <summary>**Add** (the answer to <see cref="CodeAsked"/>): the pack imported with its code (<see cref="ModuleImportOptions.AllowCode"/>).</summary>
+    /// <summary>Add (the answer to <see cref="CodeAsked"/>): imports the pack with its code (<see cref="ModuleImportOptions.AllowCode"/>).</summary>
     public bool StartWithCode()
     {
         if (CodeAsked is not { } q) return false;
@@ -296,7 +298,7 @@ public sealed class ModulesPage
         return StartAdd(q.Source, q.Id, q.Replace, q.Verb, allowCode: true);
     }
 
-    /// <summary>The code question answered Cancel: nothing changes.</summary>
+    /// <summary>Cancel, in answer to the code question: nothing changes.</summary>
     public void ForgetCode()
     {
         if (CodeAsked is not { } q) return;
@@ -306,8 +308,8 @@ public sealed class ModulesPage
     }
 
     /// <summary>
-    /// **Replace** (the answer to <see cref="ReplaceAsked"/>): the pack imported over the module of its id (<see cref="ModuleImportOptions.Replace"/>),
-    /// which keeps its place in the list and whether it is on; the files of the old copy the pack does not have are taken out.
+    /// Replace (the answer to <see cref="ReplaceAsked"/>): imports the pack over the module of the same id (<see cref="ModuleImportOptions.Replace"/>),
+    /// which keeps its place in the list and whether it is enabled. Files of the old copy that the pack doesn't have are removed.
     /// </summary>
     public bool StartReplace()
     {
@@ -317,7 +319,7 @@ public sealed class ModulesPage
         return StartAdd(q.Source, q.Id, true, "replaced");
     }
 
-    /// <summary>The Replace question answered Cancel: nothing changes.</summary>
+    /// <summary>Cancel, in answer to the Replace question: nothing changes.</summary>
     public void ForgetReplace()
     {
         if (ReplaceAsked is not { } q) return;
@@ -327,9 +329,9 @@ public sealed class ModulesPage
     }
 
     /// <summary>
-    /// **Update** (a module's details): the module added again from where it came from (its record's source: the folder, the zip or the
-    /// <c>.nob</c>), keeping its place and whether it is on; what it holds there now is taken in and anything else taken out of the copy.
-    /// Nothing when the source is not there (<see cref="UpdateBlocked"/> says so).
+    /// Update (in a module's details): adds the module again from where it came from (its record's source: the folder, the zip or the
+    /// <c>.nob</c>), keeping its place and whether it is enabled. What the source holds now is taken in, and anything else is removed from
+    /// the copy. Does nothing when the source isn't there (<see cref="UpdateBlocked"/> says so).
     /// </summary>
     public bool StartUpdate(string id)
     {
@@ -337,14 +339,14 @@ public sealed class ModulesPage
         return StartAdd(m.Record.Source, m.Id, true, "updated");
     }
 
-    /// <summary>Why a module cannot be updated from where it came from (its folder or file is not there any more), or null when it can.</summary>
+    /// <summary>Returns why a module can't be updated from where it came from (its folder or file isn't there any more), or null when it can.</summary>
     public static string? UpdateBlocked(PlayerModule m)
     {
         string source = m.Record.Source;
         bool folder = m.Record.SourceKind is "folder" or "";
         if (source.Length > 0 && (folder ? Directory.Exists(source) : File.Exists(source))) return null;
-        return folder ? $"Its folder, {source}, is not there any more: use Add a module\u2026 with its new folder."
-                      : $"Its file, {source}, is not there any more: use Add a module\u2026 with the file where it is now.";
+        return folder ? $"Folder not found: {source} - click 'Add Module\u2026' and choose its new location."
+                      : $"File not found: {source} - click 'Add Module\u2026' and choose its new location.";
     }
 
     bool StartAdd(string source, string? id, bool replace, string? verb, bool allowCode = false)
@@ -370,12 +372,12 @@ public sealed class ModulesPage
                 {
                     string? folder = baseFolder();
                     using var install = folder is null ? null : GameInstall.TryOpen(folder);
-                    var report = store.Add(source, new ModuleImportOptions { Id = id, Replace = replace, AllowCode = allowCode, By = Platform.Host.PlatformVersion.Text, Progress = reports }, install, token);
+                    var report = store.Add(source, new ModuleImportOptions { Id = id, Replace = replace, AllowCode = allowCode, By = Platform.Host.PlatformVersion.Record, Progress = reports }, install, token);
                     end = () => Added(source, report, verb, id, replace);
                 }
                 catch (OperationCanceledException)
                 {
-                    end = () => { Result = [new($"Adding {AddingName} cancelled. Add it again to carry on.", true)]; say("modules page: the import was cancelled"); };
+                    end = () => { Result = [new($"Adding {AddingName} canceled - files copied so far are kept. Click 'Add Module\u2026' and choose {AddingName} again to resume.", true)]; say("modules page: the import was cancelled"); };
                 }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or InvalidDataException or ArgumentException)
                 {
@@ -391,7 +393,7 @@ public sealed class ModulesPage
     {
         if (report.Reason == ModuleRefusal.CarriesCode && report.Asking is { Code: { } code } asking)
         {
-            // Not the command line's refusal: the launcher asks (the import ran up to reading its module.json; nothing written).
+            // Unlike the command line, which refuses, the launcher asks (the import ran up to reading the module.json; nothing was written).
             CodeAsked = new(source, id, replace, verb, asking.Name, code.Assembly);
             Result = [];
             say($"modules page: {asking.Id} carries code ({code.Assembly}): asking whether to add it");
@@ -400,7 +402,7 @@ public sealed class ModulesPage
         }
         if (report.Reason == ModuleRefusal.AlreadyThere && report.There is { } there)
         {
-            // Not the command line's refusal: the launcher asks whether to replace it (the import ran up to finding the id; nothing written).
+            // Unlike the command line, which refuses, the launcher asks whether to replace it (the import ran up to finding the id; nothing was written).
             ReplaceAsked = new(source, there.Id, there.Manifest.Name, there.Record.Source);
             Result = [];
             say($"modules page: {there.Id} is in the list already (from {there.Record.Source}): asking whether to replace it with {source}");
@@ -412,20 +414,20 @@ public sealed class ModulesPage
         var documents = report.LeftOut.Where(o => o.Class == "document").ToList();
         if (report.Module is { } now && report.There is { } was)
         {
-            // An update or a replace (or the same pack added again): what changed, in one line; the files put in by hand that went, named.
+            // An update or a replace (or the same pack added again): what changed, in one line, naming the files put in by hand that were removed.
             lines.Add(new(Changes(now, was.Record, verb ?? "updated")));
             var gone = report.Removed.Where(r => !was.Record.Files.Any(f => f.In is null && f.Path.Equals(r, StringComparison.OrdinalIgnoreCase))
                                                  && !was.Record.Archives.Any(a => a.Path.Equals(r, StringComparison.OrdinalIgnoreCase))).ToList();
             if (gone.Count > 0)
-                lines.Add(new($"Taken out of Vitomir's copy, as they are not in its {(now.Record.SourceKind is "folder" or "" ? "folder" : "file")}: "
+                lines.Add(new("Removed files that are no longer in the module: "
                               + string.Join(", ", gone.Take(6).Select(SetupWords.Plain)) + (gone.Count > 6 ? $" and {N(gone.Count - 6)} more" : "") + "."));
         }
         else if (report.Module is { } added)
-            lines.Add(new($"Added {added.Manifest.Name} {added.Manifest.Version}: on, at the end of the list."));
+            lines.Add(new($"Added {added.Manifest.Name} {added.Manifest.Version} - enabled and placed last in the load order."));
         if (report.Module is { } m)
         {
             lines.Add(new($"    {Cap(KindWords(m))}: {N(m.Record.Files.Count)} {(m.Record.Files.Count == 1 ? "file" : "files")}, {Size(m.Record.Files.Sum(f => f.Size))}", false, true));
-            if (m.Rules && report.There is null) lines.Add(new("It is a rules module: every player of a network game needs it, and saves name it."));
+            if (m.Rules && report.There is null) lines.Add(new("Rules module - required for every player in a network game. Loading a save made with it gives a warning if it's later disabled or removed."));
             int broken = m.Record.Files.Count(PlayerModuleChecks.Blocks);
             if (broken > 0) lines.Add(new($"{N(broken)} of its files cannot be read: they are listed with the problems below, and the game does not start with it on until they are fixed.", true));
             int pictures = m.Record.Files.Count(PlayerModuleChecks.IsUnreadTexture);
@@ -434,7 +436,7 @@ public sealed class ModulesPage
         else lines.Add(new($"{AddingName} was not added: {SetupWords.Plain(report.Refusal ?? "it was refused")}.", true));
         if (refused.Count > 0)
         {
-            // The count said, plainly (they were never imported: not an error); the files behind Details (D1), each in launcher.log.
+            // The count, stated plainly (they were never imported, so it isn't an error); the files are behind Details, and each is in launcher.log. [D1]
             lines.Add(new(NotUsedLine(refused.Count) + "."));
             foreach (var o in refused.Take(12)) lines.Add(new($"    {SetupWords.Plain(o.Path)}: {SetupWords.Plain(o.Why)}", false, true));
             if (refused.Count > 12) lines.Add(new($"    and {N(refused.Count - 12)} more (each named in launcher.log)", false, true));
@@ -449,7 +451,7 @@ public sealed class ModulesPage
         Changed();
     }
 
-    /// <summary>Cancels the running import (the next add of the same pack carries on from there).</summary>
+    /// <summary>Cancels the running import (the next add of the same pack continues from there).</summary>
     public void Cancel()
     {
         lock (gate) cancelAdd?.Cancel();
@@ -467,8 +469,8 @@ public sealed class ModulesPage
     // ---- the problems list ----------------------------------------------------------------------------------------------------------
 
     /// <summary>
-    /// **The modules on checked again**, as a start checks them, on a thread of its own (an earlier check still running is cancelled and its
-    /// result dropped); its end taken by <see cref="Poll"/>. Not while a pack is imported (its end checks again).
+    /// Checks the enabled modules again, as a start checks them, on a thread of its own (an earlier check still running is canceled and
+    /// its result dropped); <see cref="Poll"/> takes its end. Not while a pack is being imported (the import's end checks again).
     /// </summary>
     public void Recheck()
     {
@@ -478,7 +480,7 @@ public sealed class ModulesPage
             cancelCheck?.Cancel();
             if (!Rows.Any(r => r.On) && ListProblem is null)
             {
-                // None on: nothing to check, and the game plays as 1.1 made it (no thread, no wait).
+                // With none enabled there is nothing to check, and the game plays as 1.1 made it (no thread, no wait).
                 ++generation;
                 checking = null;
                 checkDone = null;
@@ -530,8 +532,8 @@ public sealed class ModulesPage
     }
 
     /// <summary>
-    /// **Play anyway with these**: the warnings of the combination on accepted (kept with the modules' versions and hashes; any change asks
-    /// again). Answers why not, or null.
+    /// Play Anyway: accepts the warnings of the enabled combination (kept with the modules' versions and hashes, so any change asks again).
+    /// Returns the reason it can't, or null.
     /// </summary>
     public string? Accept()
     {
@@ -544,7 +546,7 @@ public sealed class ModulesPage
         return null;
     }
 
-    /// <summary>Why Play cannot start the game with the modules on now, or null when it can.</summary>
+    /// <summary>Returns why Play can't start the game with the enabled modules now, or null when it can.</summary>
     public string? PlayBlocked()
     {
         if (Importing) return "Unavailable while a module is being imported.";
@@ -552,16 +554,16 @@ public sealed class ModulesPage
         if (Start is not { } s) return null;
         int errors = s.Errors.Count(), warnings = s.Warnings.Count();
         if (errors > 0) return $"The enabled modules have {N(errors)} {(errors == 1 ? "error" : "errors")}, so the game does not start with them: fix {(errors == 1 ? "it" : "them")} or turn those modules off (the problems are listed below and on the Modules page).";
-        if (warnings > 0 && !s.Accepted) return $"The enabled modules have {N(warnings)} {(warnings == 1 ? "warning" : "warnings")} not accepted for this combination: select Play anyway with these, or change the modules.";
+        if (warnings > 0 && !s.Accepted) return $"The enabled modules have {N(warnings)} {(warnings == 1 ? "warning" : "warnings")} not accepted for this combination - click 'Play Anyway', or change the modules.";
         return null;
     }
 
-    /// <summary>Whether the combination on has warnings the player can accept now (no error, not accepted yet, checked).</summary>
+    /// <summary>Whether the enabled combination has warnings the player can accept now (no errors, not accepted yet, and checked).</summary>
     public bool CanAccept => !Importing && !Checking && Start is { } s && !s.Errors.Any() && s.Warnings.Any() && !s.Accepted;
 
     // ---- the end of a step ----------------------------------------------------------------------------------------------------------
 
-    /// <summary>**An import's or a check's end taken** on the launcher's thread. Answers whether one ended.</summary>
+    /// <summary>Takes an import's or a check's end on the launcher's thread. Returns whether one ended.</summary>
     public bool Poll()
     {
         Action? add, check, verified;
@@ -582,7 +584,7 @@ public sealed class ModulesPage
         return true;
     }
 
-    /// <summary>Waits for the running import and check and takes their ends (tests, the launcher's scripted steps).</summary>
+    /// <summary>Waits for the running import and check, and takes their ends (for tests and the launcher's scripted steps).</summary>
     public void Wait(TimeSpan? within = null)
     {
         var until = DateTime.UtcNow + (within ?? TimeSpan.FromMinutes(15));
@@ -603,8 +605,8 @@ public sealed class ModulesPage
     // ---- the words ----------------------------------------------------------------------------------------------------------------
 
     /// <summary>
-    /// **What an update or a replace changed**, in one line: <c>Texturemod updated: 12 files (1 changed, 1 new).</c>, or <c>…: 12 files, none
-    /// changed.</c>; by each file's path and SHA-256 against the record it had.
+    /// Returns what an update or a replace changed, in one line: <c>Texturemod updated: 12 files (1 changed, 1 new).</c>, or <c>…: 12 files,
+    /// none changed.</c>, comparing each file's path and SHA-256 with the record the module had.
     /// </summary>
     public static string Changes(PlayerModule now, ModuleRecord was, string verb)
     {
@@ -633,11 +635,11 @@ public sealed class ModulesPage
 
     static string Cap(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
 
-    /// <summary>A module's kinds as the page says them: <c>look, interface</c>, and <c>rules</c> when it is a rules module.</summary>
+    /// <summary>Returns a module's kinds as the page shows them: <c>look, interface</c>, and <c>rules</c> when it is a rules module.</summary>
     public static string KindWords(PlayerModule m) =>
         PackKindWords.Words(m.Kinds) + (m.Rules ? m.RulesByActions && !PackKindWords.IsRules(m.Kinds) ? "; rules (its interface opens the vault or advancement)" : "; rules" : "");
 
-    /// <summary>What a module needs, loads after and cannot be played with, as one line (empty when nothing).</summary>
+    /// <summary>Returns what a module needs, loads after and can't be played with, as one line (empty when there is nothing).</summary>
     public static string Needs(PlayerModuleManifest m)
     {
         var parts = new List<string>();
@@ -650,8 +652,8 @@ public sealed class ModulesPage
     }
 
     /// <summary>
-    /// **A module's details**: its description, where it came from and when, its files by kind, the models its textures were made for and
-    /// what its author says fits, its interface bindings, the documents kept aside and what was refused.
+    /// Returns a module's details: its description, where it came from and when, its files by kind, the models its textures were made
+    /// for and what its author says fits, its interface bindings, the documents set aside, and what was refused.
     /// </summary>
     public static IReadOnlyList<PageLine> Details(ModuleView row)
     {
@@ -677,16 +679,16 @@ public sealed class ModulesPage
             lines.Add(new($"{what}: {N(of.Count)} {(of.Count == 1 ? "file" : "files")}, {Size(of.Sum(f => f.Size))} ({string.Join(", ", folders)})."));
         }
         if (m.Record.Archives.Count > 0) lines.Add(new($"Archives kept whole: {string.Join(", ", m.Record.Archives.Select(a => a.Path))}."));
-        // Each line only when it says something (H3).
+        // Each line only when it has something to say. [H3]
         if (Needs(man) is { Length: > 0 } needs) lines.Add(new(needs));
         if (man.MadeFor is { Count: > 0 } bases)
             lines.Add(new("Made for: " + string.Join(", ", bases.Select(b => b == Platform.Modules.AssetId.OneOne ? "1.1's models" : $"{b}'s models")) + "."));
         if (man.Fits.Count > 0)
             lines.Add(new("Fits, by its author: " + string.Join("; ", man.Fits.Select(f => f.Value is null ? $"every file with {f.Key}'s models" : $"{N(f.Value.Count)} files with {f.Key}'s models")) + "."));
-        // Its code (1.2.0, the module SDK): said plainly, as the import said it.
+        // Its code (since 1.2.0, the module SDK), described plainly, as the import described it.
         if (man.Code is { } code)
             lines.Add(new($"Code: {code.Assembly}, built for the module SDK {code.Sdk}. It runs with your rights on this PC: keep only modules from people you trust."));
-        // Its scripts (1.2.0): how many, and the sandbox they run in.
+        // Its scripts (since 1.2.0): how many, and the sandbox they run in.
         if (m.Scripts)
         {
             int scripts = m.Record.Code.Count(c => c.Path.StartsWith(Platform.PlayerModules.PlayerModule.ScriptsFolderName + "/", StringComparison.OrdinalIgnoreCase));
@@ -716,16 +718,16 @@ public sealed class ModulesPage
         return lines;
     }
 
-    /// <summary>The files a pack carried that its import left out (program files: modules carry data only), each with why.</summary>
+    /// <summary>Returns the files a pack carried that its import left out (program files, since modules carry only data), each with the reason.</summary>
     public static IReadOnlyList<(string Path, string Why)> NotUsed(PlayerModule m) =>
         [.. m.Record.LeftOut.Where(o => o.Class is "code" or "program").Select(o => (SetupWords.Plain(o.Path), SetupWords.Plain(o.Why)))];
 
-    /// <summary>The folded line of a module's files not used: <c>58 files not used (program files Vitomir does not run)</c>.</summary>
+    /// <summary>Returns the folded line for a module's unused files: <c>58 files not used (program files Vitomir does not run)</c>.</summary>
     public static string NotUsedLine(int count) => $"{N(count)} {(count == 1 ? "file" : "files")} not used (program files Vitomir does not run)";
 
     /// <summary>
-    /// **The list of a module's files not used**, opened from its folded line: first, plainly, that they were never imported (its folder
-    /// holds only its data), so there is nothing to clean; then each file and why, the first 40 and how many more.
+    /// Returns the list of a module's unused files, opened from its folded line: first, plainly, that they were never imported (the
+    /// module's folder holds only its data), so there is nothing to clean up; then each file with the reason, the first 40 and how many more.
     /// </summary>
     public static IReadOnlyList<PageLine> NotUsedLines(PlayerModule m)
     {
@@ -738,7 +740,7 @@ public sealed class ModulesPage
     }
 
     /// <summary>
-    /// **One problem as the page says it**: its level's word and the module, what is wrong, the files it is about (the first three and how
+    /// One problem as the page shows it: its level's word and the module, what is wrong, the files it concerns (the first three and how
     /// many more), and what to do in the page's words (the command line's hints left out).
     /// </summary>
     /// <summary>One line of the page's override report: a module's count, a file's or an entry's sequence (in the caution style when two
@@ -746,10 +748,11 @@ public sealed class ModulesPage
     public readonly record struct OverrideRow(string Text, bool Caution = false, bool Head = false);
 
     /// <summary>
-    /// **The override report's lines in the page's words** (by the names the list shows): each module's count first, then the lines,
-    /// the clashes alone unless <paramref name="all"/>: <c>misc/effects.ned [effect ef_spider2] v1: 1.1, then Age of Redemption's
-    /// whole file, then Spider Tweak sets -3. Used: Spider Tweak's.</c> In the order of their files, or <paramref name="byModule"/>
-    /// grouped under the module used, in the load order (the lowest, which wins most, last), each group headed with its count.
+    /// Returns the override report's lines in the page's words (using the names the list shows): each module's count first, then the
+    /// lines, only the clashes unless <paramref name="all"/>: <c>misc/effects.ned [effect ef_spider2] v1: 1.1, then Age of Redemption's
+    /// whole file, then Spider Tweak sets -3. Used: Spider Tweak's.</c> They come in the order of their files, or with
+    /// <paramref name="byModule"/> grouped under the module used, in load order (the module lowest in the list, which wins most, comes last), each group
+    /// headed with its count.
     /// </summary>
     public static IReadOnlyList<OverrideRow> OverrideLines(OverrideReport report, IReadOnlyList<PlayerModule> order, bool all,
                                                          IReadOnlyDictionary<string, string>? names = null, bool byModule = false)
@@ -795,7 +798,7 @@ public sealed class ModulesPage
         return rows;
     }
 
-    /// <summary>The report's one line, above it: how many clashes, or none.</summary>
+    /// <summary>Returns the report's one-line summary above it: how many clashes, or none.</summary>
     public static string OverridesLine(OverrideReport report)
     {
         int clashes = report.Lines.Count(l => l.Clash || l.Steps.Any(s => !s.Used));
@@ -805,7 +808,7 @@ public sealed class ModulesPage
 
     public static (string Head, string Files, string ToDo) Words(PlayerModuleProblem p, IReadOnlyDictionary<string, string>? names = null)
     {
-        // The modules by the names the list shows them by (one term per idea); a module not added keeps its id.
+        // The modules by the names the list shows (one term per idea); a module that wasn't added keeps its id.
         string Named(string text)
         {
             if (names is null) return text;
@@ -817,24 +820,24 @@ public sealed class ModulesPage
         string who = p.Module.Length > 0 ? Named(p.Module) : "the modules";
         if (p.Kind == "added")
         {
-            // Files put into Vitomir's copy by hand: one problem of the module's, every file named (up to eight), in plain words (ours).
+            // Files put into Vitomir's copy by hand: one problem for the module, naming every file (up to eight), in plain words (Vitomir's own).
             var put = p.Files.Count > 0 ? p.Files : [p.File];
             string listed = string.Join(", ", put.Take(8).Select(SetupWords.Plain)) + (put.Count > 8 ? $" and {N(put.Count - 8)} more" : "");
-            return ($"{level}: {who} has files Vitomir did not add.",
-                    $"{(put.Count == 1 ? "This file was" : "These files were")} put into Vitomir's copy of the module by hand: {listed}. "
-                    + "Vitomir plays only what it added, so it can check a module is the same on every machine.",
-                    $"To do: put {(put.Count == 1 ? "the file" : "the files")} in the module's own folder and select Update, or turn the module off.");
+            return ($"{level}: {who} has files that Vitomir didn't import.",
+                    $"{(put.Count == 1 ? "This file was" : "These files were")} added to Vitomir's copy of the module by hand: {listed}. "
+                    + "Vitomir only uses files it imported itself, so it can confirm the module is identical on every player's machine.",
+                    $"To do: move {(put.Count == 1 ? "the file" : "the files")} into the module's own folder and click 'Update', or disable the module.");
         }
         string text = Named(SetupWords.Plain(p.Text));
         string files = p.Files.Count > 1
             ? string.Join(", ", p.Files.Take(3)) + (p.Files.Count > 3 ? $" and {N(p.Files.Count - 3)} more" : "")
             : p.File;
         string todo = Named(p.PageToDo);
-        // "Error: Story Bits needs …" where the check says "it needs …" (H5); another "it" may be a file's, so it stays.
+        // "Error: Story Bits needs …" where the check says "it needs …"; another "it" may be a file's, so it stays. [H5]
         string head = text.StartsWith("it needs ", StringComparison.Ordinal) ? $"{level}: {who} {text[3..]}." : $"{level}: {who}: {text}.";
         return (head, files.Length > 0 ? "Files: " + SetupWords.Plain(files) : "", todo.Length > 0 ? "To do: " + SetupWords.Plain(todo) + "." : "");
     }
 
-    /// <summary>A size as the page says it: <c>755 MB</c>, <c>1.3 GB</c>, <c>under 0.1 MB</c> (never <c>0.0 MB</c>).</summary>
+    /// <summary>Returns a size as the page shows it: <c>755 MB</c>, <c>1.3 GB</c>, <c>under 0.1 MB</c> (never <c>0.0 MB</c>).</summary>
     public static string Size(long bytes) => bytes > 0 && bytes < 100_000 ? "under 0.1 MB" : SetupWords.Size(bytes);
 }

@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- The platform: the mechanics every game module on it shares —
-       time, the world and its entities, space and collision, bodies and movement, cameras and the
-       reticle as maths, input actions and the tape, animation posed in the simulation, assets,
-       configuration, traces. It knows nothing of SDL, of a GPU, of any module, or of the old engine
+       time, the world and its entities, the levels' space and collision, navigation, assets, configuration,
+       the saves, the sound, the network, the films, traces. (A game's own bodies, combat, control, animation,
+       perception, powers and cameras are its own module's.) It knows nothing of SDL, of a GPU, of any module, or of the old engine
        (Vitomir.Engine, Vitomir.Render, Vitomir.Scripting, vitomir-tools): PlatformBoundaryTests keeps it so.
        It reads files through Vitomir.Formats, which it shares with the faithful game and which
        changes only by addition. -->
@@ -11,6 +11,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Vitomir.Platform.Api\Vitomir.Platform.Api.csproj" />
     <ProjectReference Include="..\Vitomir.Formats\Vitomir.Formats.csproj" />
     <!-- The logging API only (ILogger); the sinks are the program's. -->
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />

@@ -8,7 +8,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **"This character is currently busy, can't issue new orders now."**. The one line an
+/// "This character is currently busy, can't issue new orders now.". The one line an
 /// order writes to the message box itself: the attack on a thing, on a point
 /// and the cast refuse a busy, dead or held character, and when that character is the one
 /// being steered and the game is paused they say so first (<see cref="PausedOrders"/>). Unpaused, or
@@ -31,7 +31,7 @@ public class PausedOrderTests
 
     const string Busy = "This character is currently busy, can't issue new orders now.";
 
-    /// <summary>Paused, a busy Christof's click on a monk, on the floor and with a discipline each say it once, in the box's own grey.</summary>
+    /// <summary>Paused, a busy Christof's click on a monk, on the floor and with a discipline each say it once, in the box's own gray.</summary>
     [Fact]
     public void Paused_a_busy_Christof_is_told_he_cannot_take_orders()
     {

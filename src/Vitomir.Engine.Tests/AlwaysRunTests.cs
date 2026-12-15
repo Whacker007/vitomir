@@ -7,7 +7,7 @@ using Vitomir.Engine.Vfs;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Always run** (ours). Driving is Vitomir's own, so its run rule is argued rather
+/// Always run (Vitomir's own). Driving is Vitomir's own, so its run rule is argued rather
 /// than copied from 1.1: the run key (either Shift) runs and nothing walks — and with the Gameplay screen's
 /// <i>always run</i> on, nothing held runs and the run key walks, which is, in effect, inverting
 /// it. It is an Options setting (<see cref="GameOptions.AlwaysRun"/>), off by default, kept in

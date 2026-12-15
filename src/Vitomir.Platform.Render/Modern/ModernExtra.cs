@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Modern/ModernExtra.cs at b4185ef, reworked for the platform.
+// Adapted from the earlier build's modern renderer (its ModernExtra.cs), reworked for the platform; the only copy since 2.0 (the tools draw with it too).
 using System.Numerics;
 using SDL;
 using static SDL.SDL3;
@@ -8,14 +8,14 @@ using static SDL.SDL3;
 namespace Vitomir.Platform.Render.Modern;
 
 /// <summary>
-/// **Ours.** Geometry the modern renderer draws beside its <see cref="ModernScene"/> that changes from
-/// frame to frame: 1.1's characters and things in a cell level (<see cref="CellThingPass"/> fills it).
+/// Vitomir's own. Geometry the modern renderer draws beside its <see cref="ModernScene"/> that changes from
+/// frame to frame: the people (<c>CharacterPass</c> fills it).
 /// It is drawn into the sun's shadow cascades (so it casts), into the depth-and-normal prepass (so
 /// ambient occlusion and the shading pass's depth test see it) and into the surfaces with the same
 /// physically based shader, lights and haze as the world; the renderer's tone mapping and grade then
 /// treat it as the world. Blended surfaces are not drawn here: whoever fills it keeps those.
 /// <para>One vertex buffer and one index buffer in <see cref="ModernVertex"/>'s layout, in world
-/// space, written again each frame with <see cref="Upload"/>; a draw per batch with its own base-colour
+/// space, written again each frame with <see cref="Upload"/>; a draw per batch with its own base-color
 /// texture (sRGB, with mips) and its own constant roughness, metalness and reflectance. Textures a
 /// material lacks are the white and flat-normal stand-ins.</para>
 /// </summary>
@@ -23,7 +23,7 @@ internal sealed unsafe class ModernExtra : IDisposable
 {
     /// <summary>
     /// One draw: its indices in <see cref="Indices"/>, its world box (for culling against the view and
-    /// each cascade), its base-colour texture (an index from <see cref="AddTexture"/>), the alpha
+    /// each cascade), its base-color texture (an index from <see cref="AddTexture"/>), the alpha
     /// below which a cut-out drops a pixel (negative for none), whether both faces are drawn, and the
     /// surface's constant roughness, metalness and dielectric reflectance (KHR_materials_specular's factor),
     /// and which passes draw it (the first-person body's hidden head and neck cast a shadow and are not seen).
@@ -46,7 +46,7 @@ internal sealed unsafe class ModernExtra : IDisposable
         /// <see cref="Metallic"/> alone, no occlusion; 1.1's parts).
         /// </summary>
         public int Orm { get; init; } = -1;
-        /// <summary>The base colour's factor (linear; its alpha scales the cut-out's), white for 1.1's parts.</summary>
+        /// <summary>The base color's factor (linear; its alpha scales the cut-out's), white for 1.1's parts.</summary>
         public Vector4 BaseColorFactor { get; init; } = Vector4.One;
         /// <summary>The normal map's scale (glTF's <c>normalTexture.scale</c>), 1 by default.</summary>
         public float NormalScale { get; init; } = 1f;
@@ -88,7 +88,7 @@ internal sealed unsafe class ModernExtra : IDisposable
     }
 
     /// <summary>
-    /// A texture (RGBA8, rows as the texture coordinates expect them), with its mips; answers its index. A base colour is sRGB;
+    /// A texture (RGBA8, rows as the texture coordinates expect them), with its mips; returns its index. A base color is sRGB;
     /// A data map (a normal or an occlusion-roughness-metal map) is linear (<paramref name="srgb"/> false).
     /// </summary>
     public int AddTexture(int width, int height, byte[] rgba, bool srgb = true)
@@ -99,7 +99,7 @@ internal sealed unsafe class ModernExtra : IDisposable
         return textures.Count - 1;
     }
 
-    /// <summary>A texture with its mip levels given (a cut-out's coverage-keeping mips); answers its index.</summary>
+    /// <summary>A texture with its mip levels given (a cut-out's coverage-keeping mips); returns its index.</summary>
     public int AddTextureLevels(int width, int height, byte[][] levels, bool srgb)
     {
         var up = new ModernDevice.Uploader(gpu);
@@ -108,7 +108,7 @@ internal sealed unsafe class ModernExtra : IDisposable
         return textures.Count - 1;
     }
 
-    /// <summary>A draw's base colour: its texture through the repeating, anisotropic sampler.</summary>
+    /// <summary>A draw's base color: its texture through the repeating, anisotropic sampler.</summary>
     public SDL_GPUTextureSamplerBinding BaseColour(int texture) => new()
     {
         texture = texture >= 0 && texture < textures.Count ? (SDL_GPUTexture*)textures[texture] : white, sampler = sampler,

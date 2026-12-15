@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The recipes (ours): for each pane put in our lettering, what comes off 1.1's art, where our words go and what
+// The recipes (Vitomir's own): for each pane put in Vitomir's lettering, what comes off 1.1's art, where Vitomir's words go and what
 // else changes. Every number here is a place on 1.1's own art, measured off the player's copy in the stills of;
 // rows of the pane's picture run down from its top.
 using Vitomir.Formats;
@@ -12,8 +12,8 @@ public static partial class MenuLettering
     // ---- the Options screen ---------------------------------------------------------------------------------------
 
     /// <summary>
-    /// The Options screen's rows (ours): 1.1's five and two of ours — **keybinds** under controls (<i>"Add a
-    /// 'keybinds' option below controls on the options menu"</i>) and **fixes** above done — in that order, their
+    /// The Options screen's rows (ours): 1.1's five and two of ours — <b>keybinds</b> under controls (<i>"Add a
+    /// 'keybinds' option below controls on the options menu"</i>) and <b>fixes</b> above done — in that order, their
     /// buttons' names beside them.
     /// </summary>
     public static readonly (string Word, string Button)[] OptionsRows =
@@ -24,7 +24,7 @@ public static partial class MenuLettering
 
     /// <summary>
     /// The rows' baselines: the first where 1.1 has *game* (its button at 341, the word 11.5 over the button's foot),
-    /// the rest **35 apart** (evenly; 1.1's five are about 40.5 apart). At 35 the window's lower crossbar (sheet
+    /// the rest <b>35 apart</b> (evenly; 1.1's five are about 40.5 apart). At 35 the window's lower crossbar (sheet
     /// 167) falls between fixes and done, not through a word.
     /// </summary>
     public const float OptionsFirst = 352.5f, OptionsPitch = 35f, OptionsMiddle = 320.5f;
@@ -70,7 +70,7 @@ public static partial class MenuLettering
         art.Fill(crossbar, upright: 0.05f, steps: 800);
         art.Commit("lettered/options");
 
-        // The buttons: 1.1's five moved to their rows and stripped of their pictures, ours added, a word on each.
+        // The buttons: 1.1's five moved to their rows and stripped of their pictures, Vitomir's added, a word on each.
         for (int row = 0; row < OptionsRows.Length; row++)
         {
             var (word, name) = OptionsRows[row];
@@ -103,7 +103,7 @@ public static partial class MenuLettering
     // ---- the Gameplay screen --------------------------------------------------------------------------------------
 
     /// <summary>
-    /// The Gameplay screen's bars (ours): 1.1's two and ours on bars like theirs, 25 apart, each with its box at the
+    /// The Gameplay screen's bars (Vitomir's own): 1.1's two and Vitomir's on bars like theirs, 25 apart, each with its box at the
     /// bar's right end (1.1's: 435,381 and 435,356) — and the panel lengthened by two of its own bars to hold them.
     /// </summary>
     public static readonly (string Word, string Box, int BoxY)[] GameplayRows =
@@ -118,7 +118,7 @@ public static partial class MenuLettering
     /// </summary>
     public const float BarMiddle = 312f, GameplayBarCentre = 7.5f, ControlBarCentre = 8f;
 
-    /// <summary>The middle of a title plate's dark inside (rows 13 to 27 of the picture on every Options sub-screen and on our pages).</summary>
+    /// <summary>The middle of a title plate's dark inside (rows 13 to 27 of the picture on every Options sub-screen and on Vitomir's pages).</summary>
     public const float PlateCentre = 459.5f;
 
     static void Gameplay(UiAssets assets, NuiPane nui)
@@ -187,12 +187,12 @@ public static partial class MenuLettering
         CancelOkWords(nui, "opconcancelbutton", "opconokbutton");
     }
 
-    // ---- our two pages ----------------------------------------------------------------------------------------------
+    // ---- Vitomir's two pages ----------------------------------------------------------------------------------------------
 
     /// <summary>
-    /// The Fixes page and the key page (ours, on the load screen's frame): the load screen's title plate's words
+    /// The Fixes page and the key page (Vitomir's own, on the load screen's frame): the load screen's title plate's words
     /// (*load game*) taken off it in place of the console line laid over it, 1.1's Cancel and OK taken off the tiles,
-    /// the title, Cancel and OK — and the key page's defaults — in our words. The key page's three are centred under
+    /// the title, Cancel and OK — and the key page's defaults — in Vitomir's words. The key page's three are centered under
     /// its list, evenly apart; the Fixes page's two stay where every sub-screen has them.
     /// </summary>
     static void OurPage(UiAssets assets, NuiPane nui, string title, string titleBox, string? defaults)
@@ -223,7 +223,7 @@ public static partial class MenuLettering
     /// <summary>The space between the key page's three words.</summary>
     public const float KeysGap = 36f;
 
-    /// <summary>The key page's three words, defaults, cancel and ok, centred under the list (its middle, 320), <see cref="KeysGap"/> apart.</summary>
+    /// <summary>The key page's three words, defaults, cancel and ok, centered under the list (its middle, 320), <see cref="KeysGap"/> apart.</summary>
     public static IEnumerable<(string Button, string Word, float Middle)> KeysRow(string defaults, string cancel, string ok)
     {
         (string, string)[] row = [(defaults, "defaults"), (cancel, "cancel"), (ok, "ok")];

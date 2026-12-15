@@ -39,7 +39,7 @@ public sealed class ExplosionSystem
 
     /// <summary>
     /// The engine's <c>rand()</c> as the explosions draw it — a CREATE's chance, random offsets and
-    /// distance. **Ours: a stream of its own**, as the particles have, so a
+    /// distance. <b>Vitomir's own: a stream of its own</b>, as the particles have, so a
     /// blast's smoke never changes a fight's rolls in a test.
     /// </summary>
     public Ai.Rng Rand { get; } = Ai.Chance.Game?.Explosions ?? new(1);   // a game's: the launch's, carried on
@@ -169,7 +169,7 @@ public sealed class ExplosionSystem
 
     /// <summary>
     /// A pulse of damage when one is due (a max damage, a pulse clock, and the clock past
-    /// it — **strictly**), the clock moved on by the pulse; then, if the next event is due, the
+    /// it — <b>strictly</b>), the clock moved on by the pulse; then, if the next event is due, the
     /// events.
     /// </summary>
     public void Tick(Explosion e, int now, Ai.Rng damageRng)
@@ -298,7 +298,7 @@ public sealed class ExplosionSystem
         }
     }
 
-    /// <summary>Whether a thing has a render model, which the model events need.</summary>
+    /// <summary>Returns whether a thing has a render model, which the model events need.</summary>
     static bool HasModel(WorldThing thing) => thing.Model.Length > 0 || thing.Scene.Model is not null;
 
     /// <summary>
@@ -307,9 +307,9 @@ public sealed class ExplosionSystem
     /// <list type="number">
     /// <item>the offset, each flagged axis scaled by <c>1 − 2 × rand01</c> (x, y, z in that order,
     /// one draw each), then the distance, if flagged, by <c>rand01</c>;</item>
-    /// <item>the offset normalised (a zero offset stays zero), turned by the explosion's matrix
+    /// <item>the offset normalized (a zero offset stays zero), turned by the explosion's matrix
     /// and taken out that distance from its position;</item>
-    /// <item>made there with the explosion's own orientation. An explosion with an owner **fires**
+    /// <item>made there with the explosion's own orientation. An explosion with an owner <b>fires</b>
     /// it — owned, so a fireball's spray is still the caster's — and a template that is
     /// not a projectile is made, unmade and then made plainly; one with no owner makes it
     /// plainly;</item>
@@ -345,7 +345,7 @@ public sealed class ExplosionSystem
 
     /// <summary>
     /// A shot's muzzle flash (from `FireWeapon` after the use
-    /// noise): the attack's `WEAPON_MUZZLEFLASH` made at the muzzle with **the shooter's**
+    /// noise): the attack's `WEAPON_MUZZLEFLASH` made at the muzzle with <b>the shooter's</b>
     /// orientation (the owner's matrix is copied and puts the shot's translation in it), not
     /// owned by anybody, and flagged `NO NET SYNCH`. A weapon nobody holds, or whose holder is out of
     /// the world, makes none. Every firearm names one and they are all explosions

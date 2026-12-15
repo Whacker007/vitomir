@@ -7,7 +7,7 @@ using Vitomir.Platform.PlayerModules;
 namespace Vitomir.Platform.Host.Tests;
 
 /// <summary>
-/// **The player's modules through the platform's program** (a process a run, <c>VITOMIR_USERDATA</c> a folder of the test's own, packs
+/// The player's modules through the platform's program (a process a run, <c>VITOMIR_USERDATA</c> a folder of the test's own, packs
 /// made by the test): the setup's module steps (added, code and program files refused and named, listed, checked, accepted, the
 /// command line's mistakes); a game's start refused for an error (exit code 7) and for warnings not accepted (8), and played once
 /// they are; a made-up texture pack drawn in a still, and turned off changing nothing; a save naming its rules modules, and its load
@@ -230,9 +230,17 @@ public sealed class PlayerModuleStartTests : IDisposable
         Assert.True(code == 0, $"exit {code}\n{log}\n{output}");
         Assert.Contains("player module: story-bits 0.0.0 (world, a rules module):", output);
         string save = Path.Combine(User, "Modules", "classic", "Saves", "SPM.vsave");
-        // The save's header (a zip of readable parts; save.jsonc is the header), read as text: this program's tests do not reference the engine.
+        // The save's header (a zip of readable parts; the Classic module's section save.jsonc is the header, under the platform's
+        // manifest), read as text: this program's tests do not reference the engine.
         using (var zip = System.IO.Compression.ZipFile.OpenRead(save))
-        using (var reader = new StreamReader(zip.GetEntry("save.jsonc")!.Open()))
+        {
+            var manifest = Vitomir.Platform.Saves.SaveManifest.Read(new StreamReader(zip.GetEntry("platform.jsonc")!.Open()).ReadToEnd());
+            Assert.Equal("classic", manifest.Game);
+            Assert.Contains(manifest.Modules, m => m.Id == "classic");
+            Assert.Contains(manifest.Sections, s => s.Name == "classic:save" && s.Owner == "classic");
+        }
+        using (var zip = System.IO.Compression.ZipFile.OpenRead(save))
+        using (var reader = new StreamReader(zip.GetEntry("sections/classic/save.jsonc")!.Open()))
         using (var json = System.Text.Json.JsonDocument.Parse(reader.ReadToEnd(), new System.Text.Json.JsonDocumentOptions { CommentHandling = System.Text.Json.JsonCommentHandling.Skip, AllowTrailingCommas = true }))
         {
             var mods = json.RootElement.EnumerateObject().Single(p => p.Name.Equals("mods", StringComparison.OrdinalIgnoreCase)).Value;

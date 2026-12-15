@@ -51,7 +51,7 @@ public class DestroyTalkSteerTests
     }
 
     /// <summary>
-    /// **Destroying the one being talked to ends the conversation** (the conversation's partner against the
+    /// Destroying the one being talked to ends the conversation (the conversation's partner against the
     /// GUID, then the abort): the teardown, and `convended(id, aborted = true, code)` to a
     /// script that asked for callbacks.
     /// </summary>
@@ -85,7 +85,7 @@ public class DestroyTalkSteerTests
     }
 
     /// <summary>
-    /// **Destroying the steered one passes control on**: to the next
+    /// Destroying the steered one passes control on: to the next
     /// member standing — and destroying a member nobody is steering changes nothing.
     /// </summary>
     [Fact]

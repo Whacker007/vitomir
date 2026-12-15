@@ -34,7 +34,7 @@ public class ApproachTests
     }
 
     /// <summary>
-    /// The gold bag on the table in the first monastery. **Three** of the level's four gold bags
+    /// The gold bag on the table in the first monastery. <b>Three</b> of the level's four gold bags
     /// are on the floor and one is not, and the one that is not is the point — so it is selected by
     /// that rather than by name, which also means the test says out loud what it is about.
     /// </summary>
@@ -163,11 +163,11 @@ public class ApproachTests
     }
 
     /// <summary>
-    /// **The approach keeps the surface it found on the target** (the thing's surface; the
+    /// The approach keeps the surface it found on the target (the thing's surface; the
     /// A comparison with 1.1's gap): the first approach to a bag out of the ray's reach finds the floor
     /// beside it by the ladder's later rungs, and every one after that takes the first rung — that floor, at
-    /// **the bag's own x and y**, at the floor's height there. The bag moved, the kept
-    /// surface goes (ours: what the engine's upkeep of the pointer comes to).
+    /// <b>the bag's own x and y</b>, at the floor's height there. The bag moved, the kept
+    /// surface goes (Vitomir's own: what the engine's upkeep of the pointer comes to).
     /// </summary>
     [Fact]
     public void Later_approaches_aim_under_the_target_on_the_surface_the_first_one_found()
@@ -220,7 +220,7 @@ public class ApproachTests
         bag.Position = player.Thing.Position with { Z = player.Thing.Position.Z + 500f };
 
         // Directly overhead: the first rung fails and there is no direction to step back in. The
-        // engine normalises a zero vector here and gets NaNs; Vitomir answers "nowhere" instead,
+        // engine normalizes a zero vector here and gets NaNs; Vitomir answers "nowhere" instead,
         // which is the same refusal without the arithmetic.
         Assert.Equal(-1, Actions.Toward(player.Thing, bag).Node);
     }
@@ -229,7 +229,7 @@ public class ApproachTests
     public void A_thing_marked_BLOCKSELECT_swallows_the_click_it_cannot_take()
     {
         // The rollover's own iteration stops at one of these, and the click then
-        // substitutes `iVar1 = 1` for the whole click dispatch — so the click reaches neither the
+        // skips the whole click dispatch — so the click reaches neither the
         // blocker nor the ground behind it. The monastery's raising doors are built exactly this
         // way (`NO HIGHLIGHT` **and** `BLOCKSELECT`), which is why clicking one does nothing at
         // all in the original, and why Vitomir used to walk Christof into the door instead.

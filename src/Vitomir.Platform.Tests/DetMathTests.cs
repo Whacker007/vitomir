@@ -42,7 +42,7 @@ public sealed class DetMathTests
 
     /// <summary>
     /// The same bits on every machine: a hash of thousands of results, fixed when the function was written
-    /// (in the cloud, Linux). Windows must give the same, or a replay would drift between them.
+    /// (on Linux). Windows must give the same, or a replay would drift between them.
     /// </summary>
     [Fact]
     public void It_gives_the_same_bits_everywhere()

@@ -16,27 +16,27 @@ public sealed partial class CodexScenes
     /// <summary>
     /// What the two shipped classes declare instead (<c>EffectDiscFortitude</c>,
     /// <c>EffectDiscSkinOfTheAdder</c>): the same name and parameters returning <c>void</c>, which 1.1's
-    /// lookup never finds. Called only under the Fix <c>soakedvoid</c> (ours).
+    /// lookup never finds. Called only under the Fix <c>soakedvoid</c> (Vitomir's own).
     /// </summary>
     const string SoakedVoidSig = "(IIFIFI)V";
 
     /// <summary>
     /// `soaked(thingGuid, attackerGuid, damage, damageType, soak, captureId) → float`: a
     /// character's soak roll came out other than 0, and its scripts may change it. The
-    /// character's own script hears it first with a capture id of 0, and **its answer is
-    /// the soak from then on**; then each script holding the character, front of the list first, with
-    /// that hold's id — but before each, **a soak below 0 ends the walk and the answer is 0**.
+    /// character's own script hears it first with a capture id of 0, and <b>its answer is
+    /// the soak from then on</b>; then each script holding the character, front of the list first, with
+    /// that hold's id — but before each, <b>a soak below 0 ends the walk and the answer is 0</b>.
     /// With no holds the own script's answer stands, negative or
     /// not. A class without the method is passed over and the soak stands. `damage` is the blow as it
     /// stands after `damaged`, `damageType` its type (the soak's
     /// index), and the attacker 0 when there is none.
     /// <para>The engine's answer is then taken off the blow: more than the blow soaks it all
     /// away, a negative soak adds to it.</para>
-    /// <para>**No shipped class answers it**: the only two that declare `soaked` return `void`, so 1.1's
+    /// <para>No shipped class answers it: the only two that declare `soaked` return `void`, so 1.1's
     /// `(IIFIFI)F` never resolves for them and a shipped game sends it to nobody — which is what
     /// Vitomir does too, since its lookup matches the return type (<see cref="ScriptRuntime.TryInvoke"/>).
     /// A mod's class declaring it with the `float` return is heard, as in 1.1.</para>
-    /// <para>**The Fix `soakedvoid`** (<see cref="Fixes.SoakedVoid"/>, ours; *"call that bug
+    /// <para>The Fix `soakedvoid` (<see cref="Fixes.SoakedVoid"/>, ours; *"call that bug
     /// fix, that's clearly not intended behavior"*): a class that declares the `void` shape instead is
     /// called too, in the same place of the walk, and — having no answer — leaves the soak as it was.
     /// That is how Fortitude's and Skin of the Adder's handlers come to flash their white shell on a
@@ -70,7 +70,7 @@ public sealed partial class CodexScenes
             catch (Exception e)
             {
                 // A script that throws answers what the JNI call leaves once the exception is cleared:
-                // not read, and taken here as the soak unchanged (ours, as `damaged`).
+                // not read, and taken here as the soak unchanged (Vitomir's own, as `damaged`).
                 Engine.Log($"{name}.soaked failed: {ScriptException.From(name, e).JavaType}");
                 return soak;
             }

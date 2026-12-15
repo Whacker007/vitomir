@@ -4,14 +4,15 @@ using Vitomir.Engine;
 using Vitomir.Engine.Net;
 using Vitomir.Engine.Vfs;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Scripting.Tests;
 
 /// <summary>
-/// **The Storyteller's scene index to the scripts, on a host**: `GetNSSIndex` answers the
-/// host's index and `SetNSSIndex` moves it within the list's steps, which is what the scene pane greys by
+/// The Storyteller's scene index to the scripts, on a host: `GetNSSIndex` answers the
+/// host's index and `SetNSSIndex` moves it within the list's steps, which is what the scene pane grays by
 /// (`Net.SceneIndex`). Earlier, both natives answered −1 and did nothing on a host too, so the two multiplayer
-/// chronicles' `SetNSSIndex` calls (`MP_CTDChronicle`, `MP_LOTChronicle`) never greyed a step.
+/// chronicles' `SetNSSIndex` calls (`MP_CTDChronicle`, `MP_LOTChronicle`) never grayed a step.
 /// </summary>
 [Collection("scripts")]
 public class SceneIndexScriptTests(Scripts s)

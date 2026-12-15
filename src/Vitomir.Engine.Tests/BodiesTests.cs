@@ -123,7 +123,7 @@ public class BodiesTests
     /// <summary>
     /// The six shape pairings, each against the arithmetic the original does. The two that matter
     /// most: sphere against sphere is the only test measured in three dimensions, and a cylinder
-    /// stands on the thing's position rather than being centred on it.
+    /// stands on the thing's position rather than being centered on it.
     /// </summary>
     [Fact]
     public void The_shape_tests_measure_what_the_engine_measures()
@@ -141,7 +141,7 @@ public class BodiesTests
         Assert.True(Bodies.Hit(CollideShape.Cylinder, new Vector3(0, 0, -100), 32, 128, cylinder, out _));
         Assert.False(Bodies.Hit(CollideShape.Cylinder, new Vector3(0, 0, -129), 32, 128, cylinder, out _));
 
-        // A cylinder walking into a sphere: the sphere is centred on the thing, so it hangs one
+        // A cylinder walking into a sphere: the sphere is centered on the thing, so it hangs one
         // radius below it as well as standing one above — the walker's head catches it from 168
         // below, and the walker's feet clear it 40 above.
         Assert.True(Bodies.Hit(CollideShape.Cylinder, new Vector3(0, 0, -167), 32, 128, sphere, out _));
@@ -226,7 +226,7 @@ public class BodiesTests
     }
 
     /// <summary>
-    /// **"Ahead" is measured from where the walker stands, along its move direction** (its position
+    /// "Ahead" is measured from where the walker stands, along its move direction (its position
     /// and its move direction), not from the end of the step it is trying. Standing
     /// inside a barrel whose middle is 20 units east of him and walking a hair east of north,
     /// Christof has the middle ahead of him, so the step is refused — although at the step's end
@@ -246,7 +246,7 @@ public class BodiesTests
         Assert.True(Vector3.Dot(barrel.Position - at, way) < 0f);            // past it from the step's end
         int sector = (int)barrel.Sector;
         Assert.Same(barrel, place.Props!.Blocker(me, at, from, way, sector));
-        // The old reading let him on (a neighbour may still be in the way; this barrel is not).
+        // The old reading let him on (a neighbor may still be in the way; this barrel is not).
         Assert.NotSame(barrel, place.Props.Blocker(me, at, at, way, sector));
         // Walking away from its middle, he is let out, as the test below has it.
         Assert.NotSame(barrel, place.Props.Blocker(me, from - way * 4f, from, -way, sector));

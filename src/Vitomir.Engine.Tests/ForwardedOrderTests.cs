@@ -5,11 +5,12 @@ using System.Numerics;
 using Vitomir.Engine.Net;
 using Vitomir.Engine.Rpg;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A player's use, pick-up and put-down on their own machine** (the use, take and drop orders, their client branches at
+/// A player's use, pick-up and put-down on their own machine (the use, take and drop orders, their client branches at
 /// The order's own tests — busy, the repeat, ethereal — and the cancel come first, so an
 /// order they refuse is never sent; one sent makes the character busy there for 250 ms (the use) or 200 ms (the other
 /// two), so a second click within that time is refused there too. Found by a review of the docs: Vitomir

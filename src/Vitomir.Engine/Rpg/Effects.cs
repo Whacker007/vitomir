@@ -7,8 +7,13 @@
 // handful of small functions read it: find by type and subtype, by GUID, by
 // name, and the fold that turns every matching instance into one number.
 // What *changes* the list — applying, removing, the per-frame tick — is `EffectRuntime`.
+//
+// Since 2.0 (Q279 (b)) a thing's effects are records of the game's platform world while it has an entity: each
+// effect an entity with a `ThingEffect` (its numbers), linked to the next, the list's ends in the thing's `ThingLists`; an
+// `Effect` reads and writes its record then, and keeps its numbers itself otherwise.
 using Vitomir.Engine.World;
 using Vitomir.Formats;
+using Vitomir.Platform.Core;
 
 namespace Vitomir.Engine.Rpg;
 
@@ -29,37 +34,82 @@ namespace Vitomir.Engine.Rpg;
 /// | 9 | <see cref="Level"/>, −1 for one applied by value |
 /// | 10 | <see cref="Value"/> |
 /// | 11 / 12 | <see cref="IntParam"/> / <see cref="FloatParam"/>, the script's own |
+///
+/// <b>Its numbers are the world's</b> while its thing has an entity (<see cref="ThingEffect"/>, a record of its own); the
+/// definition's row, the creator as it was, the item it came from and the script's instance stay here.
 /// </summary>
 public sealed class Effect
 {
+    // Its numbers: its own while it is on no thing with an entity, its record's in the world otherwise (Bind, Unbind).
+    ThingEffect own = new() { Owner = EntityId.None, Next = EntityId.None, Fade = FullFade };
+    ThingStores? stores;
+    EntityId record = EntityId.None;
+
+    ref ThingEffect Numbers
+    {
+        get
+        {
+            if (stores is null) return ref own;
+            return ref stores.Effects.Get(record);
+        }
+    }
+
+    /// <summary>Its record in the game's platform world, or none.</summary>
+    public EntityId Record => record;
+
+    /// <summary>Whether its numbers are its record's.</summary>
+    internal bool Bound => stores is not null;
+
+    /// <summary>Its numbers move into a record of <paramref name="into"/>'s, on <paramref name="owner"/>'s list (linked by the list).</summary>
+    internal void Bind(ThingStores into, EntityId owner)
+    {
+        own.Owner = owner;
+        own.Next = EntityId.None;
+        own.Definition = into.Names.Of(Definition.Name);
+        record = into.NewEffect(own);
+        stores = into;
+    }
+
+    /// <summary>Its numbers come back from its record, which is let go.</summary>
+    internal void Unbind()
+    {
+        if (stores is not { } s) return;
+        own = s.Effects.Get(record);
+        own.Owner = EntityId.None;
+        own.Next = EntityId.None;
+        s.LetGo(s.Effects, record);
+        stores = null;
+        record = EntityId.None;
+    }
+
     /// <summary>The row of `effects.ned` this came from.</summary>
     public required NedEffect Definition { get; init; }
 
     /// <summary>
-    /// Which of the definition's six levels was applied (0-based), or **−1** for one applied by
+    /// Which of the definition's six levels was applied (0-based), or <b>−1</b> for one applied by
     /// value (`AddActorEffectByValue`), which is what `GetActorEffectLevel` answers.
     /// </summary>
-    public int Level { get; init; } = 0;
+    public int Level { get => Numbers.Level; init => own.Level = value; }
 
     /// <summary>
     /// What this instance is worth. The engine keeps it on the instance rather than reading the
     /// definition each time, which is what lets a caller apply an effect at a value the
     /// file does not list.
     /// </summary>
-    public float Value { get; init; }
+    public float Value { get => Numbers.Value; init => own.Value = value; }
 
     /// <summary>
-    /// The engine's millisecond clock when this ends, or **0** for one that does not. An
+    /// The engine's millisecond clock when this ends, or <b>0</b> for one that does not. An
     /// `ExpandActorEffect` that appends adds to it whatever it holds — so appending to a permanent
     /// effect gives it an end a few seconds into the game, which is long past. That is the engine's.
     /// </summary>
-    public int Until { get; set; }
+    public int Until { get => Numbers.Until; set => Numbers.Until = value; }
 
     /// <summary>
     /// Who applied it, by GUID — a caster, a weapon, the item worn. The engine resolves it
     /// each time it needs the thing, so a creator that has gone is simply nobody.
     /// </summary>
-    public int CreatorGuid { get; init; }
+    public int CreatorGuid { get => Numbers.CreatorGuid; init => own.CreatorGuid = value; }
 
     /// <summary>The creator as it was when the effect went on, for the in-process callers that have one.</summary>
     public WorldThing? Creator { get; init; }
@@ -72,14 +122,14 @@ public sealed class Effect
     public Item? Source { get; internal set; }
 
     /// <summary>The instance's GUID: a global counter from 1, saved with the game.</summary>
-    public int Guid { get; init; }
+    public int Guid { get => Numbers.Guid; init => own.Guid = value; }
 
     /// <summary>
     /// The instance flags: the caller's <c>EI_FLAG_*</c> in the low bits
     /// (<see cref="Worn"/>, <see cref="Used"/>, <see cref="FromDiscipline"/>) and the engine's own
     /// three high bits — <see cref="FoldedBit"/>, <see cref="CountedBit"/>, <see cref="SpentBit"/>.
     /// </summary>
-    public uint Flags { get; set; }
+    public uint Flags { get => Numbers.Flags; set => Numbers.Flags = value; }
 
     /// <summary>`EI_FLAG_WORN`: from an item being worn; the creator is the item. Survives a death.</summary>
     public const uint Worn = 0x1;
@@ -88,20 +138,20 @@ public sealed class Effect
     /// <summary>`EI_FLAG_DISCIPLINE`: from a discipline; the creator is the caster.</summary>
     public const uint FromDiscipline = 0x4;
     /// <summary>
-    /// **0x800000**: an instant kind that has been folded into the base row. It is how
+    /// 0x800000: an instant kind that has been folded into the base row. It is how
     /// "apply once" works: the recompute runs while the instance still counts, then this is set so
     /// no later fold counts it again, and the next tick removes it.
     /// </summary>
     public const uint FoldedBit = 0x800000;
-    /// <summary>**0x1000000**: set by the fold on every instance it looked at. Nothing decoded reads it.</summary>
+    /// <summary>0x1000000: set by the fold on every instance it looked at. Nothing decoded reads it.</summary>
     public const uint CountedBit = 0x1000000;
-    /// <summary>**0x2000000**: removed. Still in the list until the next tick reaps it, and skipped by everything.</summary>
+    /// <summary>0x2000000: removed. Still in the list until the next tick reaps it, and skipped by everything.</summary>
     public const uint SpentBit = 0x2000000;
 
     /// <summary>The script's own integer and float (`AddActorEffectByLevel`'s last two arguments).</summary>
-    public int IntParam { get; init; }
+    public int IntParam { get => Numbers.IntParam; init => own.IntParam = value; }
     /// <inheritdoc cref="IntParam"/>
-    public float FloatParam { get; init; }
+    public float FloatParam { get => Numbers.FloatParam; init => own.FloatParam = value; }
 
     /// <summary>
     /// The effect's own script object — a Codex class named by the definition (<c>EffectDiscCelerity</c>
@@ -114,12 +164,12 @@ public sealed class Effect
     /// The icon's blink: 200 normally, and a ramp from the clock for the last five seconds
     /// of an effect that ends. Only an effect-icon display reads it.
     /// </summary>
-    public float Fade { get; set; } = FullFade;
+    public float Fade { get => Numbers.Fade; set => Numbers.Fade = value; }
     /// <summary>What <see cref="Fade"/> holds when the icon is not blinking (0x43480000).</summary>
     public const float FullFade = 200f;
 
     /// <summary>When this next ticks, for an over-time effect. Zero for one that never does.</summary>
-    public int NextTick { get; set; }
+    public int NextTick { get => Numbers.NextTick; set => Numbers.NextTick = value; }
 
     /// <summary>Removed; see <see cref="SpentBit"/>.</summary>
     public bool Spent
@@ -150,13 +200,17 @@ public sealed class Effect
 public sealed class Effects
 {
     readonly List<Effect> live = [];
+    readonly WorldThing owner;
+
+    /// <summary>The list of <paramref name="owner"/>.</summary>
+    internal Effects(WorldThing owner) => this.owner = owner;
 
     /// <summary>Every instance, spent ones included, oldest first.</summary>
     public IReadOnlyList<Effect> All => live;
 
     /// <summary>
-    /// The neutral answer when nothing of a type is present. It is **1.0
-    /// for the types that multiply** — <c>MOVESPEED</c>, <c>ATTACKSPEED</c>, <c>MODELALPHA</c>,
+    /// The neutral answer when nothing of a type is present. It is <b>1.0
+    /// for the types that multiply</b> — <c>MOVESPEED</c>, <c>ATTACKSPEED</c>, <c>MODELALPHA</c>,
     /// <c>MODELSCALE</c>, <c>BLOODCOST</c> and the five <c>USERMULT</c> slots — and 0.0 for
     /// everything else, which is the additive/multiplicative split stated by the code rather than
     /// inferred from the names.
@@ -171,7 +225,7 @@ public sealed class Effects
     };
 
     /// <summary>
-    /// The types the value fold **skips entirely**.
+    /// The types the value fold <b>skips entirely</b>.
     /// They are the over-time ones, which act by ticking rather than by being added up.
     /// </summary>
     public static bool OverTime(EffectKind kind) =>
@@ -180,7 +234,7 @@ public sealed class Effects
 
     /// <summary>
     /// The first instance of a type and subtype that has not been removed, or null.
-    /// **It does not skip a folded instance** — only the fold does — so an instant effect is still
+    /// <b>It does not skip a folded instance</b> — only the fold does — so an instant effect is still
     /// found for the one frame it lives.
     /// </summary>
     public Effect? Find(EffectKind kind, int subtype = 0)
@@ -214,13 +268,13 @@ public sealed class Effects
     /// <summary>
     /// What a character's effects of one type and subtype come to.
     ///
-    /// The fold starts from <see cref="Neutral"/> and takes its mode from the **first matching
-    /// instance's** compose column — every instance after that is folded the first one's way,
+    /// The fold starts from <see cref="Neutral"/> and takes its mode from the <b>first matching
+    /// instance's</b> compose column — every instance after that is folded the first one's way,
     /// whatever its own column says, which is what the file's header means by "only the first
     /// effect's compose is consulted".
     ///
     /// Two of the modes stop the walk rather than continuing it, and the first of them is worth
-    /// knowing about: **compose `none` returns zero**, not the instance's value. 29 of the 187
+    /// knowing about: <b>compose `none` returns zero</b>, not the instance's value. 29 of the 187
     /// shipped effects are composed that way, and they are the ones meant to be read with
     /// <see cref="Find(EffectKind, int)"/> instead — asking this for their value gets nothing on purpose.
     /// </summary>
@@ -265,7 +319,48 @@ public sealed class Effects
     /// Nothing else happens — no recompute, no script; that is
     /// <see cref="EffectRuntime.Apply"/>, which is what everything outside the runtime calls.
     /// </summary>
-    internal void Append(Effect effect) => live.Add(effect);
+    internal void Append(Effect effect)
+    {
+        live.Add(effect);
+        if (owner.ListStores is { } s) Link(s, owner.Entity, effect);
+    }
+
+    /// <summary><paramref name="effect"/> bound to a record and put at the end of <paramref name="entity"/>'s chain.</summary>
+    static void Link(ThingStores s, EntityId entity, Effect effect)
+    {
+        effect.Bind(s, entity);
+        var last = s.Lists.Get(entity).LastEffect;
+        if (last.IsNone) s.Lists.Get(entity).FirstEffect = effect.Record;
+        else s.Effects.Get(last).Next = effect.Record;
+        s.Lists.Get(entity).LastEffect = effect.Record;
+    }
+
+    /// <summary>The effect at <paramref name="index"/> off the world's chain, its record let go (it stays in the list).</summary>
+    void Unlink(int index)
+    {
+        var effect = live[index];
+        if (!effect.Bound || owner.ListStores is not { } s) return;
+        var before = index > 0 ? live[index - 1].Record : EntityId.None;
+        var next = s.Effects.Get(effect.Record).Next;
+        if (before.IsNone) s.Lists.Get(owner.Entity).FirstEffect = next;
+        else s.Effects.Get(before).Next = next;
+        if (s.Lists.Get(owner.Entity).LastEffect == effect.Record) s.Lists.Get(owner.Entity).LastEffect = before;
+        effect.Unbind();
+    }
+
+    /// <summary>The effects it kept move into records of <paramref name="into"/> for its thing's new <paramref name="entity"/>.</summary>
+    internal void HandTo(ThingStores into, EntityId entity)
+    {
+        foreach (var effect in live) Link(into, entity, effect);
+    }
+
+    /// <summary>The effects' numbers come back from their records (its thing's <paramref name="entity"/> about to go), the records let go.</summary>
+    internal void TakeBack(ThingStores from, EntityId entity)
+    {
+        foreach (var effect in live) effect.Unbind();
+        from.Lists.Get(entity).FirstEffect = EntityId.None;
+        from.Lists.Get(entity).LastEffect = EntityId.None;
+    }
 
     /// <summary>
     /// Takes every instance another list holds, in its order, leaving that one empty — a character
@@ -273,8 +368,9 @@ public sealed class Effects
     /// </summary>
     internal void TakeAll(Effects from)
     {
-        live.AddRange(from.live);
-        from.live.Clear();
+        var moving = from.live.ToArray();
+        from.Clear();
+        foreach (var effect in moving) Append(effect);
     }
 
     /// <summary>
@@ -290,6 +386,7 @@ public sealed class Effects
             if (!live[i].Spent) continue;
             if (live[i].Script is { } script) free?.Invoke(script);
             live[i].Script = null;
+            Unlink(i);
             live.RemoveAt(i--);
         }
     }
@@ -301,5 +398,9 @@ public sealed class Effects
     public void Remove(Effect effect) => effect.Spent = true;
 
     /// <summary>Forgets everything at once, spent or not (the reload path, the clear's second loop).</summary>
-    internal void Clear() => live.Clear();
+    internal void Clear()
+    {
+        for (int i = live.Count - 1; i >= 0; i--) Unlink(i);
+        live.Clear();
+    }
 }

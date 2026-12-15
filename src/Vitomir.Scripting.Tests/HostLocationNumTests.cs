@@ -4,11 +4,12 @@ using Vitomir.Engine;
 using Vitomir.Engine.Net;
 using Vitomir.Engine.Vfs;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Scripting.Tests;
 
 /// <summary>
-/// **`CodexThing.GetLocationNum` on a host** answers as in single player for a GUID nothing answers to: −1. The host's
+/// `CodexThing.GetLocationNum` on a host answers as in single player for a GUID nothing answers to: −1. The host's
 /// several live places had it answer the scripts' own place for anything, and Age of Redemption's Teutonic base, which asks
 /// it of the GUID 0 its corpse starts as ("is my corpse still about?"), never made the corpse and failed on it, in its
 /// multiplayer chronicle only. A thing in the place still answers the place's location.

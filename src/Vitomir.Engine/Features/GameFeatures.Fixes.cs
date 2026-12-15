@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The eleven Fixes' declarations (ours): faults of 1.1's the player may switch off.
+// The eleven Fixes' declarations (Vitomir's own): faults of 1.1's the player may switch off.
 namespace Vitomir.Engine.Features;
 
 public static partial class GameFeatures
@@ -34,7 +34,7 @@ public static partial class GameFeatures
         },
         // Player.RateFor again, and so it refines movespeed: where a stride can be measured from the cycle's own
         // footfall tags (Anim.Stride) it has the say, and movespeed keeps the rest — which is what the method
-        // does when both are on. Ours, and the more invented of the two.
+        // does when both are on. Vitomir's own, and the more invented of the two.
         new(FeatureKind.Fix, "matchedgait", "a locomotion cycle's rate makes its feet match the ground")
         {
             Title = "Matched Gait",
@@ -50,12 +50,12 @@ public static partial class GameFeatures
             Title = "Body Collision",
             Takes = [Points.Clear], Reads = [Data.Steered], Changes = [Data.Position], Tolerates = ["qol.driving"],
         },
-        // HoverGlow.Shown: 1.1's hover writes the colour (the fade, then the draw)
-        // and the reference build's DirectX wrapper shows its outer bytes exchanged. The stored colour is the same
+        // HoverGlow.Shown: 1.1's hover writes the color (the fade, then the draw)
+        // and the reference build's DirectX wrapper shows its outer bytes exchanged. The stored color is the same
         // either way; only the tint handed to the renderer differs.
         new(FeatureKind.Fix, "glowcolours", "the hover glow in the colours 1.1 asks for, not the reference build's")
         {
-            Title = "Glow Colours",
+            Title = "Glow Colors",
             Takes = [Points.GlowShown], Changes = [Data.GlowTint], Whose = FeatureWhose.Machine,
         },
         // ShapeShift.Shift (Rpg.ShapeTorchFix.LetGo and GiveBack): 1.1's shape change keeps the off-hand
@@ -121,7 +121,7 @@ public static partial class GameFeatures
         },
         // Actions.HeldAgain: 1.1 asks whether the button is still held only at the end of a swing, so an attack held
         // through a cast, a flinch or anything else that keeps the character busy is never made. On, it starts the moment the
-        // character is free (Whacker007, 2026-11-22).
+        // character is free.
         new(FeatureKind.Fix, "heldattack", "a held attack starts the moment the character is free, after a cast or a flinch too (1.1 starts one only after a swing)")
         {
             Title = "Held Attack",

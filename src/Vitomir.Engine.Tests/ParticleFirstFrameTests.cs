@@ -7,7 +7,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A drawn place's first frame registers only what its walk reaches**. 1.1 puts an emitter in
+/// A drawn place's first frame registers only what its walk reaches. 1.1 puts an emitter in
 /// its 128-slot list only as its thing is drawn (whose one caller is the thing draw,
 /// run over the walk's sectors); a full list turns it away and it tries again
 /// the next time it is drawn; an unseen one keeps its slot for 60 frames. Vitomir steps

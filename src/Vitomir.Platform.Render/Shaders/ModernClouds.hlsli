@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Shaders/ModernClouds.hlsli at b4185ef, reworked for the platform.
+// Taken from the earlier build's modern renderer (its ModernClouds.hlsli at b4185ef), reworked for the platform; the one copy since 2.0 (the tools draw with it).
 // Fair-weather cumulus for the modern path (ours). One field drives
 // three things: the clouds in the sky (ModernSky.hlsl), their shadows on the world (the sun's term in
 // ModernPbr.hlsl, through ModernShadows.hlsli's Shadow, which 1.1's characters share) and in the sun

@@ -1,0 +1,22 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Whacker007",
+  "classifications": [ "Vitomir", "Module" ],
+  "identity": "Vitomir.PlatformModule",
+  "name": "Vitomir platform module",
+  "shortName": "vitomir-platform-module",
+  "description": "A module of Vitomir's platform, built against the platform's API alone.",
+  "sourceName": "MyModule",
+  "preferNameDirectory": true,
+  "tags": { "language": "C#", "type": "project" },
+  "symbols": {
+    "id": {
+      "type": "parameter",
+      "datatype": "text",
+      "defaultValue": "my-module",
+      "replaces": "my-module",
+      "fileRename": "my-module",
+      "description": "The module's id: a lower-case letter, then lower-case letters, digits, '_' or '-'."
+    }
+  }
+}

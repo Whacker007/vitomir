@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Shaders/ModernHex.hlsli at b4185ef, reworked for the platform.
+// Taken from the earlier build's modern renderer (its ModernHex.hlsli at b4185ef), reworked for the platform; the one copy since 2.0 (the tools draw with it).
 // Hex tiling (ours): hex-tile stochastic sampling after Mikkelsen,
 // "Practical Real-Time Hex-Tiling" (JCGT 11(2), 2022), itself after Heitz and Neyret, "High-Performance By-Example
 // Noise using a Histogram-Preserving Blending Operator" (2018). The texture coordinates are covered by a lattice of

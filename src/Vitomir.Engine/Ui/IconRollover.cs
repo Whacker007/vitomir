@@ -15,11 +15,11 @@ namespace Vitomir.Engine.Ui;
 public static class IconRollover
 {
     /// <summary>
-    /// **An item icon**, which is installed on every item's icon — the pack's grids, the
+    /// An item icon, which is installed on every item's icon — the pack's grids, the
     /// vault, the shop's sell side and the quick-use belt alike: the item's own rollover
     /// (the name in the small box — red when the steered character cannot use it — and the detail
-    /// block in the large one) in **mode 3**, the large box 1.5 s later, when the icon is inside the
-    /// status bar's own pane, and **mode 2**, both at once,
+    /// block in the large one) in <b>mode 3</b>, the large box 1.5 s later, when the icon is inside the
+    /// status bar's own pane, and <b>mode 2</b>, both at once,
     /// everywhere else. So a belt slot makes you wait and a grid does not.
     /// </summary>
     public static (IReadOnlyList<RolloverLine> Small, IReadOnlyList<RolloverLine> Large, bool LargeNow, object Key)? Item(
@@ -30,12 +30,12 @@ public static class IconRollover
     }
 
     /// <summary>
-    /// **A party row** (the row hotspot's rollover): **mode 1**, the small box alone, with
+    /// A party row (the row hotspot's rollover): <b>mode 1</b>, the small box alone, with
     /// the member's name and then one line — `UI_STATUSIND_ROLLOVERHUMAN` (`Health: %h
     /// Mana: %b Faith: %f`) for a human (`ACTOR_TYPE` 2), `UI_STATUSIND_ROLLOVERKINDRED`
     /// (`Health: %h Blood: %b Frenzy: %f`) for anybody else — each number the float truncated
     /// toward zero: health, then mana and faith or blood and frenzy.
-    /// Both lines in the small box's own colour.
+    /// Both lines in the small box's own color.
     /// </summary>
     public static (IReadOnlyList<RolloverLine> Small, IReadOnlyList<RolloverLine> Large, bool LargeNow, object Key)? PartyRow(
         WorldThing? member, Strings? text)
@@ -75,18 +75,18 @@ public static class IconRollover
     }
 
     /// <summary>
-    /// **When a rollover is written: on a change of hover, not every frame**. Each frame the
+    /// When a rollover is written: on a change of hover, not every frame. Each frame the
     /// UI picks the control under the pointer afresh (cleared and set again each frame),
     /// and the hover runs that control's rollover (its own virtual, which
-    /// for a party row writes the row's lines) **only when it is not last frame's control**
+    /// for a party row writes the row's lines) <b>only when it is not last frame's control</b>
     /// — so the lines are built as the pointer arrives and then stay, however it moves inside the
     /// control. The only other writer is the hover's refresh, which re-runs the hover for
     /// the events that call it: the thing under the pointer *in the world* (none
     /// while the pointer is on the interface) taking damage, an item being identified (`SetItemFlags`
     /// with 2), and the character sheet's, the discipline pane's and the pack's own actions.
     /// So a party row's `Health: … Blood: … Frenzy: …` line says what
-    /// the member had when the pointer came onto the row: **feeding with the pointer resting on the
-    /// portrait, the blood in it does not climb**; it is read again when the pointer leaves the row and
+    /// the member had when the pointer came onto the row: <b>feeding with the pointer resting on the
+    /// portrait, the blood in it does not climb</b>; it is read again when the pointer leaves the row and
     /// comes back. Vitomir rebuilt the lines on every movement of the mouse, so the line followed the
     /// feed in jumps as the hand on the mouse happened to twitch — in play it would
     /// skip a second and update slowly, or even more than a second.

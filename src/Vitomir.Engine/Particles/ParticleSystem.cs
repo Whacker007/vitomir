@@ -43,11 +43,11 @@ public readonly record struct ParticleBatch(int Material, int First, int Count, 
 /// <see cref="Simulation"/>; read by the renderer through <see cref="Sprites"/> and
 /// <see cref="Batches"/>.
 ///
-/// **What is the engine's and what is ours.** The engine updates and draws its emitters from the
+/// <b>What is the engine's and what is Vitomir's own.</b> The engine updates and draws its emitters from the
 /// world renderer, once per drawn frame with that frame's time, and only
 /// emitters whose thing was drawn within the last 60 frames. Vitomir steps them from the
 /// simulation's tick instead — the renderer steps the simulation once per frame, so the rhythm is
-/// the same — and, having no portal visibility yet, counts **every thing in the world as drawn**
+/// the same — and, having no portal visibility yet, counts <b>every thing in the world as drawn</b>
 /// unless its render flags say not to draw it (the one test the thing draw makes before it registers the
 /// emitter). The 128-slot list, the 60-frame drop-out and the order (slot order, update then draw,
 /// emitter by emitter, nothing sorted) are the engine's.
@@ -80,7 +80,7 @@ public sealed class ParticleSystem
     const uint DontRender = 0x2;
 
     /// <summary>
-    /// The engine's <c>rand()</c> as the particles draw it. **Ours: a stream of its own.** In 1.1
+    /// The engine's <c>rand()</c> as the particles draw it. <b>Vitomir's own: a stream of its own.</b> In 1.1
     /// the particles share <c>rand()</c> with everything else, and the "shared generator" below with
     /// the treasure rolls and the shops (<see cref="Rpg.TreasureRng"/>); the first starts at 1 when
     /// the program starts (its <c>srand</c>, has no caller) and the second from the clock,
@@ -117,8 +117,8 @@ public sealed class ParticleSystem
     public List<ParticleStreak> Streaks { get; } = [];
 
     /// <summary>
-    /// Where the camera is: what the rain centres its box on (it reads the
-    /// camera's position). **Ours:** the frame renderer sets it from the camera it
+    /// Where the camera is: what the rain centers its box on (it reads the
+    /// camera's position). <b>Vitomir's own:</b> the frame renderer sets it from the camera it
     /// is about to draw with, before it steps the world; with no renderer it stays where it was
     /// last put (the world's origin to begin with).
     /// </summary>
@@ -284,7 +284,7 @@ public sealed class ParticleSystem
     /// The renderer's last portal walk (<see cref="PortalView"/>), or null — then every thing in the
     /// place counts as drawn. The engine touches an emitter as it draws its thing, and
     /// draws only the things of the sectors its walk reached (the sector draw over the
-    /// visible list), a thing riding another with the one it rides. **Ours:** the walk is last
+    /// visible list), a thing riding another with the one it rides. <b>Vitomir's own:</b> the walk is last
     /// frame's (the frame renderer walks after it has stepped the world), and a thing in no
     /// sector counts as drawn.
     /// </summary>
@@ -296,7 +296,7 @@ public sealed class ParticleSystem
     PortalView? view;
 
     /// <summary>
-    /// **A renderer is drawing this place and has not walked it yet**: until the first walk is
+    /// A renderer is drawing this place and has not walked it yet: until the first walk is
     /// handed over (<see cref="View"/>), nothing counts as drawn, so no emitter takes a slot. 1.1
     /// registers an emitter only as its thing is drawn — the registration's one caller is the thing
     /// draw, which runs over the sectors the frame's walk reached — so on a place's first

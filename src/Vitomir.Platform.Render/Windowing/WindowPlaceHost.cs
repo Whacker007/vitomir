@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The window's size and position kept over starts (ours; `Platform.Windowing.WindowPlacement` has the rules and
+// The window's size and position kept over starts (Vitomir's own; `Platform.Windowing.WindowPlacement` has the rules and
 // the safeguard). This file is the part that asks SDL: the displays, the window's borders, where the
 // window is now, and the events that say it moved.
 using SDL;
@@ -24,7 +24,7 @@ namespace Vitomir.Platform.Render.Windowing;
 /// </summary>
 static unsafe class WindowPlaceHost
 {
-    /// <summary>How long the window must stay put after a move or a resize before it is written (ours): a drag sends many.</summary>
+    /// <summary>How long the window must stay put after a move or a resize before it is written (Vitomir's own): a drag sends many.</summary>
     const long SettleMs = 500;
 
     static SDL_Window* window;
@@ -51,7 +51,7 @@ static unsafe class WindowPlaceHost
         (defaultWidth, defaultHeight) = (width, height);
         if (start.Borderless is { } inside)
         {
-            // Ours: no title bar, centred on its display's whole bounds, never kept (BorderlessHost).
+            // Vitomir's own: no title bar, centered on its display's whole bounds, never kept (BorderlessHost).
             window = BorderlessHost.Open(title, inside, start.Why);
             if (window == null) return null;
             FullScreenHost.Attach(window, start);
@@ -69,7 +69,7 @@ static unsafe class WindowPlaceHost
         WindowFrameHost.Attach(window);
         Placement? placed = null;
         WindowPlace? saved = null;
-        // A window kept without its title bar is made so again (ours, `[window] borderless`) — but not for
+        // A window kept without its title bar is made so again (Vitomir's own, `[window] borderless`) — but not for
         // `--window`, which is a window with its title bar whatever was kept (`WindowStart.Titled`): until
         // Once it read the key, was made borderless and passed the safeguard as one.
         bool keptBare = start.Restore && FullScreen.ReadBorderless(WindowRun.Settings.Read());
@@ -137,7 +137,7 @@ static unsafe class WindowPlaceHost
     }
 
     /// <summary>
-    /// Whether the Display screen's window row at <paramref name="size"/> (with its title bar unless
+    /// Returns whether the Display screen's window row at <paramref name="size"/> (with its title bar unless
     /// <paramref name="bare"/>) is the window the run had before full screen, so that leaving full screen for it goes
     /// back to its place (<see cref="BackToPlace"/>) rather than to the middle of the display.
     /// </summary>
@@ -149,7 +149,7 @@ static unsafe class WindowPlaceHost
     /// </summary>
     public static void Note() => Look();
 
-    /// <summary>Every connected display, by SDL (<c>SDL_GetDisplays</c>, <c>SDL_GetDisplayUsableBounds</c>).</summary>
+    /// <summary>Returns every connected display, by SDL (<c>SDL_GetDisplays</c>, <c>SDL_GetDisplayUsableBounds</c>).</summary>
     static List<DisplayArea> Displays()
     {
         var list = new List<DisplayArea>();

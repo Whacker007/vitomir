@@ -15,7 +15,6 @@
     <!-- The console program lays the modules out
          beside itself as the desktop one does, so `dotnet publish` of this project alone gives a program that runs (the packaging
          script publishes both into one bin\, where the second layout finds the first's files and leaves them as they are). -->
-    <ProjectReference Include="..\Vitomir.Modules.Enhanced\Vitomir.Modules.Enhanced.csproj" ReferenceOutputAssembly="false" Private="false" LayOutAsModule="true" />
     <ProjectReference Include="..\Vitomir.Modules.Classic\Vitomir.Modules.Classic.csproj" ReferenceOutputAssembly="false" Private="false" LayOutAsModule="true" />
   </ItemGroup>
   <Import Project="..\Vitomir.ModuleLayout.targets" />

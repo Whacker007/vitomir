@@ -12,7 +12,7 @@
 // front, and in each sector it visits it asks three things:
 //
 //   * **things** in the sector's own list, through the query's filter, by the line
-//     against the thing's body — sphere, cylinder, box (ours: every
+//     against the thing's body — sphere, cylinder, box (Vitomir's own: every
 //     candidate the caller gives is tried once, wherever it is filed; see Line);
 //   * **surfaces**: the line is clipped to the sector's convex volume, the clipped piece
 //     walked down the sector's collision tree marking the planes it straddles where solid lies
@@ -37,7 +37,7 @@
 // Everything here is the engine's arithmetic in the engine's order, including its odd corners: a
 // sphere a line stops short of by less than its radius is met at distance 0, a cylinder is met where
 // the line crosses the line through its axis square to the start's bearing on it rather than where
-// it comes closest, and a surface is only ever met from its front. What is ours is the storage — a
+// it comes closest, and a surface is only ever met from its front. What is Vitomir's is the storage — a
 // list of results rather than the query's 6 K block on the stack — and the visited set, which is a
 // set rather than 1.1's stamps (whose byte-wide plane stamp wraps at 256; the effect
 // of that is one extra exact test, never a different answer).
@@ -70,7 +70,7 @@ public static class WorldSweep
     /// <summary>
     /// What a sweep asks: the query's flags word, its type mask and the one
     /// thing it leaves out. <see cref="Pick.Tests.Unknown4"/> is the engine's bit `0x4`,
-    /// **pass over the dead** — a character whose dead flag is set.
+    /// <b>pass over the dead</b> — a character whose dead flag is set.
     /// </summary>
     /// <param name="Regions">
     /// The query's bit `0x20`: the place's regions, asked through each flooded sector's own list of
@@ -80,11 +80,11 @@ public static class WorldSweep
     /// filter applies to them. Null leaves the bit clear, as every caller but the camera does.
     /// </param>
     /// <param name="Filed">
-    /// The things **as the engine files them**, by sector: when given, each sector
+    /// The things <b>as the engine files them</b>, by sector: when given, each sector
     /// the line floods has its own things tried as it is entered, before its surfaces (the cast for
     /// the first, the flood after it), and the things whose sector the scene never
-    /// recorded once, with the first sector's (ours). The thing list passed beside it is then not
-    /// used. Null tries that list instead, every candidate once, first (ours; see
+    /// recorded once, with the first sector's (Vitomir's own). The thing list passed beside it is then not
+    /// used. Null tries that list instead, every candidate once, first (Vitomir's own; see
     /// <see cref="Line"/>): the physics, the hitscan, the sight line and the clear shot ask that
     /// way, so a thing whose position was written without its sector (as Vitomir's tests do) is
     /// still found where it stands.
@@ -98,12 +98,12 @@ public static class WorldSweep
     }
 
     /// <summary>
-    /// Everything a line from <paramref name="start"/> meets along the **unit**
+    /// Everything a line from <paramref name="start"/> meets along the <b>unit</b>
     /// <paramref name="direction"/> within <paramref name="length"/>, nearest first — the sweep of
     /// The cast from <paramref name="sector"/>, and the order the results are handed out in.
     /// </summary>
     /// <param name="things">
-    /// The things that may be met; null asks about the level alone. <b>Ours:</b> every one of them is
+    /// The things that may be met; null asks about the level alone. <b>Vitomir's own:</b> every one of them is
     /// tried, wherever it is filed, where the engine walks the lists of the sectors its line floods.
     /// The answers are the same but for a thing whose body reaches into the line
     /// from a sector the flood does not enter — the flood is wide, crossing any portal whose plane
@@ -117,21 +117,19 @@ public static class WorldSweep
         var query = new Query(level, asks.Things ? things : null, start, direction, length, asks);
         query.Run(sector);
         var found = query.InOrder();
-        if (asks.Surfaces && Levels.Cells.CellLevel.Of(level) is { } cells)   // a cooked level's surfaces are its triangles (ours)
-            Levels.Cells.CellLines.AddSurfaces(cells, found, start, direction, length);
         return found;
     }
 
     /// <summary>
-    /// **The fat ray** — the camera's
+    /// The fat ray — the camera's
     /// question: a sphere of <paramref name="radius"/>
-    /// whose centre travels <paramref name="length"/> from <paramref name="start"/>. Three things
+    /// whose center travels <paramref name="length"/> from <paramref name="start"/>. Three things
     /// differ from <see cref="Line"/>: a portal is crossed when its plane is reached within
-    /// **length + radius**; **every** surface of a non-detail group is asked, the tree not walked —
+    /// <b>length + radius</b>; <b>every</b> surface of a non-detail group is asked, the tree not walked —
     /// the sphere's first touch of the plane along the clipped line, or the start if it already
     /// touches (inline in the fat ray's surface test), and then whether the circle it cuts reaches the
     /// polygon; and the distance recorded is that contact's projection on the line,
-    /// clamped to [0, length]. **Things are met by the thin line**, unwidened (the sphere test is passed a
+    /// clamped to [0, length]. <b>Things are met by the thin line</b>, unwidened (the sphere test is passed a
     /// line radius of 0). Nothing slides: what the camera does with the answer is the camera's
     /// (<see cref="CameraSweep.GameCamera"/>, its one caller, as in 1.1).
     /// </summary>
@@ -166,7 +164,7 @@ public static class WorldSweep
     }
 
     /// <summary>
-    /// Whether a circle of <paramref name="radius"/> about a point on a surface's plane
+    /// Returns whether a circle of <paramref name="radius"/> about a point on a surface's plane
     /// reaches the polygon: <see cref="Pick.Inside"/>'s edge test on the same two axes, but an edge
     /// the point lies outside of is forgiven when the point is within the radius of the edge's line
     /// — measured on those two axes, not in the plane, which is the engine's own arithmetic.
@@ -191,7 +189,7 @@ public static class WorldSweep
             float pu = Component(point, u) - Component(a, u), pv = Component(point, v) - Component(a, v);
             float cross = ev * pu - pv * eu;
             if (cross >= 0f) continue;
-            // The edge normalised across the two axes, and the test again against −radius.
+            // The edge normalized across the two axes, and the test again against −radius.
             float len = MathF.Sqrt(ev * ev + eu * eu);
             if (len != 0f) { eu /= len; ev /= len; }
             if (ev * pu - pv * eu < -radius) return false;
@@ -208,14 +206,14 @@ public static class WorldSweep
     public const float GroundLength = 140f;
 
     /// <summary>
-    /// **The ground ray** — the ground under a thing: the sweep, surfaces only, cast straight
+    /// The ground ray — the ground under a thing: the sweep, surfaces only, cast straight
     /// down from <see cref="GroundAbove"/> over <paramref name="feet"/>, <see cref="GroundLength"/>
     /// long for a cylinder or no body, the radius plus that for a sphere and that less the box's
     /// lowest point for a box, from the sector the ray's start is in (the sector search,
     /// <see cref="SectorSearch.Find"/>, with <paramref name="hint"/>, the thing's own, as the hint;
-    /// none, and there is no ground). The first result on a **walk-flagged** surface is the ground;
+    /// none, and there is no ground). The first result on a <b>walk-flagged</b> surface is the ground;
     /// any other surface it meets on the way down is passed over (a ceiling is not met at all from
-    /// above, the sweep being one-sided). Answers null when there is none. The walker's route step
+    /// above, the sweep being one-sided). Returns null when there is none. The walker's route step
     /// asks it (<see cref="WalkMap.Stride"/>).
     /// </summary>
     public static Contact? Ground(NilLevel level, int hint, Vector3 feet,
@@ -236,7 +234,7 @@ public static class WorldSweep
     }
 
     /// <summary>
-    /// **`collidePos`** and its twin — the first surface a ray meets: the sweep
+    /// `collidePos` and its twin — the first surface a ray meets: the sweep
     /// with surfaces only, from <paramref name="sector"/>, by default with no length
     /// limit (<see cref="Unlimited"/>). The engine returns the surface and writes the point; so does
     /// this. <b>It answers no thing</b>: the thing under the pointer is the pointer's own pair of
@@ -250,7 +248,7 @@ public static class WorldSweep
     }
 
     /// <summary>
-    /// **What the pointer is over**, as the click and the pointer ask it: <see cref="FirstSurface"/>
+    /// What the pointer is over, as the click and the pointer ask it: <see cref="FirstSurface"/>
     /// — `collidePos` for a click, and the pointer's own surfaces-only sweep (the interface's
     /// hover) for the rollover, which is the same question — from the sector the camera is in,
     /// answered in <see cref="Pick.Nearest"/>'s shape so the click chain reads it unchanged. It
@@ -258,13 +256,12 @@ public static class WorldSweep
     /// lies beyond, as 1.1 does, and on the back of a surface, which this does not see.
     ///
     /// The camera's sector is found from <paramref name="hint"/> (the game keeps its own at
-    /// the camera's own; Vitomir's camera keeps none, so the steered character's is the hint). **Ours:**
+    /// the camera's own; Vitomir's camera keeps none, so the steered character's is the hint). <b>Vitomir's own:</b>
     /// a camera in no sector at all — inside a wall's thickness, which the pull-in makes rare —
     /// falls back to <see cref="Pick.Nearest"/>, rather than casting from a sector it is not in.
     /// </summary>
     public static Hit? Pointer(NilLevel level, Collision? solid, int hint, Vector3 origin, Vector3 direction)
     {
-        if (Levels.Cells.CellLevel.Of(level) is { } cells) return Levels.Cells.CellSweep.Pointer(cells, origin, direction);   // a cooked level's triangles (ours)
         int sector = solid?.SectorAt(origin, hint) ?? -1;
         if (sector < 0) return Pick.Nearest(level, origin, direction);
         if (FirstSurface(level, sector, origin, direction) is not { } met) return null;
@@ -275,18 +272,18 @@ public static class WorldSweep
     /// <summary>
     /// <see cref="Pointer(NilLevel, Collision?, int, Vector3, Vector3)"/> in a place, hinted by its player's sector — or, while
     /// the frame drew a level surface faded for being in the camera's way, <see cref="Pick.NearestShown"/>, which looks through
-    /// exactly what was faded (ours, <see cref="SeeThrough"/>).
+    /// exactly what was faded (Vitomir's own, <see cref="SeeThrough"/>).
     /// </summary>
     public static Hit? Pointer(Location place, Vector3 origin, Vector3 direction) =>
-        place.SeeThrough.AnySurfaces && Levels.Cells.CellLevel.Of(place.Level) is null
+        place.SeeThrough.AnySurfaces
             ? Pick.NearestShown(place.Level, origin, direction, place.SeeThrough)
             : Pointer(place.Level, place.Solid, place.Player is { } p ? (int)p.Thing.Sector : -1, origin, direction);
 
     /// <summary>
     /// The sector a point is in, as the sector search finds it: the hint's, when the point is inside
-    /// it; otherwise the first sector that holds it; **and the hint again when none does** — the
+    /// it; otherwise the first sector that holds it; <b>and the hint again when none does</b> — the
     /// engine never answers "nowhere". Collision's own <see cref="Collision.SectorAt"/> does the
-    /// looking (with its quarter-unit slack, which is ours) and this adds the fallback.
+    /// looking (with its quarter-unit slack, which is Vitomir's own) and this adds the fallback.
     /// </summary>
     public static int SectorOf(NilLevel level, Collision? solid, Vector3 point, int hint)
     {
@@ -301,8 +298,8 @@ public static class WorldSweep
     /// A line against a sphere of <paramref name="radius"/> about <paramref name="centre"/>,
     /// the line itself <paramref name="lineRadius"/> thick (the sweep passes 0). The closest approach
     /// must lie between 0 and length + radius along the line and pass within the radius. The
-    /// distance recorded is where the line enters the sphere **when that is inside the line, and 0
-    /// otherwise** — so a line that starts inside, and a line that stops short of the sphere by less
+    /// distance recorded is where the line enters the sphere <b>when that is inside the line, and 0
+    /// otherwise</b> — so a line that starts inside, and a line that stops short of the sphere by less
     /// than its radius, both meet it at 0. A zero-length line is a point test.
     /// </summary>
     public static bool MeetsSphere(Vector3 start, Vector3 direction, float length, float lineRadius,
@@ -324,8 +321,8 @@ public static class WorldSweep
     /// <summary>
     /// A line against an upright cylinder standing on <paramref name="feet"/>. First the
     /// span of the line between the cylinder's floor and roof, clamped into [0, length] (the whole
-    /// line when it is level, if it starts within the height). Then, across the ground, **not the
-    /// closest approach**: the distance at which the line crosses the line through the axis square
+    /// line when it is level, if it starts within the height). Then, across the ground, <b>not the
+    /// closest approach</b>: the distance at which the line crosses the line through the axis square
     /// to the start's own bearing on it, <c>|d| / (d̂ · dir)</c>, which must lie in
     /// [0, length + radius] and is then clamped into the height span. A hit when that point is
     /// inside the radius, recorded at that distance less the depth, clamped to [0, length].
@@ -354,7 +351,7 @@ public static class WorldSweep
             high = b < a ? a : b;
         }
 
-        // The flat normalise normalises the start-to-axis vector across the ground and answers its length.
+        // The flat normalize normalizes the start-to-axis vector across the ground and answers its length.
         float dx = feet.X - start.X, dy = feet.Y - start.Y;
         float across = MathF.Sqrt(dy * dy + dx * dx);
         if (across != 0f) { dx /= across; dy /= across; }
@@ -388,7 +385,7 @@ public static class WorldSweep
             var axis = Axis(rotation, i);
             float centre = Vector3.Dot(position, axis);
 
-            // The far face: dot(axis, p) <= centre + max.
+            // The far face: dot(axis, p) <= center + max.
             float plane = centre + Component(max, i);
             float ds = Vector3.Dot(s, axis), de = Vector3.Dot(e, axis);
             if (ds <= plane)
@@ -401,7 +398,7 @@ public static class WorldSweep
                 s = (ds - plane) / -Vector3.Dot(axis, direction) * direction + s;
             }
 
-            // The near face, on the reversed axis: dot(−axis, p) <= −(centre + min).
+            // The near face, on the reversed axis: dot(−axis, p) <= −(center + min).
             var back = -axis;
             plane = -centre - Component(min, i);
             ds = Vector3.Dot(s, back); de = Vector3.Dot(e, back);
@@ -420,7 +417,7 @@ public static class WorldSweep
     }
 
     /// <summary>
-    /// Does the line reach a portal's **plane** from the front within its length. Only the
+    /// Does the line reach a portal's <b>plane</b> from the front within its length. Only the
     /// plane: the portal's corners are never looked at, so the flood goes wider than the line does.
     /// </summary>
     public static bool ReachesPlane(Vector3 start, Vector3 direction, float length, Vector3 normal, Vector3 onPlane)
@@ -436,7 +433,7 @@ public static class WorldSweep
     }
 
     /// <summary>
-    /// A line meeting a surface's plane, **one-sided**: the start must be in front of the
+    /// A line meeting a surface's plane, <b>one-sided</b>: the start must be in front of the
     /// plane (or within <see cref="OnPlane"/> of it, which counts as on it), the line closing on it,
     /// and the meeting point within the length. The distance is never negative.
     /// </summary>
@@ -485,9 +482,9 @@ public static class WorldSweep
     /// <summary>
     /// The segment <paramref name="a"/>–<paramref name="b"/> down a sector's collision
     /// tree. Both ends <see cref="TreeSlack"/> or more in front of a node's plane: its front child;
-    /// both that far behind: its back child; otherwise **both** children, the start's side first,
+    /// both that far behind: its back child; otherwise <b>both</b> children, the start's side first,
     /// and the node's plane — with its partner, index <c>^ 1</c> — is marked when either reaches a
-    /// solid leaf. Answers whether a solid leaf was reached at all.
+    /// solid leaf. Returns whether a solid leaf was reached at all.
     /// </summary>
     public static bool Mark(NilSector sector, Vector3 a, Vector3 b, HashSet<int> marked, int node = 0)
     {
@@ -555,7 +552,7 @@ public static class WorldSweep
         public void Run(int sector)
         {
             // A candidate list: the things first, as the start sector's are, each once
-            // (ours: see Line). Filed things are met sector by sector, in Visit.
+            // (Vitomir's own: see Line). Filed things are met sector by sector, in Visit.
             if (things is not null && asks.Filed is null) Things(things);
             if (sector < 0 || sector >= level.Sectors.Length) return;
             Visit(sector);
@@ -599,7 +596,7 @@ public static class WorldSweep
                     _ => Nothing(out d),
                 };
                 if (!met) continue;
-                // The engine records a thing's point as zero; the point on the line is ours, for
+                // The engine records a thing's point as zero; the point on the line is Vitomir's own, for
                 // the callers' convenience.
                 Add(new Contact(ContactKind.Thing, d, start + direction * d, thing, (int)thing.Sector, -1, Vector3.Zero, false));
             }
@@ -609,7 +606,7 @@ public static class WorldSweep
 
         /// <summary>
         /// The things filed in one sector (each thing's next) — and, the first
-        /// time only, those the scene left without a sector, which the engine never has (ours).
+        /// time only, those the scene left without a sector, which the engine never has (Vitomir's own).
         /// </summary>
         IEnumerable<WorldThing> Filed(Bodies filed, int index)
         {

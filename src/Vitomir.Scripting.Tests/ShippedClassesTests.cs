@@ -6,7 +6,7 @@ using Vitomir.Engine.Vfs;
 namespace Vitomir.Scripting.Tests;
 
 /// <summary>
-/// **The shipped classes, bridged** (probe-classes; the game's): `Codex.nob`'s 465 classes with the 447 natives of its
+/// The shipped classes, bridged (probe-classes; the game's): `Codex.nob`'s 465 classes with the 447 natives of its
 /// `Codex*` classes given bodies by <see cref="CodexClasses"/>, against the source path's bridge (`CodexBridge`, compiled by ECJ);
 /// the reads of an unassigned local the verifier would refuse (<see cref="UnassignedLocals"/>). The comparisons need an install with
 /// both `Codex.nob` and the SDK's `Codex\` sources.
@@ -109,10 +109,10 @@ public class ShippedClassesTests
     }
 
     /// <summary>
-    /// **The verifier's question, asked of every shipped class** (the verifier's): in 1.1's 464 the one local read
+    /// The verifier's question, asked of every shipped class (the verifier's): in 1.1's 464 the one local read
     /// unassigned on some path is `DisciplineEyesOfChaos.cast`'s slot 6 (<c>strType</c>, a reference), the case the probe's table
     /// named; its fix is the table's four bytes, <c>aconst_null; astore 6; nop</c>, in front of the method's code as it was, and
-    /// the class then verifies (the test above). And **no false alarm**: ECJ's compile of the SDK's 465 sources (at the legacy
+    /// the class then verifies (the test above). And <b>no false alarm</b>: ECJ's compile of the SDK's 465 sources (at the legacy
     /// level), which every verifier takes, has none; nor has JDK 1.1's own library (<c>classes.zip</c>), whose <c>finally</c> and
     /// <c>synchronized</c> blocks are <c>jsr</c>/<c>ret</c> subroutines.
     /// </summary>
@@ -177,7 +177,7 @@ public class ShippedClassesTests
         return a.AsSpan(8, (int)BinaryPrimitives.ReadUInt32BigEndian(a.AsSpan(4))).ToArray();
     }
 
-    /// <summary>Whether a class's code holds a <c>jsr</c> (0xa8), so the analysis met one.</summary>
+    /// <summary>Returns whether a class's code holds a <c>jsr</c> (0xa8), so the analysis met one.</summary>
     static bool HasJsr(ClassFile c) =>
         c.Methods.Any(m => m.Attributes.Any(a => c.Utf8(a.Name) == "Code") && UnassignedLocals.Instructions(CodeBytes(c, m)).Any(i => i.Op is 0xa8 or 0xc9));
 

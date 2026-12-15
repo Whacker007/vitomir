@@ -1,15 +1,15 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 using System.Numerics;
-using Vitomir.Engine.Levels.Cells;
+using Vitomir.LevelCook;
 using Vitomir.Engine.Levels.L2;
 using Vitomir.Formats.L2;
-using Vitomir.Render.Modern;
+using Vitomir.Platform.Render.Modern;
 
 namespace Vitomir.Render.Tests;
 
 /// <summary>
-/// A cell level's date in the renderer (ours; <see cref="L2Date"/>, <see cref="ModernSettings.Day"/>,
+/// A cell level's date in the renderer (Vitomir's own; <see cref="L2Date"/>, <see cref="ModernSettings.Day"/>,
 /// <see cref="CellLooks.Day"/>, <see cref="ModernProbeBake.MorningSun"/>): the sun over Prague at 10:00 on the
 /// last day of August — the pilot's date — checked against an independent figure; the morning look following
 /// the level's date, lower than May's with longer shadows; a cooked level's date reaching the renderer's
@@ -70,18 +70,18 @@ public class ModernSeasonTests
                 Name = "dated", Vertices = [.. v.Select(p => p * M)], Indices = [0, 1, 2, 0, 2, 3], TriangleMaterials = [0, 0],
                 Materials = ["ground"], Ground = m => m == "ground", Passable = _ => false, Date = new L2Date { Day = 243, Hour = 10f },
             }, package);
-            var level = CellLevel.Load(package);
-            var s = CellWorldPass.SettingsFor(level);
+            var level = L2Package.Open(package).Manifest;
+            var s = CellLooks.SettingsFor(level);
             Assert.Equal((243, (float?)10f), (s.Day, s.Hour));
             Assert.Equal(ModernMath.SunAt(10f, 243), (s.SunAzimuth, s.SunElevation));
 
             CellLooks.Day = 135;                                        // --day 135
-            var asked = CellWorldPass.SettingsFor(level);
+            var asked = CellLooks.SettingsFor(level);
             Assert.Equal(135, asked.Day);
             Assert.Equal(ModernMath.SunAt(10f, 135), (asked.SunAzimuth, asked.SunElevation));
 
             CellLooks.Day = null; CellLooks.TimeOfDay = 16f;            // --time-of-day 16 on the level's own day
-            var afternoon = CellWorldPass.SettingsFor(level);
+            var afternoon = CellLooks.SettingsFor(level);
             Assert.Equal(ModernMath.SunAt(16f, 243), (afternoon.SunAzimuth, afternoon.SunElevation));
         }
         finally
@@ -95,7 +95,7 @@ public class ModernSeasonTests
     public void The_clouds_shadows_fall_on_the_town_as_they_do_in_May_whatever_the_levels_date()
     {
         // The clock's offset was chosen so that the Old Town starts in sun under May's sun. August's lower sun
-        // throws each cloud's shadow half a kilometre further, so the look shifts the field by the difference.
+        // throws each cloud's shadow half a kilometer further, so the look shifts the field by the difference.
         var may = Morning(L2Date.DefaultDay);
         var august = Morning(243);
         Assert.Equal(Vector2.Zero, may.Clouds.Shift);

@@ -7,14 +7,15 @@ using Vitomir.Engine.Net;
 using Vitomir.Engine.Ui;
 using Vitomir.Engine.Vfs;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// The multiplayer flow of ours (protocol 23): `mpSelect`'s Host Game makes the game at once and lands its host in the
+/// The multiplayer flow of Vitomir's (protocol 23): `mpSelect`'s Host Game makes the game at once and lands its host in the
 /// game's room; Join Game's join screen joins by address and says within a few seconds, naming the address, when nobody
 /// answers; and in the room each player chooses a character (a duplicate refused there in 1.1's words), the host chooses
-/// the chronicle (Game Setup) and everybody sees it, and Start is greyed until every player has a character and the chronicle.
+/// the chronicle (Game Setup) and everybody sees it, and Start is grayed until every player has a character and the chronicle.
 /// </summary>
 public class MpRoomTests
 {
@@ -70,9 +71,9 @@ public class MpRoomTests
     static List<string> Rows(Rig rig, string list) => [.. rig.Menus.Pane(MpMenus.ChatFile).Lists[list].Rows.Select(r => r.Text)];
 
     /// <summary>
-    /// **Host Game** makes the game at once — with the settings Game Setup last kept (here a chronicle, a name and the
+    /// Host Game makes the game at once — with the settings Game Setup last kept (here a chronicle, a name and the
     /// options written in the player's file) — and the host lands in its room as host (mode 4): Game Setup, Player Setup,
-    /// Leave Game and Start shown, Start greyed while the host has no character. Player Setup over the room: the empty folder's
+    /// Leave Game and Start shown, Start grayed while the host has no character. Player Setup over the room: the empty folder's
     /// create screen, a character made and taken by OK, brought to the host's own game — Start lit, and it hands the game over.
     /// </summary>
     [Fact]
@@ -121,8 +122,8 @@ public class MpRoomTests
     }
 
     /// <summary>
-    /// **By Address…** on the join screen: the box is empty with nothing kept (never the loopback by itself); a join to a closed
-    /// port is refused **within about five seconds** in a box naming the address (ours), the join screen left as it was; the
+    /// By Address… on the join screen: the box is empty with nothing kept (never the loopback by itself); a join to a closed
+    /// port is refused <b>within about five seconds</b> in a box naming the address (Vitomir's own), the join screen left as it was; the
     /// address is kept and shown the next time. Leave Game and Back go to the Host/Join screen.
     /// </summary>
     [Fact]
@@ -157,10 +158,10 @@ public class MpRoomTests
     }
 
     /// <summary>
-    /// **The room**: a player knocks with no character and is listed as choosing one; Start greyed. A character with the
+    /// The room: a player knocks with no character and is listed as choosing one; Start grayed. A character with the
     /// host's name is refused in 1.1's words (`UI_NET_JOINDUPLICATE`); another is accepted, and everybody's list names it —
-    /// Start lit. **Game Setup** changes the chronicle: every player is sent it, the room's game pane names it on both machines,
-    /// and a player whose install lacks it says so and is not ready (Start greyed, the host's list marking it), until the host
+    /// Start lit. <b>Game Setup</b> changes the chronicle: every player is sent it, the room's game pane names it on both machines,
+    /// and a player whose install lacks it says so and is not ready (Start grayed, the host's list marking it), until the host
     /// chooses one it has.
     /// </summary>
     [Fact]

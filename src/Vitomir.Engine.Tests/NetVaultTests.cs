@@ -6,11 +6,12 @@ using Vitomir.Engine.Rpg;
 using Vitomir.Engine.Ui;
 using Vitomir.Engine.World;
 using Vitomir.Formats;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The vault's moves on a player's machine, and the host's pane there**: a gesture
+/// The vault's moves on a player's machine, and the host's pane there: a gesture
 /// on the vault grid of a player's machine moves nothing there and asks the host (1.1's message
 /// 0x16), the host makes the move on its copy with 1.1's refusals and tells the players,
 /// and her machine makes it on hers — what came out in her hand, what went in in the vault's
@@ -89,7 +90,7 @@ public class NetVaultTests
         return thing;
     }
 
-    /// <summary>The host opens her vault on her machine, what it holds sent first (ours, <see cref="Msg.VaultItems"/>).</summary>
+    /// <summary>The host opens her vault on her machine, what it holds sent first (Vitomir's own, <see cref="Msg.VaultItems"/>).</summary>
     static void Open(Two game) => game.Server.SendVault(game.Server.Players.Single(p => !p.Host));
 
     /// <summary>Her machine's copy of a host's item, once a sheet or the vault's contents have brought it.</summary>
@@ -138,7 +139,7 @@ public class NetVaultTests
         // The host takes it out of her vault and tells her machine: her hand has it.
         Assert.True(Until(() => ReferenceEquals(mine.Actor.Held, Hers(game, letter)), game.Step), string.Join("; ", game.Said));
         Assert.DoesNotContain(Hers(game, letter), mine.Actor.Inventory.Items);
-        // On the host, ours: the host's copy holds it too, so her next click is replayed on what she holds.
+        // On the host, Vitomir's own: the host's copy holds it too, so her next click is replayed on what she holds.
         Assert.Same(letter.Item, game.Hers.Actor!.Held);
         Assert.Contains(game.Said, l => l.Contains("vault") && l.EndsWith("made"));
 
@@ -250,11 +251,11 @@ public class NetVaultTests
         using var game = Start(files);
         var hers = game.Hers;
         var letter = Give(game, "AnezkaLetter", Slot.Vault, 0, 0);
-        // The mover must be an actor or a player; the item out an item, weapon or armour.
+        // The mover must be an actor or a player; the item out an item, weapon or armor.
         var prop = game.Host.Things.First(t => t.Type == ThingType.Prop);
         Assert.False(VaultMoves.Host(game.Host, new VaultMove(prop.Guid, 0, letter.Guid)));
         Assert.False(VaultMoves.Host(game.Host, new VaultMove(hers.Guid, 0, prop.Guid)));
-        // Ours: nothing that is not hers goes in, or comes out.
+        // Vitomir's own: nothing that is not hers goes in, or comes out.
         var loose = game.Host.Make("AnezkaLetter")!;
         Assert.False(VaultMoves.Host(game.Host, new VaultMove(hers.Guid, loose.Guid, 0)));
         Assert.Equal(Slot.Vault, letter.Item!.Location);

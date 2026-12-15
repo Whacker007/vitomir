@@ -6,7 +6,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Scripting.Tests;
 
 /// <summary>
-/// The dynamic-light natives (`CodexThing.AllocateDynamicLight` and its eleven neighbours)
+/// The dynamic-light natives (`CodexThing.AllocateDynamicLight` and its eleven neighbors)
 /// against Old Town by night, where the beggar's
 /// `TorchBearer` makes a `torchFlame` whose template carries a light. What is pinned is what 1.1
 /// answers: the intensity a script reads and writes is this frame's (the light pass rewrites it from

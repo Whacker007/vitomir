@@ -6,24 +6,24 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.World;
 
 /// <summary>
-/// **A model's meshes can be hidden one at a time, by name, and the choice belongs to the instance.**
+/// A model's meshes can be hidden one at a time, by name, and the choice belongs to the instance.
 /// One routine hides and another shows, both `(instance, const char* name)`; they are the same
 /// routine with the one bit written the other way.
 /// Each:
 /// <list type="number">
 /// <item>walks the instance's model's mesh-name table (32 bytes a name, the count in a
-/// **byte** of the header) with <c>strcmpi</c> — the whole name, case ignored — and takes the first
+/// <b>byte</b> of the header) with <c>strcmpi</c> — the whole name, case ignored — and takes the first
 /// match;</item>
 /// <item>on a miss, asks each of the instance's four sub-model slots in turn (the slot search, which does
 /// the same search on the slot's model and then on *its* slots) and takes the first index any of
 /// them answers; with no answer anywhere it returns 0 and changes nothing;</item>
-/// <item>then, if the index is no more than the instance's **own** mesh count, walks the instance's
-/// **own** mesh groups (28 bytes each) and sets (hide) or clears (show) bit 0 of the
+/// <item>then, if the index is no more than the instance's <b>own</b> mesh count, walks the instance's
+/// <b>own</b> mesh groups (28 bytes each) and sets (hide) or clears (show) bit 0 of the
 /// instance's per-group word (one word a group) for every group whose
 /// <c>MeshNum</c> is that index, and returns 1.</item>
 /// </list>
 ///
-/// **Step 3 is 1.1's, oddity and all: an index found in a sub-model is applied to the carrier.**
+/// <b>Step 3 is 1.1's, oddity and all: an index found in a sub-model is applied to the carrier.</b>
 /// The routine keeps the carrier's header throughout and
 /// writes into the carrier's own words, so a name that only the sword
 /// in the hand has hides whichever of the *body's* meshes happens to share its number, and hides
@@ -32,7 +32,7 @@ namespace Vitomir.Engine.World;
 /// that has fists or of none — so it is kept as 1.1 has it and pinned by a test rather than seen.
 ///
 /// A fresh instance starts with every word zero (the whole allocation is cleared), so
-/// **everything is shown until something hides it**, and filling a sub-model slot
+/// <b>everything is shown until something hides it</b>, and filling a sub-model slot
 /// always makes a fresh instance: equipping a bow shows its arrow.
 ///
 /// Vitomir keeps the same state as a set of hidden mesh numbers per instance — the body and each of
@@ -66,7 +66,7 @@ public static class NamedShapes
         /// <summary>Mesh numbers whose groups are hidden (bit 0 set).</summary>
         internal HashSet<int> Hidden { get; } = [];
 
-        /// <summary>Whether mesh <paramref name="mesh"/> is hidden on this instance.</summary>
+        /// <summary>Returns whether mesh <paramref name="mesh"/> is hidden on this instance.</summary>
         public bool Hides(int mesh) => Hidden.Count > 0 && Hidden.Contains(mesh);
 
         /// <summary>A fresh instance of <paramref name="model"/>: every word zero, so everything shown.</summary>
@@ -86,7 +86,7 @@ public static class NamedShapes
 
         /// <summary>
         /// Bit 8 of the thing's own instance flags: its own geometry is not drawn, because a model in
-        /// slot 0 stands in for it — armour, or a headless body (<see cref="BodyModels"/>).
+        /// slot 0 stands in for it — armor, or a headless body (<see cref="BodyModels"/>).
         /// </summary>
         public bool BodyHidden { get; set; }
 
@@ -106,7 +106,7 @@ public static class NamedShapes
     public static bool Show(WorldThing thing, string name, int slot = Body) => Set(thing, name, slot, hidden: false);
 
     /// <summary>
-    /// Whether a batch of mesh <paramref name="mesh"/> on instance <paramref name="slot"/> is left
+    /// Returns whether a batch of mesh <paramref name="mesh"/> on instance <paramref name="slot"/> is left
     /// out of the draw — its shape hidden, or the whole of the thing's own instance hidden behind a
     /// body model (<see cref="State.BodyHidden"/>). A thing nothing has ever hidden anything on costs
     /// one null test.
@@ -137,7 +137,7 @@ public static class NamedShapes
     }
 
     /// <summary>
-    /// Whether slot <paramref name="slot"/> was last filled for <paramref name="owner"/> — the cheap
+    /// Returns whether slot <paramref name="slot"/> was last filled for <paramref name="owner"/> — the cheap
     /// test a caller makes every frame before building a model name for <see cref="Fill"/>.
     /// </summary>
     public static bool Holds(WorldThing thing, int slot, object? owner) =>
@@ -146,7 +146,7 @@ public static class NamedShapes
 
     /// <summary>
     /// A sub-model slot filled or emptied for <paramref name="owner"/>.
-    /// **Only a change of owner makes a fresh instance** — `SetWeapon` reloads the slot
+    /// <b>Only a change of owner makes a fresh instance</b> — `SetWeapon` reloads the slot
     /// only when the weapon changes — so hiding a weapon's picture (`EnableActorWeapon`, the flag at
     /// the instance) and showing it again keeps whatever its shapes were.
     /// </summary>
@@ -159,10 +159,10 @@ public static class NamedShapes
     }
 
     /// <summary>
-    /// **The fists, on and off** — the same four calls in three places (one hides, one
+    /// The fists, on and off — the same four calls in three places (one hides, one
     /// shows, one does either; and twice more in two routines nothing calls):
     /// <see cref="FistLeft"/> and <see cref="FistRight"/> on the thing's own instance, and then, if
-    /// sub-model slot 0 is filled — the armour that stands in for the body — on that too.
+    /// sub-model slot 0 is filled — the armor that stands in for the body — on that too.
     /// </summary>
     public static void Fists(WorldThing thing, bool shown)
     {

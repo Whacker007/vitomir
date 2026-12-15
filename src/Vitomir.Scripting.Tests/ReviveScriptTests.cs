@@ -7,7 +7,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Scripting.Tests;
 
 /// <summary>
-/// **A revive resets the mind** (as the original's revive does), played through
+/// A revive resets the mind (as the original's revive does), played through
 /// the shipped <c>Pedestrian</c> script: every <c>beginscene</c> it revives its townsman if he is
 /// dead (<c>ReviveActor(100, 100)</c>). Earlier, Vitomir's revive left the mind as the death found
 /// it, so a townsman killed while running from Christof got up still afraid of him.

@@ -1,9 +1,9 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// 1.1's front-end menus in our lettering (ours): the main menu, single player, load and save, the
+// 1.1's front-end menus in Vitomir's lettering (Vitomir's own): the main menu, single player, load and save, the
 // escape menus, the message and input boxes, the credits, the multiplayer menus and the loading plaques. A button's
 // word is found where 1.1 draws it — in the button's own pictures, or in the tiles under a button that has only a
-// rollover — taken off, and written again in ours with its ink's middle where 1.1's was; the panes' other words are
+// rollover — taken off, and written again in Vitomir's with its ink's middle where 1.1's was; the panes' other words are
 // labels (MenuLetteringScreens.cs).
 using Vitomir.Formats;
 
@@ -26,13 +26,13 @@ public static partial class MenuLettering
     }
 
     /// <summary>
-    /// **1.1's button words taken off and ours put in their places.** For each button: its word found where its
+    /// 1.1's button words taken off and Vitomir's put in their places. For each button: its word found where its
     /// picture differs from its rollover, or (a button with only a rollover, its word in the tiles) where the rollover
     /// differs from the tiles; the picture laid on the tiles; every word, and a little round it
     /// (<paramref name="grow"/>), filled from round it (<paramref name="upright"/>: how much the fill leans on the pixels
-    /// above and below); the button left without pictures; and our word set with its ink's middle on 1.1's, at
-    /// <paramref name="em"/> — or, with none given, at the em that makes our words as tall as 1.1's (the middle of the
-    /// pane's words, so one pane's words are one size). Answers where each was found.
+    /// above and below); the button left without pictures; and Vitomir's word set with its ink's middle on 1.1's, at
+    /// <paramref name="em"/> — or, with none given, at the em that makes Vitomir's words as tall as 1.1's (the middle of the
+    /// pane's words, so one pane's words are one size). Returns where each was found.
     /// </summary>
     static List<Found> ButtonWords(UiAssets assets, LiftedArt art, NuiPane nui, IReadOnlyList<ButtonWord> words, string style,
                                    float? em = null, int grow = 4, float upright = 1f)
@@ -99,8 +99,8 @@ public static partial class MenuLettering
     }
 
     /// <summary>
-    /// The em that makes our words as tall as 1.1's: for each, 1.1's ink's height (less a unit for the edge its rollover
-    /// lights) over our ink's at an em of one; the middle of them, so a pane's words are one size.
+    /// The em that makes Vitomir's words as tall as 1.1's: for each, 1.1's ink's height (less a unit for the edge its rollover
+    /// lights) over Vitomir's ink's at an em of one; the middle of them, so a pane's words are one size.
     /// </summary>
     static float Fitted(IEnumerable<(string Word, int Height)> words)
     {
@@ -112,7 +112,7 @@ public static partial class MenuLettering
         return ems.Count == 0 ? MenuEm : ems[ems.Count / 2];
     }
 
-    /// <summary>A title plate's words taken off (the plate on every Options sub-screen, the load and save screens and the multiplayer screens: rows 10 to 30) and ours set in it.</summary>
+    /// <summary>A title plate's words taken off (the plate on every Options sub-screen, the load and save screens and the multiplayer screens: rows 10 to 30) and Vitomir's set in it.</summary>
     static void PlateTitle(LiftedArt art, NuiPane nui, string name, string title, float x = 320f)
     {
         art.LabelOff(10, 30, 196, 444);
@@ -120,8 +120,8 @@ public static partial class MenuLettering
     }
 
     /// <summary>
-    /// The mark of a pane in our lettering that has no word of 1.1's to take off (the credits): a word with no text,
-    /// which draws nothing and makes the pane's text ours (<see cref="MenuPane.Lettered"/>).
+    /// The mark of a pane in Vitomir's lettering that has no word of 1.1's to take off (the credits): a word with no text,
+    /// which draws nothing and makes the pane's text Vitomir's (<see cref="MenuPane.Lettered"/>).
     /// </summary>
     static void Mark(NuiPane nui) => nui.Elements.Add(Words("lettered", "", 0f, 0f, MenuStyle, MenuEm));
 
@@ -138,7 +138,7 @@ public static partial class MenuLettering
     public static readonly ButtonWord[] SpWords =
         [new("spnewbutton", "new game"), new("sploadbutton", "load game"), new("spmainmenubutton", "main menu")];
 
-    /// <summary>The multiplayer menu's three (`mpSelect.nui`): 1.1's LAN (the first) and Internet are Host Game and Join Game (ours).</summary>
+    /// <summary>The multiplayer menu's three (`mpSelect.nui`): 1.1's LAN (the first) and Internet are Host Game and Join Game (Vitomir's own).</summary>
     public static readonly ButtonWord[] MpSelectWords =
         [new("mpselectlan", "host game"), new("mpselectinternet", "join game"), new("mpselectmainmenu", "main menu")];
 
@@ -156,12 +156,30 @@ public static partial class MenuLettering
         new("emoptionsbutton", "options"), new("emquitbutton", "quit"),
     ];
 
-    static void WindowMenu(UiAssets assets, NuiPane nui, IReadOnlyList<ButtonWord> words, string commit, float upright)
+    static void WindowMenu(UiAssets assets, NuiPane nui, IReadOnlyList<ButtonWord> words, string commit, float upright, bool banner = false)
     {
         var art = LiftedArt.Of(assets, nui);
-        ButtonWords(assets, art, nui, words, MenuStyle, grow: 10, upright: upright);
+        var found = ButtonWords(assets, art, nui, words, MenuStyle, grow: 10, upright: upright);
         art.Commit("lettered/" + commit);
+        // Developer mode's banner: under the last word (quit), half its size, a line's pitch below it.
+        if (banner && found.Count >= 2)
+        {
+            var (last, before) = (found[^1], found[^2]);
+            float pitch = before.Middle - last.Middle;
+            nui.Elements.Add(Boxed(DeveloperBannerName, DeveloperBannerText, last.X - art.OriginX, last.Middle - art.OriginY - pitch * 0.8f,
+                                   MenuStyle, BannerEm));
+        }
     }
+
+    /// <summary>
+    /// Whether the main menu and the escape menus say developer mode is on, under their last word (<see cref="DeveloperBannerText"/>):
+    /// set by the program for the run, before its menus are first built.
+    /// </summary>
+    public static bool DeveloperBanner { get; set; }
+
+    /// <summary>The developer mode banner's words, its control's name and its size.</summary>
+    public const string DeveloperBannerText = "(developer mode enabled)", DeveloperBannerName = "devmodebanner";
+    public const float BannerEm = 12f;
 
     // ---- the load and save screens -------------------------------------------------------------------------------
 
@@ -255,7 +273,7 @@ public static partial class MenuLettering
         Relabel(art, nui, "mpchat", ChatLabels);
         ButtonWords(assets, art, nui,
         [
-            // Ours: WON's Change Room is By Address…, Log Out is Back, Create Game is the host's Game Setup.
+            // Vitomir's own: WON's Change Room is By Address…, Log Out is Back, Create Game is the host's Game Setup.
             new("mpchatchangeroombutton", "by", "address"), new("mpchatlogoutbutton", "back"), new("mpchatjoingamebutton", "join", "game"),
             new("mpchatcreategamebutton", "game", "setup"), new("mpchatleavegamebutton", "leave", "game"), new("mpchatstartbutton", "start"),
             new("mpchatplayersetupbutton", "player", "setup"),

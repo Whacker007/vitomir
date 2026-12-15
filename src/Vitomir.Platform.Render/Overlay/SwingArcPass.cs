@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Ours: the swing's arc drawn ("a kind of faint very translucent kind of crescent arc").
+// Vitomir's own: the swing's arc drawn ("a kind of faint very translucent kind of crescent arc").
 using System.Numerics;
 using SDL;
 using Vitomir.Platform.Presentation;
@@ -21,10 +21,10 @@ internal sealed unsafe class SwingArcPass : IDisposable
     readonly ReachPass seen, hidden;
     readonly List<ReachPass.Vertex> front = [], through = [];
 
-    /// <summary>The arc's colour: a pale, slightly warm white (a blade's gleam), its alpha the opacity's.</summary>
+    /// <summary>The arc's color: a pale, slightly warm white (a blade's gleam), its alpha the opacity's.</summary>
     internal static readonly Vector3 Colour = new(1.00f, 0.97f, 0.88f);
 
-    /// <summary>The share of the opacity drawn where the arc is hidden (ours; SwingArcSettings.HiddenShare's default).</summary>
+    /// <summary>The share of the opacity drawn where the arc is hidden (Vitomir's own; SwingArcSettings.HiddenShare's default).</summary>
     internal const float HiddenShare = 0.35f;
 
     /// <summary>The inner (mid-blade) edge's share of the tip edge's brightness: the crescent fades inward.</summary>
@@ -81,7 +81,7 @@ internal sealed unsafe class SwingArcPass : IDisposable
             float full = opacity * brightness * share, under = full * hiddenShare;
             return under >= 1f ? 0f : Math.Clamp((full - under) / (1f - under), 0f, 1f);
         }
-        // The meeting's mark: whole across the blade, a warmer colour, a little more than the arc's brightest (at most opaque).
+        // The meeting's mark: whole across the blade, a warmer color, a little more than the arc's brightest (at most opaque).
         var colour = q.Mark ? MarkColour : Colour;
         float inner = q.Mark ? 1f : InnerShare, boost = q.Mark ? MarkBoost : 1f;
         var ta = new ReachPass.Vertex(q.TipA * u, new Vector4(colour, MathF.Min(1f, A(q.A, 1f) * boost)));

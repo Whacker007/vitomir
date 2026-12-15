@@ -31,7 +31,7 @@ public sealed partial class CodexScenes
     }
 
     /// <summary>
-    /// **The Fix `berserker`** (<see cref="Fixes.Berserker"/>, ours; *"Yes go ahead and fix it
+    /// The Fix `berserker` (<see cref="Fixes.Berserker"/>, ours; *"Yes go ahead and fix it
     /// with a toggle"*). `ItemWeaponBerserker.hit` rolls whether the frenzy goes off, then its level, 0 to 5,
     /// and reads `FRENZY_DURATIONS[level]` — five entries — before it does anything else, so the only thing
     /// that can throw there is level 5, and it throws with nothing yet done and both rolls already drawn.

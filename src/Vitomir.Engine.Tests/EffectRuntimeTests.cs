@@ -10,8 +10,8 @@ namespace Vitomir.Engine.Tests;
 
 /// <summary>
 /// The half of the effect subsystem that changes a character: the recompute and the
-/// per-frame tick. Every test here uses a **real row of
-/// `misc/effects.ned`** rather than a made-up one, because the kinds and the tick rates are the
+/// per-frame tick. Every test here uses a <b>real row of
+/// `misc/effects.ned`</b> rather than a made-up one, because the kinds and the tick rates are the
 /// thing under test and inventing them would test nothing.
 /// </summary>
 public class EffectRuntimeTests
@@ -25,7 +25,7 @@ public class EffectRuntimeTests
     }
 
     /// <summary>
-    /// An instant base-stat effect is folded into the **base** row once and then thrown away. The
+    /// An instant base-stat effect is folded into the <b>base</b> row once and then thrown away. The
     /// dance is worth pinning: it counts for exactly one fold, the current row follows the base,
     /// and the instance is gone by the end of the next tick.
     /// </summary>
@@ -133,7 +133,7 @@ public class EffectRuntimeTests
 
     /// <summary>
     /// MOVESPEED is where the limp comes from: the fold is written to the character and the
-    /// `THING_AF2_LIMPING` bit is set or cleared by comparing it against **0.8** — which is the
+    /// `THING_AF2_LIMPING` bit is set or cleared by comparing it against <b>0.8</b> — which is the
     /// answer to where the MOVESPEED product ends up, a question this tree has carried since the
     /// gait work.
     /// </summary>

@@ -18,7 +18,7 @@ namespace Vitomir.Engine.Ui;
 
 /// <summary>
 /// One character's model in the character screens' portrait window: the window's own model, built, animated, posed and lit
-/// here, taken into its snapshot scene and emitted as a **model insert**, which the old renderer's model inserts draw.
+/// here, taken into its snapshot scene and emitted as a <b>model insert</b>, which the old renderer's model inserts draw.
 /// </summary>
 public sealed class PortraitPass : IUiPass
 {
@@ -64,7 +64,7 @@ public sealed class PortraitPass : IUiPass
 
     /// <summary>
     /// The window's two lights (two 0x48-byte records): a warm key
-    /// up and to the left and a cool fill low to the right. The falloff is the heads' (ours, `HeadsPass`).
+    /// up and to the left and a cool fill low to the right. The falloff is the heads' (Vitomir's own, `HeadsPass`).
     /// </summary>
     public static readonly (Vector3 At, uint Colour, float Range)[] Lights =
     [
@@ -87,6 +87,45 @@ public sealed class PortraitPass : IUiPass
 
     /// <summary>The model's turn about its own up axis, degrees; back to 0 whenever another model is chosen.</summary>
     public float Turn { get; set; }
+
+    /// <summary>
+    /// How much smaller than its own size the shown model is drawn so that it fits the window whole (Vitomir's own, GitHub #12:
+    /// a module's character, a model made for another game, stood out past the window): 1 for one that fits, as 1.1 draws it;
+    /// less for one whose posed body reaches past the window's edge, shrunk about its feet until its top or side is just inside.
+    /// It only ever shrinks while one model is shown (its animation's tallest moment kept), so the model does not pulse; back to 1
+    /// whenever another is chosen. The base game's Erik and Pink, whose heads 1.1 cuts off at the window's top, are fitted too.
+    /// </summary>
+    public float Fit { get; private set; } = 1f;
+
+    /// <summary>The share of the window's half-height (and half-width) a fitted model reaches to: a little room at the edge.</summary>
+    public const float FitReach = 0.98f;
+
+    /// <summary>
+    /// Returns the scale (at most 1) that brings a body box, scaled about its feet, inside the window's picture under
+    /// <paramref name="viewProjection"/>: 1 when it is inside already (its top, its feet and its widest reach either side, turned any
+    /// way, within the edges), else the largest scale that keeps them within <see cref="FitReach"/> of the edges.
+    /// </summary>
+    public static float FitScale((Vector3 Min, Vector3 Max) body, Matrix4x4 viewProjection)
+    {
+        float reach = MathF.Max(MathF.Max(MathF.Abs(body.Min.X), MathF.Abs(body.Max.X)), MathF.Max(MathF.Abs(body.Min.Y), MathF.Abs(body.Max.Y)));
+        float Out(float scale)
+        {
+            float most = 0f;
+            // Its top and its feet on the up axis, and its widest reach either side at its middle height (seen square on).
+            float middle = (body.Min.Z + body.Max.Z) / 2f;
+            foreach (var (x, z) in new[] { (0f, body.Max.Z), (0f, body.Min.Z), (reach, middle), (-reach, middle) })
+            {
+                var p = Vector4.Transform(new Vector4(x * scale, 0f, z * scale, 1f), viewProjection);
+                if (p.W <= 0f) return float.MaxValue;
+                most = MathF.Max(most, MathF.Max(MathF.Abs(p.X / p.W), MathF.Abs(p.Y / p.W)));
+            }
+            return most;
+        }
+        if (Out(1f) <= 1f) return 1f;
+        float lo = 0.05f, hi = 1f;
+        for (int i = 0; i < 20; i++) { float mid = (lo + hi) / 2f; if (Out(mid) <= FitReach) lo = mid; else hi = mid; }
+        return lo;
+    }
 
     public PortraitPass(UiCanvas ui, GameFiles files)
     {
@@ -117,7 +156,7 @@ public sealed class PortraitPass : IUiPass
         finally { Log?.Invoke($"portrait: {template} made in {took.ElapsedMilliseconds} ms{(snapshotMade ? "" : ", the first (the window's renderer made with it)")}"); snapshotMade = true; }
     }
 
-    /// <summary>Where a model's making is said, with how long it took (ours: a stall in the character screens is then named).</summary>
+    /// <summary>Where a model's making is said, with how long it took (Vitomir's own: a stall in the character screens is then named).</summary>
     public Action<string>? Log { get; set; }
     bool snapshotMade;
 
@@ -148,9 +187,9 @@ public sealed class PortraitPass : IUiPass
         float seconds = lastTicks == 0 ? 0f : Math.Min((now - lastTicks) / 1000f, 0.1f);
         lastTicks = now;
         if (Showing() is not { Length: > 0 } template || Model(template) is not { } thing || snapshot is null) { showing = null; return; }
-        if (!ReferenceEquals(thing, showing)) { showing = thing; Turn = 0f; thing.Animation?.Play(Mode, motions!, onMotion: true); }
+        if (!ReferenceEquals(thing, showing)) { showing = thing; Turn = 0f; Fit = 1f; thing.Animation?.Play(Mode, motions!, onMotion: true); }
 
-        // Two held keys turn it. **Ours**: the arrow keys — the engine's key words
+        // Two held keys turn it. **In Vitomir**: the arrow keys — the engine's key words
         // are the ones its free camera turns by, not read as keys.
         var (left, right) = Keys();
         if (left) Turn += TurnDegreesPerSecond * seconds;
@@ -160,14 +199,16 @@ public sealed class PortraitPass : IUiPass
         poses!.Pose();
         snapshot.Fill(scene, 0f);
 
-        // Stretched as 1.1's, fitted (ours) or the 16:9 stretch (ours): the map is the sheet's, whichever.
+        // Stretched as 1.1's, fitted (Vitomir's own) or the 16:9 stretch (Vitomir's own): the map is the sheet's, whichever.
         // The character sheet's own window, so through the map of the panes above the bar (UiLayout.Panes).
         var sheet = UiLayout.Panes(width, height);
         float sx = sheet.ScaleX, sy = sheet.ScaleY;
         int vx = (int)(sheet.X + ViewX * sx), vy = (int)(sheet.Y + ViewY * sy);
         int vw = Math.Max(1, (int)(ViewW * sx)), vh = Math.Max(1, (int)(ViewH * sy));
         ui.BeginPanes(width, height);
-        ReadOnlySpan<ModelDraw> draw = [new(snapshot.IdentityOf(thing), Matrix4x4.CreateRotationZ(Turn * MathF.PI / 180f) * ViewProjection(vw, vh))];
+        var viewProjection = ViewProjection(vw, vh);
+        if (poses.BodyOf(thing) is { } body) Fit = MathF.Min(Fit, FitScale(body, viewProjection));
+        ReadOnlySpan<ModelDraw> draw = [new(snapshot.IdentityOf(thing), Matrix4x4.CreateScale(Fit) * Matrix4x4.CreateRotationZ(Turn * MathF.PI / 180f) * viewProjection)];
         ui.Model(scene, new PixelRect(vx, vy, vw, vh), draw);
     }
 }

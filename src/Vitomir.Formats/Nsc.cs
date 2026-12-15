@@ -33,7 +33,7 @@ public sealed class NscLocation
     public string Scene { get; set; } = "";
     public string MapFile { get; init; } = "";
     public string MapMarker { get; init; } = "";
-    /// <summary>Display and behaviour bits; see <see cref="NscLocationFlags"/>. Scripts change these at run time.</summary>
+    /// <summary>Display and behavior bits; see <see cref="NscLocationFlags"/>. Scripts change these at run time.</summary>
     public uint Flags { get; set; }
     /// <summary>One past the highest exit number any line used, which is what the original counts.</summary>
     public int ExitCount { get; set; }

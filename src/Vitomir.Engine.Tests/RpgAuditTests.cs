@@ -9,8 +9,8 @@ namespace Vitomir.Engine.Tests;
 
 /// <summary>
 /// What a comparison with 1.1 of the `Rpg` module found and fixed in
-/// the same pass: a behaviour of 1.1's that Vitomir had not built. Each test names the
-/// behaviour it pins.
+/// the same pass: a behavior of 1.1's that Vitomir had not built. Each test names the
+/// behavior it pins.
 /// </summary>
 public class RpgAuditTests
 {
@@ -115,7 +115,7 @@ public class RpgAuditTests
     [Fact]
     public void A_throw_given_up_before_it_flies_gives_the_hands_back()
     {
-        // Cancelling an attack whose weapon mode is THROWN ends the swap.
+        // Canceling an attack whose weapon mode is THROWN ends the swap.
         using var files = Install.Open();
         var templates = new TemplateSet(files);
         var actor = new Actor { Type = ActorType.Vampire };

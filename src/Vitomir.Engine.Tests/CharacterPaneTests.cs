@@ -10,12 +10,12 @@ namespace Vitomir.Engine.Tests;
 /// The character sheet. Every binding asserted here is the original pane's —
 /// its set-up, its actor, its stat and soak updates —
 /// rather than matched against a screenshot, which is the whole point:
-/// the last screenshot-derived binding on the neighbouring pane was wrong for two of four actor
+/// the last screenshot-derived binding on the neighboring pane was wrong for two of four actor
 /// types and stayed wrong for two batches.
 /// </summary>
 public class CharacterPaneTests
 {
-    // A trimmed slice of the shipped pane, verbatim, so the geometry being modelled is visible.
+    // A trimmed slice of the shipped pane, verbatim, so the geometry being modeled is visible.
     // Note the two pairs of bars declared at identical positions — that overlap is the reason
     // `ShownControls` exists at all.
     const string Nui = """
@@ -195,7 +195,7 @@ public class CharacterPaneTests
     public void Off_the_soakpie_switch_a_wedge_fills_in_sevenths_of_a_hundred_as_1_1_draws_it()
     {
         // Clamp(soak, 0, 100) × 0.01 × 7, truncated, clamped to 0..6. A screenshot
-        // of the base game with leather armour on: fire and electrical at 10, both wedges empty.
+        // of the base game with leather armor on: fire and electrical at 10, both wedges empty.
         var a = Someone();
         a.Soak[(int)DamageType.Fire] = 10f;
         a.Soak[(int)DamageType.Electric] = 40.7f;
@@ -455,11 +455,11 @@ public class CharacterPaneTests
     }
 
     /// <summary>
-    /// **`textboxflags`, read the second time.** A base-game screenshot: every
-    /// value on the sheet is centred in its box. The first reading had the right bits and swapped
+    /// `textboxflags`, read the second time. A base-game screenshot: every
+    /// value on the sheet is centered in its box. The first reading had the right bits and swapped
     /// the control's width and height (the hit test says which is the width): bit 0
-    /// centres each line **across** the box, bit 3 decides whether items start at the top or the
-    /// bottom, and bit 1 centres the block **down** the box. Positions count up from the bottom.
+    /// centers each line <b>across</b> the box, bit 3 decides whether items start at the top or the
+    /// bottom, and bit 1 centers the block <b>down</b> the box. Positions count up from the bottom.
     /// </summary>
     [Fact]
     public void A_textbox_of_flags_one_is_centred_across_and_against_the_top()
@@ -473,14 +473,14 @@ public class CharacterPaneTests
         // An 8-tall line in a 15-tall box has its bottom 7 up — against the top.
         Assert.Equal((14, 7), NuiPane.TextBoxOrigin(box, 40, 15, 12, 8));
         Assert.Equal((8, 7), NuiPane.TextBoxOrigin(box, 40, 15, 24, 8));
-        // A line wider than its box is centred on it and starts left of it — a signed halving.
+        // A line wider than its box is centered on it and starts left of it — a signed halving.
         Assert.Equal((-10, 7), NuiPane.TextBoxOrigin(box, 40, 15, 60, 8));
     }
 
     [Fact]
     public void Bit_one_centres_down_the_box_bit_three_starts_at_the_bottom_and_bit_two_wraps()
     {
-        // 0x03, the small description box: centred both ways. The free 7 rows are halved with
+        // 0x03, the small description box: centered both ways. The free 7 rows are halved with
         // truncation to 3, which the block moves down from the top — so 4 below and 3 above.
         var both = NuiPane.Parse("element textbox name=t size=40,15 textboxflags=0x03", "t.nui").Elements[0];
         Assert.Equal(NuiPane.TextBoxFlags.Centre | NuiPane.TextBoxFlags.VCentre, NuiPane.TextBox(both));
@@ -505,7 +505,7 @@ public class CharacterPaneTests
         Assert.True(NuiPane.TextBox(seven).HasFlag(NuiPane.TextBoxFlags.WordWrap));
         Assert.Equal(NuiPane.TextBoxOrigin(both, 40, 15, 12, 8), NuiPane.TextBoxOrigin(seven, 40, 15, 12, 8));
 
-        // Two lines of a centred block, 2 apart, in an 88-tall box: 18 tall, 70 free, 35 either side
+        // Two lines of a centered block, 2 apart, in an 88-tall box: 18 tall, 70 free, 35 either side
         // — the first line on top.
         Assert.Equal((14, 35 + 10), NuiPane.TextBoxLine(seven, 40, 88, 12, 8, 0, 2, 2));
         Assert.Equal((14, 35), NuiPane.TextBoxLine(seven, 40, 88, 12, 8, 1, 2, 2));

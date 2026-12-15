@@ -36,7 +36,7 @@ public static class NetAwards
             takers.Add(body);
         }
         if (takers.Count == 0) return takers;
-        // The rules file may give each the whole award, as a single-player party award does (ours).
+        // The rules file may give each the whole award, as a single-player party award does (Vitomir's own).
         uint share = Rules.GameRules.Current.Advancement.PartyAwardSplitNetwork ? unchecked((uint)amount) / (uint)takers.Count : unchecked((uint)amount);
         if (share == 0) return [];
         int gift = (int)Math.Min(share, int.MaxValue);
@@ -46,7 +46,7 @@ public static class NetAwards
     }
 
     /// <summary>
-    /// Whether a kill in this place costs Humanity (the kill's gate): always in single player, never on
+    /// Returns whether a kill in this place costs Humanity (the kill's gate): always in single player, never on
     /// a player's machine (which hurts nobody), and on a host only in a game made with Track Humanity.
     /// </summary>
     public static bool TracksHumanity(Location? place) =>

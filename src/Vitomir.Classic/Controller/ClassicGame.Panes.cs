@@ -42,12 +42,12 @@ unsafe sealed partial class ClassicGame
         frame = new PlaceFrame(gpu, location);
         // A loaded game's clock is where the save left it (1.1's tag 9): every deadline a character
         // carries — an effect's end, a discipline's recast, a corpse's fade — is a time on it.
-        if (loaded is not null) frame.Sim.Resume(loaded.Header.ClockMs / 1000f);
+        if (loaded is not null) frame.Sim.ResumeAt((int)loaded.Header.ClockMs);
         // The diagnostic overlay. It costs nothing until it is asked for, and F2 turns it on and off
         // in play, so a run started without it can still answer "why has everything stopped".
         overlay = new Overlay();
-        overlayOut = gpu.Overlay();
-        watch = new WatchLayer(overlay, overlayOut, location) { Enabled = Flag("--watch") };
+        watch = new WatchLayer(overlay, location) { Enabled = Flag("--watch") };
+        MakeDebugLayer();   // the developer window's drawing in the world, and the overlays --debug-view asks for
         // The game's own status bar, from the player's `ui/statusBarSP.nui`. It starts on in every
         // windowed run with a player (`HudStart`), `--no-hud` starts it off, a headless still
         // has it only with `--hud` (or a game the menus start), and F4 toggles it. It goes down
@@ -55,7 +55,6 @@ unsafe sealed partial class ClassicGame
         // The passes emit into the canvas's draw list from the engine; the 2D backend draws it, and the party heads'
         // model insert through the scene inserts.
         ui = new UiCanvas(new UiAssets(files));
-        uiOut = gpu.Interface();                                          // the 2D backend, then its model inserts
         hud = new StatusBarPass(ui, location, net is null ? StatusBarPass.PaneName : "statusBarMP")
         {
             Enabled = HudStart.On(Flag("--hud"), Flag("--no-hud"), playing, headless is not null,
@@ -293,13 +292,13 @@ unsafe sealed partial class ClassicGame
                            ? $" ({string.Join(", ", documents.Missing)} not in the install)" : ""));
 
         // Moving items with the mouse. The rules are the engine's; the gesture — one click to lift, one
-        // to drop, right-click for the shortcut — is ours and says so in `InventoryHands`.
+        // to drop, right-click for the shortcut — is Vitomir's and says so in `InventoryHands`.
         hands = (location.Steered ?? location.Player?.Thing) is { } handOwner
             ? new Vitomir.Engine.Ui.InventoryHands(invPass.Pane, handOwner, effects) : null;
         if (vaultPass.Enabled) ShowVault(true);
 
         // What the engine asks before it decides where a pick-up goes: with the pack on screen it
-        // reaches for the cursor instead, which is the base game's own rule and its behaviour
+        // reaches for the cursor instead, which is the base game's own rule and its behavior
         // of it (`Rpg.GroundOrders.ToCursor`).
         location.InventoryShown = () => invPass.Enabled;
 
@@ -326,7 +325,7 @@ unsafe sealed partial class ClassicGame
         // Whether the pointer is resting on a `BLOCKSELECT` thing, which swallows the click whole: set only
         // by the game camera's pick, so the free camera keeps the last one.
         swallowed = false;
-        // `--pointer-log` (ours): whose each pointer event is, said in the log (`SayPointer`).
+        // `--pointer-log` (Vitomir's own): whose each pointer event is, logged (`SayPointer`).
         pointerLog = Flag("--pointer-log");
         pointerSaid = default;
         // And the quick-use strip finally does something: the item's own use path.
@@ -340,7 +339,7 @@ unsafe sealed partial class ClassicGame
         hud.Bar.UseQuick = item => buyPass.Enabled ? Vitomir.Engine.Ui.InventoryHands.NotWhileShopping
             : Vitomir.Engine.Rpg.QuickSlots.Use(location.Steered, item,
             GameOptions.Current.Has(GameOptions.BackpackAutoLoad), UseItem);           // the slot's use, and its refill
-        // A press there, which in a shop may wait to be a drag (ours, `quickequip`; `InventoryHands.PressIn`).
+        // A press there, which in a shop may wait to be a drag (Vitomir's own, `quickequip`; `InventoryHands.PressIn`).
         hud.Bar.TakeQuick = cell => hands is { } belt
             ? belt.PressIn(new Vitomir.Engine.Ui.InventoryGrid(
                   "sbQuickuse", Vitomir.Engine.Rpg.Slot.QuickUse, 5, 1), cell, 0, leftPressAt.X, leftPressAt.Y).Say
@@ -407,7 +406,7 @@ unsafe sealed partial class ClassicGame
             // once is a live view rather than a snapshot.
             Party = hud.Bar.PartyThings,
         };
-        uiOut.MakeInsert(ui.Scene(headsPass.Scene));                              // the heads' renderer made here, as it was
+        gpu.MakeInsert(ui.Scene(headsPass.Scene));                                // the heads' renderer made here, as it was
 
         // **The world is not drawn under the status bar.** Measured off two 1.1 screenshots of one spot,
         // one with the bar and one without: the picture sits 108.9 pixels higher with the bar up, at
@@ -417,14 +416,16 @@ unsafe sealed partial class ClassicGame
         // The overlay's labels are projected with the matrix the frame was drawn with, or they drift
         // off the characters they name — see `WatchPass.WorldRows`.
         watch.WorldRows = h => frame.WorldRows(h);
+        debugLayer.WorldRows = h => frame.WorldRows(h);
 
         // The read dialog goes on top of everything: it is the one shipped pane that says `dialog=1`.
         // `hud.Rows` is the party rows, which go **over** the heads — see `StatusBarPass.Rows` for
         // the evidence and for the one reading of the original it disagrees with.
         // The camera's fades and flashes go over everything the game draws, the pointer included —
         // 1.1 draws the interface and then the effects after it. The diagnostic overlay is
-        // ours and goes on top of them, so a fade to black does not black the labels out too.
-        effectsPass = gpu.Effects();
+        // Vitomir's and goes on top of them, so a fade to black does not black the labels out too.
+        // The modules' screens (the program's interface framework), over the interface and under the cursor; none open draws nothing new.
+        if (screenService is not null) moduleScreens = new ModuleScreens(screenService);
         // The floating captions — the chapter title as a place is entered.
         captions = new Vitomir.Engine.Ui.Captions();
         captionPass = new CaptionPass(ui, captions);
@@ -446,10 +447,12 @@ unsafe sealed partial class ClassicGame
         // In the seat the description boxes go over the Storyteller's bar and panes, which hid them (`NetRollovers`);
         // elsewhere under the network pass, so a player's load screen and pause menu stay on top.
         // The whole interface is one draw list a frame, drawn by the 2D backend, then the screen's effects and the overlay.
-        // First of it the black above a bottom-seated sheet while the escape menu is up (MenuPass.TopBand).
-        frame.After = new FrameLayers(uiOut.Of(new UiPasses(menuPass.TopBand, hud, headsPass, hud.Rows, advBarPass, effectIconsPass, feedBarPass, charPass, questPass, buyPass, invPass, discPass, vaultPass, talkPass,
+        // First of it the black above a bottom-seated sheet while the escape menu is up (MenuPass.TopBand). It is the bottom screen
+        // of the game layer: the modules' screens open go over it and under the cursor (ModuleScreens).
+        // The developer window's lines in the world go down first, under the interface, the window and the watch's labels.
+        frame.After = new FrameLayers(debugLayer, ModuleScreens.Layer(new UiPasses(menuPass.TopBand, hud, headsPass, hud.Rows, advBarPass, effectIconsPass, feedBarPass, charPass, questPass, buyPass, invPass, discPass, vaultPass, talkPass,
                                  captionPass, readPass, new UiWhen(rolloverPass, () => net?.Story?.On != true), netPass,
-                                 new UiWhen(rolloverPass, () => net?.Story?.On == true), menuPass, cursorPass)), new ScreenLayer(effectsPass), watch);
+                                 new UiWhen(rolloverPass, () => net?.Story?.On == true), menuPass), cursorPass, moduleScreens), new ScreenLayer(), watch);
 
         // Where the pointer is and what it is over. 1.1 does this every frame, before
         // the cursor update and before anything is drawn; doing it on the motion event is the same
@@ -470,7 +473,7 @@ unsafe sealed partial class ClassicGame
     {
         // A weapon in the party's hands. `--party` spawns the cast at *template* level — a fresh
         // Christof with Stamina 20, no soak of any kind and his fists — which against a chapter-three
-        // encounter is not a fight. A real playthrough would have levelled stats, armour, a weapon and
+        // encounter is not a fight. A real playthrough would have leveled stats, armor, a weapon and
         // Fortitude, and all four come out of a save, which is an open question. Until then this is the
         // honest stand-in: one named weapon, said out loud, rather than quietly fudged numbers.
         if (Arg("--arm") is { } armWith && !armWith.StartsWith("--") && location.Minds is { } armed)
@@ -593,7 +596,7 @@ unsafe sealed partial class ClassicGame
     bool buyUseDone;
 
     /// <summary>
-    /// `--buy-use <file.nbs>` (harness, with `--settle`): a second into the settle, the shop opened on the nearest other
+    /// <c>--buy-use &lt;file.nbs&gt;</c> (test harness, with <c>--settle</c>): a second into the settle, the shop opened on the nearest other
     /// character as `--shop` opens it, the steered character given the money, every tome on the list bought from the
     /// bottom up (`Shops.Buy`, the purchase's own path), the shop shut, and each bought tome then used from the pack as a
     /// right click uses it (<see cref="UseItem"/>), each line saying what came of it and which disciplines changed.
@@ -653,7 +656,7 @@ unsafe sealed partial class ClassicGame
         // The developer console. Its table is always there, as 1.1's is (made
         // at start-up), because a script's `CodexConsole.Execute` runs its lines.
         // **The grave key always opens it** (always available, no launch switch) — 1.1 opens it
-        // only after `-console`; ours, always on with no switch.
+        // only after `-console`; Vitomir's own, always on with no switch.
         consoleKey = true;
         ConsoleHost.Attach(menus, new Vitomir.Engine.Ui.ConsoleCommands.Game
             {
@@ -667,9 +670,11 @@ unsafe sealed partial class ClassicGame
                 Ping = () => net?.Client?.RoundTripMs,                        // `ping` on a player's machine
                 EndTextGone = endText.LetGo,                                    // `revive` of a party character
                 LogWindow = on => host.LogWindow("classic", on),              // `logwindow` (ours): the host's log window
+                Note = text => AskCapture(text) ? "note: taken as the console closes" : null,   // `note` (ours): a note pin, in developer mode
                 FrameRate = on => frameRate.On = on,                            // `framerate`: 1.1's line in the message box once a second
             }, line => { session.Messages.Add(line); Console.WriteLine($"  console: {line}"); });
         if (mods is not null && menus.DevConsole is { } devConsole) mods.AddCommands(devConsole.Commands);   // the modules' commands (1.2.0)
+        AddDeveloperPages();   // the developer window's Classic pages, in developer mode (ours)
         if (scenes is not null) scenes.ConsoleLine = line => menus.DevConsole?.Run(line) == true;
     }
 
@@ -746,7 +751,7 @@ unsafe sealed partial class ClassicGame
     void ShowVault(bool on)
     {
         if (on) { charPass.Enabled = false; questPass.Enabled = false; }   // visGroup 1
-        // The bar's pane buttons hidden and the coin greyed, as the shop does;
+        // The bar's pane buttons hidden and the coin grayed, as the shop does;
         // both of the vault's closers undo it.
         if (on || vaultPass.Enabled)
         {
@@ -931,7 +936,7 @@ unsafe sealed partial class ClassicGame
                                      Vitomir.Engine.Ui.BuySellPane.DoneButton })
             if (bp.Over(name, x, y))
             {
-                // Pressed even when greyed: the sound plays, the button does not go down.
+                // Pressed even when grayed: the sound plays, the button does not go down.
                 Vitomir.Engine.Audio.Noise.Ui(location, Vitomir.Engine.Audio.FoleyEvent.ButtonDepress);
                 bool live = name == Vitomir.Engine.Ui.BuySellPane.BuyButton ? bp.BuyEnabled
                           : name == Vitomir.Engine.Ui.BuySellPane.SellButton ? bp.SellEnabled : true;
@@ -974,7 +979,7 @@ unsafe sealed partial class ClassicGame
 
 
     /// <summary>
-    /// The left button let go with a shop's press or drag of an item under way (ours, `quickequip`):
+    /// The left button let go with a shop's press or drag of an item under way (Vitomir's own, `quickequip`):
     /// over a pane's grid, over a belt cell, or over neither — the shelf and the rest, where a lifted item
     /// goes back (`InventoryHands.Release`). `rx`, `ry` are in the bar's space, `prx`, `pry` in the panes'.
     /// </summary>
@@ -1032,7 +1037,7 @@ unsafe sealed partial class ClassicGame
             if (hands is { } h)
             {
                 h.Shop = item => item.Thing is { } t && buyPass.Pane.ClickItem(t);
-                // A right click sells at once (ours, always on; `BuySellPane.QuickSell`).
+                // A right click sells at once (Vitomir's own, always on; `BuySellPane.QuickSell`).
                 h.QuickSell = item =>
                 {
                     bool sold = item.Thing is { } t && buyPass.Pane.QuickSell(t, location, session.Shops);
@@ -1058,7 +1063,7 @@ unsafe sealed partial class ClassicGame
             foreach (var name in shopHides) if (hud.Bar[name] is { } b) b.Shown = true;
             invPass.GoldGreyed = false;
             ShowInventory(false);
-            // A drag under way goes back where it came from first (ours; `InventoryHands.EndShopDrag`).
+            // A drag under way goes back where it came from first (Vitomir's own; `InventoryHands.EndShopDrag`).
             if (hands is { } h) { h.EndShopDrag(); h.Shop = null; h.QuickSell = null; }
             hud.Bar.Shopping = false;
         };

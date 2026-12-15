@@ -16,10 +16,10 @@ public sealed record L2ConvertResult(string Package, long NilBytes, long Package
                                      string[] Scenes, string[] UnattributedScenes);
 
 /// <summary>
-/// **A 1.1 level converted to L2** (ours; `vitomir --convert-l2`). The whole
+/// A 1.1 level converted to L2 (Vitomir's own; `vitomir --convert-l2`). The whole
 /// level becomes one legacy cell carrying the NIL in the L1SC, L1PG and L1LM chunks (engine
 /// units, the `.nil`'s own encoding, <see cref="L2Legacy"/>) and an ANCH chunk; the manifest gets
-/// the bounds, materials and global light in metres, an anchor for every placed thing, start, spot
+/// the bounds, materials and global light in meters, an anchor for every placed thing, start, spot
 /// and sound of the level's scenes, and the chronicles' exits from this level's locations.
 ///
 /// Anchors are recorded, not used: nothing at run time reads them yet. They are what a later phase

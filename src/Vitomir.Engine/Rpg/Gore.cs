@@ -26,26 +26,59 @@ public static class Gore
 {
     /// <summary>
     /// The original's own "no gore" setting — bit 2 of its options, tested in five places and by this
-    /// function first of all. It is **not** a <see cref="Fixes"/> switch: a Fix turns off something
+    /// function first of all. It is <b>not</b> a <see cref="Fixes"/> switch: a Fix turns off something
     /// 1.1 gets wrong, and this is something 1.1 offers.
     ///
-    /// It comes from a **registry** value named `NoBlood`, read once while the command line is
+    /// It comes from a <b>registry</b> value named `NoBlood`, read once while the command line is
     /// parsed (through the registry). A non-zero value sets the bit and
     /// `or ah, 1` over the flags word — bits `0x2` and `0x100`. Bit `0x2` is the one this reads.
-    /// Bit `0x100` has **one** reader, found with the Options screen: the Gameplay
-    /// screen tests its bit and **hides its blood box** when it is set, so a build
+    /// Bit `0x100` has <b>one</b> reader, found with the Options screen: the Gameplay
+    /// screen tests its bit and <b>hides its blood box</b> when it is set, so a build
     /// locked by the registry cannot be switched back (`Ui.GameOptions.BloodLocked`). This page
     /// said it was never tested; the byte-wide sweep that concluded so missed the `ah` test.
     /// The Gameplay screen's box is the player's way to set bit `0x2`.
     ///
     /// Default false, because the setting's own default is 0.
+    ///
+    /// Setting it sets the game's own setting. A machine of a network game that applies the host's word under its own setting
+    /// (<see cref="Own"/>) does so for the code in its scope on its own thread only, so a host and a player's machine in one
+    /// process, or two tests running side by side, never see each other's.
     /// </summary>
-    public static bool NoBlood { get; set; }
+    public static bool NoBlood
+    {
+        get => scoped ?? setting;
+        set => setting = value;
+    }
+
+    static bool setting;
+
+    [ThreadStatic] static bool? scoped;
+
+    /// <summary>
+    /// The no-gore setting <paramref name="noBlood"/> for the code on this thread until the scope ends (none given: the setting
+    /// as it is), then what it was before.
+    /// </summary>
+    public static OwnSetting Own(bool? noBlood)
+    {
+        var was = scoped;
+        if (noBlood is { } own) scoped = own;
+        return new OwnSetting(was);
+    }
+
+    /// <summary>A no-gore setting held for a scope (<see cref="Own"/>).</summary>
+    public readonly struct OwnSetting : IDisposable
+    {
+        readonly bool? was;
+
+        internal OwnSetting(bool? was) => this.was = was;
+
+        public void Dispose() => scoped = was;
+    }
 
     /// <summary>
     /// `MOTIONTAG_HEAD` — the bone the two damage sprays come off, declared in
     /// `Codex\System\Codex.java` as 19 and passed as the literal `0x13`. So the chunks an ordinary
-    /// blow throws come off the victim's **head**, wherever the blow landed.
+    /// blow throws come off the victim's <b>head</b>, wherever the blow landed.
     /// </summary>
     public const int HeadTag = 19;
 
@@ -53,7 +86,7 @@ public static class Gore
     /// `MOTIONTAG_INVALID`. The gib kill passes this, and no motion set can declare it — the parser
     /// drops a `tag` line whose name is not in the 44-name table, and index 0 is the empty name. So
     /// the tag lookup always fails for the gib kill and every one of its sixteen chunks comes off a
-    /// **random** bone, which is what scatters a body rather than piling it at one joint.
+    /// <b>random</b> bone, which is what scatters a body rather than piling it at one joint.
     /// </summary>
     public const int NoTag = 0;
 
@@ -61,13 +94,13 @@ public static class Gore
     public const float LaunchSpeed = 20f;
 
     /// <summary>
-    /// Throws one chunk. Answers the thing it made, or null when something refused — the no-gore
+    /// Throws one chunk. Returns the thing it made, or null when something refused — the no-gore
     /// setting, a template that is not in the table, or a spawn point in no sector at all.
     ///
     /// The order is the engine's:
     /// <list type="number">
     /// <item>the no-gore setting, before anything else;</item>
-    /// <item>the template, by name. A missing one is **not** an error: the gib kill asks for eight
+    /// <item>the template, by name. A missing one is <b>not</b> an error: the gib kill asks for eight
     /// pieces of every class and most classes do not have eight, so this returning null quietly is
     /// load-bearing;</item>
     /// <item>where it starts — <see cref="At"/>;</item>
@@ -105,13 +138,13 @@ public static class Gore
 
     /// <summary>
     /// The random part of a launch: a direction out of <see cref="Physics.Direction"/>,
-    /// times <see cref="LaunchSpeed"/>, with **the Z taken as an absolute value** (a bare
+    /// times <see cref="LaunchSpeed"/>, with <b>the Z taken as an absolute value</b> (a bare
     /// abs, nothing more). So the jitter can push a chunk any way it likes across the floor and only ever
     /// upwards through it — gore never gets a downward kick, only a smaller upward one.
     ///
     /// It is a jitter and not the launch itself: 20 units a second against the 180 to 400 every
     /// shipped gib template already carries in its own `PHYSICS_VELOCITY` — and that one is in the
-    /// **bone's** frame, so "upward" there means away from the joint.
+    /// <b>bone's</b> frame, so "upward" there means away from the joint.
     /// </summary>
     public static Vector3 Launch(Rng rng)
     {
@@ -124,14 +157,14 @@ public static class Gore
     ///
     /// The engine copies a 3 × 4 matrix wholesale and picks which one in three steps:
     /// <list type="bullet">
-    /// <item>**no skeleton** — the thing's own transform, and no bone is involved at all;</item>
-    /// <item>**a tag that resolves** — the bone it names (the motion set's tag table is walked,
+    /// <item><b>no skeleton</b> — the thing's own transform, and no bone is involved at all;</item>
+    /// <item><b>a tag that resolves</b> — the bone it names (the motion set's tag table is walked,
     /// five dwords a record, and answers the second one);</item>
-    /// <item>**otherwise a random bone** — including for any tag that does not resolve, which is
+    /// <item><b>otherwise a random bone</b> — including for any tag that does not resolve, which is
     /// every call the gib kill makes.</item>
     /// </list>
     ///
-    /// <b>Ours, not the engine's:</b> the engine keeps a matrix on a thing and Vitomir keeps a
+    /// <b>Vitomir's own, not the engine's:</b> the engine keeps a matrix on a thing and Vitomir keeps a
     /// position and Euler degrees, so the bone's rotation is decomposed
     /// (<see cref="WorldThing.OrientationOf"/>) instead of copied. The matrix that comes back out is
     /// the one that went in; what is lost is only the distinction between the Euler triples that
@@ -149,8 +182,8 @@ public static class Gore
     }
 
     /// <summary>
-    /// A bone at random: `(int)(rand01 × count)`, clamped below at 0 and **above at
-    /// count** — not at count − 1.
+    /// A bone at random: `(int)(rand01 × count)`, clamped below at 0 and <b>above at
+    /// count</b> — not at count − 1.
     ///
     /// That upper clamp is the engine's, and it is off by one: `rand01` reaches 1.0 exactly when
     /// `rand()` returns its maximum, so once in 32,768 draws the index is `count` and the engine

@@ -6,12 +6,12 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A list row out of the choosing** (read in a comparison with 1.1's helpers): the ui library's list
+/// A list row out of the choosing (read in a comparison with 1.1's helpers): the ui library's list
 /// keeps a flag on each row (bit 0 of its flags) that the disable sets and the enable clears; a row with it
 /// is never hovered, so a press never takes it, and choosing it by its index
-/// does nothing. The Storyteller's scene pane greys and disables the steps already reached,
+/// does nothing. The Storyteller's scene pane grays and disables the steps already reached,
 /// and the control pane the host's own row of the cast list — earlier
-/// Vitomir greyed the steps but let them be chosen.
+/// Vitomir grayed the steps but let them be chosen.
 /// </summary>
 public class ListRowDisabledTests
 {

@@ -7,14 +7,14 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Ui;
 
 /// <summary>
-/// **Confirm quick load** (ours): <see cref="GameOptions.ConfirmQuickLoad"/>, a box of ours on 1.1's
+/// Confirm quick load (Vitomir's own): <see cref="GameOptions.ConfirmQuickLoad"/>, a box of Vitomir's on 1.1's
 /// Gameplay screen (<c>ui\optionsGameplay.nui</c>). Off (the default) the quick load loads its slot with
-/// no question (<see cref="QuickSave"/>). On, it asks first in **the game's own message box**
+/// no question (<see cref="QuickSave"/>). On, it asks first in <b>the game's own message box</b>
 /// (<c>ui\messageBox.nui</c>, <see cref="FrontEnd.Message"/>) — the one the single-player menu's
 /// New asks in when an autosave would be overwritten — titled as that one is ("Warning!",
 /// <c>UI_WARNING</c>), in the words of the save screen's own question
-/// (<c>UI_SPLOADSAVE_OVERWRITESAVE</c>'s "OK to continue?"). **OK loads** as the unasked key would;
-/// **Cancel** (or Escape) leaves the game as it was. The game is paused while it asks, as the load screen
+/// (<c>UI_SPLOADSAVE_OVERWRITESAVE</c>'s "OK to continue?"). <b>OK loads</b> as the unasked key would;
+/// <b>Cancel</b> (or Escape) leaves the game as it was. The game is paused while it asks, as the load screen
 /// pauses it, and the pause is put back as it was either way. Only the quick load asks: the
 /// load screen, which is 1.1's, asks nothing as 1.1's does, and a quick load that opens the load
 /// screen (no slot yet) asks nothing either, since the screen is the question. It is read when the key is
@@ -22,21 +22,21 @@ namespace Vitomir.Engine.Ui;
 /// </summary>
 public static class QuickLoadConfirm
 {
-    /// <summary>The box's control name, and the label's beside it (ours).</summary>
+    /// <summary>The box's control name, and the label's beside it (Vitomir's own).</summary>
     public const string Box = "opgpConfirmQuickLoad", Label = "opgpConfirmQuickLoadText";
 
     /// <summary>
-    /// Where the box sits (ours): **above** 1.1's two, 25 over the blood box (381) as each of theirs is 25
+    /// Where the box sits (Vitomir's own): <b>above</b> 1.1's two, 25 over the blood box (381) as each of theirs is 25
     /// from the next, in the empty band between the panel's top border and the blood bar — below
     /// <see cref="AlwaysRunOption"/> the panel's lower border is drawn, and there is no room.
     /// </summary>
     public const int BoxX = 435, BoxY = 406, BoxW = 13, BoxH = 15;
 
-    /// <summary>The label (ours), as <see cref="AlwaysRunOption"/>'s: <c>morpheus15</c>, centred across 1.1's labels' span.</summary>
+    /// <summary>The label (Vitomir's own), as <see cref="AlwaysRunOption"/>'s: <c>morpheus15</c>, centered across 1.1's labels' span.</summary>
     public const int LabelX = 193, LabelY = 403, LabelW = 238, LabelH = 21;
     public const string Caption = "confirm quick load";
 
-    /// <summary>The question's text (ours), after the save screen's own (<c>UI_SPLOADSAVE_OVERWRITESAVE</c>).</summary>
+    /// <summary>The question's text (Vitomir's own), after the save screen's own (<c>UI_SPLOADSAVE_OVERWRITESAVE</c>).</summary>
     public const string Question = "{0} will be loaded, and the game since it was saved lost.  OK to continue?";
 
     /// <summary>The box and its label, put on the Gameplay screen once, as it is loaded (<see cref="OptionsMenu.AddOurButtons"/>).</summary>

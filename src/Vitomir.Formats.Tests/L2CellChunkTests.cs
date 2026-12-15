@@ -6,7 +6,7 @@ using Vitomir.Formats.L2;
 namespace Vitomir.Formats.Tests;
 
 /// <summary>
-/// **A cell level's chunks** (ours): <c>COLL</c>, <c>LITE</c>,
+/// A cell level's chunks (Vitomir's own): <c>COLL</c>, <c>LITE</c>,
 /// <c>MESH</c> and <c>NAVM</c> come back from their bytes as they went in, and a collision chunk whose
 /// tree or triangles point outside it, or of a version this build does not know, is refused.
 /// </summary>
@@ -52,6 +52,15 @@ public class L2CellChunkTests
     {
         var lights = new List<L2Light> { new("torch00", L2Light.Point, new(1, 2, 3), new(1, 0.5f, 0.25f), 2, 8), new("", 0, default, default, 0, 0) };
         Assert.Equal(lights, L2LightChunk.Decode(L2LightChunk.Encode(lights)));
+        // Lights that all cast shadows keep version 1 and its bytes; a candle that casts none makes it version 2.
+        Assert.Equal(L2LightChunk.Version1, L2LightChunk.Encode(lights).Version);
+        // The count, then each light: its name (two bytes and its letters), kind, position and color, intensity and range.
+        Assert.Equal(4 + (2 + 7 + 4 + 24 + 8) + (2 + 0 + 4 + 24 + 8), L2LightChunk.Encode(lights).Payload.Length);
+        var candles = new List<L2Light> { lights[0], new("candle01", L2Light.Point, new(4, 5, 6), new(1, 0.8f, 0.5f), 0.3f, 2, Shadows: false) };
+        var written = L2LightChunk.Encode(candles);
+        Assert.Equal(L2LightChunk.Version2, written.Version);
+        Assert.Equal(candles, L2LightChunk.Decode(written));
+        Assert.Throws<NodFormatException>(() => L2LightChunk.Decode(written with { Version = 3 }));
 
         var mesh = new L2Mesh { Asset = "assets/street.glb", Draws = [new("glb_ground", 100, new(-1, -2, -3), new(4, 5, 6))] };
         var meshBack = L2Mesh.Decode(mesh.Encode());

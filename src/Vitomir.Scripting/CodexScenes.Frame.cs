@@ -36,14 +36,9 @@ public sealed partial class CodexScenes
         if (live.Count == 0 && loose.Count == 0) return;
         for (int guard = 0; guard < 256; guard++)
         {
-            int at = -1;
             // Soonest first, and of timers due at the same moment the newest first: 1.1 slots a
-            // new one in front of the first whose time is not earlier than its own.
-            for (int i = 0; i < timers.Count; i++)
-                if (timers[i].At <= now && (at < 0 || timers[i].At <= timers[at].At)) at = i;
-            if (at < 0) return;
-            var t = timers[at];
-            timers.RemoveAt(at);
+            // new one in front of the first whose time is not earlier than its own (ScriptTimers.TakeDue).
+            if (!timers.TakeDue(now, out var t)) return;
             if (ScriptOf(t.Guid) is not { } owner) continue;
             if (ThrownAway(t.Guid)) continue;                              // a carried item's (CodexScenes.CarriedTimers.cs)
             using var mark = EffectTimer(t.Guid);                          // an effect's: each player's machine runs it too (CodexScenes.PlayersMachine.cs)
@@ -54,7 +49,7 @@ public sealed partial class CodexScenes
         }
     }
 
-    /// <summary>**Ours**: how many script timers have fired (<see cref="StepTimers"/>), for the story sweep.</summary>
+    /// <summary>Vitomir's own: how many script timers have fired (<see cref="StepTimers"/>), for the story sweep.</summary>
     public int TimersFired { get; private set; }
 
     /// <summary>

@@ -7,15 +7,16 @@ using Vitomir.Platform.Setup;
 namespace Vitomir.Platform.PlayerModules;
 
 /// <summary>
-/// **What a start of a game with player modules finds**: the modules on, in load order; every problem, the resolution's and the checks';
-/// the combination's key (<see cref="Combination"/>); whether its warnings were accepted; whether the checks came from the cache.
+/// What a start of a game with player modules finds: the enabled modules, in load order; every problem, from the resolution and the
+/// checks; the combination's key (<see cref="Combination"/>); whether its warnings were accepted; and whether the checks came from the
+/// cache.
 /// </summary>
 public sealed record ModuleStart(IReadOnlyList<PlayerModule> Order, IReadOnlyList<PlayerModuleProblem> Problems, string Combination, bool Accepted, bool Cached)
 {
     public IEnumerable<PlayerModuleProblem> Errors => Problems.Where(p => p.Level == ProblemLevel.Error);
     public IEnumerable<PlayerModuleProblem> Warnings => Problems.Where(p => p.Level == ProblemLevel.Warning);
 
-    /// <summary>Whether the game may start: no error, and no warning or the combination's warnings accepted.</summary>
+    /// <summary>Whether the game may start: there are no errors, and either no warnings or the combination's warnings were accepted.</summary>
     public bool CanStart => !Errors.Any() && (!Warnings.Any() || Accepted);
 
     /// <summary>The modules' stamps, in order (<c>id version hash</c>), as the accepted combination keeps them.</summary>
@@ -23,15 +24,15 @@ public sealed record ModuleStart(IReadOnlyList<PlayerModule> Order, IReadOnlyLis
 }
 
 /// <summary>
-/// **The player's modules of a game**: imported into <c>&lt;user data&gt;\PlayerModules\&lt;id&gt;\</c> (one folder each; the platform's
-/// modules' own user folders are <c>&lt;user data&gt;\Modules\&lt;id&gt;\</c>, so a player module's id never meets theirs), listed in the game's
-/// settings (<see cref="GameModuleList"/>) in the player's order, each on or off. What the setup's module steps and the game's start call:
-/// add (import), remove, list, order, on and off, the start's resolution and checks (<see cref="Prepare"/>), and the acceptance of a
-/// combination's warnings (<see cref="Accept"/>).
+/// The player's modules for a game, imported into <c>&lt;user data&gt;\PlayerModules\&lt;id&gt;\</c> (one folder each; the platform's
+/// modules' own user folders are <c>&lt;user data&gt;\Modules\&lt;id&gt;\</c>, so a player module's id never clashes with theirs) and
+/// listed in the game's settings (<see cref="GameModuleList"/>) in the player's order, each enabled or disabled. This is what the setup's
+/// module steps and the game's start call: add (import), remove, list, order, enable and disable, the start's resolution and checks
+/// (<see cref="Prepare"/>), and the acceptance of a combination's warnings (<see cref="Accept"/>).
 /// </summary>
 public sealed class PlayerModuleStore(string userData, string gameId = PlayerModuleManifest.ClassicGame)
 {
-    /// <summary>The folder of the player's modules in the user data.</summary>
+    /// <summary>The name of the player modules folder in the user data.</summary>
     public const string FolderName = "PlayerModules";
 
     public string UserData { get; } = userData;
@@ -40,15 +41,15 @@ public sealed class PlayerModuleStore(string userData, string gameId = PlayerMod
     /// <summary>Where the modules are imported to.</summary>
     public string Folder => Path.Combine(UserData, FolderName);
 
-    /// <summary>The game's list.</summary>
+    /// <summary>The path of the game's list.</summary>
     public string ListPath => GameModuleList.PathFor(UserData, GameId);
 
     string CachePath => Path.Combine(Path.GetDirectoryName(ListPath)!, GameModuleList.CheckCacheName);
 
-    /// <summary>The game's list; a list that does not read is said in <paramref name="problem"/>, and nothing is on.</summary>
+    /// <summary>Reads the game's list; a list that can't be read is reported in <paramref name="problem"/>, and no module is enabled.</summary>
     public GameModuleList List(out string? problem) => GameModuleList.Read(ListPath, out problem);
 
-    /// <summary>Every imported module, by id; and every folder that is not one (an import that did not finish, a manifest that does not read), with why.</summary>
+    /// <summary>Returns every imported module, by id, and every folder that isn't one (an import that didn't finish, a manifest that can't be read), with the reason.</summary>
     public (Dictionary<string, PlayerModule> Installed, Dictionary<string, string> Broken) Installed()
     {
         var installed = new Dictionary<string, PlayerModule>(StringComparer.Ordinal);
@@ -69,8 +70,8 @@ public sealed class PlayerModuleStore(string userData, string gameId = PlayerMod
     }
 
     /// <summary>
-    /// **Adds a pack**: imports it (<see cref="PlayerModuleImport.Run"/>) and, when it is new to the game's list, puts it at the end, on.
-    /// <paramref name="install"/> gives 1.1's own spelling of its paths when the base game's files are at hand.
+    /// Adds a pack: imports it (<see cref="PlayerModuleImport.Run"/>) and, when it is new to the game's list, puts it at the end, enabled.
+    /// <paramref name="install"/> gives 1.1's own spelling of its paths when the base game's files are available.
     /// </summary>
     public ModuleImportReport Add(string source, ModuleImportOptions options, GameInstall? install = null, CancellationToken cancel = default)
     {
@@ -85,7 +86,7 @@ public sealed class PlayerModuleStore(string userData, string gameId = PlayerMod
         return report;
     }
 
-    /// <summary>Removes a module: its folder (the import's own copy; the pack it came from is never touched) and its line in the list. Answers why not, or null.</summary>
+    /// <summary>Removes a module: its folder (the import's own copy; the pack it came from is never touched) and its line in the list. Returns the reason it can't, or null.</summary>
     public string? Remove(string id)
     {
         var list = List(out _);
@@ -97,7 +98,7 @@ public sealed class PlayerModuleStore(string userData, string gameId = PlayerMod
         return null;
     }
 
-    /// <summary>Turns a module on or off. Answers why not, or null.</summary>
+    /// <summary>Enables or disables a module. Returns the reason it can't, or null.</summary>
     public string? Enable(string id, bool on)
     {
         var list = List(out _);
@@ -113,8 +114,8 @@ public sealed class PlayerModuleStore(string userData, string gameId = PlayerMod
     }
 
     /// <summary>
-    /// **The player's order**: the modules named, in that order, first; the others after them in the order they had. Answers why not, or
-    /// null (a name that is no module of the list's).
+    /// Sets the player's order: the modules named come first, in that order, and the others follow in the order they had. Returns the
+    /// reason it can't, or null (a name that isn't a module in the list).
     /// </summary>
     public string? Order(IReadOnlyList<string> ids)
     {
@@ -129,8 +130,8 @@ public sealed class PlayerModuleStore(string userData, string gameId = PlayerMod
     }
 
     /// <summary>
-    /// **Sorts the game's list by dependencies** (<see cref="PlayerModuleResolver.Sorted"/>): each module after those it needs or loads
-    /// after, the player's order kept otherwise. Answers the modules moved down after what they need (none: the list was in order already).
+    /// Sorts the game's list by dependencies (<see cref="PlayerModuleResolver.Sorted"/>): each module after those it needs or loads after,
+    /// otherwise keeping the player's order. Returns the modules moved down after what they need (none when the list was already in order).
     /// </summary>
     public IReadOnlyList<string> SortByDependencies()
     {
@@ -145,7 +146,7 @@ public sealed class PlayerModuleStore(string userData, string gameId = PlayerMod
     }
 
     /// <summary>
-    /// Moves a module one place up (<paramref name="by"/> -1) or down (+1) in the game's list. Answers why not, or null.
+    /// Moves a module one place up (<paramref name="by"/> −1) or down (+1) in the game's list. Returns the reason it can't, or null.
     /// </summary>
     public string? Move(string id, int by)
     {
@@ -159,7 +160,7 @@ public sealed class PlayerModuleStore(string userData, string gameId = PlayerMod
         return null;
     }
 
-    /// <summary>What the base game's files are, for the combination's key: the imported data by its manifest, else the folder.</summary>
+    /// <summary>Returns what the base game's files are, for the combination's key: the imported data by its manifest, or else the folder.</summary>
     public static string BaseIdentity(GameInstall? install)
     {
         if (install is null) return "none";
@@ -168,9 +169,9 @@ public sealed class PlayerModuleStore(string userData, string gameId = PlayerMod
     }
 
     /// <summary>
-    /// **The start's view**: the list resolved (<see cref="PlayerModuleResolver"/>) and the modules on checked together
-    /// (<see cref="PlayerModuleChecks"/>) against <paramref name="install"/>, the checks taken from the cache when the combination is the
-    /// one last checked (unless <paramref name="fresh"/>); whether its warnings were accepted.
+    /// Returns the start's view: the list resolved (<see cref="PlayerModuleResolver"/>) and the enabled modules checked together
+    /// (<see cref="PlayerModuleChecks"/>) against <paramref name="install"/>, with the checks taken from the cache when the combination is
+    /// the one last checked (unless <paramref name="fresh"/>), and whether its warnings were accepted.
     /// </summary>
     public ModuleStart Prepare(GameInstall? install, bool fresh = false, CancellationToken cancel = default)
     {
@@ -201,9 +202,9 @@ public sealed class PlayerModuleStore(string userData, string gameId = PlayerMod
     }
 
     /// <summary>
-    /// The combination's key: SHA-256, hex, over the game, the base game's files (<see cref="BaseIdentity"/>) and each module on in order by
-    /// its id, version, content hash and manifest hash. Anything changed (a module added, removed, reordered, updated, its manifest
-    /// edited, another base) is another key.
+    /// Returns the combination's key: SHA-256, in hex, over the game, the base game's files (<see cref="BaseIdentity"/>) and each enabled
+    /// module in order, by its id, version, content hash and manifest hash. Any change (a module added, removed, reordered or updated, its
+    /// manifest edited, a different base) gives a different key.
     /// </summary>
     public string Combination(GameInstall? install, IReadOnlyList<PlayerModule> order)
     {
@@ -214,8 +215,8 @@ public sealed class PlayerModuleStore(string userData, string gameId = PlayerMod
     }
 
     /// <summary>
-    /// **Accepts the warnings of the combination <paramref name="start"/> found** (kept with the modules' versions and hashes, and the
-    /// warnings). Answers why not, or null: a combination with errors cannot be accepted.
+    /// Accepts the warnings of the combination <paramref name="start"/> found (kept with the modules' versions and hashes, and the
+    /// warnings). Returns the reason it can't, or null: a combination with errors can't be accepted.
     /// </summary>
     public string? Accept(ModuleStart start)
     {

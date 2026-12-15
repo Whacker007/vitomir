@@ -5,8 +5,8 @@
 namespace Vitomir.Engine.Ai;
 
 /// <summary>
-/// **Every random stream a game draws on, started once when the program starts and carried on
-/// through every load, new game and place after that**.
+/// Every random stream a game draws on, started once when the program starts and carried on
+/// through every load, new game and place after that.
 ///
 /// 1.1 has one generator for everything that rolls, MSVC's <c>rand()</c>. Its state
 /// is 1 at start and nothing ever seeds it:
@@ -22,18 +22,18 @@ namespace Vitomir.Engine.Ai;
 /// same thing at the same moment every time a save was loaded. That was a bug: the outcomes
 /// should not be fixed; the random numbers are there to vary them.
 ///
-/// So a game now takes **one seed at launch, from the clock** (<see cref="FromClock"/>), and every
+/// So a game now takes <b>one seed at launch, from the clock</b> (<see cref="FromClock"/>), and every
 /// stream below is made from it once and then only carries on. The seed is written in the log's
 /// header (<c># random seed: N</c>), and <c>--seed N</c> starts the same streams again.
 ///
-/// **Ours, where it departs from 1.1's single stream:** the streams are several, one a subsystem,
+/// <b>Vitomir's own, where it departs from 1.1's single stream:</b> the streams are several, one a subsystem,
 /// each seeded from the launch's seed (<see cref="Derive"/>) — so the torches on screen do not move a
 /// fight's rolls, and a run given the same seed repeats as far as its timing does (exactly, in the
 /// headless harness, whose steps are fixed). And with <c>--seed</c> the treasure's clock readings come
 /// from the seed as well (<see cref="TreasureClock"/>), so a repeated run fills the same chests; a
 /// player's game reads the clock as 1.1 does.
 ///
-/// **Tests and the harness stay repeatable.** Nothing in the engine reads this unless the program
+/// <b>Tests and the harness stay repeatable.</b> Nothing in the engine reads this unless the program
 /// has called <see cref="Start"/>: every subsystem's own default (a place's AI at 1, the particles at
 /// 1, …) is what a test constructs, as before. And the program's harness runs — <c>--headless</c>,
 /// <c>--sweep</c>, <c>--story-sweep</c> — take <see cref="HarnessSeed"/> unless given <c>--seed</c>
@@ -54,7 +54,7 @@ public static class Chance
     public static void Stop() => Game = null;
 
     /// <summary>
-    /// Whether a launch with these flags is the harness, which is repeatable unless told otherwise: a still
+    /// Returns whether a launch with these flags is the harness, which is repeatable unless told otherwise: a still
     /// (<c>--headless</c>) or a sweep (<c>--sweep</c>, <c>--story-sweep</c>). A program hosting the runs can name more
     /// (its additions' own rule, asked beside this one).
     /// </summary>
@@ -77,14 +77,14 @@ public static class Chance
 
     /// <summary>
     /// A seed from the clock: the ticks' low 31 bits, never 0 — a different number each launch,
-    /// short enough to type back after <c>--seed</c>. Ours.
+    /// short enough to type back after <c>--seed</c>. Vitomir's own.
     /// </summary>
     public static int FromClock(DateTime now) => (int)(now.Ticks & 0x7fffffff) is var t && t != 0 ? t : 1;
 
     /// <summary>
     /// One stream's own seed from the launch's: <paramref name="legacy"/> — the number that stream
     /// always started at — for seed 1, and spread across the numbers for any other
-    /// (<c>legacy + (seed − 1) × 0x9e3779b9</c>, the golden ratio's step). Ours.
+    /// (<c>legacy + (seed − 1) × 0x9e3779b9</c>, the golden ratio's step). Vitomir's own.
     /// </summary>
     public static int Derive(int seed, int legacy) => unchecked(legacy + (seed - 1) * (int)0x9e3779b9u);
 
@@ -132,9 +132,9 @@ public sealed class Streams(int seed, string source = "--seed", int? aiSeed = nu
     public Rng Console { get; } = new(Chance.Derive(seed, 1));
     /// <summary>Where the treasure's clock readings come from in a repeatable run (<see cref="Chance.TreasureClock"/>).</summary>
     public Rng Treasure { get; } = new(Chance.Derive(seed, 1));
-    /// <summary>The light styles' flicker (ours; was: every place's, at 1).</summary>
+    /// <summary>The light styles' flicker (Vitomir's own; was: every place's, at 1).</summary>
     public Random Lights { get; } = new(Chance.Derive(seed, 1));
-    /// <summary>A driven character's detour round what blocks it (ours; was: every player, at 20260913).</summary>
+    /// <summary>A driven character's detour round what blocks it (Vitomir's own; was: every player, at 20260913).</summary>
     public Random Detours { get; } = new(Chance.Derive(seed, 20260913));
     /// <summary>A network game's <c>/roll</c> dice, one seed a hosted game (was: 1).</summary>
     public Random NetDice { get; } = new(Chance.Derive(seed, 1));

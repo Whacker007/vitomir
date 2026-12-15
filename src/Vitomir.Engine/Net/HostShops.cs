@@ -5,7 +5,7 @@
 // their machine opens the pane, and its purchases, sales and close come back
 // to be made here on their character, each answered to their machine.
 // The shops the shipped chronicles open this way are Sorvena's (`CTD_SorvenaShop`), Hank's
-// (`LOT_GUNH_Hank`) and Emelia's (`LOT_NEWM_Emelia`). Who gets what is 1.1's; the bytes are ours.
+// (`LOT_GUNH_Hank`) and Emelia's (`LOT_NEWM_Emelia`). Who gets what is 1.1's; the bytes are Vitomir's own.
 using Vitomir.Engine.Rpg;
 using Vitomir.Engine.World;
 
@@ -24,7 +24,7 @@ public enum ShopRoute
 
 public sealed class HostShops
 {
-    /// <summary>The most stock lines the shop message sends (`if (0x80 < uVar7) uVar7 = 0x80`).</summary>
+    /// <summary>The most stock lines the shop message sends (at most 128, as in 1.1).</summary>
     public const int LineLimit = 128;
 
     readonly GameServer server;
@@ -32,13 +32,13 @@ public sealed class HostShops
     /// <summary>Each player's open shop — 1.1 keeps it in the player's slot, set by `ExecuteBuySell` and cleared by the close.</summary>
     readonly Dictionary<NetPlayer, Store> open = [];
 
-    /// <summary>The purse each player's machine was last told (ours).</summary>
+    /// <summary>The purse each player's machine was last told (Vitomir's own).</summary>
     readonly Dictionary<NetPlayer, int> told = [];
 
     public HostShops(GameServer server)
     {
         this.server = server;
-        // Ours: a player who leaves with a shop open closes it, as their Done would, so the keeper's
+        // Vitomir's own: a player who leaves with a shop open closes it, as their Done would, so the keeper's
         // script hears `buysellended` and the store can trade again. 1.1's leaving is unread here.
         server.Departing += p => { if (open.ContainsKey(p)) Close(p); told.Remove(p); };
     }
@@ -114,7 +114,7 @@ public sealed class HostShops
                 if (result != BuyResult.Bought || bought is null) return;
                 TellPurse(p, force: true);
                 server.Reliable(p, new NetWriter(Msg.ShopDeal).U8(0).I32(record).I32(bought.Guid).ToArray());
-                // Ours: the pack goes at once rather than at the next sheet.
+                // Vitomir's own: the pack goes at once rather than at the next sheet.
                 if (p.Avatar is { } a) server.Reliable(p, GameServer.Sheet(a, server.NowMs));
                 return;
             }
@@ -145,7 +145,7 @@ public sealed class HostShops
         server.Note($"net: {p.Name} closes {store.File}");
     }
 
-    /// <summary>Every player's purse sent when it has changed since they were last told (ours; with each sheet).</summary>
+    /// <summary>Every player's purse sent when it has changed since they were last told (Vitomir's own; with each sheet).</summary>
     internal void Purses()
     {
         foreach (var p in server.Players.Where(p => !p.Host && p.Ready)) TellPurse(p, force: false);

@@ -106,7 +106,7 @@ unsafe sealed partial class ClassicGame
                     clock += step;
                     dump?.Tick(step, AimNow, () => Screenshots.Rgba(Still(frame, width, height), gpu.ColourIsBgra), width, height);
                 }
-                // An arrival is one at the goal, not over or under it (ours, World/WalkOutcome.cs).
+                // An arrival is one at the goal, not over or under it (Vitomir's own, World/WalkOutcome.cs).
                 Console.WriteLine("  " + WalkOutcome.Line(WalkOutcome.Of(player, location.Walk, aim, node), clock, Vector3.Distance(began, player.Position)));
             }
             AimNow();
@@ -240,7 +240,7 @@ unsafe sealed partial class ClassicGame
                     }
                 }
             }
-            // A journey's still is taken from the camera asked for: an arrival points it at the place's start (ours, HarnessJourney.cs).
+            // A journey's still is taken from the camera asked for: an arrival points it at the place's start (Vitomir's own, HarnessJourney.cs).
             if (journey is not null && Arg("--pos") is { } stillPos)
             {
                 var sp = stillPos.Split(',').Select(F).ToArray();
@@ -281,7 +281,7 @@ unsafe sealed partial class ClassicGame
         }
 
         // `--party-drag x,y;x,y` (harness): the left button pressed at the first window pixel and the pointer moved to the
-        // second, so a still shows a carried portrait (ours, `partyorder`); `--party-drop` lets it go there too.
+        // second, so a still shows a carried portrait (Vitomir's own, `partyorder`); `--party-drop` lets it go there too.
         if (Arg("--party-drag") is { } partyDragAt && hud.Enabled)
         {
             var ends = partyDragAt.Split(';').Select(p => p.Split(',').Select(F).ToArray()).ToArray();
@@ -344,7 +344,7 @@ unsafe sealed partial class ClassicGame
             }
         }
 
-        // `--show-objects` (ours): the show-objects key held for the still (`ShowObjectsStill`).
+        // `--show-objects` (Vitomir's own): the show-objects key held for the still (`ShowObjectsStill`).
         if (Flag("--show-objects") && player is not null) ShowObjectsStill.Hold(glow, location, player.Thing, cam, width, height, frame.WorldRows(height));
 
         // The menus in a headless still: `--menu-open escape|save|load|message|input`, then clicks.
@@ -418,7 +418,7 @@ unsafe sealed partial class ClassicGame
         if (headless is not null && filmScreen.Playing
             && filmScreen.Still(width, height, (int)(F(Arg("--film-at") ?? "0") * 1000f)) is { } filmStill)
         {
-            Png.Write(headless, width, height, filmStill);
+            Vitomir.Formats.Png.PngFile.Write(headless, width, height, filmStill);
             Console.WriteLine($"wrote {headless} ({width}x{height}): {filmScreen.Film.Name} at {filmScreen.Film.ElapsedMs} ms");
             Shutdown();
             return 0;
@@ -436,9 +436,7 @@ unsafe sealed partial class ClassicGame
                 cursorPass.Y = menus.PointerY;
                 cursorPass.Enabled = !Flag("--no-cursor");
             }
-            // A cell level's still is more than one frame of its view (ours: its screen reflections read the frame before).
-            for (int warm = frame.Below?.StillFrames ?? 1; warm > 1; warm--) Still(frame, width, height);
-            Png.Write(headless, width, height, Still(net?.View?.Frame ?? frame, width, height));
+            Vitomir.Formats.Png.PngFile.Write(headless, width, height, Still(net?.View?.Frame ?? frame, width, height));
             Console.WriteLine($"wrote {headless} ({width}x{height}) from {cam.Position} yaw {cam.Yaw} pitch {cam.Pitch}");
             // `--thing-lights`: what lights each party member in that still (World.ModelLight).
             if (Flag("--thing-lights"))

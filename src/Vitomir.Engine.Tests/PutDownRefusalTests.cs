@@ -8,7 +8,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A refused put-down answers the click and does not walk** (*"Yes let's match
+/// A refused put-down answers the click and does not walk (*"Yes let's match
 /// it."*). The put-down order walks as it is given and refuses a point it has no way to (<see cref="PutRoute"/>),
 /// before its ACTION 0xE is written; the ground click
 /// hands that answer to the mouse, and an answer of 1 is the red cross (<see cref="ClickAnswer"/>).

@@ -34,7 +34,7 @@ public sealed class ClientTexts
 
     /// <summary>
     /// Whether this machine's advancement screen is up: the host's sheets do not overwrite the
-    /// numbers being spent meanwhile (ours — 1.1's host sends no running sheet to fight with).
+    /// numbers being spent meanwhile (Vitomir's own — 1.1's host sends no running sheet to fight with).
     /// </summary>
     public bool Advancing { get; set; }
 
@@ -114,7 +114,7 @@ public sealed class ClientTexts
     /// <summary>
     /// The advancement screen here has closed (on a player's machine): the numbers and the
     /// disciplines chosen go to the host (message 0x36; 0x38), which takes them as
-    /// they are. The pack does not go (the host has it). Answers the sheet sent.
+    /// they are. The pack does not go (the host has it). Returns the sheet sent.
     /// </summary>
     public NetSheet? Advanced(WorldThing body)
     {

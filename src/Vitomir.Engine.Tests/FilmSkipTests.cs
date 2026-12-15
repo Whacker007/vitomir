@@ -6,7 +6,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// The two film skips (ours, quality-of-life switches, off by default): `skipopening` leaves the logo and the trailer out
+/// The two film skips (Vitomir's own, quality-of-life switches, off by default): `skipopening` leaves the logo and the trailer out
 /// before the title screen, and `skipstoryfilms` ends each of the story's films as it is asked for — in single player only, a
 /// network game's films being as they always were. Neither makes a game modded, and each is the player's own machine's.
 /// </summary>

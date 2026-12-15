@@ -1,17 +1,17 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 // Part of vitomir-tools.
-using Vitomir.Engine.World;
+using Vitomir.Platform.Render.Modern;
 
-namespace Vitomir.Render.Modern;
+namespace Vitomir;
 
 /// <summary>
-/// What each of the modern path's features costs (ours; <c>vitomir --view-gltf … --bench n</c>): the
+/// What each of the modern path's features costs (Vitomir's own; <c>vitomir --view-gltf … --bench n</c>): the
 /// same view timed with everything the settings turn on, then with each feature turned off in turn, and
 /// with all of them off. A feature's cost is the difference it makes; on a software GPU the relative
 /// sizes are what count, not the milliseconds.
 /// </summary>
-public static class ModernBench
+internal static class ModernBench
 {
     public static void Run(ModernRenderer renderer, ModernScene scene, FreeCamera camera, int width, int height, int frames)
     {
@@ -32,7 +32,7 @@ public static class ModernBench
             ("temporal anti-aliasing", () => s.Taa, v => s.Taa = v),
             ("cloud shadows", () => s.Clouds.Cover > 0 && s.Clouds.ShadowStrength > 0, v => s.Clouds.ShadowStrength = v ? cloudShadows : 0),
             ("clouds, sky and shadows", () => s.Clouds.Cover > 0, v => s.Clouds.Cover = v ? cover : 0),
-            // (ours).
+            // (Vitomir's own).
             ("parallax occlusion", () => s.ParallaxSteps > 0, v => s.ParallaxSteps = v ? parallax : 0),
             ("screen-space reflections", () => s.SsrSteps > 0, v => s.SsrSteps = v ? ssr : 0),
             ("specular anti-aliasing", () => s.SpecularAntiAliasing, v => s.SpecularAntiAliasing = v),   // (ours)
@@ -56,7 +56,7 @@ public static class ModernBench
         double bare = renderer.TimeFrames(scene, camera, width, height, frames);
         for (int i = 0; i < features.Length; i++) features[i].Set(on[i]);
         Console.WriteLine($"  all of them off (surfaces, sky, tone mapping): {bare:0.0} ms");
-        // The physically based sky's tables (ours) are worked out on the CPU when the sun or the eye's height moves.
+        // The physically based sky's tables (Vitomir's own) are worked out on the CPU when the sun or the eye's height moves.
         if (s.Atmosphere)
         {
             var atm = ModernAtmosphere.For(s.AtmosphereAerosols, s.GroundAlbedo);

@@ -9,7 +9,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Scripting.Tests;
 
 /// <summary>
-/// **The failed bite, down the player's own path**. In play the
+/// The failed bite, down the player's own path. In play the
 /// attempt fired, but the lunge animation did not play. An earlier build had seen `feedfailed` from the
 /// harness's `--cast`, which calls the cast order itself; these go the way a right-click on her goes —
 /// Feed selected, the right button on a thing (<see cref="CastInput.OnThing"/>), the cast
@@ -84,7 +84,7 @@ public class FailedFeedTests(Scripts s)
     }
 
     /// <summary>
-    /// **A right-click with Feed on an armed Cappadocian who resists plays the lunge, whole.** The
+    /// A right-click with Feed on an armed Cappadocian who resists plays the lunge, whole. The
     /// bite fails: Christof stops, she is told, and `feedfailed` (mode 236) plays on his
     /// action channel at thirty frames a second and keeps him busy for its length — about 1.4 s, as
     /// in 1.1 (1.43 s). Stepped at a player's sixty frames a second, nothing
@@ -132,7 +132,7 @@ public class FailedFeedTests(Scripts s)
     }
 
     /// <summary>
-    /// **Hidden, the same lunge — and he stays half seen through it** (<i>"It
+    /// Hidden, the same lunge — and he stays half seen through it (<i>"It
     /// was when Christof was partially cloaked that the animation wouldn't fire"</i>, and again from
     /// `SP3` with `sethide 3`). Nothing on the path asks about stealth — the right button,
     /// the cast order, `DisciplineFeed`, the feed order, the bite —
@@ -176,7 +176,7 @@ public class FailedFeedTests(Scripts s)
     }
 
     /// <summary>
-    /// **A failed bite writes nothing in the message box — in 1.1 either.** The feed order,
+    /// A failed bite writes nothing in the message box — in 1.1 either. The feed order,
     /// the bite and the failed bite add nothing to the box,
     /// and the shipped `DisciplineFeed` prints nothing in `cancast` or `cast` — it
     /// has no fizzle roll and no `DisplayCast`. What 1.1 gives a refused feed is a voice

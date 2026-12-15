@@ -1,12 +1,12 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Engine/Levels/Cells/CellStreamPlan.cs at b4185ef, reworked for the platform.
+// Adapted from the cook's CellStreamPlan.cs (src/Vitomir.LevelCook; Classic's engine's), reworked for the platform.
 using System.Numerics;
 
 namespace Vitomir.Platform.Render.Level;
 
 /// <summary>
-/// The streaming's arithmetic the renderer needs (ours, the old program's Phase 3): how far a point
+/// The streaming's arithmetic the renderer needs (Vitomir's own, the old program's Phase 3): how far a point
 /// is from a box across the ground, and which level of detail a cell is drawn at with hysteresis.
 /// </summary>
 internal static class CellStreamPlan

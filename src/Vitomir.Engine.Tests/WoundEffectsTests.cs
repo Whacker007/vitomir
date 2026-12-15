@@ -7,7 +7,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The wound sparks** (the damage reaction's switch on the kind of damage): electric hangs
+/// The wound sparks (the damage reaction's switch on the kind of damage): electric hangs
 /// `syssfx_electricdamage` and `syssfx_electricsparks` on about a quarter of the victim's bones, fire
 /// `syssfx_firedamage` on a quarter and `syssfx_firedynalight` on the root, both gone 80 ms a point
 /// later, cold `syssfx_colddamage` the same, faith, poison and disease nothing, and an ordinary wound

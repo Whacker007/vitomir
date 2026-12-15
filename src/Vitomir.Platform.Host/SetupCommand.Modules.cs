@@ -8,16 +8,16 @@ using Vitomir.Platform.Setup;
 namespace Vitomir.Platform.Host;
 
 /// <summary>
-/// **The player modules' steps of the setup** (<c>vitomir-platform --setup module-…</c>), each the <see cref="PlayerModuleStore"/>'s,
-/// which a page of the launcher can call the same way:
-/// <c>module-add &lt;folder | zip | .nob&gt; [--id &lt;id&gt;] [--replace] [--allow-code]</c> imports a pack and puts it at the end of the game's list, on
-/// (a pack that carries code only with <c>--allow-code</c>: code runs with the player's rights);
-/// <c>module-remove &lt;id&gt;</c>; <c>module-list</c>; <c>module-order &lt;id&gt;...</c> (those first, in that order);
-/// <c>module-enable &lt;id&gt; [--off]</c> and <c>module-disable &lt;id&gt;</c>; <c>module-check [--all] [--fresh]</c> (the start's resolution
-/// and checks, every problem a line; <c>--all</c> names every file of a problem of many); <c>module-accept</c> (accepts the warnings of
-/// the combination on, which a start then plays); <c>module-overrides [--all] [--path &lt;text&gt;] [--module &lt;id&gt;]</c> (the override
-/// report, <see cref="OverrideReport"/>: who gives each file and each patched entry, in order, and who wins; the clashes and each module's
-/// count alone unless <c>--all</c>). <c>--game &lt;id&gt;</c> names the game (the Classic game's by default).
+/// The setup's player module steps (<c>vitomir-platform --setup module-…</c>), each done by <see cref="PlayerModuleStore"/>, which a
+/// page of the launcher can call the same way. <c>module-add &lt;folder | zip | .nob&gt; [--id &lt;id&gt;] [--replace] [--allow-code]</c>
+/// imports a pack and puts it at the end of the game's list, enabled (a pack that carries code only with <c>--allow-code</c>, since
+/// code runs with the player's rights); <c>module-remove &lt;id&gt;</c>; <c>module-list</c>; <c>module-order &lt;id&gt;...</c> (puts
+/// those first, in that order); <c>module-enable &lt;id&gt; [--off]</c> and <c>module-disable &lt;id&gt;</c>;
+/// <c>module-check [--all] [--fresh]</c> (the start's resolution and checks, one line per problem; <c>--all</c> names every file of a
+/// problem with many); <c>module-accept</c> (accepts the warnings of the enabled combination, which a start then plays); and
+/// <c>module-overrides [--all] [--path &lt;text&gt;] [--module &lt;id&gt;]</c> (the override report, <see cref="OverrideReport"/>:
+/// which module supplies each file and each patched entry, in order, and which wins; only the clashes and each module's count unless
+/// <c>--all</c>). <c>--game &lt;id&gt;</c> names the game (the Classic game by default).
 /// </summary>
 public static partial class SetupCommand
 {
@@ -35,7 +35,7 @@ public static partial class SetupCommand
                     using var install = BaseInstall(cli, say, required: false);
                     var report = store.Add(words[0], new ModuleImportOptions
                     {
-                        Id = cli.Arg("--id"), Replace = cli.Flag("--replace"), AllowCode = cli.Flag("--allow-code"), By = PlatformVersion.Text, Progress = new Tenths("module-add", say),
+                        Id = cli.Arg("--id"), Replace = cli.Flag("--replace"), AllowCode = cli.Flag("--allow-code"), By = PlatformVersion.Record, Progress = new Tenths("module-add", say),
                     }, install, cancel);
                     foreach (var o in report.LeftOut.Where(o => o.Class is "code" or "program"))
                         say($"  refused ({o.Class}): {o.Path}: {o.Why}");
@@ -54,7 +54,7 @@ public static partial class SetupCommand
                         + $"{Of(m.Record.Files.Count, "file")} ({SetupWords.Size(m.Record.Files.Sum(f => f.Size))}), {Count(report.Copied)} copied, {Count(report.Kept)} already there; "
                         + $"each read back and its SHA-256 kept" + (refused > 0 ? $"; {Count(refused)} refused (program files, and code Vitomir does not take: each is named above)" : "")
                         + (documents.Count > 0 ? $"; {Count(documents.Count)} kept aside in {Path.Combine(m.Folder, PlayerModule.DocumentsFolderName)}" : ""));
-                    // Its code and scripts (1.2.0), by folder: what the count of files above (its data) leaves out.
+                    // Its code and scripts (since 1.2.0), by folder: what the file count above (its data) leaves out.
                     int In(string folder) => m.Record.Code.Count(c => c.Path.StartsWith(folder + "/", StringComparison.OrdinalIgnoreCase));
                     var code = new List<string>();
                     if (In(PlayerModule.ScriptsFolderName) is > 0 and var scripts) code.Add($"{Of(scripts, "script")} in its {PlayerModule.ScriptsFolderName} folder");
@@ -132,9 +132,9 @@ public static partial class SetupCommand
     }
 
     /// <summary>
-    /// The override report as lines: each module's count (files it gives whole over 1.1's or another's, entries it patches, how many of
-    /// those a later module's win over); then the lines, the clashes alone unless <paramref name="all"/>; <paramref name="path"/> and
-    /// <paramref name="module"/> narrow them.
+    /// Reports the override report as lines: each module's count (the files it supplies whole over 1.1's or another module's, the entries it
+    /// patches, and how many of those a later module wins over); then the lines, only the clashes unless <paramref name="all"/>;
+    /// <paramref name="path"/> and <paramref name="module"/> narrow them.
     /// </summary>
     static void Overrides(OverrideReport report, IReadOnlyList<PlayerModule> order, bool all, string? path, string? module, Action<string> say)
     {
@@ -156,7 +156,7 @@ public static partial class SetupCommand
         foreach (var l in shown) say("  " + l.Text);
     }
 
-    /// <summary>The base game's files the checks read: the start's own (<see cref="Resolve"/>); none said, and an error when <paramref name="required"/>.</summary>
+    /// <summary>Returns the base game's files the checks read: the start's own (<see cref="Resolve"/>); when there are none, says so, as an error when <paramref name="required"/>.</summary>
     static GameInstall? BaseInstall(Cli cli, Action<string> say, bool required)
     {
         var data = Resolve(cli, UserData.Folder);
@@ -196,7 +196,7 @@ public static partial class SetupCommand
         say("setup: module-check checks the modules on together (dependencies, order, the files they share, the textures and the models they were made for)");
     }
 
-    /// <summary>Every problem as a line, errors first; a problem of many files names three and how many more unless <paramref name="all"/>.</summary>
+    /// <summary>Reports every problem as a line, errors first; a problem with many files names three and how many more, unless <paramref name="all"/>.</summary>
     static void SayProblems(ModuleStart start, bool all, Action<string> say)
     {
         foreach (var p in start.Problems.OrderBy(p => p.Level)) say("  " + (all ? p.FullLine : p.Line));
@@ -208,15 +208,16 @@ public static partial class SetupCommand
         if (errors == 0 && warnings == 0 && start.Order.Count > 0) say("setup: no problem: the game starts with these modules");
     }
 
-    /// <summary><c>1 file</c>, <c>3,139 files</c>.</summary>
+    /// <summary>Returns a count with its noun: <c>1 file</c>, <c>3,139 files</c>.</summary>
     static string Of(int n, string what) => n == 1 ? $"1 {what}" : $"{Count(n)} {what}s";
 
     static int StartCode(ModuleStart start) => start.Errors.Any() ? Exit.ModuleErrors : start.CanStart ? Exit.Done : Exit.ModuleWarnings;
 
     /// <summary>
-    /// **The player modules at a game's start** (the game's list resolved and its modules checked: <see cref="PlayerModuleStore.Prepare"/>):
-    /// the modules' folders in load order, for <c>--player-module</c>; or the start refused, every problem said, with the exit code
-    /// (<see cref="Exit.ModuleErrors"/>, <see cref="Exit.ModuleWarnings"/>) and the words for a box. Nothing is said when the game's list is empty.
+    /// Returns the player modules at a game's start (the game's list resolved and its modules checked: <see cref="PlayerModuleStore.Prepare"/>):
+    /// the modules' folders in load order, for <c>--player-module</c>; or the refused start, with every problem reported, the exit code
+    /// (<see cref="Exit.ModuleErrors"/>, <see cref="Exit.ModuleWarnings"/>) and the words for a box. Nothing is reported when the game's
+    /// list is empty.
     /// </summary>
     public static (IReadOnlyList<string> Folders, int? Refused, string Words) StartModules(string gameId, GameInstall? install, Action<string> say)
     {

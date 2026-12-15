@@ -3,6 +3,7 @@
 using Vitomir.Engine.Net;
 using Vitomir.Engine.Ui;
 using Vitomir.Engine.Vfs;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Tests;
 
@@ -25,7 +26,7 @@ public class LobbyPaneTests
     [Fact]
     public void The_game_pane_in_a_game_says_whether_it_is_forming_and_the_players_are_listed_from_1()
     {
-        // Ours: the players in the room's players' box, a slot still choosing said so, one without the chronicle marked.
+        // Vitomir's own: the players in the room's players' box, a slot still choosing said so, one without the chronicle marked.
         Assert.Equal(["UI_NET_PLAYERSINGAME", "UI_NET_PLAYER 1 : Anna", "UI_NET_PLAYER 2 : choosing a character", "UI_NET_PLAYER 3 : Cecilie (no chronicle)"],
                      LobbyGamePane.Players([(2, "Cecilie", true), (0, "Anna", false), (1, "", false)], Keys));
         // The game pane: forming or under way, then the game as the join screen describes one.
@@ -94,7 +95,7 @@ public class LobbyPaneTests
 
     /// <summary>
     /// The room's players: two lobbies on one machine — one address, two tokens
-    /// (ours) — each hear the other and themselves, and list them in the order first heard as
+    /// (Vitomir's own) — each hear the other and themselves, and list them in the order first heard as
     /// "UI_NET_PLAYER %d: %s" from 0. A player who renames is the same row, renamed.
     /// </summary>
     [Fact]
@@ -204,7 +205,7 @@ public class LobbyPaneTests
 
     /// <summary>
     /// The room's line (kind 8): the sender is found in the room's players — 1.1 by its address,
-    /// Vitomir by its token — and the line shown as `<name> text` with **the list's** name for it; a line from a
+    /// Vitomir by its token — and the line shown as `&lt;name&gt; text` with <b>the list's</b> name for it; a line from a
     /// sender not on the list is dropped, and so is one from a player forgotten after 8 s unheard. Datagrams are
     /// handed to the room as its pump reads them, so no broadcast is needed.
     /// </summary>

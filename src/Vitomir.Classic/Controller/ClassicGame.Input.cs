@@ -39,6 +39,18 @@ unsafe sealed partial class ClassicGame
             var (cx, cy) = CentreLook.Click(lockAt, e.X, e.Y);
             e = e with { X = cx, Y = cy };
         }
+        // **A module's modal screen takes every event first** but the window's (ModuleScreens); with the pointer free the top screen
+        // hears the pointer too, and takes a press over one of its pieces. The cursor still follows the pointer over a modal one.
+        if (moduleScreens?.Hear(e, pointerFree: !looking) == true)
+        {
+            if (e.Kind == LoopInputKind.PointerMove)
+            {
+                int sw, sh; host.PictureSize(&sw, &sh);
+                (pointerX, pointerY, winW, winH) = (e.X, e.Y, sw, sh);
+                (cursorPass.X, cursorPass.Y) = StatusBar.FromWindow(e.X, e.Y, sw, sh);
+            }
+            return;
+        }
         // A network game's chat line and the Storyteller's panes take theirs first (`NetPlay`).
         if (!KeyInput.WorldRelease && net?.Event(e, host) == true) return;
         // **A menu that is up has every key and every click** — the escape menu and the two
@@ -160,12 +172,7 @@ unsafe sealed partial class ClassicGame
                         Console.WriteLine($"  quick {quickSlot + 1}: {useQuick(quickItem)}");
                     break;
                 }
-                if (e.Key == LoopKey.F12 && !e.Repeat)
-                {
-                    int shotW, shotH; host.PictureSize(&shotW, &shotH);
-                    Console.WriteLine(Screenshots.Take(shotW, shotH, Screenshots.Rgba(Still(frame, shotW, shotH), gpu.ColourIsBgra)) is { } shot
-                        ? $"  screenshot: {shot}" : "  screenshot: none written");
-                }
+                if (e.Key == LoopKey.F12 && !e.Repeat) TakeScreenshot();
                 // (Driving takes A, N and E off together while any of them is a driving key: `KeyBindings.Pressed`.)
                 if (!e.Repeat && worldCam.Mode == CameraMode.Game && location.Player is not null
                     && e.Key is LoopKey.A or LoopKey.N or LoopKey.E)
@@ -174,11 +181,10 @@ unsafe sealed partial class ClassicGame
                 // Pause (`FrontEnd.PauseKey`): the game clock stops or starts again and the
                 // message box says which — in the game camera with no vault up (the key handler's start; the
                 // shop and the advancement screen took the key above), in single player. Anywhere
-                // else nothing reads it, and the console says so (ours: a keyboard check).
+                // else nothing reads it, and the console says so (Vitomir's own: a keyboard check).
                 // The chat's keys in single player: 1.1 plays the interface sound 0 before it asks for a
                 // network game's bar (Net.ChatKeys) — the network game's are NetPlay's.
-                if (net is null && !e.Repeat && Vitomir.Engine.Net.ChatKeys.Of(e.Code == LoopScancode.Return, e.Code == LoopScancode.Semicolon,
-                        e.Code == LoopScancode.Slash, (e.Mods & LoopMods.Shift) != 0) != Vitomir.Engine.Net.ChatKey.None
+                if (net is null && !e.Repeat && Vitomir.Engine.Net.ChatKeys.Of(KeyInput.Command) != Vitomir.Engine.Net.ChatKey.None
                     && Vitomir.Engine.Net.ChatKeys.Read(worldCam.Mode == CameraMode.Game, readPass.Enabled, vaultPass.Enabled, advancement is not null, buyPass.Enabled, typing: false))
                     audio.Ui(Vitomir.Engine.Net.ChatKeys.Sound);
                 if (e.Key == LoopKey.Pause && !e.Repeat)
@@ -305,7 +311,7 @@ unsafe sealed partial class ClassicGame
                           $"yaw {worldCam.Angles.Z:0}, zoom {worldCam.ZoomScale:0.00}, fov {worldCam.Fov:0}");
                 break;
             // **The wheel zooms the game camera** — `[qol] camera`. The original zooms on − and
-            // = (and the keypad's − and +) only; the wheel is ours, and it moves the same
+            // = (and the keypad's − and +) only; the wheel is Vitomir's own, and it moves the same
             // zoom through the same 0.1..1 the keys do, a tenth a notch.
             // The shop's list takes the wheel while the pointer is on it; nothing
             // else does while a shop is open, the camera's zoom included.
@@ -422,7 +428,7 @@ unsafe sealed partial class ClassicGame
                     Vitomir.Engine.Audio.Noise.Ui(location, Vitomir.Engine.Audio.FoleyEvent.ButtonDepress);
                     break;
                 }
-                // The pack's coin button (on the release over it); greyed, it is deaf.
+                // The pack's coin button (on the release over it); grayed, it is deaf.
                 if (invPass.Enabled && !invPass.GoldGreyed && Vitomir.Engine.Ui.DropCash.At(invPass.Pane!, plx, ply))
                 {
                     invPass.Pressed = Vitomir.Engine.Ui.DropCash.Button;
@@ -449,7 +455,7 @@ unsafe sealed partial class ClassicGame
                     // The message box's scroll bar and slider make the press too, and only it.
                     else if (hud.Bar.At(ux, uy) is { Type: "scrollbar" or "scrollslider" } track)
                         audio.Control(track.Type, release: false);
-                    // A companion's portrait waits for a drag or the release (ours, `partyorder`).
+                    // A companion's portrait waits for a drag or the release (Vitomir's own, `partyorder`).
                     if (PartyPress(e.X, e.Y, ux, uy, mods)) break;
                     if (hud.Bar.Click(ux, uy, mods) is { Consumed: true } took)
                     {
@@ -462,7 +468,7 @@ unsafe sealed partial class ClassicGame
                 // with the bar off too (`--no-hud`), or a pane's click fell through to the world.
                 if (hands is { } hand && OverPane(plx, ply))
                 {
-                    // A press, which in a shop may wait to be a drag (ours, `quickequip`); else the click at once.
+                    // A press, which in a shop may wait to be a drag (Vitomir's own, `quickequip`); else the click at once.
                     Console.WriteLine($"  inv: {hand.Press(plx, ply, e.X, e.Y).Say}");
                     break;
                 }
@@ -526,7 +532,7 @@ unsafe sealed partial class ClassicGame
                 else if (hit is { } aimed && ClickOrders.FiresAtGround(player.Thing, mods))
                     Console.WriteLine($"  click: firing at the ground: {ClickOrders.AttackPoint(player.Thing, aimed.Point, ClickOrders.AttackIndex(mods), frame.Sim.Milliseconds, location.Motions, mods)}");
                 // **A click on the ground with something in hand puts it down there**, which is
-                // the base game's behaviour and the walk order's: walk
+                // the base game's behavior and the walk order's: walk
                 // to within fifty units of the point and drop it, or — with space held — drop it
                 // at once, clamped to that same reach. **Before the walkable test**,
                 // so a table top or a ledge takes it too — and **its answer is the click's**: a
@@ -549,7 +555,7 @@ unsafe sealed partial class ClassicGame
                 else if (ClickOrders.Turns(mods))
                     Console.WriteLine($"  click: turning in place ({ClickOrders.TurnInPlace(player.Thing, spot.Point, frame.Sim.Milliseconds)})");
                 // The move order's own gate: not while busy, and a feed or a swing is
-                // cancelled first — which for a feed plays the release and leaves him busy for it.
+                // canceled first — which for a feed plays the release and leaves him busy for it.
                 // Somebody standing there refuses it before the cancel: the click's
                 // flags never carry 0x100 (Rpg.MoveOrder.Head).
                 else if (Vitomir.Engine.Rpg.MoveOrder.Head(player.Thing, player, spot.Point) == 1)
@@ -625,7 +631,7 @@ unsafe sealed partial class ClassicGame
                 var (prux, pruy) = StatusBar.PaneFromWindow(e.X, e.Y, rw, rh);
                 if (OverPane(prux, pruy))
                 {
-                    // A right click on a shelf row buys it at once (ours, always on; `BuySellPane.QuickBuy`).
+                    // A right click on a shelf row buys it at once (Vitomir's own, always on; `BuySellPane.QuickBuy`).
                     if (buyPass.Enabled && buyPass.Pane is { } quick && quick.Over(Vitomir.Engine.Ui.BuySellPane.List, prux, pruy))
                     {
                         quick.HoverAt(prux, pruy);
@@ -698,7 +704,7 @@ unsafe sealed partial class ClassicGame
                 (pointerX, pointerY, winW, winH) = (e.X, e.Y, mw, mh);
                 if (shopDrag && buyPass.Enabled)
                     buyPass.Pane!.DragTo(StatusBar.PaneFromWindow(e.X, e.Y, mw, mh).Y);
-                // A press on an item in a shop that moves far enough lifts it (ours, `quickequip`).
+                // A press on an item in a shop that moves far enough lifts it (Vitomir's own, `quickequip`).
                 if (hands is { ShopHeld: true } dragging && dragging.Drag(e.X, e.Y) is { What: not Vitomir.Engine.Ui.HandAction.Nothing } shopLift)
                     Console.WriteLine($"  inv: {shopLift.Say}");
                 Pointer(e.X, e.Y, mw, mh);

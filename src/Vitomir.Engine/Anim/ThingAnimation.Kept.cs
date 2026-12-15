@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// A model's pose taken, and held again (ours): what a save needs to keep a frozen body's pose through a load.
+// A model's pose taken, and held again (Vitomir's own): what a save needs to keep a frozen body's pose through a load.
 // The repair `loadedeffects`; `Save/LoadedEffects.cs` is the only caller.
 using System.Numerics;
 
@@ -9,10 +9,10 @@ namespace Vitomir.Engine.Anim;
 public sealed partial class ThingAnimation
 {
     /// <summary>
-    /// **The pose as it would be drawn now** (ours; 1.1 has no such record — its save keeps one animation held at
+    /// The pose as it would be drawn now (Vitomir's own; 1.1 has no such record — its save keeps one animation held at
     /// its end, <c>Save.Poses</c>, and nothing else of what a model is playing): every bone's angles and offset,
     /// three numbers a bone each, from the channel being shown at its frame with the fade under way laid in —
-    /// what <see cref="Pose"/> works out, without the mouth. **Nothing of the mixer is touched**: it is worked
+    /// what <see cref="Pose"/> works out, without the mouth. <b>Nothing of the mixer is touched</b>: it is worked
     /// out beside it. Read by a save for a model an effect's script froze (<c>FreezeAnimations</c>, the model's
     /// bit 0x20000): a frozen mixer is not advanced, so this is the pose it stays in. Null with nothing playing.
     /// </summary>
@@ -33,12 +33,12 @@ public sealed partial class ThingAnimation
     }
 
     /// <summary>
-    /// **A pose held** (ours): the model is drawn in <paramref name="rotation"/> and <paramref name="translation"/>
+    /// A pose held (Vitomir's own): the model is drawn in <paramref name="rotation"/> and <paramref name="translation"/>
     /// (<see cref="KeepPose"/>'s numbers) for as long as its mixer is not advanced — and eases out of it into
     /// whatever it is playing once it is, over a fifth of a second. It is done with the mixer's own fade and
     /// nothing else: the pose is made the pose a fade starts from with the weight at 1, which is
     /// exactly how a frozen body keeps its pose in 1.1 when it is told to play something new — the fade starts and
-    /// never moves on. **No channel is touched**: what the model is playing, its frame and its tags are as they
+    /// never moves on. <b>No channel is touched</b>: what the model is playing, its frame and its tags are as they
     /// were, so nothing fires that would not have. False when the numbers are not this model's (another bone
     /// count: a save edited by hand) or nothing is playing to lay a pose over.
     /// </summary>

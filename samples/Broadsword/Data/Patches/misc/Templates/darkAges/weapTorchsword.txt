@@ -1,0 +1,4 @@
+; Keeps 1.1's look: the model it lies as, the icon and the trail it had from the plain broadsword (it is held as its own).
+MODEL = swordBroad.nod
+ICON = swordBroadIcon
+WEAPON_BLADEEND = -12, 60, 0

@@ -2,16 +2,17 @@
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 using System.Numerics;
 using Vitomir.Engine.World;
-using Vitomir.Render.Modern;
+using Vitomir.Platform.Render.Modern;
+using FreeCamera = Vitomir.Platform.Render.Modern.FreeCamera;
 
 namespace Vitomir.Render.Tests;
 
 /// <summary>
-/// The modern renderer's lighting and effects on a scene built here (ours): a 20 m square of ground with
+/// The modern renderer's lighting and effects on a scene built here (Vitomir's own): a 20 m square of ground with
 /// a 3 m cube standing on it. A torch at night lights the ground round it and not beyond its reach, nor
 /// (with shadows) behind the cube; temporal anti-aliasing converges on the one-frame picture;
 /// ambient occlusion darkens the ground at the cube's foot and nowhere in the open; every look draws a
-/// picture that is neither black nor white. Asserts what must hold on any device, the cloud's software
+/// picture that is neither black nor white. Asserts what must hold on any device, a software
 /// Vulkan included.
 /// </summary>
 [Collection("headless")]
@@ -148,9 +149,9 @@ public class ModernLightingFrameTests(Headless h)
     }
 
     /// <summary>
-    /// A flat floor does not shade itself, at any picture size (ours). Ambient occlusion works at half the
+    /// A flat floor does not shade itself, at any picture size (Vitomir's own). Ambient occlusion works at half the
     /// picture's size and reads the full-size depth buffer; a depth read from the nearest texel and placed
-    /// on a ray that does not pass through that texel's centre is off its own surface by up to half a
+    /// on a ray that does not pass through that texel's center is off its own surface by up to half a
     /// texel of the surface's slope, and at a low angle that lifts a floor above its own horizon. At an
     /// even size every half-size pixel sits on the corner four texels share, and which one answers is the
     /// GPU's rounding: Mesa's software Vulkan took the harmless one, an NVIDIA card the other, and its open

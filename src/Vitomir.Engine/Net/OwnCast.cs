@@ -12,29 +12,29 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Net;
 
 /// <summary>
-/// **Her own discipline's start, at once, on her machine** (a machine guesses only what its own player's input certainly
+/// Her own discipline's start, at once, on her machine (a machine guesses only what its own player's input certainly
 /// causes). A cast that the host will certainly begin at once — by the same rules the host's cast order uses (<see cref="Cast.Order"/>),
 /// asked of her machine's own copy of the world — starts the spell animation here and turns her to face its target or point, as the
 /// cast goes (numbered, <see cref="NetCast.Seq"/>). 1.1's order makes no sound at the start (the discipline's
 /// sound is the fire's); a noise the spell animation's own keyframes make plays as on any machine, and is stopped with it
-/// when the guess is taken back. **Everything else waits for the host**, as before: the blood spent, the effect, any projectile or
+/// when the guess is taken back. <b>Everything else waits for the host</b>, as before: the blood spent, the effect, any projectile or
 /// visual of it, damage, the target's reaction, every roll (the fire is the host's: <see cref="Cast.Fire"/> does nothing on a
 /// player's machine).
 /// <list type="bullet">
-/// <item>**Certain** means, on her machine: she is free (not busy, dead or held, doing nothing but standing or walking, nothing on
+/// <item><b>Certain</b> means, on her machine: she is free (not busy, dead or held, doing nothing but standing or walking, nothing on
 /// her action channel, nothing of hers on its way to the host that may keep her busy there, the game not paused, no swing of hers
 /// guessed and unanswered); the discipline is hers and not a scroll's; <see cref="Cast.Check"/> says yes — not `NODISC`, no shape, not
-/// beheaded, the stat checks, the level, **her recast clock** (her machine's copy: <see cref="Taken"/>, <see cref="Sheet"/>) and
-/// **her blood** (the sheet's, less what her casts the host has begun since will spend: <see cref="Blood"/>); the target, by the
+/// beheaded, the stat checks, the level, <b>her recast clock</b> (her machine's copy: <see cref="Taken"/>, <see cref="Sheet"/>) and
+/// <b>her blood</b> (the sheet's, less what her casts the host has begun since will spend: <see cref="Blood"/>); the target, by the
 /// discipline's flags: an area's point or a thing standing still in the host's snapshots (<see cref="StillMs"/>), a thing in range
 /// with <see cref="RangeMargin"/> to spare and one the power may target (<see cref="DisciplineTarget.MayTarget"/>; not a body, whose
-/// fade clock is the host's, nor an item, the pack being the host's); and **the discipline's own <c>cancast</c>**, run here on her
+/// fade clock is the host's, nor an item, the pack being the host's); and <b>the discipline's own <c>cancast</c></b>, run here on her
 /// copy, silently, through <see cref="IScriptObjects.Judge"/>, which answers nothing when the script read anything her machine does
 /// not have (counted, <see cref="Counts.Unjudged"/>); and her model has the spell animation to play.</item>
-/// <item>**The host's answer** (<see cref="Msg.Taken"/>, with why: <see cref="CastWhy"/>, the recast clock and how long the cast holds
-/// her) begun **bears the guess out**: her recast clock set from it, and the host's snapshot of the cast does not start it again
+/// <item><b>The host's answer</b> (<see cref="Msg.Taken"/>, with why: <see cref="CastWhy"/>, the recast clock and how long the cast holds
+/// her) begun <b>bears the guess out</b>: her recast clock set from it, and the host's snapshot of the cast does not start it again
 /// (<see cref="WorldMirror.Replayed"/>); at the cast's end her copy is out of ACTION 13, as one the host alone cast leaves it.</item>
-/// <item>**Taken back** when the host refuses (busy, no blood, the recast clock, <c>cancast</c>, the target gone or not one, the
+/// <item><b>Taken back</b> when the host refuses (busy, no blood, the recast clock, <c>cancast</c>, the target gone or not one, the
 /// Storyteller's body …), does otherwise (walks her into range; fires at once with no animation) or does not answer in
 /// <see cref="OwnWalk.AnswerWaitMs"/>: the animation stopped, its noise stopped, her action, target, busy time and recast clock put
 /// back (a refusal for the clock sets it from the host's), her mark let go so the snapshots have her again; counted. Nothing of the
@@ -107,7 +107,7 @@ public sealed class OwnCast(Func<WorldThing?> me, OwnWalk walk, OwnStrike strike
     /// <summary>A cast of hers guessed and unanswered, or an order or cast of hers the host has not answered (her keyboard walk waits for either, as a guessed cast does).</summary>
     public bool Waiting => pending || unanswered.Count > 0;
 
-    /// <summary>Whether <paramref name="thing"/> is her own character, whose casts this predicts.</summary>
+    /// <summary>Returns whether <paramref name="thing"/> is her own character, whose casts this predicts.</summary>
     public bool Is(WorldThing thing) => On && ReferenceEquals(me(), thing);
 
     /// <summary>Forgets a guess and what was on its way (a journey: <see cref="GameClient.Enter"/>).</summary>
@@ -123,7 +123,7 @@ public sealed class OwnCast(Func<WorldThing?> me, OwnWalk walk, OwnStrike strike
 
     /// <summary>
     /// Her blood (a human's mana) as the host will judge it: her machine's (the host's sheet, every <see cref="GameServer.SheetMs"/>),
-    /// less what each cast of hers the host has begun and the last sheet may not have seen spent will spend. **It can lag** the other
+    /// less what each cast of hers the host has begun and the last sheet may not have seen spent will spend. <b>It can lag</b> the other
     /// way: what another takes from her (a feed on her, Theft of Vitae on her) reaches her machine with the next sheet, and a guess
     /// made in between is taken back by the host's refusal.
     /// </summary>
@@ -136,7 +136,7 @@ public sealed class OwnCast(Func<WorldThing?> me, OwnWalk walk, OwnStrike strike
     }
 
     /// <summary>
-    /// Whether the cast she asks for will certainly begin at once on the host (asked before it goes, <see cref="Cast.Order"/>): the
+    /// Returns whether the cast she asks for will certainly begin at once on the host (asked before it goes, <see cref="Cast.Order"/>): the
     /// rules of the host's order, on her copy, with the margins above; the discipline to cast is <paramref name="power"/> (the
     /// order's, or her current one). Null when not certain.
     /// </summary>

@@ -42,7 +42,7 @@ public class PartyTeleportRegionTests
         place.Regions!.Entered = (r, who) => seen.Add($"in {r.Guid} {who.Guid}");
         place.Regions.Exited = (r, who) => seen.Add($"out {r.Guid} {who.Guid}");
 
-        // A conversation start of our own in the middle of the region (group 9, the leader's slot).
+        // A conversation start of Vitomir's own in the middle of the region (group 9, the leader's slot).
         uint sector = (uint)place.At(region.Position, christof.Sector);
         place.ConversationStarts = [new NsdStart(sector, [1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f], region.Position, 9, 1)];
 

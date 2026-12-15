@@ -4,7 +4,7 @@ using Vitomir.Engine.Ui;
 
 namespace Vitomir.Engine.Tests;
 
-/// <summary>A front-end turn that came two seconds or more after the last is said in the log, with what was up (ours).</summary>
+/// <summary>A front-end turn that came two seconds or more after the last is logged, with what was up (Vitomir's own).</summary>
 public class FrameStallTests
 {
     [Fact]

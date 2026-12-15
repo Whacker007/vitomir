@@ -10,7 +10,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Held automatic fire**: at an attack animation's `Repeat` tag, with a `REPEATABLE` attack
+/// Held automatic fire: at an attack animation's `Repeat` tag, with a `REPEATABLE` attack
 /// and the left or middle button down, the steered character turns to what the pointer is on and
 /// the animation jumps back to its `RepeatTo` tag, busy for another reload —
 /// one shot a loop for as long as the button is held. Earlier, Vitomir fired one shot a click,

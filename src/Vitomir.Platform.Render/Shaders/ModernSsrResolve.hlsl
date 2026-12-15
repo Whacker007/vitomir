@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Shaders/ModernSsrResolve.hlsl at b4185ef, reworked for the platform.
+// Taken from the earlier build's modern renderer (its ModernSsrResolve.hlsl at b4185ef), reworked for the platform; the one copy since 2.0 (the tools draw with it).
 // Screen-space reflections, the resolve (ours): the trace's
 // result (ModernSsr.hlsl) filtered in space by the surface's roughness and accumulated over frames, before the
 // shading pass reads it (ModernPbr.hlsl). The filter is a disc of twelve taps, turned per pixel and per frame,

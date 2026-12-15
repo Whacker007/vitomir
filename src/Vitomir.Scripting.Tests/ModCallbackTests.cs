@@ -6,12 +6,13 @@ using Vitomir.Engine.Net;
 using Vitomir.Engine.Rpg;
 using Vitomir.Engine.World;
 using Vitomir.Formats;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Scripting.Tests;
 
 /// <summary>
-/// **The five callbacks only a mod answers, sent as 1.1 sends them**, and **a
-/// carried item's timers thrown away**. No shipped class declares `keytag`,
+/// The five callbacks only a mod answers, sent as 1.1 sends them, and <b>a
+/// carried item's timers thrown away</b>. No shipped class declares `keytag`,
 /// `beginswing`, `actorworn`, `actorcanuse` or `actorunworn`, so these tests compile a class of
 /// their own — <see cref="ModProbe"/>, a test-only script that writes down every call it hears
 /// with its own GUID and arguments — into the scripts' build, and hang it on Christof twice: as his
@@ -101,7 +102,7 @@ public class ModCallbackTests(Scripts s)
         Assert.NotEqual(0, dagger.Item!.Location & Slot.Worn);
 
         // The holder would say no — but 1.1's second loop calls its `actorworn`, never
-        // its `actorunworn`, and the answer is taken as yes (ours): it comes off.
+        // its `actorunworn`, and the answer is taken as yes (Vitomir's own): it comes off.
         ModProbe.Clear();
         ModProbe.Refuse(holder);
         Assert.True(Equipment.Unequip(m.Christof, dagger.Item!, m.Effects));
@@ -152,9 +153,15 @@ public class ModCallbackTests(Scripts s)
         Assert.Contains($" created {it}", string.Join(";", ModProbe.Heard()));
         ModProbe.Clear();
 
+        // Another listener, after the Classic game's own: the dagger's script has heard when it hears.
+        var heard = new List<(Vitomir.Platform.Core.EntityId Subject, bool Told)>();
+        m.Where.Guids.Platform.Story.On(ClassicTriggers.Destroyed,
+            t => heard.Add((t.Subject, string.Join(";", ModProbe.Heard()).Contains($" destroyed {it} 0"))));
+        var entity = dagger.Entity;
         m.Where.Remove(dagger);
         Assert.Null(m.Where.Thing(it));                       // destroyed: out of the world's list
         m.Sim.Step(1f / 30f);
+        Assert.Equal([(entity, true)], heard);
         // Deleted at its tick, and its own script, asking about it, still finds it: 1.1 lets the
         // GUID go after the teardown. Age of Redemption's arrows ask their projectile its owner here.
         Assert.Contains($" destroyed {it} 0 type {(int)ThingType.Weapon}", string.Join(";", ModProbe.Heard()));

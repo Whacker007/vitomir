@@ -45,7 +45,7 @@ public readonly record struct InventoryGrid(string Element, int Slot, int Across
 /// <param name="Item">The item itself.</param>
 /// <param name="Grid">Which grid it is in.</param>
 /// <param name="X">Cell column, 0-based.</param>
-/// <param name="Y">Cell row, 0-based, counting **down** from the grid's top.</param>
+/// <param name="Y">Cell row, 0-based, counting <b>down</b> from the grid's top.</param>
 public readonly record struct PlacedItem(Item Item, InventoryGrid Grid, int X, int Y)
 {
     /// <summary>How many cells it covers, from its `ENUM_ICONSIZE`.</summary>
@@ -63,7 +63,7 @@ public sealed class InventoryPane
     public const string VaultPaneName = "vaultPane";
 
     /// <summary>
-    /// **One cell, everywhere in the game** (27 across, 32 down). `ui/inventoryPane.nui`
+    /// One cell, everywhere in the game (27 across, 32 down). `ui/inventoryPane.nui`
     /// divides every grid it declares into exactly this — 270 x 128 over 10 x 4, 54 x 96 over 2 x 3,
     /// 27 x 32 over 1 x 1 — and so do the status bar's quick-use strip and the haven's vault.
     /// </summary>
@@ -72,7 +72,7 @@ public sealed class InventoryPane
     /// <summary>
     /// The nine worn slots and the pack, each paired with the `.nui` element that shows it. The
     /// slot values were settled from save files; the element names and cell
-    /// counts are the pane's own. **The pairing of the two is by name**, which is why the engine's
+    /// counts are the pane's own. <b>The pairing of the two is by name</b>, which is why the engine's
     /// internal grid order did not have to be read.
     /// </summary>
     public static readonly (string Element, int Slot)[] Slots =
@@ -90,20 +90,20 @@ public sealed class InventoryPane
     ];
 
     /// <summary>
-    /// **The haven vault, which is a tenth grid and not a place.** `ui/VaultPane.nui` declares
+    /// The haven vault, which is a tenth grid and not a place. `ui/VaultPane.nui` declares
     /// exactly three elements — the 10 x 9 `vaultGrid`, a `vaultOKButton` and the
     /// `vaultCurrentChar` textbox — and the vault's open hands the grid the container mask
-    /// `0x4000` and then registers **the inventory drop** on binding 0: the
+    /// `0x4000` and then registers <b>the inventory drop</b> on binding 0: the
     /// same drop handler every other grid in the game gets. So one entry is the whole table.
     ///
     /// The short of it: the items live on the
-    /// **character**, not in the haven, so this pane is the inventory pane with one grid.
+    /// <b>character</b>, not in the haven, so this pane is the inventory pane with one grid.
     /// </summary>
     public static readonly (string Element, int Slot)[] VaultSlots = [("vaultGrid", Rpg.Slot.Vault)];
 
     /// <summary>
-    /// Whether the vault may open now (the vault's single-player gates, a comparison with 1.1): **not while it
-    /// is already up**, and **only for a player-type character** — the steered
+    /// Returns whether the vault may open now (the vault's single-player gates, a comparison with 1.1): <b>not while it
+    /// is already up</b>, and <b>only for a player-type character</b> — the steered
     /// thing's type must be 7, <see cref="ThingType.Player"/>. The companions are type 7 as well, so
     /// a steered Wilhem opens it on his own page (as in 1.1);
     /// a body taken over with Possession, an actor (type 0), gets nothing. Vitomir opened it for
@@ -123,13 +123,13 @@ public sealed class InventoryPane
         steered?.Type == ThingType.Player ? steered.Actor : null;
 
     /// <summary>
-    /// The **linked pairs** of worn slots. The pane's set-up wires two
+    /// The <b>linked pairs</b> of worn slots. The pane's set-up wires two
     /// of them, each way — `invRightWeapon` with `invLeftWeapon`, and `invRightArm` with
-    /// `invLeftArm` — and wires no others. The link is set in **code**: no shipped `.nui` declares
+    /// `invLeftArm` — and wires no others. The link is set in <b>code</b>: no shipped `.nui` declares
     /// it, so a pane file cannot change it.
     ///
     /// What it is for: the drop tests the carried item's mask against the grid you dropped on, and
-    /// **if it does not match and the grid is a weargrid, it follows the link and tests again**. So
+    /// <b>if it does not match and the grid is a weargrid, it follows the link and tests again</b>. So
     /// a one-handed sword dropped on the off-hand slot lands in the sword hand instead of being
     /// refused, which is what the base game does. Head, body, neck and the two ring hands have no
     /// link, so a ring dropped on the wrong hand is refused rather than moved.
@@ -164,10 +164,10 @@ public sealed class InventoryPane
     }
 
     /// <summary>
-    /// **What a worn slot holds, the other half of a two-handed pair included.** The weargrid's
+    /// Returns what a worn slot holds, the other half of a two-handed pair included. The weargrid's
     /// placing puts the item in its grid and, when the item's flags carry
-    /// `0x8000` (TWO HANDED) and the linked grid is empty, **the placing puts the same item into the
-    /// linked grid too** — so a pair of gloves is in both arm grids and a two-handed weapon in both
+    /// `0x8000` (TWO HANDED) and the linked grid is empty, <b>the placing puts the same item into the
+    /// linked grid too</b> — so a pair of gloves is in both arm grids and a two-handed weapon in both
     /// weapon grids, drawn in both, described from both, lifted from both; taking it off (and the
     /// weargrid's destructor) clears the partner that holds the same item. The pane
     /// is refilled through that same placing (the fill → the grid's placing), so a
@@ -191,8 +191,8 @@ public sealed class InventoryPane
     }
 
     /// <summary>
-    /// The suffix of the hover picture, `_R`: an icon loads **`<icon>`** and
-    /// **`<icon>_R`**, and the shipped `_r` files are
+    /// The suffix of the hover picture, `_R`: an icon loads <b>`&lt;icon&gt;`</b> and
+    /// <b>`&lt;icon&gt;_R`</b>, and the shipped `_r` files are
     /// the icon with a red outline. The discipline slots use the same suffix for the selected one.
     /// </summary>
     public const string HoverSuffix = "_R";
@@ -204,18 +204,18 @@ public sealed class InventoryPane
     public (int X, int Y)? Pointer { get; set; }
 
     /// <summary>
-    /// **Whether a placed item draws its red-outlined picture** (<see cref="HoverSuffix"/>) this frame.
+    /// Returns whether a placed item draws its red-outlined picture (<see cref="HoverSuffix"/>) this frame.
     /// <para>
-    /// **A worn slot** (the weargrid's draw, run every frame): its picture
+    /// A worn slot (the weargrid's draw, run every frame): its picture
     /// index is 1 when this weargrid is the element under the pointer
     /// and 0 otherwise, and it gives its linked grid the same index when that holds
-    /// the same item — so **a pair shows plain, and both halves outline red while either is hovered**.
-    /// The draw takes the bitmap of the icon's picture array, centred, through the
-    /// plain blits (a colour-keyed copy, no blend), so the two halves are the same
+    /// the same item — so <b>a pair shows plain, and both halves outline red while either is hovered</b>.
+    /// The draw takes the bitmap of the icon's picture array, centered, through the
+    /// plain blits (a color-keyed copy, no blend), so the two halves are the same
     /// picture at the same strength: nothing in 1.1 draws the second one fainter.
     /// </para>
     /// <para>
-    /// **An icon in a grid** (the pack, the vault; the icon's slot 11): its surface
+    /// An icon in a grid (the pack, the vault; the icon's slot 11): its surface
     /// is the `_R` bitmap while it is the element under the pointer and the plain one
     /// otherwise, so a hovered pack item outlines red as well. An item with no `_R` in the install gets
     /// a null bitmap there and draws nothing while hovered (the draw tests it and draws only a
@@ -261,7 +261,7 @@ public sealed class InventoryPane
         Pane.Elements.FirstOrDefault(e => e.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
-    /// The button under a point, by name, or null — which is how the vault's **OK** is found
+    /// The button under a point, by name, or null — which is how the vault's <b>OK</b> is found
     /// (`vaultOKButton`, 26 x 15 at 269,154, whose callback is registered by the vault's open and is
     /// the close's body inlined: the pane put away, its three globals cleared, the pane flag dropped
     /// and the cursor put back). The pack's own buttons are the status bar's business, not this.
@@ -278,11 +278,11 @@ public sealed class InventoryPane
         return null;
     }
 
-    /// <summary>The vault's OK button (ours to name; the pane's own).</summary>
+    /// <summary>The vault's OK button (Vitomir's to name; the pane's own).</summary>
     public const string VaultOk = "vaultOKButton";
 
     /// <summary>
-    /// Every grid the pane declares, in the order <see cref="Slots"/> lists them, skipping any the
+    /// Returns every grid the pane declares, in the order <see cref="Slots"/> lists them, skipping any the
     /// `.nui` does not have — a mod may remove one, and a missing element is not an error.
     /// </summary>
     public IEnumerable<InventoryGrid> Grids()
@@ -309,7 +309,7 @@ public sealed class InventoryPane
 
     /// <summary>
     /// Everything the pane would draw, grid by grid. A worn slot shows its one item at cell (0, 0) —
-    /// a two-handed item in **both** grids of its pair (<see cref="WornIn"/>); the pack shows each
+    /// a two-handed item in <b>both</b> grids of its pair (<see cref="WornIn"/>); the pack shows each
     /// item at the cell its own record names.
     /// </summary>
     public IEnumerable<PlacedItem> Placed()
@@ -329,12 +329,12 @@ public sealed class InventoryPane
     }
 
     /// <summary>
-    /// Where an item's bottom-left corner sits, in the pane's own space. **Cells count down from
-    /// the top of a grid and `.nui` space counts up from the bottom**, so a row index has to be
+    /// Where an item's bottom-left corner sits, in the pane's own space. <b>Cells count down from
+    /// the top of a grid and `.nui` space counts up from the bottom</b>, so a row index has to be
     /// flipped against the grid's own height — the same flip the character pane's label order
     /// needed, and the one thing on this pane that is easy to get silently backwards.
     /// <para>
-    /// **A worn slot draws its item centred** (the weargrid's draw): the offset is half
+    /// A worn slot draws its item centered (the weargrid's draw): the offset is half
     /// of what the slot is bigger than the icon, each way, in whole pixels (`(slot − icon) / 2`,
     /// C's division, so toward zero). Only the two hand slots, 2 x 3, ever hold something smaller
     /// — a 1 x 2 dagger or stake sits 13 px in and 16 px up, a 1 x 1 grenade 13 and 32, a 2 x 2
@@ -356,8 +356,8 @@ public sealed class InventoryPane
     }
 
     /// <summary>
-    /// What the pane's textboxes say, for whichever of them the file declares. `invGold` is
-    /// `textboxflags=0x01`, so centred across; `vaultCurrentChar` is `0x03` and names whose vault is
+    /// Returns what the pane's textboxes say, for whichever of them the file declares. `invGold` is
+    /// `textboxflags=0x01`, so centered across; `vaultCurrentChar` is `0x03` and names whose vault is
     /// on screen — which is the whole reason the element exists, because the vault belongs to one
     /// character and the pane refills when the steered one changes (the vault's refill,
     /// reached from `SetCurrentControl`).
@@ -374,8 +374,8 @@ public sealed class InventoryPane
     public string SubjectName => Subject is { } a ? (a.Name.Length > 0 ? a.Name : a.CastId) : "";
 
     /// <summary>
-    /// Whether an item could go in a grid at all: **an item fits a slot when its icon fits the
-    /// grid**, which is the same rule the containers use and is why the quick-use
+    /// Returns whether an item could go in a grid at all: <b>an item fits a slot when its icon fits the
+    /// grid</b>, which is the same rule the containers use and is why the quick-use
     /// belt takes only 1 x 1 items. A container additionally needs the cells to be free.
     /// </summary>
     public static bool Fits(Item item, InventoryGrid grid)
@@ -389,7 +389,7 @@ public sealed class InventoryPane
     }
 
     /// <summary>
-    /// Whether an item's footprint lies inside its grid. A save is taken on trust on load — the
+    /// Returns whether an item's footprint lies inside its grid. A save is taken on trust on load — the
     /// engine does not check, and two records sharing a cell are drawn on top of each other
     ///  — so this is for the pane's own placement, not for validating a save.
     /// </summary>
@@ -401,7 +401,7 @@ public sealed class InventoryPane
 
     /// <summary>
     /// The first free top-left cell in a container that would take an item, or null when it will
-    /// not fit anywhere. **Row by row from the top left, x fastest** — which is the inventory's
+    /// not fit anywhere. <b>Row by row from the top left, x fastest</b> — which is the inventory's
     /// own search, as in 1.1; `Rpg.Stow.Place` is the same walk against an
     /// actor's inventory rather than against this pane.
     /// </summary>
@@ -433,12 +433,12 @@ public sealed class InventoryPane
     /// <summary>Which grid and cell a point in the pane's space falls in, if any.</summary>
     /// <param name="Grid">The grid under the point.</param>
     /// <param name="X">Cell column, 0-based.</param>
-    /// <param name="Y">Cell row, 0-based, counting **down** from the grid's top.</param>
+    /// <param name="Y">Cell row, 0-based, counting <b>down</b> from the grid's top.</param>
     /// <param name="Item">Whatever is drawn there, or null for an empty cell.</param>
     public readonly record struct Spot(InventoryGrid Grid, int X, int Y, Item? Item)
     {
         /// <summary>
-        /// Where the pointer was in the grid, in pixels from its left edge and **down** from its top —
+        /// Where the pointer was in the grid, in pixels from its left edge and <b>down</b> from its top —
         /// the element's own pointer that the cell lookup turns into a drop's cell
         /// (<see cref="DropCell"/>). Null for a spot named by its cell rather than by a point.
         /// </summary>
@@ -446,8 +446,8 @@ public sealed class InventoryPane
     }
 
     /// <summary>
-    /// Hit-tests a point in the pane's own 640x480 space. **`.nui` space counts up from the
-    /// bottom and cells count down from the top**, so the row is the grid's height minus the
+    /// Hit-tests a point in the pane's own 640x480 space. <b>`.nui` space counts up from the
+    /// bottom and cells count down from the top</b>, so the row is the grid's height minus the
     /// offset — the same flip the drawing side makes, kept here so the two cannot disagree.
     /// </summary>
     public Spot? At(int x, int y)
@@ -475,11 +475,11 @@ public sealed class InventoryPane
     /// The distinct items an item's footprint would cover if it were put down at
     /// (<paramref name="x"/>, <paramref name="y"/>) — the overlap count the drop
     /// asks for before every drop. The count
-    /// is what decides the outcome: **none** places it, **one** swaps, **more than one** refuses.
+    /// is what decides the outcome: <b>none</b> places it, <b>one</b> swaps, <b>more than one</b> refuses.
     /// The item itself never counts against its own move.
     /// </summary>
     /// <para>
-    /// **Asked of the grid's own items, by slot** — the pack's, the vault's or the quick-use strip's —
+    /// Asked of the grid's own items, by slot — the pack's, the vault's or the quick-use strip's —
     /// not of what this pane draws. The strip is drawn on the status bar and the pane has no element
     /// for it (<see cref="ItemIn"/>), so until then, when the question went through the pane's
     /// drawn grids, it always answered none for the strip: an item put down on an occupied belt cell
@@ -504,7 +504,7 @@ public sealed class InventoryPane
     }
 
     /// <summary>
-    /// What covers a cell of **any** container the subject carries, named by slot rather than by
+    /// Returns what covers a cell of <b>any</b> container the subject carries, named by slot rather than by
     /// one of this pane's own grids. The quick-use strip needs it: the belt is a grid like any
     /// other but it is drawn on the status bar, so the pane has no element for it.
     /// </summary>
@@ -523,7 +523,7 @@ public sealed class InventoryPane
     }
 
     /// <summary>
-    /// What covers a cell — an item's **footprint**, not just its corner, so clicking the bottom of
+    /// What covers a cell — an item's <b>footprint</b>, not just its corner, so clicking the bottom of
     /// a broadsword picks up the broadsword. A worn slot answers with its item whatever the cell:
     /// the slot is one cell.
     /// </summary>

@@ -47,8 +47,8 @@ public sealed partial class Conversation
     }
 
     /// <summary>
-    /// On the host: a player picked a reply (kind 1) — <c>convchosen</c>. **Faithful to an
-    /// oddity**: the host's call passes the event and the <em>step</em> the reply was
+    /// On the host: a player picked a reply (kind 1) — <c>convchosen</c>. <b>Faithful to an
+    /// oddity</b>: the host's call passes the event and the <em>step</em> the reply was
     /// offered at, where a conversation on the host's own machine passes the event and the reply's
     /// <em>index among the replies</em>. The report carries the answer record's step
     /// and event (filled from the instance's when offered), and the host hands the

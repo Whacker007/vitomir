@@ -3,7 +3,7 @@
 namespace Vitomir.Formats;
 
 /// <summary>
-/// **What each shipped script's own <c>save(int)</c> writes**, so a reader can step over it. The words
+/// What each shipped script's own <c>save(int)</c> writes, so a reader can step over it. The words
 /// are untyped (the save hands the class the file): <c>SaveInt</c>, <c>SaveBoolean</c> and
 /// <c>SaveFloat</c> write four bytes each, <c>SaveString</c> a length
 /// word and the characters without their terminator. A layout here is one letter a call —

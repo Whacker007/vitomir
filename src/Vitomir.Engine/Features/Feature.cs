@@ -1,10 +1,10 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The feature registry's nouns (ours; 1.1 has no switches): a switch point, a datum, a feature.
+// The feature registry's nouns (Vitomir's own; 1.1 has no switches): a switch point, a datum, a feature.
 namespace Vitomir.Engine.Features;
 
 /// <summary>
-/// **A switch point** (ours): a named place where the game's behaviour can differ, with exactly one version in
+/// A switch point (Vitomir's own): a named place where the game's behavior can differ, with exactly one version in
 /// force at a time. 1.1's version is always one of them, and it is the one in force when no feature that
 /// <see cref="Feature.Takes">takes</see> the point is on. Named after the method the branch lives in
 /// (<c>Player.RateFor</c>).
@@ -17,7 +17,7 @@ namespace Vitomir.Engine.Features;
 public sealed record SwitchPoint(string Name, string What, bool Rules);
 
 /// <summary>
-/// **A piece of data** (ours) that features read or change: named so that two declarations can meet on it.
+/// A piece of data (Vitomir's own) that features read or change: named so that two declarations can meet on it.
 /// </summary>
 /// <param name="Name">A short dotted name (<c>item.cell</c>).</param>
 /// <param name="What">What it is, as a noun phrase ("the cell an item lies in"): the page names it between two
@@ -71,7 +71,7 @@ public enum FeatureAxis
 }
 
 /// <summary>
-/// **A feature** (ours): anything that changes the game — a Fix, a quality-of-life switch, a repair, and in time a
+/// A feature (Vitomir's own): anything that changes the game — a Fix, a quality-of-life switch, a repair, and in time a
 /// modification, a ruleset flag or a mod. One declaration says everything the registry needs to answer whether a
 /// combination is allowed, why not, and what a game uses (<see cref="FeatureRegistry"/>).
 ///
@@ -85,7 +85,7 @@ public sealed class Feature(FeatureKind kind, string name, string what)
 
     /// <summary>
     /// The name a player reads, on the Fixes page and in its sentences (<c>Matched Gait</c>): words in Title Case
-    /// (ours, *"proper capitalization across words for in menu options"*). <see cref="Name"/> when
+    /// (Vitomir's own, *"proper capitalization across words for in menu options"*). <see cref="Name"/> when
     /// none is given.
     /// </summary>
     public string Title { get => title ?? Name; init => title = value; }
@@ -120,7 +120,7 @@ public sealed class Feature(FeatureKind kind, string name, string what)
     public IReadOnlyList<string> Excludes { get; init; } = [];
 
     /// <summary>
-    /// The one feature (by <see cref="Id"/>) this one **refines**, or null: it needs that one switched on, and
+    /// The one feature (by <see cref="Id"/>) this one <b>refines</b>, or null: it needs that one switched on, and
     /// where it applies it takes over at the switch point the two share — the one declared way two features may
     /// both take a switch point (<i>"Yes you can make one feature dependent. Maybe indent it
     /// slightly."</i>). The Fixes page draws it indented under the one it refines.
@@ -153,15 +153,15 @@ public sealed class Feature(FeatureKind kind, string name, string what)
     public string Id => Register + "." + Name;
 
     /// <summary>
-    /// Rule 4: **rules** when it takes a rules switch point or changes a datum the rules read, else
-    /// **presentation**. Computed from the declaration, so nobody can call a feature harmless without saying where
+    /// Rule 4: <b>rules</b> when it takes a rules switch point or changes a datum the rules read, else
+    /// <b>presentation</b>. Computed from the declaration, so nobody can call a feature harmless without saying where
     /// it acts and what it changes.
     /// </summary>
     public FeatureAxis Axis =>
         Takes.Any(p => p.Rules) || Changes.Any(d => d.RulesRead) ? FeatureAxis.Rules : FeatureAxis.Presentation;
 
     /// <summary>
-    /// **Whether it makes a game modded** (ours): a switch that is on, changes the rules, and is no
+    /// Whether it makes a game modded (Vitomir's own): a switch that is on, changes the rules, and is no
     /// quality-of-life switch. The quality-of-life switches are left out by decision, not by computation:
     /// the quality-of-life switches do not count towards a modded save; they change how the
     /// player can interact with the game, but not materially combat or other

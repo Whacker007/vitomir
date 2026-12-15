@@ -6,21 +6,21 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Rpg;
 
 /// <summary>
-/// **Whether a ranged attacker has a clear shot** — read whole and
+/// Whether a ranged attacker has a clear shot — read whole and
 /// asked by both AI fights before a ranged attack (the party's and the pet's). A
 /// blocked shot makes the shooter reposition instead of loosing.
 ///
 /// The line runs from the weapon's muzzle (<see cref="Projectiles.WeaponMuzzle"/>) to the
 /// middle of the target's body (the same half-height the shot itself aims at), and it is
-/// cast through the collision query with **things only** — the flag word is set to 1 with bit 1, the
+/// cast through the collision query with <b>things only</b> — the flag word is set to 1 with bit 1, the
 /// surfaces, cleared — and a type mask of `0xffffff7e`, which
-/// excludes every type but **0 and 7, the characters**. The shooter itself is the query's own
+/// excludes every type but <b>0 and 7, the characters</b>. The shooter itself is the query's own
 /// exclusion. The query's usual filter also passes over anything
 /// with `THING_FLAG_DISABLECOLLIDE` and any thing with no collide shape, and — since this query does
-/// not set its bit 4 — does **not** pass over the dead. The first result decides: nothing,
+/// not set its bit 4 — does <b>not</b> pass over the dead. The first result decides: nothing,
 /// or the target itself, is clear; anybody else is in the way.
 ///
-/// So in 1.1 **a body blocks a shot and a wall does not.** A companion, an enemy or a corpse standing
+/// So in 1.1 <b>a body blocks a shot and a wall does not.</b> A companion, an enemy or a corpse standing
 /// nearer on the line than the target makes the archer step round; a pillar between them does not,
 /// and the arrow is loosed into the stone. The sight test that picked the target in the first place
 /// is the one that knows about walls. Vitomir asked <see cref="Sight.Sees"/> — walls,
@@ -28,7 +28,7 @@ namespace Vitomir.Engine.Rpg;
 ///
 /// The line is the engine's own sweep (<see cref="WorldSweep"/>), cast from the
 /// shooter's sector with the sphere, cylinder and box tests. Until then
-/// it was ours in method — <see cref="Pick.Trace"/>, an exact ray against each body's standing
+/// it was Vitomir's in method — <see cref="Pick.Trace"/>, an exact ray against each body's standing
 /// cylinder, where the engine's cylinder test is its own approximate one.
 /// </summary>
 public static class ClearShot
@@ -36,7 +36,7 @@ public static class ClearShot
     /// <summary>The query's type mask: every type excluded but actor (0) and player (7).</summary>
     public const uint TypeMask = 0xffffff7e;
 
-    /// <summary>Whether <paramref name="shooter"/> has a clear shot at <paramref name="target"/>.</summary>
+    /// <summary>Returns whether <paramref name="shooter"/> has a clear shot at <paramref name="target"/>.</summary>
     public static bool Clear(WorldThing shooter, WorldThing target)
     {
         if (shooter.Place is not { } place) return true;

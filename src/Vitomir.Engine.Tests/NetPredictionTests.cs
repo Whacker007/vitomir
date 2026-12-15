@@ -6,11 +6,12 @@ using System.Numerics;
 using Vitomir.Engine.Net;
 using Vitomir.Engine.Rpg;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Her own walk predicted, measured** (<see cref="OwnWalk"/>). The simulator on her machine alone, as before
+/// Her own walk predicted, measured (<see cref="OwnWalk"/>). The simulator on her machine alone, as before
 /// The latency measure (<see cref="NetLatencyTests"/>): at a round trip of 50, 100 and 150 ms with 2 % loss and 20 ms of jitter, a few walk clicks
 /// each, with prediction off (the way before it) and on: the first step on her machine after the click, and with it on how often and how far
 /// the host's snapshots corrected her, and where she and the host's copy of her stand once both have stopped. A timing test (paced at
@@ -62,7 +63,7 @@ public sealed partial class NetPredictionTests(ITestOutputHelper output)
     sealed record Swings(double FirstFrameMs, double MeanMs, int Clicks, int Swung, OwnStrike.Counts Counts);
 
     /// <summary>
-    /// **The start of her own swing, measured** (the second part): as the walk's measure, a character the host puts beside her,
+    /// The start of her own swing, measured (the second part): as the walk's measure, a character the host puts beside her,
     /// standing still; at each round trip a few attack clicks with prediction off (the swing comes back with the host's strike) and
     /// on, the time from the click to the swing's first frame on her machine, and how often a guessed start was taken back. Between
     /// clicks both machines wait until she is free, the target still and a click past <see cref="OwnStrike.RepeatGapMs"/> (the host
@@ -316,10 +317,10 @@ public sealed partial class NetPredictionTests(ITestOutputHelper output)
         long keyedTurns;
 
         /// <summary>
-        /// **Under the simulator, a game's pace** (as <c>NetTests</c>' keyboard drive): the simulator's time is the turns
+        /// Under the simulator, a game's pace (as <c>NetTests</c>' keyboard drive): the simulator's time is the turns
         /// (<c>frame=33</c>), but the transport sends a lost reliable message again by the wall clock (two round trips, at least
         /// 100 ms), so turned as fast as they go (a few milliseconds a turn) one loss outlasted a test's wait of 120 turns — the
-        /// strike or the answer never came (an earlier build's runs under <c>VITOMIR_NET_SIM</c>; which tests met a loss changed with the
+        /// strike or the answer never came (as runs under <c>VITOMIR_NET_SIM</c> showed; which tests met a loss changed with the
         /// tests' order, each transport's seed being the next). The plain wire's runs are not paced.
         /// </summary>
         void Paced()

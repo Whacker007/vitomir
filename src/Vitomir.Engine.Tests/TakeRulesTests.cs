@@ -8,7 +8,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The take, the use and the put-down, where a comparison with 1.1 found them short**:
+/// The take, the use and the put-down, where a comparison with 1.1 found them short:
 /// a quest item picked up is destroyed, a pick-up to a full hand does nothing,
 /// a repeat click on the item being walked to is ignored, shift does not make a take run,
 /// space gives a take or a use out of reach up, and a put-down
@@ -43,7 +43,7 @@ public class TakeRulesTests
     }
 
     /// <summary>
-    /// **The goblet of Ecaterina's blood** is a quest item (`EcaterinaVitae`, type 7), and so are the
+    /// The goblet of Ecaterina's blood is a quest item (`EcaterinaVitae`, type 7), and so are the
     /// Lamia skull and the bone key: picked up, the item's `pickup` script has its say and then the
     /// cascade destroys it — nobody carries it, and its quest's picture in the
     /// quest pane is what the player sees of it. Vitomir kept it in the inventory with no cell.
@@ -73,7 +73,7 @@ public class TakeRulesTests
     }
 
     /// <summary>
-    /// **A pick-up to the cursor with the hand already full does nothing**: alt chooses the
+    /// A pick-up to the cursor with the hand already full does nothing: alt chooses the
     /// cursor's branch whatever is in the hand, and there a full hand ends the take — the noise, the
     /// order over, the item left where it lay. Vitomir put it in the pack instead.
     /// </summary>
@@ -103,8 +103,8 @@ public class TakeRulesTests
     }
 
     /// <summary>
-    /// **A second click on the item already being walked to is ignored**: no cancel, no
-    /// new route. And **shift does not make it run**: the take's speed is the distance's.
+    /// A second click on the item already being walked to is ignored: no cancel, no
+    /// new route. And <b>shift does not make it run</b>: the take's speed is the distance's.
     /// </summary>
     [Fact]
     public void A_repeat_click_is_ignored_and_shift_does_not_run()
@@ -132,7 +132,7 @@ public class TakeRulesTests
     }
 
     /// <summary>
-    /// **Space gives a take out of reach up**: the order's first tick has already ordered
+    /// Space gives a take out of reach up: the order's first tick has already ordered
     /// the walk, and the unforced cancel ends the order, not the walk — the character goes over and
     /// stands there. The order answers 0.
     /// </summary>
@@ -158,7 +158,7 @@ public class TakeRulesTests
     }
 
     /// <summary>
-    /// **The use has the same space rule**, and its first tick orders no walk — so a use
+    /// The use has the same space rule, and its first tick orders no walk — so a use
     /// or a talk with space held out of reach does nothing at all.
     /// </summary>
     [Fact]
@@ -176,7 +176,7 @@ public class TakeRulesTests
     }
 
     /// <summary>
-    /// **Whoever else was walking to it is cancelled unforced** (the cancel
+    /// Whoever else was walking to it is canceled unforced (the cancel
     /// with (1, 0)): a free one stops, a busy one keeps its order — and finds the item gone at
     /// its next tick. Vitomir cleared both outright (a comparison with 1.1's flag).
     /// </summary>
@@ -200,7 +200,7 @@ public class TakeRulesTests
     }
 
     /// <summary>
-    /// **The put-down's arrival with an item no longer the carrier's** shows the refusal cursor and
+    /// The put-down's arrival with an item no longer the carrier's shows the refusal cursor and
     /// its noise and ends the order. It is asked at the point: until then the
     /// carrier walks on.
     /// </summary>

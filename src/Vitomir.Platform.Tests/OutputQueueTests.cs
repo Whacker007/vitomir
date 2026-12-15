@@ -5,7 +5,7 @@ using Vitomir.Platform.Audio;
 namespace Vitomir.Platform.Tests;
 
 /// <summary>
-/// **The sound queued ahead of the speakers lasts until the next frame** (ours; the slow-frame
+/// The sound queued ahead of the speakers lasts until the next frame (Vitomir's own; the slow-frame
 /// check): a tenth of a second at any ordinary frame rate, as before, and one and a half of the gap
 /// between frames when that is longer — so four frames a second do not break the sound up — but never
 /// more than a second and a half.

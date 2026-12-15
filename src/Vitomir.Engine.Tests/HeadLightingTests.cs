@@ -7,11 +7,11 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The portraits' own lights**: the two lights the heads' draw writes — key (255,
+/// The portraits' own lights: the two lights the heads' draw writes — key (255,
 /// 226, 173) at 500, fill (191, 226, 255) at 200, point lights with no fall-off — lighting a head's
-/// vertex the renderer's way (colour × cosine × I / 392, no base, scaled to fit). Pins
+/// vertex the renderer's way (color × cosine × I / 392, no base, scaled to fit). Pins
 /// that a face square to the key comes out at the key's hue scaled to 255, that the fill alone
-/// gives its colour × 200/392, that distance changes nothing, and that a face turned from both is black.
+/// gives its color × 200/392, that distance changes nothing, and that a face turned from both is black.
 /// </summary>
 public class HeadLightingTests
 {

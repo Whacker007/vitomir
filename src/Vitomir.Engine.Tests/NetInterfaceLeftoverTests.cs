@@ -7,11 +7,12 @@ using Vitomir.Engine.Rpg;
 using Vitomir.Engine.Ui;
 using Vitomir.Engine.Vfs;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Multiplayer's interface and routing leftovers**: the lobby's
+/// Multiplayer's interface and routing leftovers: the lobby's
 /// games list left unchosen until a row is clicked, a chosen game followed as the list changes, and the
 /// list only shown in a game; the create screen's clan list only shown for a human;
 /// the network bar's portrait and the Storyteller's object list describing

@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The platform SDK's template package (2.0): "dotnet new vitomir-platform-module" makes a module of the platform's own, built
+       against the platform's API alone (content/vitomir-platform-module). Built by tools/sdk beside the API's package, for the SDK
+       download's Platform\ folder; the Classic game's module template is its own package, in Classic\. -->
+  <PropertyGroup>
+    <PackageType>Template</PackageType>
+    <PackageId>Vitomir.Platform.Templates</PackageId>
+    <Version>2.16.0</Version>
+    <Title>Vitomir platform module templates</Title>
+    <Authors>Whacker007</Authors>
+    <Description>dotnet new vitomir-platform-module: a module of Vitomir's platform, built against the platform's API alone.</Description>
+    <PackageTags>vitomir;modding;template</PackageTags>
+    <PackageProjectUrl>https://github.com/Whacker007/vitomir</PackageProjectUrl>
+    <TargetFramework>net10.0</TargetFramework>
+    <IncludeContentInPack>true</IncludeContentInPack>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <NoDefaultExcludes>true</NoDefaultExcludes>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <NoWarn>$(NoWarn);NU5128</NoWarn>
+    <!-- The template is free to copy (MIT No Attribution, unlike the rest of Vitomir): a module made from it is its maker's own. -->
+    <PackageLicenseFile>LICENSE</PackageLicenseFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="LICENSE" Pack="true" PackagePath="\" />
+    <Content Include="content\**\*" Exclude="content\**\bin\**;content\**\obj\**" Pack="true"
+             PackagePath="content\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

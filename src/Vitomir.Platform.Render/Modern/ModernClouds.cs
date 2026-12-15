@@ -1,12 +1,12 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Modern/ModernClouds.cs at b4185ef, reworked for the platform.
+// Adapted from the earlier build's modern renderer (its ModernClouds.cs), reworked for the platform; the only copy since 2.0 (the tools draw with it too).
 using System.Numerics;
 
 namespace Vitomir.Platform.Render.Modern;
 
 /// <summary>
-/// The fair-weather cumulus of a look (ours): a layer of clouds on flat
+/// The fair-weather cumulus of a look (Vitomir's own): a layer of clouds on flat
 /// bases <see cref="BaseMetres"/> above the ground, as much of the sky covered as <see cref="Cover"/>
 /// asks, drifting with a wind by the game's clock. Zero cover (the default) draws none.
 /// </summary>
@@ -14,15 +14,15 @@ internal sealed class ModernCloudSettings
 {
     /// <summary>The share of the sky the clouds' bases cover, 0 (none) to 1.</summary>
     public float Cover;
-    /// <summary>The height of their flat bases over the ground, in metres (fair-weather cumulus: 1–2 km).</summary>
+    /// <summary>The height of their flat bases over the ground, in meters (fair-weather cumulus: 1–2 km).</summary>
     public float BaseMetres = 1500f;
-    /// <summary>How deep the layer is, in metres: the tallest clouds' height from base to top.</summary>
+    /// <summary>How deep the layer is, in meters: the tallest clouds' height from base to top.</summary>
     public float DepthMetres = 900f;
-    /// <summary>The wavelength of the field's broadest octave, in metres: about how far apart the clouds stand.</summary>
+    /// <summary>The wavelength of the field's broadest octave, in meters: about how far apart the clouds stand.</summary>
     public float SpacingMetres = 1600f;
     /// <summary>The compass bearing the wind blows from (meteorology's convention); 270 is a west wind.</summary>
     public float WindFrom = 270f;
-    /// <summary>The wind's speed at the clouds' height, metres a second.</summary>
+    /// <summary>The wind's speed at the clouds' height, meters a second.</summary>
     public float WindSpeed = 6f;
     /// <summary>
     /// Steps of the sky's ray-march through the layer (the quality setting): more give rounder, better lit
@@ -31,43 +31,43 @@ internal sealed class ModernCloudSettings
     public int Steps = 12;
     /// <summary>
     /// The sky's clouds marched at half resolution with their steps dithered per pixel and read through a
-    /// small filter (ours; <c>ModernCloudPass.hlsl</c>), which takes out the streaks fixed steps leave on
+    /// small filter (Vitomir's own; <c>ModernCloudPass.hlsl</c>), which takes out the streaks fixed steps leave on
     /// clouds seen near the horizon and costs a quarter of the marching; false marches every pixel of the
     /// sky at fixed steps, as before.
     /// </summary>
     public bool HalfResolution = true;
     /// <summary>How strongly the clouds shade the sun's light on the world, 0 (no shadows) to 1.</summary>
     public float ShadowStrength = 1f;
-    /// <summary>Their optical thickness: extinction per kilometre of cloud.</summary>
+    /// <summary>Their optical thickness: extinction per kilometer of cloud.</summary>
     public float Extinction = 24f;
     /// <summary>The sun's light in them: a multiplier standing for the many scatterings of a thick cloud.</summary>
     public float SunScale = 0.28f;
-    /// <summary>The distance in kilometres over which far clouds sink into the haze at the horizon (by e).</summary>
+    /// <summary>The distance in kilometers over which far clouds sink into the haze at the horizon (by e).</summary>
     public float FadeKm = 45f;
     /// <summary>The clock, seconds: the same time gives the same clouds (the game's simulation time on a cell level).</summary>
     public float Seconds;
     /// <summary>
-    /// Seconds added to the clock: where in their drift the clouds start. Ours: 280, so that the Old Town
+    /// Seconds added to the clock: where in their drift the clouds start. Vitomir's own: 280, so that the Old Town
     /// (round the origin) starts in sun and has its first cloud shadow some fifty seconds later, for two
     /// minutes, under the default wind (at 0 a shadow would just be leaving it).
     /// </summary>
     public float ClockOffset = 280f;
     /// <summary>
-    /// A shift of the field, in lattice cells, added to the wind's drift (ours;
+    /// A shift of the field, in lattice cells, added to the wind's drift (Vitomir's own;
     /// <see cref="ModernClouds.ShiftFor"/>). The morning look sets it so that the clouds' shadows fall on the
     /// ground as they do under its reference sun (10:00 in mid-May, what <see cref="ClockOffset"/> was chosen
-    /// for) whatever the level's date: a lower sun throws the same cloud's shadow further — half a kilometre
+    /// for) whatever the level's date: a lower sun throws the same cloud's shadow further — half a kilometer
     /// further on 31 August — and the Old Town, in sun at the start, would start under a cloud.
     /// </summary>
     public Vector2 Shift;
 }
 
 /// <summary>
-/// The cumulus field on the CPU (ours): the exact twin of
+/// The cumulus field on the CPU (Vitomir's own): the exact twin of
 /// ModernClouds.hlsli's fractal gradient noise (the same integer hash, gradients and periods), the
 /// threshold that covers a share of the sky, the shaders' constants, and the clouds' shadow at a point —
 /// which the lens flare uses for the sun's light reaching the eye, and the tests for what the shaders do.
-/// The field is a function of a lattice point: the ground plan in kilometres over
+/// The field is a function of a lattice point: the ground plan in kilometers over
 /// <see cref="ModernCloudSettings.SpacingMetres"/>, plus the wind's drift; it repeats every
 /// <see cref="Period"/> lattice cells (102 km at the default spacing), so the drift wraps exactly.
 /// </summary>
@@ -199,7 +199,7 @@ internal static class ModernClouds
     /// <summary>
     /// The <see cref="ModernCloudSettings.Shift"/> (lattice cells) that makes the clouds' shadows under a sun
     /// towards <paramref name="toSun"/> fall on level ground where they fall under one towards
-    /// <paramref name="reference"/> (ours): a shadow is the field sampled where the ray to the sun
+    /// <paramref name="reference"/> (Vitomir's own): a shadow is the field sampled where the ray to the sun
     /// meets the clouds' middle (<see cref="SunThrough"/>), base + depth / 2 over the ground divided by the
     /// sun's sine along its horizontal bearing, so the two suns' sample points differ by one offset everywhere.
     /// </summary>
@@ -212,7 +212,7 @@ internal static class ModernClouds
 
     /// <summary>
     /// The part of the <see cref="ModernCloudSettings.Shift"/> (lattice cells) that a level's compass asks for
-    /// (ours): the wind's bearing is counted from north, so with north at <paramref name="northYaw"/>
+    /// (Vitomir's own): the wind's bearing is counted from north, so with north at <paramref name="northYaw"/>
     /// the clock's offset has carried the field along another line than with north at
     /// <paramref name="referenceYaw"/>; this is the difference, which puts the field at the clock's start where
     /// it stands under the reference. Zero when the two norths are one.
@@ -260,7 +260,7 @@ internal static class ModernClouds
 
     /// <summary>
     /// The clouds' average radiance seen from below, for the ambient light (ModernAmbient): white where
-    /// the sun lights them, grey-blue at their bases, about half and half over a sky's worth.
+    /// the sun lights them, gray-blue at their bases, about half and half over a sky's worth.
     /// </summary>
     public static Vector3 AverageRadiance(ModernLight light, ModernCloudSettings c)
     {

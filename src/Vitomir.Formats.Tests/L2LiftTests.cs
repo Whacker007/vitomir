@@ -6,7 +6,7 @@ using Vitomir.Formats.L2;
 namespace Vitomir.Formats.Tests;
 
 /// <summary>
-/// A cell level's ground lifts (ours; <see cref="L2Lift"/>):
+/// A cell level's ground lifts (Vitomir's own; <see cref="L2Lift"/>):
 /// where a level made on a 1.1 level's plan has ground that is deliberately not 1.1's, and by how much, so
 /// that the things of 1.1's scene rise with it. Pinned here: which cell a point takes
 /// its lift from (the one that holds it, the patch laid out from its corner of least x and y, rows going +y,
@@ -17,7 +17,7 @@ namespace Vitomir.Formats.Tests;
 /// </summary>
 public class L2LiftTests
 {
-    /// <summary>Three cells along x by two along y, half a metre each, from (10, 20): the row at y 20..20.5 is 0, 1, 2 and the row above it 3, 4, 5.</summary>
+    /// <summary>Three cells along x by two along y, half a meter each, from (10, 20): the row at y 20..20.5 is 0, 1, 2 and the row above it 3, 4, 5.</summary>
     static L2Lift Patch() => new() { Name = "court", X0 = 10f, Y0 = 20f, Cell = 0.5f, Nx = 3, Ny = 2, Values = [0f, 1f, 2f, 3f, 4f, 5f] };
 
     [Fact]
@@ -30,7 +30,7 @@ public class L2LiftTests
         Assert.Equal(3f, p.At(10.01f, 20.5f));                    // a cell's lower edge is its own
         Assert.Equal(4f, p.At(10.5f, 20.99f));
         Assert.Equal(5f, p.At(11.25f, 20.75f));
-        // No blending between cells: all of a cell has its centre's value.
+        // No blending between cells: all of a cell has its center's value.
         Assert.Equal(p.At(10.51f, 20.51f), p.At(10.99f, 20.99f));
     }
 

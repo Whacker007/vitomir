@@ -2,12 +2,13 @@
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 using System.Numerics;
 using Vitomir.Engine.World;
-using Vitomir.Render.Modern;
+using Vitomir.Platform.Render.Modern;
+using FreeCamera = Vitomir.Platform.Render.Modern.FreeCamera;
 
 namespace Vitomir.Render.Tests;
 
 /// <summary>
-/// **Direct3D 12's one heap of sampler descriptors (ours).** SDL's Direct3D 12 driver gives a
+/// Direct3D 12's one heap of sampler descriptors (Vitomir's own). SDL's Direct3D 12 driver gives a
 /// command buffer 2,048 sampler descriptors and writes past the heap's end when a frame needs more — the
 /// access violation the new town died of on its first frame (a fast NVIDIA card). These pin
 /// <see cref="D3D12SamplerBudget"/>'s arithmetic, which counts as SDL writes (a pipeline's whole set at a

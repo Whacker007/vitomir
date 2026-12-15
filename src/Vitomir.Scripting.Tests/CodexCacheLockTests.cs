@@ -5,7 +5,7 @@ using Vitomir.Engine.Vfs;
 namespace Vitomir.Scripting.Tests;
 
 /// <summary>
-/// **Several processes building one cache at once** (ours). `--replay-folder` starts four replays together,
+/// Several processes building one cache at once (Vitomir's own). `--replay-folder` starts four replays together,
 /// and each builds the game's scripts into the same cache: each wrote the bridge out afresh and compiled, and
 /// one read a bridge another was writing, so its game ran with no scripts. The build now holds the cache's lock.
 /// </summary>

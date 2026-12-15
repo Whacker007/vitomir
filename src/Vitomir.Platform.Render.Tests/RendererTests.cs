@@ -14,9 +14,25 @@ namespace Vitomir.Platform.Render.Tests;
 public sealed class RendererArithmeticTests
 {
     [Fact]
+    public void A_light_that_casts_no_shadows_never_takes_a_shadowed_slot()
+    {
+        float m = ModernMath.UnitsPerMetre;
+        var camera = new FreeCamera { Position = Vector3.Zero, Yaw = 0, Pitch = 0 };
+        var planes = ModernMath.FrustumPlanes(ModernRenderer.ViewProjection(camera, 16f / 9f));
+        var lights = new List<ModernPointLight>
+        {
+            new(new Vector3(3 * m, 0, 0), Vector3.One * 2, 5 * m, CastsShadows: false),   // the nearest: a candle
+            new(new Vector3(6 * m, 0, 0), Vector3.One * 2, 5 * m),
+            new(new Vector3(9 * m, 0, 0), Vector3.One * 2, 5 * m),
+        };
+        Assert.Equal([1], ModernLights.PickShadowed(lights, camera.Position, 1, planes));
+        Assert.Equal([1, 2], ModernLights.PickShadowed(lights, camera.Position, 4, planes));
+    }
+
+    [Fact]
     public void A_picture_of_another_shape_fits_the_window_centred_with_black_bars()
     {
-        // Three screens (7680 × 1440) and a 2560 × 1440 picture: full height, centred, bars either side.
+        // Three screens (7680 × 1440) and a 2560 × 1440 picture: full height, centered, bars either side.
         Assert.Equal((2560, 0, 2560, 1440), Presenter.Fit(2560, 1440, 7680, 1440));
         // A picture wider than the window's shape: full width, bars above and below.
         Assert.Equal((0, 60, 640, 360), Presenter.Fit(1280, 720, 640, 480));
@@ -27,10 +43,12 @@ public sealed class RendererArithmeticTests
     [Fact]
     public void A_first_person_view_draws_from_a_few_centimetres_and_other_views_from_the_renderers_own_near_plane()
     {
-        // A hand 5 cm before the eye is drawn in first person and cut by the renderer's own 14 cm plane.
-        var first = FreeCamera.From(new ViewPoint(Vector3.Zero, 0f, 0f, 80f, FirstPersonView.NearPlane));
+        // A hand 5 cm before the eye is drawn in first person (a near plane of a few centimeters, the enhanced game's first person's)
+        // and cut by the renderer's own 14 cm plane.
+        const float NearPlane = 0.03f;
+        var first = FreeCamera.From(new ViewPoint(Vector3.Zero, 0f, 0f, 80f, NearPlane));
         var third = FreeCamera.From(new ViewPoint(Vector3.Zero, 0f, 0f, 75f));
-        Assert.Equal(FirstPersonView.NearPlane * ModernMath.UnitsPerMetre, first.Near, 0.001f);
+        Assert.Equal(NearPlane * ModernMath.UnitsPerMetre, first.Near, 0.001f);
         Assert.Equal(FreeCamera.DefaultNear, third.Near);
         static float Depth(FreeCamera camera, float metres)
         {
@@ -122,7 +140,7 @@ public sealed class RendererTests
     }
 
     [Fact]
-    public void The_East_Gate_is_drawn_from_its_first_start_with_sky_above_and_walls_ahead()
+    public void The_level_is_drawn_from_its_first_start_with_sky_above_and_ground_below()
     {
         var level = Stills.Level();
         var (w, h) = Stills.Size(320, 180);
@@ -130,29 +148,29 @@ public sealed class RendererTests
         r.LoadLevel(level);
         var frame = new FrameView { View = Stills.StartView(level), ShowReticle = false };
         Stills.Still(r, frame);
-        Stills.Save(r, "eastgate-start");
+        Stills.Save(r, "course-start");
         var px = r.Pixels(out _, out _);
-        // The gate's tower and the houses reach the top of this view, so the top's mean is the sky and the stone
+        // What stands in the level may reach the top of this view, so the top's mean can be the sky and stone
         // together (a textured package's stone is warm and darker): what is asked is that a fair share of the
         // top is plainly sky-blue, which it is not when the sky is missing.
         float skyShare = Stills.Share(px, w, 0, 0, w, h / 12, c => c.Z > c.X + 8 && c.Z > 100);
         Assert.True(skyShare > 0.10f, $"sky at the top ({skyShare:P0} sky-blue; mean {Stills.Mean(px, w, 0, 0, w, h / 12)})");
         var ground = Stills.Mean(px, w, w / 3, h * 7 / 8, w * 2 / 3, h);
-        Assert.True(ground.Length() > 60 && MathF.Abs(ground.Z - ground.X) < 60, $"the street at the bottom is lit, not sky ({ground})");
+        Assert.True(ground.Length() > 60 && MathF.Abs(ground.Z - ground.X) < 60, $"the ground at the bottom is lit, not sky ({ground})");
 
-        // From higher up, looking down the street: more of the ground, less sky. A fresh renderer, as the old
+        // From higher up, looking down at the level: more of the ground, less sky. A fresh renderer, as the old
         // program's stills are (the clouds and the reflections keep a history from frame to frame).
         using var r2 = Stills.Headless(w, h, Environment.GetEnvironmentVariable("VITOMIR_RENDER_QUALITY") ?? "low");
         r2.LoadLevel(level);
         frame.View = Stills.StreetView(level);
         Stills.Still(r2, frame);
-        Stills.Save(r2, "eastgate-street");
+        Stills.Save(r2, "course-high");
         var above = r2.Pixels(out _, out _);
         Assert.True(Stills.Differing(px, above, 8) > 0.5f, "a different view");
     }
 
     [Fact]
-    public void A_skinned_column_stands_bent_on_the_street_in_front_of_the_eye()
+    public void A_skinned_column_stands_bent_on_the_ground_in_front_of_the_eye()
     {
         var level = Stills.Level();
         var (w, h) = Stills.Size(320, 180);
@@ -166,13 +184,13 @@ public sealed class RendererTests
         Stills.Still(r, frame);
         var bare = r.Pixels(out _, out _);
 
-        // Four metres ahead of the eye, on the anchor's ground, turned so the bend is seen from the side.
+        // Four meters ahead of the eye, on the anchor's ground, turned so the bend is seen from the side.
         var (start, yaw) = Stills.FirstStart(level);
         var ahead = new Vector3(MathF.Cos(yaw), MathF.Sin(yaw), 0);
         var place = Matrix4x4.CreateRotationZ(yaw + MathF.PI / 2) * Matrix4x4.CreateTranslation(start + ahead * 4f);
         frame.Characters.Add(new DrawnCharacter { Model = TestColumn.Make(), World = place, Skin = TestColumn.Bent(35f * MathF.PI / 180f), Entity = 1 });
         Stills.Still(r, frame);
-        Stills.Save(r, "eastgate-column");
+        Stills.Save(r, "course-column");
         var with = r.Pixels(out _, out _);
         Assert.True(asked >= 1, "the part's texture was asked for by name");
         // The column covers a patch round the middle of the picture, and nothing far from it changes much.
@@ -180,6 +198,28 @@ public sealed class RendererTests
         Assert.True(centre > 0.04f, $"the column is drawn ahead ({centre:P0} of the middle changed)");
         float sky = Stills.Differing(Crop(bare, w, 0, 0, w, h / 10), Crop(with, w, 0, 0, w, h / 10), 12);
         Assert.True(sky < 0.05f, $"the sky is untouched ({sky:P0} changed)");
+    }
+
+    [Fact]
+    public void The_render_scale_draws_the_world_at_its_share_and_the_picture_at_its_own_size()
+    {
+        var level = Stills.Level();
+        var (w, h) = (160, 90);
+        using var r = Stills.Headless(w, h);
+        r.LoadLevel(level);
+        var frame = new FrameView { View = Stills.StartView(level), ShowReticle = false };
+        Stills.Still(r, frame);
+        var own = r.Pixels(out _, out _);
+        Assert.Equal((w, h), r.WorldSize);
+        r.Graphics = new GraphicsChoice { RenderScalePercent = 50 };
+        Stills.Still(r, frame);
+        var half = r.Pixels(out int hw, out int hh);
+        Assert.Equal((w, h), (hw, hh));                 // the picture its own size
+        Assert.Equal((w / 2, h / 2), r.WorldSize);      // the world at half of it
+        Assert.True(Stills.Differing(own, half, 6) > 0.05f, "a softer picture");
+        r.Graphics = null;
+        Stills.Still(r, frame);
+        Assert.Equal((w, h), r.WorldSize);
     }
 
     [Fact]
@@ -194,7 +234,7 @@ public sealed class RendererTests
         var own = r.Pixels(out _, out _);
         frame.TimeOfDay = 18f;
         Stills.Still(r, frame);
-        Stills.Save(r, "eastgate-evening");
+        Stills.Save(r, "course-evening");
         var evening = r.Pixels(out _, out _);
         Assert.True(Stills.Mean(evening, w, 0, 0, w, h).Length() < Stills.Mean(own, w, 0, 0, w, h).Length() * 0.9f, "the evening is darker");
         frame.TimeOfDay = null;
@@ -229,7 +269,7 @@ public sealed class RendererTests
         finally
         {
             SDL.SDL3.SDL_DestroyWindow(window);
-            SDL.SDL3.SDL_Quit();
+            SDL.SDL3.SDL_QuitSubSystem(SDL.SDL_InitFlags.SDL_INIT_VIDEO);       // its own start of the video let go, not the run's
         }
     }
 

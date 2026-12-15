@@ -7,18 +7,18 @@ using System.Buffers.Binary;
 namespace Vitomir.Scripting;
 
 /// <summary>
-/// **A local read before any store to it, on some path** (the probe's one-entry table made generic).
+/// A local read before any store to it, on some path (the probe's one-entry table made generic).
 /// JDK 1.1's javac let a script read a local that a path leaves unassigned (`DisciplineEyesOfChaos.cast`: a <c>switch</c> with no
 /// default), and 1.1's VM did not verify classes off the class path, so it ran. IKVM verifies every class it loads and refuses such
 /// a class whole (<c>java.lang.VerifyError</c>). <see cref="Find"/> is the verifier's own question asked of the bytecode — for each
-/// instruction, which locals are assigned on **every** path that reaches it (the parameters on entry; a store assigns; paths
+/// instruction, which locals are assigned on <b>every</b> path that reaches it (the parameters on entry; a store assigns; paths
 /// merge by what both have; an exception handler gets what every instruction it covers has; a <c>jsr</c>'s subroutine what
 /// every caller has, and its <c>ret</c> gives each caller back its own plus the subroutine's) — and answers each load,
 /// <c>iinc</c> or <c>ret</c> of a local that is not. <see cref="Fix"/> gives each such local its default before the method's
 /// first instruction (<c>aconst_null</c>, <c>iconst_0</c>, <c>fconst_0</c>, <c>lconst_0</c>, <c>dconst_0</c> and the store),
 /// as <c>Compat</c> gives the source its <c>= null</c>: the one thing that changes is the read of garbage on that path, which now
 /// reads the default.
-/// <para>**Why the fix cannot break a class the verifier took.** A store before the first instruction only adds a type where
+/// <para>Why the fix cannot break a class the verifier took. A store before the first instruction only adds a type where
 /// the verifier had none: at any merge the incoming state from the method's start had the slot unusable either way (nothing, or
 /// a default of a type the later paths may not share), and a read of the slot on a path that stored it first sees that store. So
 /// a method that verified still verifies, and one that read the slot unassigned now reads the default. The prologue is padded
@@ -31,7 +31,7 @@ public static class UnassignedLocals
     /// <summary>One read of a local some path leaves unassigned: the method, the slot, what is read (<c>I J F D A</c>, or <c>R</c> for a <c>ret</c>'s address), and where.</summary>
     public sealed record Read(string Method, string Descriptor, int Slot, char Kind, int Pc);
 
-    /// <summary>Every read of an unassigned local in <paramref name="c"/>'s methods, in method order then by pc.</summary>
+    /// <summary>Returns every read of an unassigned local in <paramref name="c"/>'s methods, in method order then by pc.</summary>
     /// <exception cref="InvalidDataException">A method's code holds an instruction this does not know.</exception>
     public static List<Read> Find(ClassFile c)
     {

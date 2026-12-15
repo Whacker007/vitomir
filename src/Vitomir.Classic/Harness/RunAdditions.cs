@@ -9,7 +9,7 @@ using Vitomir.Engine.World;
 namespace Vitomir;
 
 /// <summary>
-/// **An addition to the runs** by the program that hosts them: the switches it answers and an observer of each game run
+/// An addition to the runs by the program that hosts them: the switches it answers and an observer of each game run
 /// (a log written about the run, a harness that drives it). The program adds it before the first run
 /// (<see cref="RunAdditions.Add"/>); <c>vitomir-tools</c> adds none. The switches are sorted as the runs' own are: those that
 /// only set a run up are carried to the runs the menus start (<see cref="RunSettings"/>), those that name a file a recording
@@ -27,7 +27,7 @@ public abstract class RunAddition
     /// <summary>The switches naming a file a recording writes as it is played, which its replay leaves out of the launch.</summary>
     public virtual IReadOnlyList<string> Outputs => [];
 
-    /// <summary>Whether these switches make the launch a harness run (seed 1 unless <c>--seed</c> is given).</summary>
+    /// <summary>Returns whether these switches make the launch a harness run (seed 1 unless <c>--seed</c> is given).</summary>
     public virtual bool IsHarness(Func<string, bool> flag) => false;
 
     /// <summary>An observer of this game run, or null when its switches ask for none; asked once a run, when its place is up.</summary>
@@ -52,15 +52,15 @@ public static class RunAdditions
         get { lock (all) return [.. all]; }
     }
 
-    /// <summary>Whether any addition names <paramref name="flag"/> among the switches <paramref name="of"/> gives.</summary>
+    /// <summary>Returns whether any addition names <paramref name="flag"/> among the switches <paramref name="of"/> gives.</summary>
     internal static bool Names(string flag, Func<RunAddition, IReadOnlyList<string>> of) => All.Any(a => of(a).Contains(flag));
 
-    /// <summary>Whether any addition makes a launch with these switches a harness run.</summary>
+    /// <summary>Returns whether any addition makes a launch with these switches a harness run.</summary>
     public static bool IsHarness(Func<string, bool> flag) => All.Any(a => a.IsHarness(flag));
 }
 
 /// <summary>
-/// **An observer of one game run** (<see cref="RunAddition.Open"/>): told when the run's place is up, at each step of a settle
+/// An observer of one game run (<see cref="RunAddition.Open"/>): told when the run's place is up, at each step of a settle
 /// (<c>--settle</c>) and each frame of a window, and when each ends. Every call has the run as it is then
 /// (<see cref="RunView"/>). Each method does nothing unless the observer gives it a body.
 /// </summary>
@@ -92,7 +92,7 @@ public interface IRunObserver
 }
 
 /// <summary>
-/// **A game run as an observer sees it** (<see cref="IRunObserver"/>): its switches, its place, its clock, its camera and
+/// A game run as an observer sees it (<see cref="IRunObserver"/>): its switches, its place, its clock, its camera and
 /// sound, its menus and pointer, and its interface's passes. Every property is read live: the place changes under a run that
 /// takes an exit, the passes come and go as the player opens them.
 /// </summary>
@@ -108,7 +108,7 @@ public sealed class RunView
     /// <summary>The value given after <paramref name="name"/>, or null.</summary>
     public string? Arg(string name) => game.RunArg(name);
 
-    /// <summary>Whether <paramref name="name"/> is given.</summary>
+    /// <summary>Returns whether <paramref name="name"/> is given.</summary>
     public bool Flag(string name) => game.RunFlag(name);
 
     /// <summary>The level's name, as the run opened it.</summary>

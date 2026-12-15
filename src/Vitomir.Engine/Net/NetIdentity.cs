@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// **The join checks the build and the data** (ours; for an internet-ready network game): a friend's machine with
+// **The join checks the build and the data** (Vitomir's own; for an internet-ready network game): a friend's machine with
 // another Vitomir build, or other 1.1 data, plays a different game from the host's — a mirror that does not match the
 // world it is sent — so the Hello says which build and which data it runs, and the host refuses a difference with a line
 // that says which differs.
@@ -15,7 +15,7 @@ using System.Text;
 namespace Vitomir.Engine.Net;
 
 /// <summary>
-/// **Which Vitomir and which 1.1 data a machine plays** (ours). <see cref="Build"/>: the build of the code that plays
+/// Which Vitomir and which 1.1 data a machine plays (Vitomir's own). <see cref="Build"/>: the build of the code that plays
 /// the network game — SHA-256 over what the engine's, the classic game's, the scripts' and the formats' assemblies' code is
 /// (<see cref="CodeOf(Stream)"/>: their metadata and IL, not how they were built), sixteen hex digits — so two machines
 /// running the same code agree whichever program they run it under (<c>vitomir-platform --game classic</c>, or the
@@ -38,11 +38,11 @@ public sealed record NetIdentity(string Build, string BuildName, string Data, in
     const char ModulesMark = '|', ModuleMark = ';';
 
     /// <summary>
-    /// **The rules this machine resolved** (ours: the rules files' numbers, <see cref="Engine.Rules.GameRules"/>): empty when they are 1.1's,
+    /// The rules this machine resolved (Vitomir's own: the rules files' numbers, <see cref="Engine.Rules.GameRules"/>): empty when they are 1.1's,
     /// else their short hash, a colon and the keys that differ from 1.1's, comma separated (<c>3f2a…:Combat.CriticalMargin</c>). On the
     /// wire they follow the data and the modules in its field after <see cref="RulesMark"/>, so a Hello with 1.1's rules is as it was.
     /// The rules modules' check covers a module's own <c>rules.cfg</c> (its files are in its hash); this covers the Classic game's
-    /// own copy, which a player may have edited.
+    /// own copy in each player's user folder, which a player may have edited.
     /// </summary>
     public string Rules { get; init; } = "";
 
@@ -122,7 +122,7 @@ public sealed record NetIdentity(string Build, string BuildName, string Data, in
     }
 
     /// <summary>
-    /// **What an assembly's code is, not how it was built** (ours): SHA-256, as hex, over its metadata and its IL as
+    /// What an assembly's code is, not how it was built (Vitomir's own): SHA-256, as hex, over its metadata and its IL as
     /// <c>System.Reflection.Metadata</c> reads them from the file <paramref name="image"/> — the assembly's name,
     /// version, culture and public key; its module's name; each assembly it references by name, version, culture and public
     /// key or token; every other metadata table row by row (a method's and a field's RVA left out); the string, blob and
@@ -275,7 +275,7 @@ public sealed record NetIdentity(string Build, string BuildName, string Data, in
     string DataLine => $"{(Data.Length > 0 ? Data : "unknown")} ({DataFiles:N0} files{(Store.Length > 0 ? ", a " + Store + " install" : "")})";
 
     /// <summary>
-    /// **What differs between the host (<paramref name="host"/>) and a joining machine (this)**: null when they
+    /// Returns what differs between the host (<paramref name="host"/>) and a joining machine (this): null when they
     /// play the same game, else the line both ends show — the build first, then the data. A side that does not state one
     /// (<see cref="Unstated"/>: a test's host or player made without the program) is not checked on it.
     /// </summary>
@@ -291,13 +291,13 @@ public sealed record NetIdentity(string Build, string BuildName, string Data, in
             return $"The host plays with other rules modules: {modules}. Both must have the same rules modules on, in the same order " +
                    "(look modules - textures, sounds, text, films - may differ).";
         if ((Build.Length > 0 || Data.Length > 0) && (host.Build.Length > 0 || host.Data.Length > 0) && RulesDiffer(host.Rules, Rules) is { } rules)
-            return $"The host plays by other rules: {rules}. Both must resolve the same rules (the same rules.cfg in the Classic game's folder " +
+            return $"The host plays by other rules: {rules}. Both must resolve the same rules (the same rules.cfg in each player's user folder " +
                    "and the same rules modules).";
         return null;
     }
 
     /// <summary>
-    /// **What differs between the host's rules and this machine's**, in words, or null when they are the same: each side's rules as
+    /// What differs between the host's rules and this machine's, in words, or null when they are the same: each side's rules as
     /// 1.1's or by their hash and the keys they change.
     /// </summary>
     public static string? RulesDiffer(string host, string here)
@@ -309,7 +309,7 @@ public sealed record NetIdentity(string Build, string BuildName, string Data, in
     }
 
     /// <summary>
-    /// **What differs between the host's rules modules and this machine's**, in words, or null when they are the same list: each module
+    /// What differs between the host's rules modules and this machine's, in words, or null when they are the same list: each module
     /// only one side has, each of another version or other files, then (when both have the same modules) the order.
     /// </summary>
     public static string? ModulesDiffer(IReadOnlyList<string> host, IReadOnlyList<string> here)

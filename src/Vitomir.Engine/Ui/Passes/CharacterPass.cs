@@ -110,18 +110,18 @@ public sealed class CharacterPass : IUiPass
 
     /// <summary>
     /// A box's own `tbtextcolor`, white when it declares none. On this pane it marks the
-    /// **effective** half of every stat pair and the unspent experience — nine rows plus one, all
+    /// <b>effective</b> half of every stat pair and the unspent experience — nine rows plus one, all
     /// `255,222,0`.
     ///
-    /// **It is written blue first.** The parser reads `%d %d %d` and stores the three
+    /// <b>It is written blue first.</b> The parser reads `%d %d %d` and stores the three
     /// numbers in written order into three bytes of the control, putting `0xff` in
     /// the fourth — so the first number lands in the low byte of a little-endian ARGB word, which is
-    /// **blue**. `255,222,0` is therefore `rgb(0, 222, 255)`, a bright cyan, and Vitomir drew it as
+    /// <b>blue</b>. `255,222,0` is therefore `rgb(0, 222, 255)`, a bright cyan, and Vitomir drew it as
     /// yellow until a base-game screenshot showed the real sheet with a blue
     /// effective column.
     ///
-    /// **`color=` on the same pane is a different format entirely** — four numbers, written
-    /// `a,r,g,b`, packed into a **16-bit ARGB1555** word on the control. Two colour
+    /// <b>`color=` on the same pane is a different format entirely</b> — four numbers, written
+    /// `a,r,g,b`, packed into a <b>16-bit ARGB1555</b> word on the control. Two color
     /// attributes in one file format, with different orders and different depths; neither can be
     /// inferred from the other.
     /// </summary>

@@ -6,7 +6,7 @@ namespace Vitomir.Engine.World;
 public sealed partial class WorldCamera
 {
     /// <summary>
-    /// **The developer's free camera** (Ctrl+P, behind the developer switch — options bit 0x80,
+    /// The developer's free camera (Ctrl+P, behind the developer switch — options bit 0x80,
     /// not a network client): the update becomes the free camera's, the steered character's
     /// first-person bit is cleared (render flag <c>0x80</c>), the pointer is shown and the mode
     /// is 3. 1.1 reads it from the game camera's keys, from a cutscene's and

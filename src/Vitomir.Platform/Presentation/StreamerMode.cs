@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Streamer mode: one setting of the platform's for every game and module, which hides
-// from the screen what a stream should not show. Ours: 1.1 has nothing like it.
+// Streamer Mode: each game's own setting, which hides from the screen what a stream shouldn't show. Vitomir's own: 1.1 has nothing like
+// it. [Q366]
 using System.Collections.Concurrent;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -9,32 +9,32 @@ using System.Text.RegularExpressions;
 namespace Vitomir.Platform.Presentation;
 
 /// <summary>
-/// **Streamer mode** (in this day and age of streaming, the game needs
-/// streamer-friendly settings). One setting of the platform's, the same for
-/// every game and module, **off by default**, kept in the platform's user data (<see cref="FileName"/>, one file for all games:
-/// a player who streams streams every game), shown in each game's own options (the Classic game's: our own Fixes page, since
-/// 1.1's Options has no room) and given for one run by the players' switch <c>--streamer</c> (<see cref="Switch"/>, declared
-/// in each game's manifest, no <c>--developer</c>; not kept). **No hot key**: one pressed by mistake on a stream would show what
-/// it hides.
+/// Streamer Mode (streaming is common today, so the game needs streamer-friendly settings). <b>It is each game's own setting</b>, since
+/// platform-wide settings are kept few and apply to every module and function; it is <b>off by default</b>, and kept in the running
+/// game's own user folder (<see cref="FileName"/> in <c>Modules\&lt;game&gt;</c>; before 2.0, one file at the user folder's top for every
+/// game, carried into a game's folder once, <see cref="Start"/>). The masking itself stays the platform's, for whatever the screen shows.
+/// It is shown in each game's own options (for the Classic game, on Vitomir's own Fixes page, since 1.1's Options has no room) and given
+/// for one run by the players' switch <c>--streamer</c> (<see cref="Switch"/>, declared in each game's manifest, needing no
+/// <c>--developer</c>; not kept). <b>There is no hotkey</b>: one pressed by mistake on a stream would show what it hides. [Q366]
 ///
-/// When it is on, wherever text is put on the screen (every text box, list and edit of a game's menus, its message and chat
-/// boxes, the developer overlay, a console window, the log window: it is streamable) it goes through <see cref="Shown"/>, which
-/// hides **every network address and its port** (IPv4, IPv6, an IPv4 in IPv6, each with its port when it has one) as
-/// <see cref="Hidden"/>, **the user's own folder** in any path (<c>C:\Users\&lt;name&gt;</c> as <c>%USERPROFILE%</c>), and every
-/// text a game has said is secret (<see cref="Hide"/>: a host's name as it was typed into the join screen's address box, a join code a
-/// later way in brings). An address box draws a dot for each character typed (<see cref="Dots"/>). A port by itself (the
-/// console's "on UDP 4994") is not hidden: without the address it names nothing.
+/// When it is on, wherever text is put on the screen (every text box, list and edit field of a game's menus, its message and chat boxes,
+/// the developer overlay, a console window, and the log window, since it can be streamed), it goes through <see cref="Shown"/>, which
+/// hides <b>every network address and its port</b> (IPv4, IPv6, an IPv4 in IPv6, each with its port when it has one) as
+/// <see cref="Hidden"/>, the user's own folder in any path (<c>C:\Users\&lt;name&gt;</c> as <c>%USERPROFILE%</c>), and every
+/// text a game has said is secret (<see cref="Hide"/>: a host's name as it was typed into the join screen's address box, or a join code that a
+/// later way of joining brings). An address box draws a dot for each character typed (<see cref="Dots"/>). A port on its own (the
+/// console's "on UDP 4994") isn't hidden: without the address it names nothing.
 ///
-/// **Not masked**: the log files and the log bundle (they are the player's own to send; the players' page says so), and
-/// a tape. Passwords are starred always, whether this is on or off (1.1's own password boxes), and a <c>--password</c>'s value
-/// is never written in a log (<c>SecretSwitches</c>).
+/// <b>Not masked</b>: the log files and the log bundle (they are the player's own to send, as the players' page says), and recordings.
+/// Passwords are always starred, whether this is on or off (1.1's own password boxes), and a <c>--password</c>'s value is never written to
+/// a log (<c>SecretSwitches</c>).
 /// </summary>
 public static partial class StreamerMode
 {
     /// <summary>The players' switch that turns it on for one run (not kept).</summary>
     public const string Switch = "--streamer";
 
-    /// <summary>The setting's file in the platform's user data (the program's own user data folder for <c>vitomir-tools</c>).</summary>
+    /// <summary>The setting's file in a game's own user folder (the program's own user data folder for <c>vitomir-tools</c>).</summary>
     public const string FileName = "streamer.json";
 
     /// <summary>What stands in for an address (and its port) on the screen.</summary>
@@ -49,7 +49,7 @@ public static partial class StreamerMode
     static volatile bool on;
     static int version;
 
-    /// <summary>Whether it is on now (the setting kept, or <c>--streamer</c> for this run). Changing it says so in <see cref="Version"/>.</summary>
+    /// <summary>Whether it is on now (the setting kept, or <c>--streamer</c> for this run). A change is reflected in <see cref="Version"/>.</summary>
     public static bool On
     {
         get => on;
@@ -62,12 +62,12 @@ public static partial class StreamerMode
         }
     }
 
-    /// <summary>Counts each change of <see cref="On"/> and of the secrets, so a box laid out once lays itself out again.</summary>
+    /// <summary>Counts each change of <see cref="On"/> and of the secrets, so that a box laid out once lays itself out again.</summary>
     public static int Version => Volatile.Read(ref version);
 
     /// <summary>
-    /// The user's own folder, which a path on the screen names as <see cref="ProfileWord"/> (the system's, unless a test gives
-    /// its own; null or empty: none).
+    /// The user's own folder, which a path on the screen names as <see cref="ProfileWord"/> (the system's, unless a test supplies its own;
+    /// null or empty for none).
     /// </summary>
     public static string? Profile
     {
@@ -85,29 +85,38 @@ public static partial class StreamerMode
     static readonly ConcurrentDictionary<string, byte> secrets = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// A text a game says is secret, hidden wherever it shows while this is on: the host's name as typed in the join box (an
-    /// address that is a name, <c>friend.example.org:4994</c>, which no pattern knows), a join code a later way in brings.
-    /// Shorter than three characters, or nothing but a port, it is not taken (it would hide ordinary words).
+    /// Marks a text that a game says is secret, hidden wherever it shows while this is on: the host's name as typed in the join box (an
+    /// address that is a name, <c>friend.example.org:4994</c>, which no pattern recognizes), or a join code that a later way of joining
+    /// brings. A text shorter than three characters, or nothing but a port, isn't accepted (it would hide ordinary words).
     /// </summary>
     public static void Hide(string? secret)
     {
-        if (string.IsNullOrWhiteSpace(secret)) return;
-        secret = secret.Trim();
-        if (secret.Length < 3 || secret.All(char.IsAsciiDigit)) return;
-        if (secrets.TryAdd(secret, 0))
-        {
-            shown.Clear();
-            Interlocked.Increment(ref version);
-        }
-        // A name with its port is hidden with or without it.
-        int colon = secret.LastIndexOf(':');
-        if (colon > 2 && secret.IndexOf(':') == colon && secret[(colon + 1)..].All(char.IsAsciiDigit)) Hide(secret[..colon]);
+        bool added = false;
+        foreach (var form in SecretForms(secret)) added |= secrets.TryAdd(form, 0);
+        if (!added) return;
+        shown.Clear();
+        Interlocked.Increment(ref version);
     }
 
-    /// <summary>The secrets said (<see cref="Hide"/>), for a test.</summary>
+    /// <summary>
+    /// Returns the forms of a secret that are hidden: the text itself and, for a name with its port, the name without it. Returns
+    /// none for a text shorter than three characters or one that is nothing but a port (it would hide ordinary words).
+    /// </summary>
+    public static IReadOnlyList<string> SecretForms(string? secret)
+    {
+        if (string.IsNullOrWhiteSpace(secret)) return [];
+        secret = secret.Trim();
+        if (secret.Length < 3 || secret.All(char.IsAsciiDigit)) return [];
+        int colon = secret.LastIndexOf(':');
+        return colon > 2 && secret.IndexOf(':') == colon && secret[(colon + 1)..].All(char.IsAsciiDigit)
+            ? [secret, .. SecretForms(secret[..colon])]
+            : [secret];
+    }
+
+    /// <summary>The secrets given (<see cref="Hide"/>), for tests.</summary>
     public static IReadOnlyCollection<string> Secrets => [.. secrets.Keys];
 
-    /// <summary>Forgets the secrets (a test's).</summary>
+    /// <summary>Forgets the secrets (for tests).</summary>
     public static void Forget()
     {
         secrets.Clear();
@@ -115,17 +124,17 @@ public static partial class StreamerMode
         Interlocked.Increment(ref version);
     }
 
-    /// <summary>A join code, as the screen shows it: hidden while this is on (none exists yet; for later ways in).</summary>
+    /// <summary>Returns a join code as the screen shows it: hidden while this is on (none exists yet; this is for later ways of joining).</summary>
     public static string Code(string code) => On ? Hidden : code;
 
-    /// <summary>An address box's text as it is drawn: a dot a character while this is on, else as it is.</summary>
+    /// <summary>Returns an address box's text as it is drawn: one dot per character while this is on, or else as it is.</summary>
     public static string Dots(string text) => On ? new string(Dot, text.Length) : text;
 
-    // The screen asks the same lines every frame: what was worked out is kept (cleared at every change, and when it grows).
+    // The screen asks for the same lines every frame, so what was worked out is kept (cleared at every change, and when it grows too large).
     static readonly ConcurrentDictionary<string, string> shown = new(StringComparer.Ordinal);
     const int ShownKept = 4096;
 
-    /// <summary>**A text as the screen shows it**: as it is while this is off; with every address, the user's folder and every secret hidden while it is on.</summary>
+    /// <summary>Returns a text as the screen shows it: as it is while this is off; with every address, the user's folder and every secret hidden while it is on.</summary>
     public static string Shown(string text)
     {
         if (!on || string.IsNullOrEmpty(text)) return text;
@@ -136,15 +145,16 @@ public static partial class StreamerMode
         return done;
     }
 
-    /// <summary>Null kept null (<see cref="Shown(string)"/>).</summary>
+    /// <summary>Returns null for null, or else the text as <see cref="Shown(string)"/> shows it.</summary>
     public static string? ShownOrNull(string? text) => text is null ? null : Shown(text);
 
     /// <summary>
-    /// **The masking itself**, whatever the setting (a pure function, for the tests): every address with its port as
-    /// <see cref="Hidden"/>, <paramref name="profileFolder"/> (either slash, any case) as <see cref="ProfileWord"/>, and each
-    /// of <paramref name="secretTexts"/> (any case) as <see cref="Hidden"/>.
+    /// The masking itself, whatever the setting (a pure function, for the tests): every address with its port becomes <see cref="Hidden"/>,
+    /// <paramref name="profileFolder"/> (with either slash, in any case) becomes <see cref="ProfileWord"/>, and each of
+    /// <paramref name="secretTexts"/> (in any case) becomes <see cref="Hidden"/>. An address for which <paramref name="keep"/> returns true is
+    /// left as it is (a bug report keeps the loopback).
     /// </summary>
-    public static string Mask(string text, string? profileFolder, IEnumerable<string>? secretTexts = null)
+    public static string Mask(string text, string? profileFolder, IEnumerable<string>? secretTexts = null, Func<string, bool>? keep = null)
     {
         if (string.IsNullOrEmpty(text)) return text;
         if (!string.IsNullOrEmpty(profileFolder) && profileFolder.Length > 1)
@@ -160,10 +170,12 @@ public static partial class StreamerMode
         foreach (var secret in (secretTexts ?? []).OrderByDescending(s => s.Length))
             if (secret.Length > 0) text = Replace(text, secret, Hidden);
         if (!MayHoldAddress(text)) return text;
-        text = Bracketed().Replace(text, Hidden);
-        text = Six().Replace(text, m => m.Value.Count(c => c == ':') >= 2 ? Hidden : m.Value);
-        text = Four().Replace(text, Hidden);
+        text = Bracketed().Replace(text, m => Kept(m.Value) ? m.Value : Hidden);
+        text = Six().Replace(text, m => m.Value.Count(c => c == ':') >= 2 && !Kept(m.Value) ? Hidden : m.Value);
+        text = Four().Replace(text, m => Kept(m.Value) ? m.Value : Hidden);
         return text;
+
+        bool Kept(string address) => keep?.Invoke(address) == true;
 
         static string ReplaceAny(string text, string folder) => Replace(text, folder, ProfileWord);
     }
@@ -183,7 +195,7 @@ public static partial class StreamerMode
         return sb.Append(text, from, text.Length - from).ToString();
     }
 
-    /// <summary>A quick look before the patterns: an address has a dot between digits or a colon.</summary>
+    /// <summary>Takes a quick look before the patterns: an address has a dot between digits, or a colon.</summary>
     static bool MayHoldAddress(string text)
     {
         for (int i = 1; i + 1 < text.Length; i++)
@@ -195,8 +207,8 @@ public static partial class StreamerMode
     [GeneratedRegex(@"\[[0-9A-Fa-f:.%]*:[0-9A-Fa-f:.%]*\](?::\d{1,5})?", RegexOptions.CultureInvariant)]
     private static partial Regex Bracketed();
 
-    // A bare IPv6 address: one with "::" (an IPv4 in IPv6 among them, ::ffff:10.0.0.2, with its port when one follows the
-    // IPv4), or four colons and more between hex groups. Not a clock (12:30:45: no "::", three groups) nor a word.
+    // A bare IPv6 address: one with "::" (including an IPv4 in IPv6, ::ffff:10.0.0.2, with its port when one follows the IPv4), or four or
+    // more colons between hex groups. Not a clock (12:30:45: no "::", and three groups) or a word.
     [GeneratedRegex(@"(?<![\w:.])(?:(?:[0-9A-Fa-f]{1,4}:){0,6}[0-9A-Fa-f]{0,4}::(?:[0-9A-Fa-f]{1,4}:){0,6}(?:\d{1,3}(?:\.\d{1,3}){3}(?::\d{1,5})?|[0-9A-Fa-f]{1,4})?|(?:[0-9A-Fa-f]{1,4}:){4,7}[0-9A-Fa-f]{1,4})(?![\w:])", RegexOptions.CultureInvariant)]
     private static partial Regex Six();
 
@@ -206,15 +218,15 @@ public static partial class StreamerMode
 
     // ---- the setting kept --------------------------------------------------------------------------------------------------
 
-    /// <summary>The setting's file in a user data folder.</summary>
+    /// <summary>Returns the setting's file in a user data folder.</summary>
     public static string PathIn(string userData) => System.IO.Path.Combine(userData, FileName);
 
-    /// <summary>The file the setting is kept in, set by the program at its start (null: kept nowhere, a test's).</summary>
+    /// <summary>The file the setting is kept in, set by the program at its start (null: kept nowhere, for tests).</summary>
     public static string? Kept { get; set; }
 
     /// <summary>
-    /// The setting as its file has it: <c>{ "streamer": true }</c>; false when the file is not there, does not read, or says
-    /// anything else (it is off by default). <paramref name="say"/> is told of a file that does not read.
+    /// Reads the setting as its file has it: <c>{ "streamer": true }</c>; false when the file isn't there, can't be read, or says anything else
+    /// (it is off by default). <paramref name="say"/> is told about a file that can't be read.
     /// </summary>
     public static bool Read(string path, Action<string>? say = null)
     {
@@ -232,7 +244,7 @@ public static partial class StreamerMode
         }
     }
 
-    /// <summary>The setting written to its file (through a file beside it, so a run that stops half way never leaves half a file).</summary>
+    /// <summary>Writes the setting to its file (through a file next to it, so that a run that stops halfway never leaves half a file).</summary>
     public static void Write(string path, bool value)
     {
         Directory.CreateDirectory(System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(path))!);
@@ -242,20 +254,31 @@ public static partial class StreamerMode
     }
 
     /// <summary>
-    /// **At a program's start**: the file kept in <paramref name="userData"/> read (<see cref="Kept"/> set to it), and
-    /// <c>--streamer</c> among <paramref name="args"/> turns it on for this run whatever the file says. Answers the one line the
-    /// program writes to its log.
+    /// At a program's start: reads the file kept in <paramref name="userData"/> (the running game's own user folder; <see cref="Kept"/> is set
+    /// to it), and <c>--streamer</c> among <paramref name="args"/> turns it on for this run whatever the file says. A game with no file of its
+    /// own yet takes the setting the platform kept for every game before 2.0 (<paramref name="shared"/>'s file, at the user folder's top),
+    /// once: when it is on there, it is written as on in the game's own file; the shared file is left as it is, for each other game's first
+    /// start. Returns the one line the program writes to its log.
     /// </summary>
-    public static string Start(string userData, IReadOnlyList<string> args, Action<string>? say = null)
+    public static string Start(string userData, IReadOnlyList<string> args, Action<string>? say = null, string? shared = null)
     {
         Kept = PathIn(userData);
-        bool kept = Read(Kept, say);
+        bool carried = false;
+        if (shared is not null && !File.Exists(Kept) && PathIn(shared) is var old
+            && !string.Equals(System.IO.Path.GetFullPath(old), System.IO.Path.GetFullPath(Kept), StringComparison.OrdinalIgnoreCase) && Read(old, say))
+            try { Write(Kept, true); carried = true; }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                say?.Invoke($"streamer: {Kept} could not be written ({e.Message}); on for this run from {old}");
+                carried = true;
+            }
+        bool kept = carried || Read(Kept, say);
         bool given = args.Contains(Switch);
         On = kept || given;
-        return $"streamer: {(On ? "on" : "off")}{(given ? " (--streamer, this run)" : kept ? " (kept)" : "")}";
+        return $"streamer: {(On ? "on" : "off")}{(given ? " (--streamer, this run)" : carried ? " (kept, carried over from the setting for every game)" : kept ? " (kept)" : "")}";
     }
 
-    /// <summary>The setting changed from a game's options: in force at once and kept in its file (when one is).</summary>
+    /// <summary>Changes the setting from a game's options: it is in force at once, and kept in its file (when there is one).</summary>
     public static void Set(bool value)
     {
         On = value;

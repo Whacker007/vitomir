@@ -10,7 +10,7 @@ namespace Vitomir.Platform.Render.Tests;
 
 /// <summary>
 /// Every test that draws is in this collection, one at a time: a GPU device is made per renderer and
-/// lavapipe, the cloud's software Vulkan, shares two CPUs with everything else.
+/// a software Vulkan device such as Mesa's lavapipe shares two CPUs with everything else.
 /// </summary>
 [CollectionDefinition(Name, DisableParallelization = true)]
 public sealed class GpuCollection
@@ -25,10 +25,14 @@ public sealed class GpuCollection
 /// </summary>
 internal static class Stills
 {
-    /// <summary>A headless renderer, or a skip with the reason when no GPU device can be made here.</summary>
-    public static PlatformRenderer Headless(int width, int height, string quality = "low")
+    /// <summary>A headless renderer on the run's one device (<see cref="GpuTestRun.Device"/>), or a skip with the reason when no GPU device can be made here.</summary>
+    public static PlatformRenderer Headless(int width, int height, string quality = "low") =>
+        Headless(width, height, new RendererOptions(Quality: quality));
+
+    /// <inheritdoc cref="Headless(int, int, string)"/>
+    public static PlatformRenderer Headless(int width, int height, RendererOptions options)
     {
-        try { return PlatformRenderer.CreateHeadless(width, height, new RendererOptions(Quality: quality)); }
+        try { return PlatformRenderer.CreateHeadless(width, height, options, GpuTestRun.Device()); }
         catch (Exception e) when (e is SdlException or DllNotFoundException or InvalidOperationException)
         {
             Assert.Skip("no GPU device for headless rendering: " + e.Message);
@@ -36,12 +40,26 @@ internal static class Stills
         }
     }
 
-    /// <summary>The East Gate's package (<c>VITOMIR_TEST_LEVEL</c>), or a skip when it is not on this machine.</summary>
+    /// <summary>The run's one device (<see cref="GpuTestRun.Device"/>), or a skip with the reason when none can be made here.</summary>
+    public static Gpu Device()
+    {
+        try { return GpuTestRun.Device(); }
+        catch (InvalidOperationException e)
+        {
+            Assert.Skip("no GPU device for headless rendering: " + e.Message);
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// The proving ground's package (<c>VITOMIR_COURSE_LEVEL</c>), or a skip when it is not on this machine. The platform's own
+    /// level: <c>tools/platform/cook-proving-ground.ps1</c> makes it, so the stills need no other repository's package.
+    /// </summary>
     public static string Level()
     {
-        var path = Environment.GetEnvironmentVariable("VITOMIR_TEST_LEVEL");
+        var path = Environment.GetEnvironmentVariable("VITOMIR_COURSE_LEVEL");
         Assert.SkipUnless(path is { Length: > 0 } && File.Exists(Path.Combine(path, L2Package.ManifestFile)),
-                          "no level package (set VITOMIR_TEST_LEVEL to the East Gate's eastgate.l2)");
+                          "no level package (set VITOMIR_COURSE_LEVEL to the proving ground's proving-ground.l2, made by tools/platform/cook-proving-ground.ps1)");
         return path!;
     }
 
@@ -70,7 +88,7 @@ internal static class Stills
     /// <summary>The old program's free camera's vertical view: 80° across at 4:3, kept vertical (Hor+).</summary>
     public static readonly float OldProgramFov = 2f * MathF.Atan(MathF.Tan(80f * MathF.PI / 360f) * 3f / 4f) * 180f / MathF.PI;
 
-    /// <summary>The level's first start anchor: where it stands (metres) and its yaw (radians, from the anchor's rotation about +Z).</summary>
+    /// <summary>The level's first start anchor: where it stands (meters) and its yaw (radians, from the anchor's rotation about +Z).</summary>
     public static (Vector3 Position, float Yaw) FirstStart(string package)
     {
         var start = L2Package.Open(package).Manifest.Anchors.First(a => a.Kind == "start");
@@ -85,7 +103,7 @@ internal static class Stills
         return new ViewPoint(p + new Vector3(0, 0, 1.65f), yaw, 0f, OldProgramFov);
     }
 
-    /// <summary>The street from higher up: 12 m above the first start, 4 m back, looking along its yaw 20° down.</summary>
+    /// <summary>The level from higher up: 12 m above the first start, 4 m back, looking along its yaw 20° down.</summary>
     public static ViewPoint StreetView(string package)
     {
         var (p, yaw) = FirstStart(package);
@@ -93,7 +111,7 @@ internal static class Stills
         return new ViewPoint(p + back + new Vector3(0, 0, 12f), yaw, -20f * MathF.PI / 180f, OldProgramFov);
     }
 
-    /// <summary>A view as the old program's flags: <c>--pos</c> in its units (72 to the metre), <c>--yaw</c> and <c>--pitch</c> in degrees.</summary>
+    /// <summary>A view as the old program's flags: <c>--pos</c> in its units (72 to the meter), <c>--yaw</c> and <c>--pitch</c> in degrees.</summary>
     public static string OldFlags(ViewPoint v) => string.Create(CultureInfo.InvariantCulture,
         $"--pos {v.Eye.X * 72f},{v.Eye.Y * 72f},{v.Eye.Z * 72f} --yaw {v.Yaw * 180f / MathF.PI} --pitch {v.Pitch * 180f / MathF.PI}");
 

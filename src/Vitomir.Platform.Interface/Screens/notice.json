@@ -1,0 +1,13 @@
+{
+  "title": "Notice",
+  "theme": "developer",
+  "modal": false,
+  "pauses": false,
+  "root": {
+    "type": "anchor", "at": "top", "margin": 24,
+    "child": {
+      "type": "panel", "id": "notice", "framed": true, "width": 1200, "padding": [24, 12],
+      "child": { "type": "text", "id": "words", "text": "{notice}", "style": "label", "align": "centre", "wrap": true }
+    }
+  }
+}

@@ -6,13 +6,14 @@ using System.Text;
 using Vitomir.Platform.Assets;
 using Vitomir.Platform.Config;
 using Vitomir.Platform.Control;
+using Vitomir.Platform.Text;
 
 namespace Vitomir.Platform.Modules;
 
-/// <summary>What the loader is given: where modules are, the game, 1.1's install, the switches and profile asked for.</summary>
+/// <summary>What the loader is given: where the modules are, the game, 1.1's install, and the requested switches and profile.</summary>
 public sealed record ModuleLoadOptions
 {
-    /// <summary>Folders of module folders, in the order searched (the program's <c>Modules/</c>, then any <c>--modules</c>).</summary>
+    /// <summary>The folders that hold module folders, in search order (the program's <c>Modules/</c>, then any <c>--modules</c>).</summary>
     public required IReadOnlyList<string> ModuleFolders { get; init; }
 
     public required GameList Game { get; init; }
@@ -20,33 +21,50 @@ public sealed record ModuleLoadOptions
     /// <summary>The player's 1.1 install behind <c>oneone:</c> ids, or null.</summary>
     public GameInstall? OneOne { get; init; }
 
-    /// <summary>Switches given on the command line; each module is given those its manifest declares.</summary>
+    /// <summary>The switches given on the command line; each module is given the ones its manifest declares.</summary>
     public IReadOnlySet<string> Switches { get; init; } = new HashSet<string>(StringComparer.Ordinal);
 
-    /// <summary>A profile asked for by name, given to every module with code (null for each one's default).</summary>
+    /// <summary>A profile requested by name, given to every module with code (null for each module's default).</summary>
     public string? Profile { get; init; }
 
     public Action<string> Say { get; init; } = _ => { };
 
     /// <summary>
-    /// Module data values changed for this load only (a scenario's <c>overrides.data</c>), applied to the
-    /// registry's reads before any module is configured, so each module reads and checks the changed data; none by default.
+    /// Module data values changed for this load only (a scenario's <c>overrides.data</c>), applied to the registry's reads before any
+    /// module is configured, so that each module reads and checks the changed data; none by default.
     /// </summary>
     public IReadOnlyList<DataOverride> DataOverrides { get; init; } = [];
+
+    /// <summary>The language the game's texts are played in (the platform's strings, <see cref="IStrings"/>); English unless one is given.</summary>
+    public string Language { get; init; } = StringService.English;
+
+    /// <summary>
+    /// Services from the layers above the platform (the interface's screens), added by the program after the platform's own and before
+    /// any module is configured. It is given the set so far and the game's assets (every module's files, with the overrides applied). A
+    /// problem it adds refuses the load, as a module's own problem does.
+    /// </summary>
+    public Action<ServiceSet, AssetRegistry, List<string>>? MoreServices { get; init; }
 }
 
-/// <summary>A module as loaded: its manifest, its code (null for data only), the hash of its files, the switches it was given.</summary>
+/// <summary>A module as loaded: its manifest, its code (null for a data-only module), the hash of its files, and the switches it was given.</summary>
 public sealed record LoadedModule(ModuleManifest Manifest, IModule? Code, string FilesHash, IReadOnlySet<string> Switches);
 
-/// <summary>A game's modules loaded, checked and configured, in load order, with the registry they read through.</summary>
+/// <summary>A game's modules, loaded, checked and configured, in load order, with the registry they read through.</summary>
 public sealed class LoadedGame
 {
-    internal LoadedGame(GameList game, IReadOnlyList<LoadedModule> modules, AssetRegistry assets)
+    internal LoadedGame(GameList game, IReadOnlyList<LoadedModule> modules, AssetRegistry assets, ServiceSet services)
     {
         Game = game;
         Modules = modules;
         Assets = assets;
+        Services = services;
     }
+
+    /// <summary>
+    /// The platform's shared services this game's modules were given (<see cref="IServices"/>), for the program to pass on to the world it
+    /// builds (<see cref="WorldBuilder.Services"/>): the strings now, and every other service as it arrives.
+    /// </summary>
+    public ServiceSet Services { get; }
 
     public GameList Game { get; }
 
@@ -54,12 +72,8 @@ public sealed class LoadedGame
 
     public AssetRegistry Assets { get; }
 
-    /// <summary>
-    /// The module that keeps the game's own time and its loop (<see cref="IModule.Loop"/>), or null when the game runs
-    /// in the platform's world (the enhanced game). The loader refuses a game with two.
-    /// </summary>
-    public (LoadedModule Module, IGameLoop Loop)? Loop =>
-        Modules.FirstOrDefault(m => m.Code?.Loop is not null) is { } l ? (l, l.Code!.Loop!) : null;
+    /// <summary>The base game's install the modules were loaded with, or null.</summary>
+    public GameInstall? OneOne { get; init; }
 
     /// <summary>The modules with code, in load order.</summary>
     public IEnumerable<IModule> Code => Modules.Where(m => m.Code is not null).Select(m => m.Code!);
@@ -70,7 +84,7 @@ public sealed class LoadedGame
         foreach (var m in Modules) m.Code?.Register(world);
     }
 
-    /// <summary>What the modules ask the program to show on screen while they run (the sandbox's warning), or null.</summary>
+    /// <summary>What the modules ask the program to show on screen while they run (such as the sandbox's warning), or null.</summary>
     public string? Banner
     {
         get
@@ -80,70 +94,41 @@ public sealed class LoadedGame
         }
     }
 
-    /// <summary>The modules as a recording names them: ids, versions and the hashes of their files, in load order.</summary>
+    /// <summary>The modules as a recording names them: their ids, versions and file hashes, in load order.</summary>
     public List<TapeModule> Recorded => [.. Modules.Select(m => new TapeModule(m.Manifest.Id, m.Manifest.Version.ToString(), m.FilesHash))];
 
     /// <summary>
-    /// How these modules differ from the ones a recording names, plainly. <paramref name="sameModules"/> is false
-    /// when the ids, versions or order differ (a replay would mean nothing); a difference only in the files'
-    /// hashes leaves it true (the same versions rebuilt or edited: the digests decide).
+    /// Returns how these modules differ from the ones a recording names, in plain words. <paramref name="sameModules"/> is false when the
+    /// ids, versions or order differ (a replay would mean nothing); a difference only in the file hashes leaves it true (the same versions
+    /// rebuilt or edited, so the digests decide).
     /// </summary>
-    public IReadOnlyList<string> Differences(IReadOnlyList<TapeModule> recorded, out bool sameModules)
-    {
-        var said = new List<string>();
-        sameModules = true;
-        if (recorded.Count == 0)
-        {
-            said.Add("the recording names no modules (it was made before recordings named them); checking it against this game's");
-            return said;
-        }
-        var here = Recorded;
-        foreach (var r in recorded)
-        {
-            var l = here.FirstOrDefault(h => h.Id == r.Id);
-            if (l is null) { said.Add($"it was recorded with module {r.Id} {r.Version}, which game {Game.Id} does not load here"); sameModules = false; }
-            else if (l.Version != r.Version) { said.Add($"module {r.Id} is version {l.Version} here and was {r.Version} when recorded"); sameModules = false; }
-            else if (l.Hash != r.Hash) said.Add($"module {r.Id} {r.Version}'s files differ from the recording's (hash {Short(l.Hash)} here, {Short(r.Hash)} recorded)");
-        }
-        foreach (var l in here)
-            if (!recorded.Any(r => r.Id == l.Id)) { said.Add($"module {l.Id} {l.Version} is loaded here and was not when recorded"); sameModules = false; }
-        if (sameModules && !here.Select(h => h.Id).SequenceEqual(recorded.Select(r => r.Id)))
-        {
-            said.Add($"the modules load in another order here ({string.Join(", ", here.Select(h => h.Id))}) than recorded ({string.Join(", ", recorded.Select(r => r.Id))})");
-            sameModules = false;
-        }
-        return said;
-    }
-
-    static string Short(string hash) => hash.Length > 12 ? hash[..12] : hash;
+    public IReadOnlyList<string> Differences(IReadOnlyList<TapeModule> recorded, out bool sameModules) =>
+        TapeModule.Differences(Game.Id, Recorded, recorded, out sameModules);
 }
 
 /// <summary>
-/// The loader (ours). It is the platform's, not the
-/// program's, so the modules' own tests and tools load a module exactly as the program does, headless; the
-/// program only says where to look. It finds the module folders, has the <see cref="ModuleChecker"/> check them
-/// and order the game (fail closed, every problem named), logs every override applied, loads each module's
-/// assembly, makes its <see cref="IModule"/>, checks that the code and the manifest agree on the version, and
-/// configures each in load order with a <see cref="ModuleConfigContext"/> whose data is read through the registry
-/// by id.
-/// <para><b>Assemblies</b> load into the default load context: our own modules are built with the solution
-/// against the same <c>Vitomir.Platform</c>, and one context keeps one <see cref="IModule"/> type. A module loaded from its
-/// folder has its own libraries found in its <c>bin/</c> (<see cref="ModuleDependencies"/>). For mods
-/// later, a context per module would need: a resolver that loads the module's own <c>bin/</c> dependencies
-/// into its context while handing back the default context's <c>Vitomir.Platform</c> (so the interface types
-/// stay one), a rule for two modules shipping different versions of one library, and unloading (a collectible
-/// context) only if a game can drop a module without restarting.</para>
+/// The module loader (Vitomir's own). It belongs to the platform, not the program, so that the modules' own tests and tools load a
+/// module exactly as the program does, headless; the program only says where to look. It finds the module folders, has the
+/// <see cref="ModuleChecker"/> check them and order the game (failing closed, with every problem named), logs every override applied,
+/// loads each module's assembly, makes its <see cref="IModule"/>, checks that the code and the manifest agree on the version, and
+/// configures each one in load order with a <see cref="ModuleConfigContext"/> whose data is read through the registry by id.
+/// <para><b>Assemblies</b> load into the default load context: Vitomir's own modules are built with the solution against the same
+/// <c>Vitomir.Platform</c>, and one context keeps one <see cref="IModule"/> type. A module loaded from its folder has its own libraries
+/// found in its <c>bin/</c> (<see cref="ModuleDependencies"/>). A separate context per module would later need: a resolver that loads
+/// the module's own <c>bin/</c> dependencies into its context while handing back the default context's <c>Vitomir.Platform</c> (so
+/// that the interface types stay one), a rule for two modules shipping different versions of one library, and unloading (a
+/// collectible context) only if a game can drop a module without restarting.</para>
 /// </summary>
 public static class ModuleLoader
 {
-    /// <summary>The folder of module folders beside the program.</summary>
+    /// <summary>The name of the folder of module folders next to the program.</summary>
     public const string ModulesFolderName = "Modules";
 
-    /// <summary>The folder of game files beside the program.</summary>
+    /// <summary>The name of the folder of game files next to the program.</summary>
     public const string GamesFolderName = "Games";
 
-    /// <summary>The game played when none is named.</summary>
-    public const string DefaultGame = "enhanced";
+    /// <summary>The game played when none is named: the Classic game, the one 2.0's package carries. [Q400]</summary>
+    public const string DefaultGame = "classic";
 
     /// <summary>The program's own <c>Modules/</c>.</summary>
     public static string ProgramModules => Path.Combine(AppContext.BaseDirectory, ModulesFolderName);
@@ -151,23 +136,13 @@ public static class ModuleLoader
     /// <summary>The program's own <c>Games/</c>.</summary>
     public static string ProgramGames => Path.Combine(AppContext.BaseDirectory, GamesFolderName);
 
-    /// <summary>The base game's id (<c>Games/classic.json</c>): the one game of release 1's package.</summary>
+    /// <summary>The base game's id (<c>Games/classic.json</c>): the one game in the released package.</summary>
     public const string ClassicGame = "classic";
 
     /// <summary>
-    /// **The game a command line that names none plays**, by what <paramref name="gamesFolder"/> holds: null (the
-    /// <see cref="DefaultGame"/>) when it holds the default's file or no base game's either; <see cref="ClassicGame"/> when it holds
-    /// the base game's and not the default's, as release 1's package does (tools/package.ps1 leaves the enhanced game out), so the
-    /// program started with no switch plays the base game there.
-    /// </summary>
-    public static string? WhenNoneNamed(string gamesFolder) =>
-        !File.Exists(Path.Combine(gamesFolder, DefaultGame + ".json")) && File.Exists(Path.Combine(gamesFolder, ClassicGame + ".json"))
-            ? ClassicGame : null;
-
-    /// <summary>
-    /// The game named by <paramref name="idOrFile"/>: a game file's path (<c>.json</c>), or an id looked up as
-    /// <c>&lt;id&gt;.json</c> in each of <paramref name="gameFolders"/> in turn; <see cref="DefaultGame"/> when
-    /// null. Throws <see cref="ModuleCheckException"/> naming what is wrong.
+    /// Returns the game named by <paramref name="idOrFile"/>: a game file's path (<c>.json</c>), or an id looked up as <c>&lt;id&gt;.json</c>
+    /// in each of <paramref name="gameFolders"/> in turn; <see cref="DefaultGame"/> when it is null. Throws
+    /// <see cref="ModuleCheckException"/> naming what is wrong.
     /// </summary>
     public static GameList FindGame(string? idOrFile, IEnumerable<string> gameFolders)
     {
@@ -187,15 +162,14 @@ public static class ModuleLoader
         throw new ModuleCheckException([$"no game '{asked}' (looked for {asked}.json in {string.Join(", ", folders.Select(Path.GetFullPath))})"]);
     }
 
-    /// <summary>The checker alone (<c>--check-modules</c>): every problem of every module found and of the game.</summary>
+    /// <summary>Runs the checker alone (<c>--check-modules</c>): every problem of every module found, and of the game.</summary>
     public static ModuleCheck Check(IReadOnlyList<string> moduleFolders, GameList game, GameInstall? oneOne = null) =>
         ModuleChecker.Check(moduleFolders, game, oneOne);
 
     /// <summary>
-    /// Checks, orders, loads and configures the game's modules. Throws <see cref="ModuleCheckException"/> with
-    /// every problem of the modules (checked, or found loading their code), or the first
-    /// <see cref="ModuleRefusedException"/> a module's configuration gives (with a hint naming the switches its
-    /// manifest declares).
+    /// Checks, orders, loads and configures the game's modules. Throws <see cref="ModuleCheckException"/> with every problem of the modules
+    /// (found by the checks, or while loading their code), or the first <see cref="ModuleRefusedException"/> a module's configuration
+    /// throws (with a hint naming the switches its manifest declares).
     /// </summary>
     public static LoadedGame Load(ModuleLoadOptions options)
     {
@@ -206,7 +180,7 @@ public static class ModuleLoader
         var registry = check.Assets!;
         say($"game: {options.Game.Id} ({options.Game.Name}), modules {string.Join(", ", check.Order.Select(m => $"{m.Id} {m.Version}"))}");
         foreach (var o in registry.Overrides) say(o.ToString());
-        // The data overrides, applied before any module reads its data (a problem refuses the load).
+        // The data overrides are applied before any module reads its data (a problem refuses the load).
         if (options.DataOverrides.Count > 0)
         {
             var dataProblems = new List<string>();
@@ -215,8 +189,22 @@ public static class ModuleLoader
             foreach (var d in registry.DataOverrides) say(d.ToString());
         }
 
-        // The code of each, all problems gathered before any is configured.
+        // The platform's services, before any module is configured: the game's texts, and every module's own tables in load order (a later
+        // module that restates an id overrides the earlier one, and the log says so).
         var problems = new List<string>();
+        var strings = new StringService(options.Language);
+        foreach (var m in check.Order)
+            foreach (var table in ModuleStrings.Read(m.Folder, m.Id, problems)) strings.Override(table);
+        if (problems.Count > 0) throw new ModuleCheckException(problems);
+        foreach (var o in strings.Overrides) say(o.ToString());
+        // The sound: the platform's mixer, which a game in the platform's world plays through (a game with a mixer of its own, such as the
+        // Classic game, is played by its own loop).
+        var saves = new Saves.SaveService(options.Game.Id);
+        var services = new ServiceSet().Add<IStrings>(strings).Add<Audio.IAudio>(new Audio.AudioMixer()).Add<Saves.ISaves>(saves);
+        options.MoreServices?.Invoke(services, registry, problems);
+        if (problems.Count > 0) throw new ModuleCheckException(problems);
+
+        // Each module's code, with all problems gathered before any module is configured.
         var code = new Dictionary<string, IModule>(StringComparer.Ordinal);
         foreach (var m in check.Order)
         {
@@ -233,12 +221,12 @@ public static class ModuleLoader
             var c = code.GetValueOrDefault(m.Id);
             if (c is not null)
             {
-                var context = new ModuleConfigContext { Assets = registry.For(m.Id), Switches = given, Profile = options.Profile };
+                var context = new ModuleConfigContext { Assets = registry.For(m.Id), Switches = given, Profile = options.Profile, Services = services };
                 try { c.Configure(context); }
                 catch (ModuleRefusedException refused)
                 {
-                    // A module that names the switch that mends its refusal keeps its own hint (the enhanced module's
-                    // other switches only turn things off); else every switch not given is hinted at, as before.
+                    // A module that names the switch that fixes its refusal keeps its own hint (its other switches may only turn things off); otherwise
+                    // every switch not given is suggested, as before.
                     throw new ModuleRefusedException(refused.ModuleId, refused.Reasons)
                     {
                         Hint = m.Switches.Count == 0 || refused.Hint.Length > 0 ? refused.Hint
@@ -248,13 +236,11 @@ public static class ModuleLoader
             }
             loaded.Add(new LoadedModule(m, c, FilesHash(m.Folder), given));
         }
-        // At most one module keeps the game's time (IModule.Loop); two would each want every frame.
-        var loops = loaded.Where(l => l.Code?.Loop is not null).Select(l => l.Manifest.Id).ToList();
-        if (loops.Count > 1) throw new ModuleCheckException([$"game {options.Game.Id}: modules {string.Join(" and ", loops)} each offer their own frame loop; a game is run by one"]);
-        return new LoadedGame(options.Game, loaded, registry);
+        saves.Modules = [.. loaded.Select(m => new Saves.SaveModule(m.Manifest.Id, m.Manifest.Version.ToString(), m.FilesHash))];
+        return new LoadedGame(options.Game, loaded, registry, services) { OneOne = options.OneOne };
     }
 
-    /// <summary>A module's <see cref="IModule"/>, made from its assembly and type, or null with the problems named.</summary>
+    /// <summary>Makes a module's <see cref="IModule"/> from its assembly and type, or returns null with the problems named.</summary>
     static IModule? Make(ModuleManifest m, List<string> problems, Action<string> say)
     {
         string path = Path.GetFullPath(Path.Combine(m.Folder, m.Assembly!));
@@ -281,12 +267,38 @@ public static class ModuleLoader
             problems.Add($"module {m.Id}: its code says version {made.Info.Version} and its {ModuleManifest.FileName} {m.Version}; they must agree");
             return null;
         }
+        // The preview parts of the API it uses are reported, never refused; --check-modules lists them. [Q290]
+        if (PreviewUse.Of(m) is { Count: > 0 } preview)
+            say($"module {m.Id} uses {preview.Count} preview part(s) of the platform's API, the likeliest to change in a minor version "
+                + $"({string.Join(", ", preview.Take(3))}{(preview.Count > 3 ? ", …" : "")}; --check-modules lists them)");
         return made;
     }
 
     /// <summary>
-    /// The module's assembly in the default load context. When an assembly of that name is already loaded, or is
-    /// one of the program's own (a module's tests reference its project), that copy is used and the log says so.
+    /// Returns the game's own start (<see cref="Hosting.IGameEntry"/>): the entry named in the manifest of the first of
+    /// <paramref name="modules"/> (in the game's order) that names one, made from its assembly; null when none does. A type that can't be
+    /// made is refused, by name.
+    /// </summary>
+    public static Hosting.IGameEntry? Entry(IEnumerable<ModuleManifest> modules, Action<string> say)
+    {
+        if (modules.FirstOrDefault(m => m.Entry is not null && m.Assembly is not null) is not { } m) return null;
+        string path = Path.GetFullPath(Path.Combine(m.Folder, m.Assembly!));
+        Assembly assembly;
+        try { assembly = LoadAssembly(path, m, say); }
+        catch (Exception e) when (e is IOException or BadImageFormatException)
+        {
+            throw new ModuleCheckException([$"module {m.Id}: its assembly {m.Assembly} could not be loaded for its entry ({e.Message})"]);
+        }
+        var type = assembly.GetType(m.Entry!, throwOnError: false);
+        if (type is null || !typeof(Hosting.IGameEntry).IsAssignableFrom(type) || type.IsAbstract || type.GetConstructor(Type.EmptyTypes) is null)
+            throw new ModuleCheckException([$"module {m.Id}: its entry {m.Entry} is not a game's start in {m.Assembly} (a type implementing {typeof(Hosting.IGameEntry).FullName} with a public constructor without parameters)"]);
+        try { return (Hosting.IGameEntry)Activator.CreateInstance(type)!; }
+        catch (TargetInvocationException e) { throw new ModuleCheckException([$"module {m.Id}: its entry {m.Entry} could not be made ({e.InnerException?.Message ?? e.Message})"]); }
+    }
+
+    /// <summary>
+    /// Loads the module's assembly into the default load context. When an assembly of that name is already loaded, or is one of the
+    /// program's own (a module's tests reference its project), that copy is used and the log says so.
     /// </summary>
     static Assembly LoadAssembly(string path, ModuleManifest m, Action<string> say)
     {
@@ -305,14 +317,14 @@ public static class ModuleLoader
             say($"module {m.Id}: {name.Name} is one of the program's own assemblies ({own.Location}); that copy is used");
             return own;
         }
-        // The module's own libraries (its bin\: the Classic module's engine, scripting, IKVM and the rest) are found there.
+        // The module's own libraries (in its bin\: the Classic module's engine, scripting, IKVM and the rest) are found there.
         ModuleDependencies.Add(m.Id, Path.GetDirectoryName(path)!, say);
         return AssemblyLoadContext.Default.LoadFromAssemblyPath(path);
     }
 
     /// <summary>
-    /// The hash of a module's files (what a recording names): SHA-256 over every file in its folder but debug
-    /// symbols (<c>.pdb</c>), each as its path (relative, <c>/</c>) and its own SHA-256, in ordinal order of path.
+    /// Returns the hash of a module's files (what a recording names): SHA-256 over every file in its folder except debug symbols
+    /// (<c>.pdb</c>), each as its path (relative, with <c>/</c>) and its own SHA-256, in ordinal order of path.
     /// </summary>
     public static string FilesHash(string folder)
     {

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// A player's own character predicted on her machine. Ours: 1.1's player's machine
+// A player's own character predicted on her machine. Vitomir's own: 1.1's player's machine
 // waits for the host's walk message before its copy moves at all.
 using System.Numerics;
 using Vitomir.Engine.World;
@@ -8,30 +8,30 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Net;
 
 /// <summary>
-/// **Her own walk, at once, on her machine** (*"Yes to all, let's do it"*; part of the
+/// Her own walk, at once, on her machine (*"Yes to all, let's do it"*; part of the
 /// network layer, as the sealed session is, outside the faithful, Fixes and QoL settings; on by default, no player's option,
 /// <c>--no-predict</c> a developer's switch to compare). The host stays the judge of everything: it walks her by the same
 /// order, finds its own path and sends where she is; this machine only stops waiting to show what her own click certainly causes.
 ///
 /// <list type="bullet">
-/// <item>**A click to walk** (<see cref="Player.WalkTo"/> on her machine) sends the move order with a number
+/// <item><b>A click to walk</b> (<see cref="Player.WalkTo"/> on her machine) sends the move order with a number
 /// (<see cref="NetOrder.Seq"/>) and starts the same walk here, along the path this machine finds from the same place on the same
 /// walk map (<see cref="Walked"/>). A stop she makes (the cancel, Space) is numbered the same way and stands her here at once.</item>
-/// <item>**Her orders not yet answered are kept**: the host answers each numbered order with <see cref="Msg.Taken"/> (its number,
+/// <item><b>Her orders not yet answered are kept</b>: the host answers each numbered order with <see cref="Msg.Taken"/> (its number,
 /// what came of it, and the host's time it was carried out). Until then the host's snapshots of her are of before it, and are not
 /// used for her place (her health, her death and her action channel are, as for anybody).</item>
-/// <item>**When the host's snapshot says where she is** (a time <c>T</c> at or after the order's <c>A</c>), it is compared with
+/// <item><b>When the host's snapshot says where she is</b> (a time <c>T</c> at or after the order's <c>A</c>), it is compared with
 /// where her walk here was at the same time into it (<c>T - A</c> after the click, from the walk's history): the host's place,
 /// her own steps since laid on top (the history holds her places with the corrections taken out, so a correction is counted
-/// once). A difference under <see cref="Noise"/> is nothing; under <see cref="SnapBeyond"/> it is **blended** over a few frames
-/// (<see cref="BlendRate"/>); a larger one **snaps** her there at once and walks her on from there to the order's point (a new
+/// once). A difference under <see cref="Noise"/> is nothing; under <see cref="SnapBeyond"/> it is <b>blended</b> over a few frames
+/// (<see cref="BlendRate"/>); a larger one <b>snaps</b> her there at once and walks her on from there to the order's point (a new
 /// search, no order sent).</item>
-/// <item>**A refused order** (the host's answer not <see cref="Rpg.OrderResult.Started"/>: busy, paused, possessed, nobody's way
+/// <item><b>A refused order</b> (the host's answer not <see cref="Rpg.OrderResult.Started"/>: busy, paused, possessed, nobody's way
 /// there) stops her walk here and gives her back to the snapshots; so does the end of the host's walk while hers here goes on
 /// (blocked there, arrived early here), and an order whose movement is the host's (an attack, a use, a pick-up, a feed: the
 /// approach is the host's to find).</item>
-/// <item>**The end**: once both walks are over she is the snapshots' again (<see cref="WorldMirror"/>, eased the last few units).</item>
-/// <item>**Her keyboard walk** (<c>[qol] driving</c>, <see cref="Drive"/>): the push moves her here at once with the
+/// <item><b>The end</b>: once both walks are over she is the snapshots' again (<see cref="WorldMirror"/>, eased the last few units).</item>
+/// <item><b>Her keyboard walk</b> (<c>[qol] driving</c>, <see cref="Drive"/>): the push moves her here at once with the
 /// single-player <see cref="Player.Move"/> as the host's will, while the push goes to the host as before (<see cref="GameClient.Drive(System.Numerics.Vector2, bool)"/>,
 /// unchanged on the wire). The push has no number and no answer, so the host's time is tied to hers by her place: the first snapshot
 /// that has her moved from where the host had her standing is matched with the moment her walk here had gone as far
@@ -71,7 +71,7 @@ public sealed class OwnWalk(Func<WorldThing?> me)
     /// <summary>How much of her walk's history is kept (her places, newest last), in the place's milliseconds.</summary>
     public const int HistoryMs = 4000;
 
-    /// <summary>How long an order's answer may take before her walk here is given back to the snapshots (ours; a reliable answer lost only with the connection).</summary>
+    /// <summary>How long an order's answer may take before her walk here is given back to the snapshots (Vitomir's own; a reliable answer lost only with the connection).</summary>
     public const int AnswerWaitMs = 5000;
 
     /// <summary>
@@ -167,10 +167,10 @@ public sealed class OwnWalk(Func<WorldThing?> me)
     /// <summary>Whether this machine is walking her itself now (the snapshots leave her place, her facing and her gait alone).</summary>
     public bool Active => active;
 
-    /// <summary>Whether <paramref name="thing"/> is her and is being walked here (<see cref="Active"/>).</summary>
+    /// <summary>Returns whether <paramref name="thing"/> is her and is being walked here (<see cref="Active"/>).</summary>
     public bool Owns(WorldThing thing) => active && ReferenceEquals(me(), thing);
 
-    /// <summary>Whether <paramref name="thing"/> is her own character, whose walks this predicts.</summary>
+    /// <summary>Returns whether <paramref name="thing"/> is her own character, whose walks this predicts.</summary>
     public bool Is(WorldThing thing) => On && ReferenceEquals(me(), thing);
 
     /// <summary>Whether the walk predicted here now is her keyboard's (<see cref="Drive"/>).</summary>
@@ -313,7 +313,7 @@ public sealed class OwnWalk(Func<WorldThing?> me)
 
     /// <summary>
     /// The host's place for her against her walk's here at <paramref name="raw"/> (the same time into it, the corrections taken out):
-    /// nothing, blended or snapped. Answers whether the walk here ended for it (a keyboard walk shoved twice).
+    /// nothing, blended or snapped. Returns whether the walk here ended for it (a keyboard walk shoved twice).
     /// </summary>
     bool Compare(WorldThing her, Vector3 host, Vector3 raw)
     {
@@ -408,15 +408,15 @@ public sealed class OwnWalk(Func<WorldThing?> me)
     static float Flat(Vector3 v) => MathF.Sqrt(v.X * v.X + v.Y * v.Y);
 
     /// <summary>
-    /// **Her keyboard walk, at once** (*"yes, predict it"*; the frame's push each frame, <c>[qol] driving</c>, while
+    /// Her keyboard walk, at once (*"yes, predict it"*; the frame's push each frame, <c>[qol] driving</c>, while
     /// the push itself goes to the host as before). Moves her here with the single-player <see cref="Player.Move"/>, the host's own walk
     /// for her push, and answers whether it did (false: the snapshots show her, as earlier).
     ///
-    /// The host's refusals, on her machine: **paused** (the host's pause, as it has said: not started, and one under way ends there),
-    /// **dead, held or busy** (her copy's, as <see cref="Rpg.Actions.ReadyToMove"/> asks, and doing nothing but standing or walking with
-    /// nothing on her action channel, as <see cref="OwnCast"/>'s rule is: what the host's cancel would end is the host's to end), **an
-    /// order, swing or cast of hers unanswered** (<paramref name="waiting"/>: it may keep her busy there), and **<c>driving</c> off
-    /// on the host** (the frame makes no push then). What her machine cannot see — the Storyteller with her body, a body in her way
+    /// The host's refusals, on her machine: <b>paused</b> (the host's pause, as it has said: not started, and one under way ends there),
+    /// <b>dead, held or busy</b> (her copy's, as <see cref="Rpg.Actions.ReadyToMove"/> asks, and doing nothing but standing or walking with
+    /// nothing on her action channel, as <see cref="OwnCast"/>'s rule is: what the host's cancel would end is the host's to end), <b>an
+    /// order, swing or cast of hers unanswered</b> (<paramref name="waiting"/>: it may keep her busy there), and <b><c>driving</c> off
+    /// on the host</b> (the frame makes no push then). What her machine cannot see — the Storyteller with her body, a body in her way
     /// there and not here, a business of the host's — is corrected: the host not moving her within <see cref="DriveWaitMs"/>, or
     /// standing her for <see cref="HostStoppedMs"/> while she walks here, or a second snap, gives her back to the snapshots (eased to
     /// where the host has her) for the rest of the press. A push gone stale on the host (300 ms unrenewed, a few datagrams lost) stands

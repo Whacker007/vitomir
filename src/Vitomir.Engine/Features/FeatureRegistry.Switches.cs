@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The registry's answers asked of the two registers of switches the game holds (ours).
+// The registry's answers asked of the two registers of switches the game holds (Vitomir's own).
 using Vitomir.Engine.Save;
 using Vitomir.Engine.World;
 
@@ -58,7 +58,7 @@ public sealed partial class FeatureRegistry
         return $"{Profile(fixes, qol, numbers)} rules{(rules.Count == 0 ? "" : " (" + string.Join(", ", rules) + ")")}; {AlwaysOn.Count()} repairs always on";
     }
 
-    /// <summary>What the ini's reader and the command line's say of a switch the registry refused.</summary>
+    /// <summary>Returns what the ini's reader and the command line's say of a switch the registry refused.</summary>
     public static string LeftOff(Conflict refused) => $"[{refused.Feature.Register}] {refused.Feature.Name} is left off: {refused.Sentence}";
 
     /// <summary>

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The grip's marks in the interface's space (ours). The grip's rules — where it is, when it shows — are the
-// platform's (`Vitomir.Platform/Windowing/WindowGrip.cs`), with the window code that asks SDL; how it is drawn
+// The grip's marks in the interface's space (Vitomir's own). The grip's rules — where it is, when it shows — are the
+// platform's (`Vitomir.Platform.Api/Windowing/WindowGrip.cs`), with the window code that asks SDL; how it is drawn
 // in 1.1's interface (`UiLayout`'s space) stays the engine's, beside `Passes/CursorPass.cs`, which draws it.
 using Vitomir.Platform.Windowing;
 

@@ -58,13 +58,13 @@ public static class CodexClasses
         return all;
     }
 
-    /// <summary>Whether a class is one the bridge rewrites: the `Codex*` API classes, as `CodexBridge` takes their sources.</summary>
+    /// <summary>Returns whether a class is one the bridge rewrites: the `Codex*` API classes, as `CodexBridge` takes their sources.</summary>
     public static bool Bridged(string className) =>
         className.StartsWith("Codex", StringComparison.Ordinal)
         && !className.Equals(Path.GetFileNameWithoutExtension(CodexBridge.Excluded), StringComparison.Ordinal);
 
     /// <summary>
-    /// **A shipped class as the build writes it**: any local one of its methods reads unassigned on some path given its
+    /// A shipped class as the build writes it: any local one of its methods reads unassigned on some path given its
     /// default first (<see cref="UnassignedLocals"/>: the verifier's own question asked of every class — in 1.1's 464 the one answer
     /// is `DisciplineEyesOfChaos.cast`'s <c>strType</c>, slot 6, which without it IKVM refuses whole, taking the Eyes of Chaos out
     /// of the game), then, for a `Codex*` class, its natives bridged (<see cref="Transform"/>). Each fix goes in

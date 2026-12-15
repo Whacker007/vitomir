@@ -14,7 +14,7 @@ namespace Vitomir.Scripting;
 public sealed partial class CodexScenes
 {
     /// <summary>
-    /// The weather effect's name (32 bytes): **one string for the whole game**,
+    /// The weather effect's name (32 bytes): <b>one string for the whole game</b>,
     /// not a place's, and nothing in the engine reads it but `GetWeatherEffect`. The weather itself
     /// is the `Weather` script's doing — it spawns a thing of that template at its own thing (Vienna's
     /// `snow`, London's `heavyRain`, `lightRain` and `drizzle`), and those templates carry a rain
@@ -133,7 +133,7 @@ public sealed partial class CodexScenes
         Engine.On("CodexItem.GetNextInventoryItem", (self, _) => CodexHost.Box(Neighbour(self, +1)));
         Engine.On("CodexItem.GetPrevInventoryItem", (self, _) => CodexHost.Box(Neighbour(self, -1)));
         // `AddToActorInventory(item)`: a character, and a thing of **type 1** — an item,
-        // not a weapon and not armour — given it as `Ground.Add` gives: the item's `pickup`
+        // not a weapon and not armor — given it as `Ground.Add` gives: the item's `pickup`
         // first, then the cursor or the pack. The rats of Prague's sewers come to the hand this way.
         Engine.On("CodexActor.AddToActorInventory", (self, a) =>
         {
@@ -188,7 +188,7 @@ public sealed partial class CodexScenes
     /// <summary>
     /// The game's own developer console (`Engine.Ui.DevConsole` with `ConsoleCommands`), which a
     /// script's line runs through when there is one — the same line, history and table as a typed
-    /// one. Without one, <see cref="Execute"/> runs the two a script can reach. **The game's own, one a game**: it was one for
+    /// one. Without one, <see cref="Execute"/> runs the two a script can reach. <b>The game's own, one a game</b>: it was one for
     /// the whole program, so a game started from the menus after another ran its scripts' lines through the last game's console,
     /// whose things were gone — Age of Redemption's convent asks `cash 1000` as its scene begins, and the second new game's
     /// threw (an ObjectDisposedException), lost the rest of that `beginscene` and started with no opening.
@@ -216,7 +216,7 @@ public sealed partial class CodexScenes
     /// so that `Execute` answers true for a real one. Only <c>cash</c> and <c>advance</c> do anything
     /// here: <c>cash</c> is the one a shipped single-player script runs (`SOC3_Main`, taking away
     /// the Dark Ages' money), and <c>advance</c> is the only way 1.1 ever sends a chronicle its
-    /// `advance`. The rest answer true and do nothing (ours) — they are developer cheats.
+    /// `advance`. The rest answer true and do nothing (Vitomir's own) — they are developer cheats.
     /// </summary>
     public static readonly IReadOnlySet<string> ConsoleCommands = new HashSet<string>(StringComparer.Ordinal)
     {
@@ -269,7 +269,7 @@ public sealed partial class CodexScenes
 
     /// <summary>
     /// `cash [n]`: with no number, the steered character's money is printed ("Current
-    /// Cash: %d"); with one, it is **set** — the party's purse for a party member of the player type,
+    /// Cash: %d"); with one, it is <b>set</b> — the party's purse for a party member of the player type,
     /// the character's own otherwise.
     /// </summary>
     void Cash(string rest)

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// A party portrait dragged along the bar to put the party in a new order (ours, `partyorder`; 1.1 has no way to change
+// A party portrait dragged along the bar to put the party in a new order (Vitomir's own, `partyorder`; 1.1 has no way to change
 // the order at all).
 //
 // The gesture, in the order it happens:
@@ -10,7 +10,7 @@
 //      portrait's click waits for the release instead of acting on the press.
 //   2. **The drag** begins once the pointer has moved three pixels either way, the discipline drag's threshold. While it
 //      lasts, the bar draws its rows, and the heads in them, **in the order the party would take if the button were let
-//      go here**, and rings the carried member's row: gold where it would land, grey back in its own place where
+//      go here**, and rings the carried member's row: gold where it would land, gray back in its own place where
 //      letting go would change nothing.
 //   3. **Where the pointer is** decides it: over the middle of another companion's portrait, the two **swap**; anywhere
 //      else between two portraits, the carried one goes **in between** them, and everybody between moves along one;
@@ -43,7 +43,7 @@ public readonly record struct PartySlot(int X, int Y, int Width, int Height)
     public float Middle => X + Width / 2f;
 }
 
-/// <summary>The left button's drag of a party portrait (ours, <c>partyorder</c>): the press, the threshold and the drop.</summary>
+/// <summary>The left button's drag of a party portrait (Vitomir's own, <c>partyorder</c>): the press, the threshold and the drop.</summary>
 public sealed class PartyDrag
 {
     /// <summary>How far the pointer moves, either way, in window pixels, before a held press is a drag (<see cref="DisciplineDrag.Threshold"/>).</summary>
@@ -73,7 +73,7 @@ public sealed class PartyDrag
     public bool Held => Carried is not null;
 
     /// <summary>
-    /// Whether a press on row <paramref name="row"/> of the bar may lift the portrait: a companion's row (never the first,
+    /// Returns whether a press on row <paramref name="row"/> of the bar may lift the portrait: a companion's row (never the first,
     /// the leader's), a party of three or more (with two there is no order to choose), the bar's rows exactly the
     /// party's members, nothing on the cursor and Ctrl up.
     /// </summary>
@@ -107,7 +107,7 @@ public sealed class PartyDrag
     }
 
     /// <summary>
-    /// What letting go of row <paramref name="carried"/> at bar point (<paramref name="x"/>, <paramref name="y"/>) would do,
+    /// Returns what letting go of row <paramref name="carried"/> at bar point (<paramref name="x"/>, <paramref name="y"/>) would do,
     /// over the portraits <paramref name="slots"/> (one a row, left to right, the leader's first).
     /// </summary>
     public static PartyDrop At(IReadOnlyList<PartySlot> slots, int carried, int x, int y, float step = StatusBar.RowStep)

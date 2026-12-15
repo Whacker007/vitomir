@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 namespace Vitomir.Engine.Diagnostics;
 
 /// <summary>
-/// **A slow frame, and where its time went** (ours).
+/// A slow frame, and where its time went (Vitomir's own).
 /// The first recorded play-test showed a frame missing its screen refresh about every two seconds —
 /// a 32 ms frame, then two short ones catching up — that the tape could time but not explain. Each
 /// frame of the window's loop is cut into its phases (<see cref="Mark"/>); a frame over
@@ -33,7 +33,7 @@ public sealed class SlowFrames
     int frames, slow;
     double longest, total;
     int longestFrame;
-    /// <summary>What each phase allocated, when <c>VITOMIR_ALLOC_LOG</c> asks (ours; <see cref="FrameAllocations"/>); null otherwise.</summary>
+    /// <summary>What each phase allocated, when <c>VITOMIR_ALLOC_LOG</c> asks (Vitomir's own; <see cref="FrameAllocations"/>); null otherwise.</summary>
     readonly FrameAllocations? allocations;
     int begun;
 
@@ -41,7 +41,7 @@ public sealed class SlowFrames
     public IReadOnlyList<string> Phases => names;
 
     /// <summary>
-    /// **The frame just ended, measured** (ours, read by <see cref="FrameTimes"/>): its whole time in
+    /// The frame just ended, measured (Vitomir's own, read by <see cref="FrameTimes"/>): its whole time in
     /// milliseconds, each phase's (<see cref="LastPhase"/>), the time after the last mark, what its thread
     /// allocated, and what the garbage collector did in it. Worked out for every frame, the first ones of a run
     /// included, whether or not it was slow.

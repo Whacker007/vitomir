@@ -43,7 +43,7 @@ public class DisciplineModeTests
     // ---- possession --------------------------------------------------------------------------
 
     /// <summary>
-    /// **The controls go to the body, and come back when it dies**. In 1.1
+    /// The controls go to the body, and come back when it dies. In 1.1
     /// Christof possessed `cappadocian_female_conv1`: he went to mode 13 with her as his target; her
     /// mind was marked possessed and stayed in its home mode; the player steered her for 33 seconds
     /// until she was cut down, and the controls were Christof's again in the same tenth of a second,
@@ -80,7 +80,7 @@ public class DisciplineModeTests
     }
 
     /// <summary>
-    /// **A possessed body does not think**, steered or not — and the caster, badly hurt,
+    /// A possessed body does not think, steered or not — and the caster, badly hurt,
     /// lets it go (`verylowhealth`): every possessing effect on the body comes
     /// off and the controls come back.
     /// </summary>
@@ -127,7 +127,7 @@ public class DisciplineModeTests
     }
 
     /// <summary>
-    /// While a possession lasts **the party follows the caster**, who is still its selected member
+    /// While a possession lasts <b>the party follows the caster</b>, who is still its selected member
     /// — not the body the player is walking about in — and taking the caster's own slot
     /// (F6) takes the controls straight back (selected, but not steered).
     /// </summary>
@@ -145,7 +145,7 @@ public class DisciplineModeTests
     }
 
     /// <summary>
-    /// **Tab ends a possession; F6 does not**. Steering a possessed
+    /// Tab ends a possession; F6 does not. Steering a possessed
     /// body, Tab takes every possessing effect off it instead of moving on: the
     /// controls come back to Christof and the body is its own again — Tab does not also go on to
     /// Wilhem. F6 takes the controls back and leaves the possession running.
@@ -174,7 +174,7 @@ public class DisciplineModeTests
     }
 
     /// <summary>
-    /// **A possessed body picks up into its own pack.** The take order has no test of who is taking
+    /// A possessed body picks up into its own pack. The take order has no test of who is taking
     /// (all let a possessed body take), but the straight-to-the-cursor
     /// branch asks for the party's *selected* member — Christof, all the while — so with
     /// the inventory open and alt held the body still does not put it on the cursor.
@@ -198,7 +198,7 @@ public class DisciplineModeTests
     }
 
     /// <summary>
-    /// **The bar shows the body's own belt and disciplines while it is steered** (the take-over refills
+    /// The bar shows the body's own belt and disciplines while it is steered (the take-over refills
     /// the panes from the steered character), and the lit row and the stance radios stay the
     /// caster's (the party's selected member). In 1.1 the possessed
     /// Cappadocian's quick slots hold the gems and the blood potion she has picked up.
@@ -229,7 +229,7 @@ public class DisciplineModeTests
     // ---- majesty ------------------------------------------------------------------------------
 
     /// <summary>
-    /// **Majesty**. In 1.1 `cappadocian_female_conv2`, casting when
+    /// Majesty. In 1.1 `cappadocian_female_conv2`, casting when
     /// Christof's Majesty reached her, went from `enemy` to `majesty` with Christof as her target,
     /// finished the cast she had started, and then stood — Wilhem fed on her while she was struck —
     /// until `ef_disc_majesty2` ran out, when she went back to `enemysearch` with no target. Here:
@@ -283,7 +283,7 @@ public class DisciplineModeTests
     // ---- pets ---------------------------------------------------------------------------------
 
     /// <summary>
-    /// **Summon Elemental** (`DisciplineSummonElemental`). In 1.1 the
+    /// Summon Elemental (`DisciplineSummonElemental`). In 1.1 the
     /// elemental came into the world beside Christof in mode `pet` — its home mode `enemysearch`,
     /// its team Christof's — and stood by him with nothing to fight. Here: it joins Christof's list,
     /// is marked a pet with Christof its master, the natives count it, and it walks after him.
@@ -322,7 +322,7 @@ public class DisciplineModeTests
     }
 
     /// <summary>
-    /// **A summoned pet's time is up**: it leaves its master's list, runs from
+    /// A summoned pet's time is up: it leaves its master's list, runs from
     /// him — afraid, forced — and fades out over five seconds, gone when the fade is.
     /// </summary>
     [Fact]

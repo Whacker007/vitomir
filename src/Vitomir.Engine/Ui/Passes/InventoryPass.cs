@@ -35,7 +35,7 @@ public sealed class InventoryPass : IUiPass
     public bool Enabled { get; set; }
 
     /// <summary>
-    /// The gold button greyed (state 3): the shop's show hook does it (on
+    /// The gold button grayed (state 3): the shop's show hook does it (on
     /// `invGoldbutton`) and its hide hook undoes it. The button draws its `greyed=` art then, and
     /// the pane's own art the rest of the time (it names no normal bitmap).
     /// </summary>
@@ -65,10 +65,10 @@ public sealed class InventoryPass : IUiPass
     /// <summary>
     /// The haven vault, which is this same pass over a different file. Nothing here had to change
     /// for it: `ui/VaultPane.nui` is quads, one icon grid and one textbox, and all three are what
-    /// this pass already draws. **It is a left-hand pane** — the file says `visGroup=1` and its own
+    /// this pass already draws. <b>It is a left-hand pane</b> — the file says `visGroup=1` and its own
     /// comment says "this is a lefthand pane", and its quads run from x=0 to x=320 — so it sits
     /// opposite the inventory, which is exactly how the original arranges them: the vault's
-    /// show hook puts the **inventory pane** up beside it, and its hide hook takes that
+    /// show hook puts the <b>inventory pane</b> up beside it, and its hide hook takes that
     /// one down again, because the point of the vault is dragging between the two.
     /// </summary>
     public static InventoryPane LoadVault(UiAssets assets) =>
@@ -123,7 +123,7 @@ public sealed class InventoryPass : IUiPass
 
     /// <summary>
     /// Where an item's bottom-left corner sits, in the pane's own space: the row flipped against
-    /// the grid's height, and a worn slot's item centred in it — <see cref="InventoryPane.Corner"/>.
+    /// the grid's height, and a worn slot's item centered in it — <see cref="InventoryPane.Corner"/>.
     /// </summary>
     public static (float X, float Y) CellCorner(NuiElement grid, PlacedItem placed) => InventoryPane.Corner(grid, placed);
 }

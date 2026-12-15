@@ -5,10 +5,10 @@ using Vitomir.Platform.PlayerModules;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A player module's code, end to end** (1.2.0, the module SDK): the tests' mod (<c>Vitomir.Classic.Sdk.TestMod</c>, built as a
+/// A player module's code, end to end (1.2.0, the module SDK): the tests' mod (<c>Vitomir.Classic.Sdk.TestMod</c>, built as a
 /// modder builds one) imported as a modder ships it — a <c>module.json</c> with its <c>code</c> and <c>provides</c>, its assembly in
 /// <c>bin\</c> — and loaded by the game beside a recorded run (<c>VITOMIR_EXTRA_MODULE</c>, which leaves the game's identity as it
-/// was). Its handlers listen to every event and change nothing, so **the replay must match the recording frame for frame**: the
+/// was). Its handlers listen to every event and change nothing, so <b>the replay must match the recording frame for frame</b>: the
 /// hooks into the game do nothing to the base game. And it must have heard the run: started, its levels, its ticks, ended.
 /// </summary>
 public class ModsReplayTests
@@ -109,7 +109,7 @@ public class ModsReplayTests
     }
 
     /// <summary>
-    /// **A module's own saves folder and its block in a save** (the SDK's save data): a module whose <c>module.json</c> says
+    /// A module's own saves folder and its block in a save (the SDK's save data): a module whose <c>module.json</c> says
     /// <c>"saves": "TestMod_Saves"</c> keeps the game's saves there, beside the player's <c>Saves</c> (which is not touched); a save holds
     /// its block (<c>modules/testmod.jsonc</c>), and the load gives it back to the module's code before its run starts.
     /// </summary>

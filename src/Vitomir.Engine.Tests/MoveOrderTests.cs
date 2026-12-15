@@ -8,7 +8,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The move order's action**: `rpgAction:MoveTo` makes a walking character
+/// The move order's action: `rpgAction:MoveTo` makes a walking character
 /// ACTION 1, its tick puts it back to nothing the moment the walk stops, a second move
 /// order does not cancel the first, and every other order's cancel
 /// stops the walk. Earlier, no Vitomir walk set the action at all, so Vitomir's walkers
@@ -91,7 +91,7 @@ public class MoveOrderTests
     }
 
     /// <summary>
-    /// **Any other order's cancel stops a walk**: the target, the
+    /// Any other order's cancel stops a walk: the target, the
     /// pending discipline and the busy time are cleared with it, and — unlike the catch-all arm —
     /// `ef_restrain` is left alone. Once a walking character was ACTION 0 and the cancel did
     /// nothing at all.
@@ -115,7 +115,7 @@ public class MoveOrderTests
     }
 
     /// <summary>
-    /// A busy character cannot be cancelled out of anything (the cancel's first test), and so neither can a
+    /// A busy character cannot be canceled out of anything (the cancel's first test), and so neither can a
     /// move order take one — it answers "not now" before touching the walk.
     /// </summary>
     [Fact]
@@ -130,7 +130,7 @@ public class MoveOrderTests
     }
 
     /// <summary>
-    /// **The held-button walk**: the ground under a held pointer is ordered again
+    /// The held-button walk: the ground under a held pointer is ordered again
     /// once it is more than 50 units from the character itself — not from the walk's goal
     /// — without a cancel, and the next look is 200 ms off.
     /// </summary>

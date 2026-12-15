@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 // The value ramps: a table of 128 slots (0x2c bytes each) that walks a float
-// or a colour towards a target at a constant rate, once a frame. The explosion scripts are its only
+// or a color towards a target at a constant rate, once a frame. The explosion scripts are its only
 // users that matter here — every `DYNAINTENSITY RAMP` and `DYNACOLOR RAMP` is one.
 using System.Numerics;
 using Vitomir.Engine.World;
@@ -15,12 +15,12 @@ public enum RampField
     Intensity,
     /// <summary><see cref="DynamicLight.Radius"/>, a float ramp (kind 1). No .nex line can start one (DYNARADIUS is not parsed).</summary>
     Radius,
-    /// <summary><see cref="DynamicLight.Color"/>, a colour ramp (kind 2).</summary>
+    /// <summary><see cref="DynamicLight.Color"/>, a color ramp (kind 2).</summary>
     Color,
 }
 
 /// <summary>
-/// The table and its tick. **Ramps on one field do not replace each other**: starting a second
+/// The table and its tick. <b>Ramps on one field do not replace each other</b>: starting a second
 /// while the first runs adds a second slot, both step the value, and each snaps it to its own
 /// target as it ends. A full table refuses the ramp and changes nothing.
 /// </summary>
@@ -54,7 +54,7 @@ public sealed class ValueRamps
     /// <summary>
     /// A float ramp: nothing if the field is already at the target; set at once for a
     /// time of 0; otherwise the first free slot, running at <c>(target − now) / ms</c> per
-    /// millisecond, and the thing marked animating (flag `0x800000`). Answers the slot's serial, or 0.
+    /// millisecond, and the thing marked animating (flag `0x800000`). Returns the slot's serial, or 0.
     /// </summary>
     public int Start(WorldThing master, DynamicLight light, RampField field, float target, int ms)
     {
@@ -74,8 +74,8 @@ public sealed class ValueRamps
     }
 
     /// <summary>
-    /// A colour ramp. Its early "already there" test compares **the wrong words**: the
-    /// red against the target's red, then the words 12 and 24 bytes on — for a light's colour, this
+    /// A color ramp. Its early "already there" test compares <b>the wrong words</b>: the
+    /// red against the target's red, then the words 12 and 24 bytes on — for a light's color, this
     /// frame's intensity against the target's green and the spot direction's Y
     /// (always 0) against its blue. Kept. Otherwise as the float ramp, and the rate is
     /// <c>(target − now) × (1 / ms)</c>.

@@ -5,7 +5,7 @@ using System.Text;
 namespace Vitomir.Formats;
 
 /// <summary>
-/// **Partial overwrites** (ours, 2026-12-02; Q159 to Q166): a module's <c>Patches</c> folder mirrors the game's paths and holds only the
+/// Partial overwrites (Vitomir's own; Q159 to Q166): a module's <c>Patches</c> folder mirrors the game's paths and holds only the
 /// entries it changes, applied over whatever the layers under it give, field by field. A file anywhere else in a module replaces
 /// the file whole, as every 1.1-style mod does.
 /// <list type="bullet">
@@ -228,7 +228,7 @@ public static class TextPatch
     // ---- what a patch changes ----------------------------------------------------------------------------------------------------
 
     /// <summary>
-    /// **One entry a patch changes** (the override report's and the clash check's unit): a key of a section (<c>[discipline Feed]</c>
+    /// One entry a patch changes (the override report's and the clash check's unit): a key of a section (<c>[discipline Feed]</c>
     /// <c>cast</c>), a whole section taken out (<see cref="Key"/> null), or the whole record taken out (<see cref="Section"/> null too).
     /// <see cref="Section"/> is <c>""</c> for the lines before any header and for every key of a string table. <see cref="Value"/> is
     /// what it is set to (its lines joined by <c> | </c>), or null when the entry is taken out.
@@ -241,7 +241,7 @@ public static class TextPatch
         /// <summary>What it does to the entry: <c>sets 3</c>, <c>takes it out</c>.</summary>
         public string Does => Value is null ? "takes it out" : Value.Length == 0 ? "blanks it" : "sets " + Value;
 
-        /// <summary>Whether this change and <paramref name="other"/> touch one entry: the same key, or a section or the record either takes out.</summary>
+        /// <summary>Returns whether this change and <paramref name="other"/> touch one entry: the same key, or a section or the record either takes out.</summary>
         public bool Meets(Change other)
         {
             if (Section is null || other.Section is null) return true;

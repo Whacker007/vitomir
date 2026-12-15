@@ -8,7 +8,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Danger is a balance of strength, not a head count** (the danger query and the strength
+/// Danger is a balance of strength, not a head count (the danger query and the strength
 /// score, a comparison with 1.1's first gap). The number picks the discipline ladder's
 /// rungs in every fight, so these pin it by hand-worked cases: the score of one character term by
 /// term, the bands of the ratio, and the balance in a real place — one strong enemy against a crowd
@@ -65,7 +65,7 @@ public class DangerTests
     /// <summary>
     /// The penalties: health below 95% on one ladder, blood or mana on the other;
     /// a ghoul or a monster, having neither, pays the health ladder's steps twice. The
-    /// arithmetic is single precision (as in 1.1), so 90 of 100 is 0.9 exactly as a float and is **not** above the
+    /// arithmetic is single precision (as in 1.1), so 90 of 100 is 0.9 exactly as a float and is <b>not</b> above the
     /// 90% step — it pays the 75% step's 50, not 25.
     /// </summary>
     [Fact]

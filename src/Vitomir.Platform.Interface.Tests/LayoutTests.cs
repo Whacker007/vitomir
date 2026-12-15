@@ -80,12 +80,11 @@ public sealed class LayoutTests
     public void Every_binding_is_in_the_scrolled_list_and_the_quick_slots_follow_under_their_heading()
     {
         // The quick slots' group (eight rows under its heading) follows the other actions, so the list scrolls at the
-        // design size; a row is still 34 units (36 with the earlier build's three toggled rows, 41 before them and the awareness row, 46
-        // before the cancel and reach rows) and the heading 64.8 (14 above, the group style's line, 4 below).
+        // design size; a row is still 34 units and the heading 64.8 (14 above, the group style's line, 4 below).
         var design = Fixtures.LaidPage(2560, 1440).Screen;
         var area = (Scroll)design.Find("bindingsArea")!;
         float heading = 14f + 36f * 1.3f + 4f;
-        Assert.Equal((ControlsPage.Order.Count + ControlsPage.QuickSlotRows.Count) * 34f + heading, area.ContentHeight, 0.01f);
+        Assert.Equal((Fixtures.Main.Count + Fixtures.QuickSlots.Count) * 34f + heading, area.ContentHeight, 0.01f);
         Assert.Equal(area.ContentHeight - area.Rect.Height, area.MaxOffset, 0.01f);
         // 40 units narrower than before (998, not 1038): the view's column is 600 wide, its rows in a scrolled area.
         Assert.Equal(new PixelRect(424, 324, 998, 830), Px(design, "bindingsArea"));
@@ -118,7 +117,7 @@ public sealed class LayoutTests
         // The second run starts where the first one's advance ends, on the same baseline.
         Assert.Equal(title[0].Pen.X + Face.Get(FaceId.Capitals).Measure("P") * title[0].Size, title[1].Pen.X, 0.01f);
         Assert.Equal(title[0].Pen.Y, title[1].Pen.Y);
-        // And the whole word is centred on the plate.
+        // And the whole word is centered on the plate.
         float width = Letters.Measure(Lettering.Name, "Paused", 84f);
         Assert.Equal(1280f - width / 2f, title[0].Pen.X, 0.01f);
     }
@@ -140,31 +139,24 @@ public sealed class LayoutTests
     }
 
     [Theory]
-    [InlineData(2560, 1440, false)]
-    [InlineData(2560, 1440, true)]
-    [InlineData(1280, 720, false)]
-    [InlineData(1280, 720, true)]
-    [InlineData(1024, 600, true)]
-    public void With_the_toggled_rows_and_the_field_of_views_axis_the_page_still_fits(int w, int h, bool across)
+    [InlineData(2560, 1440)]
+    [InlineData(1280, 720)]
+    [InlineData(1024, 600)]
+    public void With_the_toggled_rows_the_page_still_fits(int w, int h)
     {
-        // Three toggled rows and the axis's row in place of the pointer key's. the quick slots' group below the
-        // other actions makes the bindings scroll (the same in units at every size); the rest of the page still fits.
-        var current = Fixtures.Defaults() with { FieldOfViewAxis = across ? Presentation.FieldOfViewAxis.Horizontal : Presentation.FieldOfViewAxis.Vertical };
-        var s = Fixtures.LaidPage(w, h, current: current).Screen;
+        // The page's own (a game's own rows are set into it by the game; the enhanced game's are tested with them, in that game's
+        // own tests). The quick slots' group below the other actions makes the bindings scroll (the same in units at every size); the
+        // rest of the page still fits.
+        var s = Fixtures.LaidPage(w, h).Screen;
         var area = (Scroll)s.Find("bindingsArea")!;
         Assert.Equal(area.ContentHeight - area.Rect.Height, area.MaxOffset, 0.01f);
         var page = Px(s, "page");
         Assert.True(page.Bottom <= h && page.Right <= w);
-        // The view's column ends above the rule under the body. its rows are in a scrolled area (the arc work found it full; the
-        // camera's, melee framing, the crosshair, the combat log and the attack direction added): the area is inside the body,
-        // and every row, scrolled to, is seen whole inside it.
         var body = Px(s, "body");
         var view = (Scroll)s.Find("viewArea")!;
         var viewPx = s.Metrics.ToPixels(view.Rect);
         Assert.True(viewPx.Y >= body.Y && viewPx.Bottom <= body.Bottom, $"the view's area at {viewPx}, the body {body}");
-        foreach (var id in new[] { "sensitivity", "invert", "headMotion", across ? "fieldOfViewHorizontal" : "fieldOfView", "fieldOfViewAxis",
-                                   "actionSway", "follow", "facing", "meleeFraming", "alwaysRun", "doubleTap", "doubleTapSeconds",
-                                   "attackDirection", "swingArcOpacity", "meleeReticle", "combatLog", "viewNote" })
+        foreach (var id in new[] { "sensitivity", "invert", "streamer", "viewNote" })
         {
             var piece = s.Find(id)!;
             view.Reveal(piece.Rect);
@@ -174,6 +166,7 @@ public sealed class LayoutTests
             Assert.True(r.Y >= seen.Y - 1 && r.Bottom <= seen.Bottom + 1, $"{id} at {r}, the view's area {seen} (offset {view.Offset:0})");
             Assert.True(r.Right <= seen.Right + 1, $"{id} at {r} is cut at the right of {seen}");
         }
+        Assert.Null(s.Find("headMotion"));      // no game's rows given: none set in
         Assert.True(Px(s, "ok").Bottom <= page.Bottom);
     }
 }

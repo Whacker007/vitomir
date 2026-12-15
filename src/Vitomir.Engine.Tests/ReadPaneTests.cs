@@ -170,7 +170,7 @@ public class ReadPaneTests
     }
 
     /// <summary>
-    /// **The metafile is where the list lives**, and a chronicle may name more than one table.
+    /// The metafile is where the list lives, and a chronicle may name more than one table.
     /// `vienna.nmf` declares `prague.ntx` and `vienna.ntx`, so a letter picked up in Prague is still
     /// readable in Vienna — which guessing the file from the chronicle's own name would lose.
     /// </summary>

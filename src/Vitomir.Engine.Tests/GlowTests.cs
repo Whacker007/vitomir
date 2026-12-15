@@ -8,7 +8,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// The hover glow, and the containers that are its most common subject: a barrel glows the colour
+/// The hover glow, and the containers that are its most common subject: a barrel glows the color
 /// of an attack because a barrel is broken rather than opened, and it breaks at the first blow.
 /// </summary>
 public class GlowTests
@@ -124,7 +124,7 @@ public class GlowTests
         Assert.Equal(0xFF505000u, glow.Colour(door));       // use, not a person
 
         // Resting on the same thing again does not re-pick: change what the verb would say and
-        // the barrel keeps the colour it was given until the hover changes.
+        // the barrel keeps the color it was given until the hover changes.
         glow.Point(barrel, player);
         barrel.State &= ~Container.Breakable;
         glow.Point(barrel, player);

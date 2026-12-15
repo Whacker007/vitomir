@@ -39,7 +39,7 @@ public sealed class Advancement
 
     /// <summary>
     /// Opens a session for <paramref name="asked"/>: a party member starts the walk at the
-    /// party's **first** slot, whoever asked; anybody else is advanced alone, at slot 0 — and the
+    /// party's <b>first</b> slot, whoever asked; anybody else is advanced alone, at slot 0 — and the
     /// walk then goes on to party[1], because the engine's loop only counts.
     /// </summary>
     public Advancement(WorldThing asked, IReadOnlyList<WorldThing> party, DisciplineDefinitions powers)
@@ -54,7 +54,7 @@ public sealed class Advancement
 
     /// <summary>
     /// The attributes the sheet puts a raise button on: the six physical and mental,
-    /// the three social, and Faith — for a **human** only.
+    /// the three social, and Faith — for a <b>human</b> only.
     /// </summary>
     public static bool Raisable(Actor who, int stat) =>
         Array.IndexOf(Rules.GameRules.Current.Stats.RaisableStats, stat) >= 0
@@ -72,7 +72,7 @@ public sealed class Advancement
     /// <summary>
     /// What the next point of an attribute costs, or −1 when it cannot be raised: at the
     /// character's own maximum (`.NPC`'s max column, 100 for Christof), at the clan's cap, or
-    /// Appearance for a clan with the "no socials" weakness — **Appearance only**; Nosferatu can
+    /// Appearance for a clan with the "no socials" weakness — <b>Appearance only</b>; Nosferatu can
     /// raise Charisma and Manipulation. Otherwise the base value times a rate that climbs with it:
     /// 4 under 50, 5 under 60, 6 under 70, 8 under 80, 10 under 90 and 15 above, truncated. Stats
     /// are on the 0–100 scale, so Christof's Strength 30 costs 120 to raise.
@@ -99,9 +99,9 @@ public sealed class Advancement
     /// spendable pool, the base goes up one through the clamp, and the effects are folded back in.
     /// No sound and no message.
     ///
-    /// **Lowering**: in a Storyteller-moderated network game the host with **Shift** held
+    /// <b>Lowering</b>: in a Storyteller-moderated network game the host with <b>Shift</b> held
     /// (either: `DIK_LSHIFT` or
-    /// `DIK_RSHIFT`) takes a point **off** instead — any character on
+    /// `DIK_RSHIFT`) takes a point <b>off</b> instead — any character on
     /// the screen, seated or not, nothing refunded — unless the base is 1 or less (<see
     /// cref="LowerStep"/>), when the press is taken and nothing happens.
     /// </summary>
@@ -140,18 +140,18 @@ public sealed class Advancement
     public const float OutOfClan = 1.25f;
 
     /// <summary>
-    /// What the next level of a discipline costs, or −1: an unknown discipline, the
+    /// Returns what the next level of a discipline costs, or −1: an unknown discipline, the
     /// stat requirements not met (<see cref="Cast.MeetsRequirements"/>), one the character does not
     /// already have (learning is only of disciplines the pane shows at "cannot use yet"), or one at
     /// the top level. The clan decides a multiplier: 1.0 for one of its own three groups, 1.25 for
-    /// anything else — and **1.25 for everything** for a clan with the discipline-cost weakness
+    /// anything else — and <b>1.25 for everything</b> for a clan with the discipline-cost weakness
     /// (Caitiff), or for a character with no clan at all.
     ///
-    /// Learning (level −1) is the row's experience column; learning a group's **first** discipline
+    /// Learning (level −1) is the row's experience column; learning a group's <b>first</b> discipline
     /// also pays the group's own price (1,000 in `game.ndg`, none for `DGRP_Common`). Each level
     /// after costs the column times 1.4, 2, 4 and 8.
     ///
-    /// **The arithmetic is single precision**, which settles the 1.4 step: 500 × 1.4f is 700 in
+    /// <b>The arithmetic is single precision</b>, which settles the 1.4 step: 500 × 1.4f is 700 in
     /// 24-bit arithmetic and 699 in 64-bit. 1.1 does this arithmetic in single
     /// precision (Direct3D's default for a program that does not ask otherwise), and never
     /// changes that — so 700, which is what 1.1 charges (the learn button shows it).
@@ -241,7 +241,7 @@ public sealed class Advancement
     /// "Revert character stats", and Esc: both experience figures and both stat rows back
     /// as they were; the selected discipline deselected; every instance let go — freeing the script of
     /// any made since the snapshot — and the snapshot's copies installed in their place. The copies
-    /// were made in reverse, so **each revert reverses the discipline list's order**; levels and quick
+    /// were made in reverse, so <b>each revert reverses the discipline list's order</b>; levels and quick
     /// slots come back exactly. Then a fresh snapshot of what was restored.
     /// </summary>
     public void Reset()

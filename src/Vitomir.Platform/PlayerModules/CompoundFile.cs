@@ -5,9 +5,9 @@ using System.Text;
 namespace Vitomir.Platform.PlayerModules;
 
 /// <summary>
-/// **A compound file** (Microsoft's "structured storage", MS-CFB; a Windows Installer package is one): sectors chained by an
-/// allocation table, a directory of named streams, small streams kept in a mini stream of their own. Read-only, every stream
-/// whole. Ours (2026-12-02, Q157).
+/// A compound file (Microsoft's "structured storage", MS-CFB; a Windows Installer package is one): sectors chained by an allocation
+/// table, a directory of named streams, and small streams kept in a mini stream of their own. Read-only, with every stream read whole.
+/// Vitomir's own. [Q157]
 /// </summary>
 public sealed class CompoundFile
 {
@@ -20,7 +20,7 @@ public sealed class CompoundFile
     readonly uint[] miniFat = [];
     readonly byte[] miniStream = [];
 
-    /// <summary>The streams by their names (the directory's, as stored: a Windows Installer package's are encoded).</summary>
+    /// <summary>The streams by their names (the directory's names as stored: a Windows Installer package's are encoded).</summary>
     public IReadOnlyDictionary<string, (uint Start, long Size)> Streams { get; }
 
     public static bool Is(ReadOnlySpan<byte> head) => head.StartsWith(Signature);
@@ -88,7 +88,7 @@ public sealed class CompoundFile
         return data.ToArray();
     }
 
-    /// <summary>A stream's bytes by its stored name.</summary>
+    /// <summary>Returns a stream's bytes by its stored name.</summary>
     public byte[] Read(string name)
     {
         var (start, size) = Streams[name];

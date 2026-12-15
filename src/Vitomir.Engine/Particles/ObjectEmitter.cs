@@ -7,8 +7,8 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Particles;
 
 /// <summary>
-/// **Object** (kind 14: <c>firestorm</c>, the Fire Storm discipline's, and <c>objecttest</c>). It
-/// makes **things**: every <c>birthrate</c> milliseconds a thing of its <c>template</c>
+/// Object (kind 14: <c>firestorm</c>, the Fire Storm discipline's, and <c>objecttest</c>). It
+/// makes <b>things</b>: every <c>birthrate</c> milliseconds a thing of its <c>template</c>
 /// (<c>proj_firestorm</c>) at a point of its emit shape (a disc of 70 round the storm), in the
 /// thing's orientation, with <c>lifespan</c> milliseconds to live. It draws nothing itself — what
 /// it makes draws itself.
@@ -29,7 +29,7 @@ public sealed class ObjectEmitter : Emitter
     /// <summary>
     /// The births: with a thing, not dying, a template, and due; a backlog older than a
     /// lifespan forgotten; then while due — a point from the emit shape, the sector there
-    /// (**none stops the births** for this frame), the thing made there plainly
+    /// (<b>none stops the births</b> for this frame), the thing made there plainly
     /// in the emitter thing's orientation, its expiry <c>now + lifespan</c>
     /// when there is a lifespan, and the next <c>birthrate</c> on, plus <c>LCG % jitter</c> with a
     /// jitter (the object's is 0).
@@ -54,7 +54,7 @@ public sealed class ObjectEmitter : Emitter
             Made.Add((s.Template, at));
             NextBirth += s.BirthRate;
             if (s.BirthJitter != 0) NextBirth = System.Lcg.Step() % s.BirthJitter + NextBirth;
-            // Ours: a birthrate of 0 never ends the loop in 1.1 either; no shipped block has one.
+            // Vitomir's own: a birthrate of 0 never ends the loop in 1.1 either; no shipped block has one.
             if (s.BirthRate == 0) break;
         }
     }

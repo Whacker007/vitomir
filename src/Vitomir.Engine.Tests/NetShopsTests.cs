@@ -4,6 +4,7 @@ using System.Net;
 using Vitomir.Engine.Net;
 using Vitomir.Engine.Rpg;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Tests;
 
@@ -176,7 +177,7 @@ public class NetShopsTests
     }
 
     /// <summary>
-    /// A player's drag while her shop is open (ours, under `quickequip`): her machine sends the lift
+    /// A player's drag while her shop is open (Vitomir's own, under `quickequip`): her machine sends the lift
     /// and the drop, and the host makes them on her character by the pane's rules — and only while that
     /// shop is open: the same drag after her Done moves nothing there.
     /// </summary>

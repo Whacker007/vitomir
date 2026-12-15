@@ -65,6 +65,7 @@ public sealed partial class CodexScenes
             if ((location?.Minds ?? wordHolder) is not { } minds) return CodexHost.Box(0);
             uint was = minds.MainFlags;
             minds.MainFlags = was | (uint)CodexHost.Int(a, 0);
+            MirrorScene(camera: false);
             return CodexHost.Box((int)was);
         });
         Engine.On("Codex.AIClearMainFlags", (_, a) =>
@@ -72,6 +73,7 @@ public sealed partial class CodexScenes
             if ((location?.Minds ?? wordHolder) is not { } minds) return CodexHost.Box(0);
             uint was = minds.MainFlags;
             minds.MainFlags = was & ~(uint)CodexHost.Int(a, 0);
+            MirrorScene(camera: false);
             return CodexHost.Box((int)was);
         });
 
@@ -84,8 +86,8 @@ public sealed partial class CodexScenes
 
         // "Unused AFAIK", says Codex.java, and nothing ships a call — but they work: into cutscene
         // mode and back out.
-        Engine.On("Codex.BeginCutscene", (_, _) => { Camera?.EnterCutscene(); return null; });
-        Engine.On("Codex.EndCutscene", (_, _) => { Camera?.Release(Steered); return null; });
+        Engine.On("Codex.BeginCutscene", (_, _) => { Camera?.EnterCutscene(); MirrorScene(camera: true); return null; });
+        Engine.On("Codex.EndCutscene", (_, _) => { Camera?.Release(Steered); MirrorScene(camera: true); return null; });
 
         // `PlayVideo(script, name, flag)`: 1.1 does not play the film here either — it
         // **queues it**, by copying the name into the main sequence and setting its request word to
@@ -116,6 +118,7 @@ public sealed partial class CodexScenes
             // A network player's camera is on their machine (Engine.Net.SceneRoutes).
             if (SceneRoutes.For(location)?.SetupCutscene(CodexHost.Int(a, 0), first, location.Thing(CodexHost.Int(a, 2))) == true) return null;
             Camera?.SetupCutscene(first, location.Thing(CodexHost.Int(a, 2)));
+            MirrorScene(camera: true);
             return null;
         });
         Engine.On("CodexCamera.SetShot", (_, a) =>
@@ -131,7 +134,7 @@ public sealed partial class CodexScenes
         });
         Engine.On("CodexCamera.Release", (_, a) =>
         {
-            if (SceneRoutes.For(location)?.Release(CodexHost.Int(a, 0)) != true) Camera?.Release(Steered);
+            if (SceneRoutes.For(location)?.Release(CodexHost.Int(a, 0)) != true) { Camera?.Release(Steered); MirrorScene(camera: true); }
             return null;
         });
         Engine.On("CodexCamera.PlayPath", (_, a) =>
@@ -150,7 +153,9 @@ public sealed partial class CodexScenes
                 try { runtime.CallPathEnded(script, client); }
                 catch (Exception e) { Engine.Log($"pathended failed: {ScriptException.From("pathended", e).JavaType}"); }
             };
-            return CodexHost.Box(camera.PlayPath(ncp, CodexHost.Float(a, 3), ended));
+            bool playing = camera.PlayPath(ncp, CodexHost.Float(a, 3), ended);
+            MirrorScene(camera: true);
+            return CodexHost.Box(playing);
         });
         Engine.On("CodexCamera.AddFade", (_, a) => CodexHost.Box(Camera?.Effects.AddFade(
             CodexHost.Float(a, 1), CodexHost.Float(a, 2), (int)(CodexHost.Float(a, 3) * 1000f),
@@ -165,7 +170,7 @@ public sealed partial class CodexScenes
         // ShotType and ShotAngle are a bare `ret` each.
         Engine.On("CodexCamera.SetupOneShot", (_, a) =>
         {
-            if (location?.Thing(CodexHost.Int(a, 0)) is { } only) Camera?.SetupCutscene(only, null);
+            if (location?.Thing(CodexHost.Int(a, 0)) is { } only) { Camera?.SetupCutscene(only, null); MirrorScene(camera: true); }
             return null;
         });
         Engine.On("CodexCamera.ShotType", (_, _) => null);
@@ -282,6 +287,19 @@ public sealed partial class CodexScenes
         };
         // The server arm answers 1 once it has sent it, whether or not the file is there.
         return route.PlayPath(client, name, CodexHost.Float(a, 3), ended) ? true : null;
+    }
+
+    /// <summary>
+    /// The game's cutscene said in the place's scene the moment a script changes it (<see cref="ClassicScenes"/>,
+    /// <see cref="PlatformWorld.Mirror"/>; Vitomir's own): the minds' from the place's word, and, after a camera native
+    /// (<paramref name="camera"/>), the camera's. The step's end says it again for the place the camera is in.
+    /// </summary>
+    void MirrorScene(bool camera)
+    {
+        if (location is not { } loc) return;
+        loc.Guids.Platform.Mirror(loc, ClassicScenes.Wanted(camera ? Camera?.Mode : null, (loc.Minds ?? wordHolder)?.MainFlags ?? 0,
+                                                            camera && ClassicScenes.Offering(loc)),
+                                  camera && Camera is not null);
     }
 
     /// <summary>A camera path from `paths/`, read once (1.1 reads the file on every call; the answer is the same).</summary>

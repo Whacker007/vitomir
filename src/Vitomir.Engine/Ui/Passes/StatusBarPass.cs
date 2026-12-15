@@ -65,7 +65,7 @@ public sealed class StatusBarPass : IUiPass
         // shift to a seventh of a pixel. A black quad here would paint over the same pixels and
         // hide it if that ever broke.
 
-        // **Ours, and only when the world is drawn under the bar** — wherever the sheet does not reach the
+        // **Vitomir's own, and only when the world is drawn under the bar** — wherever the sheet does not reach the
         // picture's sides: fitted on a picture wider than 4:3, or the 16:9 stretch on one wider than 16:9
         // (`UiLayout.Overlays`; FrameRenderer carries the world on down so that what shows beside the bar is world). Then the frame's own black is no longer there, and the bar's rows of the sheet are made black
         // first, which is the same picture inside the sheet's width as 1.1's.
@@ -90,17 +90,17 @@ public sealed class StatusBarPass : IUiPass
                 ui.Draw(flash, control.X, control.Y, control.Width, control.Height);
         }
 
-        // The quick-use strip, on top of the bar's own artwork. The item grid's own draw is not
-        // read, so this is the provisional one: stretched into the cell the way it always was, and
-        // moved so the artwork rather than the padded canvas is centred (`UiCanvas.Fit`).
-        // The one under the pointer draws its `_R`; with none in the install 1.1 draws nothing,
-        // and the repair `Repairs.HoverPicture` its plain picture.
+        // The quick-use strip, on top of the bar's own artwork: each item's picture as the pack draws it (its bottom left 1:1, a cell
+        // of 27 by 32), so an item keeps one shape on the strip, in the pack, in a worn slot and on the cursor (GitHub #15:
+        // widened with the interface everywhere, the strip included). An earlier build fitted the whole picture to the
+        // cell, so an item changed shape between the strip and the pack, and its `_R` grew under the pointer. The one under the
+        // pointer draws its `_R`; with none in the install 1.1 draws nothing, and the repair `Repairs.HoverPicture` its plain picture.
         foreach (var cell in Bar.QuickUse)
             if (cell.Item is { } held)
             {
                 bool hovered = Pointer is var (px, py) && ReferenceEquals(Bar.QuickAt(px, py), held);
-                if (!ui.Fit(hovered ? held.Icon + InventoryPane.HoverSuffix : held.Icon, cell.X, cell.Y, cell.Width, cell.Height) && hovered)
-                    ui.Fit(held.Icon, cell.X, cell.Y, cell.Width, cell.Height);
+                if (!ui.Icon(hovered ? held.Icon + InventoryPane.HoverSuffix : held.Icon, cell.X, cell.Y, cell.Width, cell.Height) && hovered)
+                    ui.Icon(held.Icon, cell.X, cell.Y, cell.Width, cell.Height);
             }
 
         // The six discipline slots and the current one. Each has three bitmaps in the install and
@@ -115,14 +115,14 @@ public sealed class StatusBarPass : IUiPass
 
     /// <summary>
     /// The four party rows — each one's backdrop, its health, blood, mana, frenzy and faith bars,
-    /// and its formation pip — drawn as a pass of their own so they can go **over** the heads.
+    /// and its formation pip — drawn as a pass of their own so they can go <b>over</b> the heads.
     ///
-    /// **This order is matched by eye and disagrees with the one reading of the original.**
+    /// <b>This order is matched by eye and disagrees with the one reading of the original.</b>
     /// `uiMenu::Draw` walks the pane's control chain twice
     /// and only then calls the pane's hook, which is what draws the heads — that
     /// says rows first, heads over them. A 1.1 screenshot says the opposite, and not ambiguously:
     /// Christof's crimson collar runs from y 738 to y 898 while his health bar sits at 877..881
-    /// **on top of it**, so the bar is drawn after the model rather than the model being cut off
+    /// <b>on top of it</b>, so the bar is drawn after the model rather than the model being cut off
     /// above it. Something in those two passes is not yet understood. The screenshot wins under
     /// *faithful is what the player experiences*, and finding it is on the deferred list.
     /// </summary>
@@ -150,11 +150,11 @@ public sealed class StatusBarPass : IUiPass
         }
     }
 
-    /// <summary>The ring round a dragged portrait (ours, <see cref="PartyDrag"/>) — gold where it would land, grey where it would not.</summary>
+    /// <summary>The ring round a dragged portrait (Vitomir's own, <see cref="PartyDrag"/>) — gold where it would land, gray where it would not.</summary>
     public const float RingWidth = 2f;
     public static readonly Tint Lands = new(1f, 0.82f, 0.25f), Stays = new(0.55f, 0.55f, 0.55f);
 
-    /// <summary>A greyed control's tint (ours): its art at under half its brightness.</summary>
+    /// <summary>A grayed control's tint (Vitomir's own): its art at under half its brightness.</summary>
     public static readonly Tint GreyedTint = new(0.42f, 0.42f, 0.42f);
 
     void Ring()
@@ -184,8 +184,8 @@ public sealed class StatusBarPass : IUiPass
     /// the first line said against the top and each later one below it, lifted as far as
     /// <see cref="MessageBox.Scroll"/> says — to the newest whenever a line arrives, anywhere the
     /// player scrolls it otherwise — and cut at the box's edges, because the original writes the text
-    /// into the box's own surface. Each line is in the colour it was posted in; one posted
-    /// without a colour takes the box's own, 240 grey. **The pen starts at the box's left edge**: the
+    /// into the box's own surface. Each line is in the color it was posted in; one posted
+    /// without a color takes the box's own, 240 gray. <b>The pen starts at the box's left edge</b>: the
     /// draw's x is the box's inset plus its sideways shift, and nothing
     /// sets either on this box — the constructor and the reset zero them and
     /// `sbTextbox` has no attribute that reaches them. Earlier, this drew two pixels in, by eye.

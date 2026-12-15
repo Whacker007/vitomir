@@ -10,8 +10,8 @@ namespace Vitomir.Engine.Tests;
 /// The cast lists a cast name is looked up in: the party's first, then the
 /// place's, which skips anybody carrying `THING_AF_PARTY` and holds at most 64. This is
 /// what a conversation's speakers and `GuidFromCastID` both go through. The first tests are a name
-/// lookup and need no level; the last ones load the monastery to pin that **the place's list is
-/// made on arrival and never grows** (nothing rebuilds it), and that a party rebuild takes the
+/// lookup and need no level; the last ones load the monastery to pin that <b>the place's list is
+/// made on arrival and never grows</b> (nothing rebuilds it), and that a party rebuild takes the
 /// members' names out of it for good — as 1.1 has it: a companion that has left the
 /// party is not animated by a conversation.
 /// </summary>

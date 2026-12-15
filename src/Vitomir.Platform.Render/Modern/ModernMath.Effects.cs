@@ -1,12 +1,12 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Modern/ModernMath.Effects.cs at b4185ef, reworked for the platform.
+// Adapted from the earlier build's modern renderer (its ModernMath.Effects.cs), reworked for the platform; the only copy since 2.0 (the tools draw with it too).
 using System.Numerics;
 
 namespace Vitomir.Platform.Render.Modern;
 
 /// <summary>
-/// The arithmetic of the modern path's lighting and screen effects (ours), the C# twins of what the
+/// The arithmetic of the modern path's lighting and screen effects (Vitomir's own), the C# twins of what the
 /// shaders do, kept in step by hand so it can be tested without a GPU: AgX, the bloom's soft threshold,
 /// the haze's phase function, ground-truth ambient occlusion's arc integral and the lens flare's ghosts.
 /// </summary>
@@ -14,8 +14,8 @@ internal static partial class ModernMath
 {
     /// <summary>
     /// AgX (Troy Sobotka's, in Benjamin Wrensch's minimal fit; ModernTonemap.hlsl): into AgX's working
-    /// space, a log2 encoding over 16.5 stops (12.47 below mid-grey, 4.03 above), <paramref name="contrast"/>
-    /// round mid-grey in that encoding (Blender's AgX looks: 1 base, about 1.2 "medium high"), the sigmoid,
+    /// space, a log2 encoding over 16.5 stops (12.47 below mid-gray, 4.03 above), <paramref name="contrast"/>
+    /// round mid-gray in that encoding (Blender's AgX looks: 1 base, about 1.2 "medium high"), the sigmoid,
     /// and back to linear light, 0..1.
     /// </summary>
     public static Vector3 AgX(Vector3 v, float contrast = 1f)
@@ -42,7 +42,7 @@ internal static partial class ModernMath
     }
 
     /// <summary>
-    /// The bloom's soft-knee threshold (ModernBloom.hlsl): of a colour whose brightest channel is l,
+    /// The bloom's soft-knee threshold (ModernBloom.hlsl): of a color whose brightest channel is l,
     /// nothing passes below <paramref name="threshold"/> − knee, everything above threshold + knee loses
     /// just the threshold, and a quadratic joins the two, knee = threshold × <paramref name="knee"/>.
     /// A threshold of 0 passes all light, as a real lens's glare does.
@@ -98,11 +98,11 @@ internal static partial class ModernMath
 
     /// <summary>
     /// Where the lens flare's ghosts sit (ModernTonemap.hlsl): along the line from the sun through the
-    /// picture's centre, at these multiples of the sun-to-centre step, in texture coordinates.
+    /// picture's center, at these multiples of the sun-to-center step, in texture coordinates.
     /// </summary>
     public static readonly float[] FlareGhosts = [0.45f, 0.8f, 1.25f, 1.55f, 1.9f, 2.3f];
 
-    /// <summary>The ghosts' centres for a sun at <paramref name="sun"/> (texture coordinates).</summary>
+    /// <summary>The ghosts' centers for a sun at <paramref name="sun"/> (texture coordinates).</summary>
     public static Vector2[] FlarePositions(Vector2 sun) =>
         FlareGhosts.Select(f => sun + (new Vector2(0.5f) - sun) * f).ToArray();
 }

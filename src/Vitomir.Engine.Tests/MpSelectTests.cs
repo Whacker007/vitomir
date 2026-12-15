@@ -6,6 +6,7 @@ using Vitomir.Engine.Rpg;
 using Vitomir.Engine.Ui;
 using Vitomir.Engine.Vfs;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Tests;
 
@@ -149,14 +150,6 @@ public class MpSelectTests
         Assert.True(rig.Menus.Pane(MpMenus.ChatFile).Shown);
     }
 
-    /// <summary>A key for the active pane, a frame after whatever was just shown (a key hook does not run on the frame its pane went up).</summary>
-    static void Key(FrontEnd menus, MenuKey key)
-    {
-        menus.Frame(menus.NowMs);
-        menus.Drawn();
-        menus.Key(key);
-    }
-
     [Fact]
     public void The_portrait_is_drawn_right_after_its_pane_so_a_dialog_over_it_covers_it()
     {
@@ -268,7 +261,7 @@ public class MpSelectTests
         rig.Menus.Key(MenuKey.Enter);
         Assert.Equal("Bob", rig.Mp.Me?.Name);
         Assert.Equal("Bob", LastPlayer.Read(rig.Settings));
-        // Escape back to the one chosen is ours ("keep escape"), and writes nothing.
+        // Escape back to the one chosen is Vitomir's ("keep escape"), and writes nothing.
         File.Delete(rig.Settings);
         rig.Mp.OpenPlayerSelect();
         rig.Menus.Drawn();

@@ -7,7 +7,7 @@ using Vitomir.Engine.Video;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **"All coterie members are dead!" comes down as often as 1.1 takes it down**:
+/// "All coterie members are dead!" comes down as often as 1.1 takes it down:
 /// the world covered or uncovered — state 3 to 4 and back,
 /// which is what the shop, the advancement screen, the map, the Options from the escape
 /// menu and two side panes together do — a film starting, and the console's

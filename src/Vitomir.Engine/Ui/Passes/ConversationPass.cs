@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The conversation, drawn. Every decision about *what* is on screen — which rows, what colour each
+// The conversation, drawn. Every decision about *what* is on screen — which rows, what color each
 // is, which reply the mouse is on — belongs to `Vitomir.Engine.Ui.ConversationPane`, which is
 // testable without a GPU. This file is the part that needs one.
 //
@@ -52,8 +52,8 @@ public sealed class ConversationPass : IUiPass
     }
 
     /// <summary>
-    /// The transcript: the pane's two quads, then the wrapped rows with the **newest at the
-    /// bottom**, each in the colour `vuiSubtitle` alternated onto it.
+    /// The transcript: the pane's two quads, then the wrapped rows with the <b>newest at the
+    /// bottom</b>, each in the color `vuiSubtitle` alternated onto it.
     /// </summary>
     void Transcript(ConversationPane pane)
     {
@@ -73,7 +73,7 @@ public sealed class ConversationPass : IUiPass
     /// The replies: the pane's two quads, the list's own opaque background, and one bare row each —
     /// no speaker in front, which is the difference between an offer and a line that was said. The
     /// rows are where the list's own layout puts them (<see cref="ConversationPane.Layout"/>: scrolled
-    /// to the last reply, as each add does) and **cut at the box's edges**, so
+    /// to the last reply, as each add does) and <b>cut at the box's edges</b>, so
     /// a fifth reply never hangs below the box.
     /// </summary>
     void Replies(ConversationPane pane)

@@ -16,7 +16,7 @@ public sealed class QuestPass(UiCanvas ui, QuestPane? pane = null) : IUiPass
     /// <summary>What to draw. Null until somebody opens the pane.</summary>
     public QuestPane? Pane { get; set; } = pane;
 
-    /// <summary>Off by default; the status bar's quest button, **Q**, or `--quests` opens it.</summary>
+    /// <summary>Off by default; the status bar's quest button, <b>Q</b>, or `--quests` opens it.</summary>
     public bool Enabled { get; set; }
 
     /// <summary>The font the rows use — they declare none.</summary>
@@ -41,7 +41,7 @@ public sealed class QuestPass(UiCanvas ui, QuestPane? pane = null) : IUiPass
                 ui.Icon(icon, px + slot.Pos[0], py + slot.Pos[1], slot.Size[0], slot.Size[1]);
             if (r.Text.Length == 0 || pane.Element($"questtext{row}") is not { Size.Length: > 1, Pos.Length: > 1 } box)
                 continue;
-            // `textboxflags=0x07`: centred both ways, and a line wider than the box is broken
+            // `textboxflags=0x07`: centered both ways, and a line wider than the box is broken
             // between words — into a box one item tall, so a long name spills past it.
             var lines = ConversationPane.Wrap(Font, r.Text, box.Size[0]);
             for (int i = 0; i < lines.Count; i++)

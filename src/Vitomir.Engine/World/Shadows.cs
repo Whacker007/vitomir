@@ -35,7 +35,7 @@ namespace Vitomir.Engine.World;
 /// frame), 4 <i>Full texture (HW)</i> and 5 <i>Full poly</i> — the console's own names for them.
 /// 4 and 5 are named and never drawn: the shadow draw draws nothing for them.
 /// </param>
-/// <param name="Detail">The level of detail of the model the full silhouette is drawn from. **Not used by Vitomir**, which draws the silhouette from the whole model.</param>
+/// <param name="Detail">The level of detail of the model the full silhouette is drawn from. <b>Not used by Vitomir</b>, which draws the silhouette from the whole model.</param>
 /// <param name="Height">How far the surface search reaches, as a multiple of the caster's height.</param>
 /// <param name="MaxDist">No shadow for a thing farther than this from the eye.</param>
 /// <param name="FullDist">Beyond this a full-texture shadow is drawn as the rough one.</param>
@@ -61,7 +61,7 @@ public readonly record struct ShadowSettings(int Mode, float Detail, float Heigh
 
 /// <summary>
 /// What the console has set of the shadow settings: <c>shadow mode detail height full far</c>
-/// and <c>numshadows n</c> write the live globals straight. **Ours:** 1.1 keeps
+/// and <c>numshadows n</c> write the live globals straight. <b>Vitomir's own:</b> 1.1 keeps
 /// them until the render options are applied again; here they last until the game ends.
 /// </summary>
 public static class ShadowConsole
@@ -101,7 +101,7 @@ public enum ShadowKind
 /// <summary>
 /// One piece of a shadow: the shadow's shape clipped to one level surface, lying 0.3 in front of it,
 /// with its texture coordinates and a shade (0–255) at each point — what the shadow draw hands the renderer
-/// entry with mode 30 and colours (shade, shade, shade, 255).
+/// entry with mode 30 and colors (shade, shade, shade, 255).
 /// </summary>
 public sealed class ShadowPoly
 {
@@ -110,7 +110,7 @@ public sealed class ShadowPoly
     public float[] Shade { get; init; } = [];
     public ShadowTexture Texture { get; init; }
     /// <summary>For <see cref="ShadowTexture.Bitmap"/>: which of <see cref="Shadows.Bitmaps"/>.</summary>
-    public int Bitmap { get; init; }
+    public int Bitmap { get; internal set; }
     public int Sector { get; init; }
     public int Surface { get; init; }
 }
@@ -119,12 +119,12 @@ public sealed class ShadowPoly
 public readonly record struct ShadowHit(int Sector, int Surface, Vector3 Foot, float Distance);
 
 /// <summary>
-/// **The shadows of one place, worked out once a frame.** For every thing drawn (the thing draw, after its
+/// The shadows of one place, worked out once a frame. For every thing drawn (the thing draw, after its
 /// model): with <c>maxThingShadows</c> not 0, the budget is reset  and
 /// the thing's shadow is cast from its lights — the ones the thing-light picker chose for it
 /// (<see cref="ModelLight.Pick"/>, sorted: every light that is not a sun, strongest first, then the
 /// suns), one at a time, until <c>maxThingShadows</c> of them have answered "done" or the lights run
-/// out; or, when the picker chose none, **once from a light made up for it**
+/// out; or, when the picker chose none, <b>once from a light made up for it</b>
 /// (<see cref="Invented"/>). A light answers "done" (the shadow draw returns 1) for everything but a shadow
 /// too faint to draw — so a thing out of range, or one whose mode draws nothing, uses its turn up.
 /// </summary>
@@ -179,7 +179,7 @@ public sealed class Shadows
     /// Whether a sector was drawn this frame — the portal walk's answer (<see cref="PortalView.Sees"/>)
     /// — or null for every sector. 1.1 casts no shadow for a thing whose sector was not drawn
     /// (the sector's stamp against the frame's), lays none on a surface not drawn
-    /// and floods into no sector not drawn. **Ours:** a surface counts as drawn
+    /// and floods into no sector not drawn. <b>Vitomir's own:</b> a surface counts as drawn
     /// when its sector was.
     /// </summary>
     public Func<int, bool>? SectorDrawn { get; set; }
@@ -194,7 +194,7 @@ public sealed class Shadows
     /// This frame's full-shadow pictures, <see cref="BitmapSize"/> square, a byte a texel (255 where
     /// the silhouette is, 0 elsewhere), the first <see cref="BitmapCount"/> in use. 1.1 has one
     /// picture and draws each caster's pieces as soon as it has drawn its silhouette into it; a
-    /// frame drawn all at once needs one a caster (**ours**).
+    /// frame drawn all at once needs one a caster (<b>Vitomir's own</b>).
     /// </summary>
     public List<byte[]> Bitmaps { get; } = [];
     public int BitmapCount { get; private set; }
@@ -202,26 +202,73 @@ public sealed class Shadows
     /// <summary>How many shadows were cast (a light that drew something) last frame, for the diagnostics.</summary>
     public int Cast { get; private set; }
 
-    /// <summary>The shade the current thing's shadows have laid down so far.</summary>
-    public float Spent { get; private set; }
+    /// <summary>
+    /// The shade the current thing's shadows have laid down so far — the thing worked out by the
+    /// one-at-a-time calls (<see cref="ThingShadows(NilLevel, WorldThing, ReadOnlySpan{PickedLight}, Vector3, IShadowModel?)"/>,
+    /// <see cref="One(NilLevel, WorldThing, in PickedLight, Vector3, IShadowModel?)"/>).
+    /// </summary>
+    public float Spent => own.Spent;
+
+    /// <summary>
+    /// From this many casting things in a frame on, their shadows are worked out side by side
+    /// (<see cref="Workers"/>); below it one after another, which costs less than handing them out.
+    /// </summary>
+    public const int ParallelFrom = 8;
 
     readonly ModelLightPicker picker = new();
-    readonly List<ShadowHit> hits = [];
     readonly Dictionary<int, AnimatedThing> animated = [];
     readonly MeshSilhouette silhouette = new();
-    readonly Scratch scratch = new();
     readonly List<Picture> pending = [];
-    bool deferring;
+    /// <summary>The room the one-at-a-time calls work in.</summary>
+    readonly Caster own = new();
+    /// <summary>A frame's casters, one a casting thing, kept from frame to frame.</summary>
+    readonly List<Caster> casters = [];
     bool mirrorFrame;
 
-    /// <summary>A full shadow's picture still to be drawn this frame.</summary>
-    readonly record struct Picture(IShadowModel Model, int Bitmap, Matrix4x4 Light, float Width, float Tall, float Radius);
+    /// <summary>A full shadow's picture still to be drawn this frame, and whose (the thing's index in the frame's things; −1 for none).</summary>
+    readonly record struct Picture(IShadowModel Model, int Bitmap, Matrix4x4 Light, float Width, float Tall, float Radius, int Thing = -1);
+
+    /// <summary>
+    /// The pictures drawn by the renderer (Vitomir's own, 2.0): with this on, a frame's full-shadow pictures whose model can say where its
+    /// triangles go (<see cref="IShadowModel.ToCell"/>) are not worked out here; each is put in <see cref="Silhouettes"/> for the
+    /// renderer to draw from the world's own vertices, and its bitmap is left as it was. The pieces, their numbers and everything
+    /// else are as before. Off, every picture is the CPU's (the one-at-a-time calls' always are).
+    /// </summary>
+    public bool GpuPictures { get; set; }
+
+    /// <summary>This frame's pictures for the renderer to draw (<see cref="GpuPictures"/>).</summary>
+    public List<ClassicSilhouette> Silhouettes { get; } = [];
+
+    /// <summary>
+    /// One caster's room (Vitomir's own): its surface search, the pieces and pictures its shadows make
+    /// (the pictures numbered from 0 within the thing until the frame gives them theirs), and its
+    /// budget and count. A thing's shadows read the level, the settings and the frame's drawn
+    /// sectors and write only here, so a frame's things can be worked out side by side and then
+    /// put into the frame one after another in their own order — the same pieces, numbers and
+    /// pictures as working them out in turn.
+    /// </summary>
+    sealed class Caster
+    {
+        public readonly List<ShadowHit> Hits = [];
+        public readonly HashSet<int> Seen = [];
+        public readonly Scratch Scratch = new();
+        public readonly List<ShadowPoly> Polys = [];
+        public readonly List<Picture> Pictures = [];
+        public float Spent;
+        public int Cast;
+        /// <summary>The frame's thing to work out: it, its index in the frame's things, its model and the lights picked for it.</summary>
+        public WorldThing? Thing;
+        public int Index = -1;
+        public IShadowModel? Model;
+        public PickedLight[] Lights = new PickedLight[8];
+        public int LightCount;
+    }
 
     /// <summary>
     /// One frame: every drawn thing's shadows. <paramref name="drawn"/> is what the mesh's thing
     /// indices resolve against (<see cref="Location.Drawn"/>); <paramref name="eye"/> is the camera.
-    /// Call after the animating things have been posed for this frame. **Ours:** a thing is picked
-    /// lights as prelit when its model flags say <c>PRE LIT</c>, whether or not it has baked colours;
+    /// Call after the animating things have been posed for this frame. <b>Vitomir's own:</b> a thing is picked
+    /// lights as prelit when its model flags say <c>PRE LIT</c>, whether or not it has baked colors;
     /// and a thing of type 3, which the thing draw gives no picking of its own (its shadow reads the last
     /// thing's count), is picked for like any other.
     ///
@@ -236,6 +283,7 @@ public sealed class Shadows
     {
         Polys.Clear();
         pending.Clear();
+        Silhouettes.Clear();
         mirrorFrame = mirror;
         BitmapCount = 0;
         Cast = 0;
@@ -243,9 +291,11 @@ public sealed class Shadows
         animated.Clear();
         if (mesh is not null)
         {
-            int count = mesh.Animated.Count;
-            for (int i = 0; i < count; i++) animated[mesh.Animated[i].Thing] = mesh.Animated[i];
+            int moving = mesh.Animated.Count;
+            for (int i = 0; i < moving; i++) animated[mesh.Animated[i].Thing] = mesh.Animated[i];
         }
+        // First, in the things' order, what each casts from: the lights picked for it and its model.
+        int count = 0;
         for (int i = 0; i < drawn.Count; i++)
         {
             var thing = drawn[i];
@@ -256,16 +306,61 @@ public sealed class Shadows
             if (SectorDrawn is { } drawnHere && !drawnHere((int)thing.Sector)) continue;
             ModelLight.Pick(picker, MaxLights, thing, level, place.Styles, place.Lights,
                             prelit: (thing.ModelFlags & ModelLight.PreLit) != 0);
-            IShadowModel? model = mesh is null ? null : silhouette.For(place, mesh, i, thing, animated.GetValueOrDefault(i));
-            deferring = true;
-            ThingShadows(level, thing, picker.Lights, eye, model);
-            deferring = false;
+            if (count == casters.Count) casters.Add(new Caster());
+            var c = casters[count++];
+            c.Thing = thing;
+            c.Index = i;
+            c.Model = mesh is null ? null : silhouette.For(place, mesh, i, thing, animated.GetValueOrDefault(i));
+            var lights = picker.Lights;
+            if (c.Lights.Length < lights.Length) c.Lights = new PickedLight[Math.Max(lights.Length, c.Lights.Length * 2)];
+            lights.CopyTo(c.Lights);
+            c.LightCount = lights.Length;
+        }
+        // Then each thing's shadows, each in its own room — side by side when there are enough.
+        if (count >= ParallelFrom) Parallel.For(0, count, Workers.Options, k => Work(casters[k], level, eye));
+        else for (int k = 0; k < count; k++) Work(casters[k], level, eye);
+        // Then into the frame in the things' order, as 1.1 lays them one after another.
+        for (int k = 0; k < count; k++)
+        {
+            Take(casters[k], draw: false);
+            casters[k].Thing = null;
+            casters[k].Index = -1;
+            casters[k].Model = null;
         }
         // The pictures, each on its own: 1.1 draws one and lays it before drawing the next; they do
         // not touch one another, so here they are drawn side by side once the frame's pieces are known.
-        if (pending.Count > 1) Parallel.ForEach(pending, j => j.Model.Draw(Bitmaps[j.Bitmap], j.Light, j.Width, j.Tall, j.Radius));
+        if (pending.Count > 1) Parallel.ForEach(pending, Workers.Options, j => j.Model.Draw(Bitmaps[j.Bitmap], j.Light, j.Width, j.Tall, j.Radius));
         else foreach (var j in pending) j.Model.Draw(Bitmaps[j.Bitmap], j.Light, j.Width, j.Tall, j.Radius);
         pending.Clear();
+    }
+
+    void Work(Caster c, NilLevel level, Vector3 eye) => ThingShadows(c, level, c.Thing!, c.Lights.AsSpan(0, c.LightCount), eye, c.Model);
+
+    /// <summary>
+    /// A caster's work into the frame's: its pictures given the frame's next numbers (and drawn now
+    /// when <paramref name="draw"/>, else left for the frame's end), its pieces of picture moved on by
+    /// the number its first picture got, and added after the frame's, and its count added in.
+    /// </summary>
+    void Take(Caster c, bool draw)
+    {
+        int first = BitmapCount;
+        foreach (var p in c.Pictures)
+        {
+            int bitmap = NextBitmap();
+            if (draw) p.Model.Draw(Bitmaps[bitmap], p.Light, p.Width, p.Tall, p.Radius);
+            else if (GpuPictures && p.Thing >= 0 && p.Model.ToCell(p.Light, p.Width, p.Tall, p.Radius) is { } toCell)
+                Silhouettes.Add(new ClassicSilhouette(bitmap, p.Thing, toCell));
+            else pending.Add(p with { Bitmap = bitmap });
+        }
+        foreach (var poly in c.Polys)
+        {
+            if (poly.Texture == ShadowTexture.Bitmap) poly.Bitmap += first;
+            Polys.Add(poly);
+        }
+        Cast += c.Cast;
+        c.Pictures.Clear();
+        c.Polys.Clear();
+        c.Cast = 0;
     }
 
     /// <summary>The ordinary pass's frame (<see cref="Frame(Location, SceneMesh?, IReadOnlyList{WorldThing}, Vector3, bool)"/>).</summary>
@@ -281,7 +376,7 @@ public sealed class Shadows
     public Func<WorldThing, bool>? Unseen { get; set; }
 
     /// <summary>
-    /// Whether the thing draw reaches the shadow for a thing: it is in the world and drawn (not
+    /// Returns whether the thing draw reaches the shadow for a thing: it is in the world and drawn (not
     /// <c>DON'T RENDER</c>, not <c>REFLECTION ONLY</c> in the ordinary pass), and it is not one of the
     /// things kept back for the sorted pass — <c>SORT RENDER</c> (0x40) or a model alpha under 1
     /// (alpha <c>&lt; 1.0</c>), a fading ghost's for one — which cast none. Whether it
@@ -307,21 +402,27 @@ public sealed class Shadows
     /// </summary>
     public void ThingShadows(NilLevel level, WorldThing thing, ReadOnlySpan<PickedLight> lights, Vector3 eye, IShadowModel? model = null)
     {
+        ThingShadows(own, level, thing, lights, eye, model);
+        Take(own, draw: true);
+    }
+
+    void ThingShadows(Caster c, NilLevel level, WorldThing thing, ReadOnlySpan<PickedLight> lights, Vector3 eye, IShadowModel? model)
+    {
         if (Settings.PerThing == 0) return;
-        Spent = 0f;
+        c.Spent = 0f;
         int most = Math.Min(Settings.PerThing, lights.Length);
         if (most == 0)
         {
-            One(level, thing, Invented(thing.Position), eye, model);
+            One(c, level, thing, Invented(thing.Position), eye, model);
             return;
         }
         int done = 0;
         for (int i = 0; i < lights.Length && done < most; i++)
-            if (One(level, thing, lights[i], eye, model)) done++;
+            if (One(c, level, thing, lights[i], eye, model)) done++;
     }
 
     /// <summary>
-    /// **The light the thing draw makes up** for a thing the picker found none for: a white point light of
+    /// The light the thing draw makes up for a thing the picker found none for: a white point light of
     /// intensity 400 and range 350, falloff 1, at the thing offset by (−50, +50, +100). It is only
     /// ever handed to the shadow; it lights nothing.
     /// </summary>
@@ -329,7 +430,7 @@ public sealed class Shadows
         new(0, new Vector3(255f), at + InventedOffset, Vector3.Zero, 400f, 1f, InventedRange, 0f, 0, "invented");
 
     /// <summary>
-    /// What the shadow draw draws for a thing with these render flags under a mode: a <c>FULL SHADOW</c>
+    /// Returns what the shadow draw draws for a thing with these render flags under a mode: a <c>FULL SHADOW</c>
     /// thing asks for 5 and a <c>DROP SHADOW</c> one for 2; then mode 1 makes every one a blob,
     /// mode 2 every one rough, mode 3 turns a full one's 5 into 3 and mode 4 into 4; any other mode
     /// leaves it as asked. Mode 0 or neither flag: nothing.
@@ -361,7 +462,7 @@ public sealed class Shadows
     }
 
     /// <summary>
-    /// How tall a thing counts as: its height for a cylinder, else its radius field (read
+    /// Returns how tall a thing counts as: its height for a cylinder, else its radius field (read
     /// whatever the body — <c>collide == 2 ? height: radius</c>).
     /// </summary>
     public static float Tall(WorldThing thing) => thing.Collide == CollideShape.Cylinder ? thing.Height : thing.Radius;
@@ -407,11 +508,18 @@ public sealed class Shadows
     }
 
     /// <summary>
-    /// **The shadow draw**: the shadow a thing casts from one light. True when it is done with — drawn, or
+    /// The shadow draw: the shadow a thing casts from one light. True when it is done with — drawn, or
     /// nothing to draw — and false only when the shadow was too faint, which sends the thing draw on to the
     /// thing's next light. The budget grows by the shade of every cast shadow that found a surface.
     /// </summary>
     public bool One(NilLevel level, WorldThing thing, in PickedLight light, Vector3 eye, IShadowModel? model = null)
+    {
+        bool done = One(own, level, thing, light, eye, model);
+        Take(own, draw: true);
+        return done;
+    }
+
+    bool One(Caster c, NilLevel level, WorldThing thing, in PickedLight light, Vector3 eye, IShadowModel? model)
     {
         var kind = Kind(thing.RenderFlags, Settings.Mode);
         if (kind == ShadowKind.None) return true;
@@ -421,20 +529,21 @@ public sealed class Shadows
         if (thing.Sector < 0 || thing.Sector >= level.Sectors.Length) return true;
         if (SectorDrawn is { } drawn && !drawn((int)thing.Sector)) return true;
         var from = From(thing, light);
-        if (kind == ShadowKind.Blob) { Blob(level, thing); return true; }
+        if (kind == ShadowKind.Blob) { Blob(c, level, thing); return true; }
         if (kind is ShadowKind.FullHardware or ShadowKind.FullPoly) return true;
         if (kind == ShadowKind.Full && model is null) return true;          // No model, no shadow
 
         var dir = thing.Position - from;
         float distance = dir.Length();
         if (distance != 0f) dir /= distance;
-        float shade = Shade(thing, light, distance, Spent);
+        float shade = Shade(thing, light, distance, c.Spent);
         if (shade < Faintest) return false;
         float near = shade * FarShare;
         var centre = thing.Position + new Vector3(0f, 0f, Lift);
         float tall = Tall(thing);
+        var hits = c.Hits;
         hits.Clear();
-        FindSurfaces(level, (int)thing.Sector, centre, dir, Settings.Height * tall, hits, SectorDrawn, mirrorFrame ? NilGroup.FlagReflect : 0u);
+        Find(level, (int)thing.Sector, centre, dir, Settings.Height * tall, hits, c.Seen, SectorDrawn, mirrorFrame ? NilGroup.FlagReflect : 0u);
         if (hits.Count == 0) return true;
 
         var frame = BeamEmitter.Basis(dir);
@@ -465,17 +574,47 @@ public sealed class Shadows
             uvs[0] = new(0f, 0f); uvs[1] = new(0f, 1f); uvs[2] = new(1f, 1f); uvs[3] = new(1f, 0f);
             shades[0] = near; shades[1] = shade; shades[2] = shade; shades[3] = near;
             texture = ShadowTexture.Bitmap;
-            bitmap = NextBitmap();
-            if (deferring) pending.Add(new Picture(model!, bitmap, frame, w, t, r));
-            else model!.Draw(Bitmaps[bitmap], frame, w, t, r);
+            bitmap = c.Pictures.Count;                  // the thing's own number, until the frame gives its
+            c.Pictures.Add(new Picture(model!, bitmap, frame, w, t, r, c.Index));
         }
         for (int i = 0; i < 4; i++) corners[i] = Vector3.Transform(corners[i], frame);
+        var (mid, across) = Beam(corners);
+        NilSector? sector = null;
+        Faces? faces = null;
         foreach (var hit in hits)
-            if (Lay(level, hit, dir, corners, uvs, shades, texture, bitmap, scratch) is { } poly) Polys.Add(poly);
-        Spent += shade;
-        Cast++;
+        {
+            var s = level.Sectors[hit.Sector];
+            if (!ReferenceEquals(s, sector)) { sector = s; faces = Faces.Of(s); }
+            if (faces!.Misses(hit.Surface, mid, dir, across)) continue;     // Lay's answer, given sooner
+            if (Lay(faces, s, hit, dir, corners, uvs, shades, texture, bitmap, c.Scratch) is { } poly) c.Polys.Add(poly);
+        }
+        c.Spent += shade;
+        c.Cast++;
         return true;
     }
+
+    /// <summary>
+    /// The beam a shadow's rectangle is carried down (Vitomir's own, in method): its middle (halfway between
+    /// two opposite corners) and the farthest any corner is from it. The rectangle stands across the
+    /// beam's way, so wherever <see cref="Lay"/> carries its corners lies within that distance of the
+    /// line from the middle on along the beam.
+    /// </summary>
+    public static (Vector3 Mid, float Across) Beam(ReadOnlySpan<Vector3> corners)
+    {
+        var mid = (corners[0] + corners[2]) * 0.5f;
+        float across = 0f;
+        for (int i = 0; i < 4; i++) across = MathF.Max(across, Vector3.Distance(corners[i], mid));
+        return (mid, across);
+    }
+
+    /// <summary>
+    /// A surface the beam misses by a clear way (Vitomir's own, in method): the ball round the surface's
+    /// corners lies farther from the beam (<see cref="Beam"/>) than the beam's own width, by a margin
+    /// far past any rounding — so the rectangle carried onto its plane cannot touch its polygon, and
+    /// <see cref="Lay"/> would answer nothing. The shadow draw asks this first and skips the laying.
+    /// </summary>
+    public static bool Misses(NilLevel level, ShadowHit hit, Vector3 mid, Vector3 dir, float across) =>
+        Faces.Of(level.Sectors[hit.Sector]).Misses(hit.Surface, mid, dir, across);
 
     int NextBitmap()
     {
@@ -484,15 +623,21 @@ public sealed class Shadows
     }
 
     /// <summary>
-    /// **Mode 1, the blob**: no light at all. A circle 1.25 radii across, 4 above
+    /// Mode 1, the blob: no light at all. A circle 1.25 radii across, 4 above
     /// the thing's position, laid on every level surface that sphere touches (the sphere's surface query, as the light
     /// blobs find theirs, <see cref="Explosions.DynamicLights.Gather"/>): a square the width of the
     /// circle the sphere cuts in the plane, clipped to the polygon, at full white, with
     /// <c>shadowblob</c>, only on a surface whose plane the sphere's walk down its sector's tree
-    /// marks (<see cref="SphereTree"/>, none on a Detail surface). The budget is not touched. **Ours in method:** the flag 0x40 the query is
+    /// marks (<see cref="SphereTree"/>, none on a Detail surface). The budget is not touched. <b>Vitomir's in method:</b> the flag 0x40 the query is
     /// given is not read; the surfaces are found as <see cref="Explosions.DynamicLights.Gather"/> finds them.
     /// </summary>
     public void Blob(NilLevel level, WorldThing thing)
+    {
+        Blob(own, level, thing);
+        Take(own, draw: true);
+    }
+
+    void Blob(Caster into, NilLevel level, WorldThing thing)
     {
         float r = Wide(thing) * BlobScale;
         if (!(r > 0f)) return;
@@ -529,7 +674,7 @@ public sealed class Shadows
                 var world = new Vector3[n];
                 var shade = new float[n];
                 for (int i = 0; i < n; i++) { world[i] = Vector3.Transform(new Vector3(pts[i].X, y, pts[i].Z), onto); shade[i] = Full; }
-                Polys.Add(new ShadowPoly { Points = world, Uvs = uvs[..n], Shade = shade, Texture = ShadowTexture.Blob, Sector = si, Surface = fi });
+                into.Polys.Add(new ShadowPoly { Points = world, Uvs = uvs[..n], Shade = shade, Texture = ShadowTexture.Blob, Sector = si, Surface = fi });
             }
         }
     }
@@ -562,32 +707,37 @@ public sealed class Shadows
     }
 
     /// <summary>
-    /// **The surfaces a shadow falls on — the shadow's surface search.** From the thing's sector, every level
+    /// The surfaces a shadow falls on — the shadow's surface search. From the thing's sector, every level
     /// surface drawn this frame (the surface's stamp against the frame's — here a surface
     /// not <c>nodraw</c>, which is never drawn, in a sector <paramref name="drawn"/> says was; every
     /// sector when it is null) that
     /// <list type="bullet">
     /// <item>faces against the beam (its normal · <paramref name="dir"/> ≤ 0),</item>
     /// <item>has <paramref name="centre"/> in front of its plane by no more than <paramref name="radius"/>,</item>
-    /// <item>and has the centre's foot on the plane inside the polygon or no more than the radius
+    /// <item>and has the center's foot on the plane inside the polygon or no more than the radius
     /// outside each of its edges — measured on the two axes the plane's normal leaves when its
     /// largest one is dropped (so on a slope the allowance is the flattened one), the polygon wound
     /// counter-clockwise seen from the front (by the engine's axis table);</item>
     /// </list>
-    /// then on through each portal of the sector into a neighbour not yet searched and drawn this
-    /// frame, whose portal plane the centre is in front of by less than the radius — depth first, in
-    /// portal order. At most <see cref="MaxSurfaces"/>. Answers how many it found.
+    /// then on through each portal of the sector into a neighbor not yet searched and drawn this
+    /// frame, whose portal plane the center is in front of by less than the radius — depth first, in
+    /// portal order. At most <see cref="MaxSurfaces"/>. Returns how many it found.
     /// <paramref name="skipGroups"/>: group flags whose surfaces are not drawn in this pass besides
     /// <c>nodraw</c> — the mirror's frame leaves out the Reflect groups, which the renderer does not
-    /// draw in the mirror (**ours in reading**: that an undrawn Reflect surface is not stamped
+    /// draw in the mirror (<b>Vitomir's in reading</b>: that an undrawn Reflect surface is not stamped
     /// drawn is inferred, not read in the renderer).
     /// </summary>
     public static int FindSurfaces(NilLevel level, int sector, Vector3 centre, Vector3 dir, float radius, List<ShadowHit> into,
-                                   Func<int, bool>? drawn = null, uint skipGroups = 0)
+                                   Func<int, bool>? drawn = null, uint skipGroups = 0) =>
+        Find(level, sector, centre, dir, radius, into, new HashSet<int>(), drawn, skipGroups);
+
+    /// <summary><see cref="FindSurfaces"/> with the searched sectors kept in <paramref name="seen"/> (cleared first).</summary>
+    static int Find(NilLevel level, int sector, Vector3 centre, Vector3 dir, float radius, List<ShadowHit> into, HashSet<int> seen,
+                    Func<int, bool>? drawn, uint skipGroups)
     {
         if (!(radius > 0f) || sector < 0 || sector >= level.Sectors.Length) return 0;
         int before = into.Count;
-        var seen = new HashSet<int>();
+        seen.Clear();
         Search(level, sector, centre, dir, radius, into, seen, drawn, skipGroups | NilGroup.FlagNodraw);
         return into.Count - before;
     }
@@ -598,18 +748,19 @@ public sealed class Shadows
         seen.Add(si);
         var s = level.Sectors[si];
         int count = drawn is null || drawn(si) ? s.Surfaces.Length : 0;
+        // The sector's surfaces as the search reads them (Faces): the same tests on the same numbers.
+        var faces = count == 0 ? null : Faces.Of(s);
         for (int fi = 0; fi < count; fi++)
         {
             if (into.Count >= MaxSurfaces) return;
-            var surface = s.Surfaces[fi];
-            if (surface.NumVerts < 3 || (s.Groups[surface.Group].SurfaceFlags & skipGroups) != 0) continue;
-            var plane = s.SurfacePlanes[surface.Plane];
+            if ((faces!.Flags[fi] & skipGroups) != 0) continue;      // also every surface of fewer than three corners
+            var plane = faces.Planes[fi];
             var n = plane.Normal;
             if (Vector3.Dot(n, dir) > 0f) continue;
             float d = Vector3.Dot(c, n) - plane.Dist;
             if (!(d <= radius) || !(d >= 0f)) continue;
             var foot = c - d * n;
-            if (!Within(s, surface, n, foot, radius)) continue;
+            if (!faces.Within(fi, foot, radius)) continue;
             into.Add(new ShadowHit(si, fi, foot, d));
         }
         foreach (var portal in s.Portals)
@@ -633,10 +784,7 @@ public sealed class Shadows
     /// </summary>
     public static bool Within(NilSector s, NilSurface surface, Vector3 n, Vector3 p, float radius)
     {
-        float ax = MathF.Abs(n.X), ay = MathF.Abs(n.Y), az = MathF.Abs(n.Z);
-        int drop = ax <= ay ? (ay <= az ? 2 : 1) : (ax <= az ? 2 : 0);
-        (int a, int b) = drop switch { 0 => (2, 1), 1 => (0, 2), _ => (1, 0) };
-        if (!(Get(n, drop) > 0f)) (a, b) = (b, a);
+        var (a, b) = Axes(n);
         int count = surface.NumVerts;
         for (int i = 0; i < count; i++)
         {
@@ -655,6 +803,137 @@ public sealed class Shadows
 
     static float Get(Vector3 v, int axis) => axis switch { 0 => v.X, 1 => v.Y, _ => v.Z };
 
+    /// <summary>The search's two axes for a plane's normal (<see cref="Within"/>).</summary>
+    static (int A, int B) Axes(Vector3 n)
+    {
+        float ax = MathF.Abs(n.X), ay = MathF.Abs(n.Y), az = MathF.Abs(n.Z);
+        int drop = ax <= ay ? (ay <= az ? 2 : 1) : (ax <= az ? 2 : 0);
+        (int a, int b) = drop switch { 0 => (2, 1), 1 => (0, 2), _ => (1, 0) };
+        if (!(Get(n, drop) > 0f)) (a, b) = (b, a);
+        return (a, b);
+    }
+
+    /// <summary>
+    /// A sector's surfaces laid out for the shadow search (Vitomir's own, in method): each surface's plane
+    /// and group flags side by side, and its outline already taken onto the two axes the search
+    /// measures it on (<see cref="Within"/>), with each edge, and the edge made a unit, worked out —
+    /// the numbers the search would work out every time, worked out once, by the same steps, so its
+    /// answers are the same. Made the first time a search reaches the sector, and kept with it.
+    /// </summary>
+    sealed class Faces
+    {
+        static readonly System.Runtime.CompilerServices.ConditionalWeakTable<NilSector, Faces> made = new();
+
+        /// <summary>A surface's plane (the default for one of fewer than three corners).</summary>
+        public readonly NilPlane[] Planes;
+        /// <summary>A surface's group flags; every bit for one of fewer than three corners, which the search passes over.</summary>
+        public readonly uint[] Flags;
+        /// <summary>Into a surface's plane's own frame (<see cref="Lay"/>'s: the transpose of the frame built on its normal).</summary>
+        public readonly Matrix4x4[] Back;
+        /// <summary>A surface's outline's box in that frame, on X and Z: (lowest X, highest X, lowest Z, highest Z).</summary>
+        public readonly Vector4[] Box;
+        /// <summary>A ball round a surface's corners: the corners' average, and the farthest corner from it.</summary>
+        readonly Vector4[] ball;
+        readonly int[] first;
+        readonly byte[] axisA, axisB;
+        readonly Edge[] edges;
+        readonly Vector3[] outline;
+
+        /// <summary>An edge from v: v on the two axes, the edge, and the edge made a unit (as it is when its length is 0).</summary>
+        readonly record struct Edge(float Va, float Vb, float Ea, float Eb, float Ua, float Ub);
+
+        public static Faces Of(NilSector s) => made.GetValue(s, static s => new Faces(s));
+
+        Faces(NilSector s)
+        {
+            int count = s.Surfaces.Length, total = 0;
+            foreach (var surface in s.Surfaces) if (surface.NumVerts >= 3) total += surface.NumVerts;
+            Planes = new NilPlane[count];
+            Flags = new uint[count];
+            Back = new Matrix4x4[count];
+            Box = new Vector4[count];
+            ball = new Vector4[count];
+            outline = new Vector3[total];
+            first = new int[count + 1];
+            axisA = new byte[count];
+            axisB = new byte[count];
+            edges = new Edge[total];
+            int k = 0;
+            for (int fi = 0; fi < count; fi++)
+            {
+                first[fi] = k;
+                var surface = s.Surfaces[fi];
+                if (surface.NumVerts < 3) { Flags[fi] = uint.MaxValue; continue; }
+                Flags[fi] = s.Groups[surface.Group].SurfaceFlags;
+                var plane = s.SurfacePlanes[surface.Plane];
+                Planes[fi] = plane;
+                var (a, b) = Axes(plane.Normal);
+                axisA[fi] = (byte)a;
+                axisB[fi] = (byte)b;
+                var back = Matrix4x4.Transpose(BeamEmitter.Basis(plane.Normal));
+                Back[fi] = back;
+                float qx0 = float.MaxValue, qx1 = float.MinValue, qz0 = float.MaxValue, qz1 = float.MinValue;
+                int corners = surface.NumVerts;
+                for (int i = 0; i < corners; i++)
+                {
+                    var v = s.Vertices[s.SectorVertices[surface.FirstVertex + i].Vertex];
+                    var w = s.Vertices[s.SectorVertices[surface.FirstVertex + (i + 1) % corners].Vertex];
+                    float ea = Get(w, a) - Get(v, a), eb = Get(w, b) - Get(v, b);
+                    float ua = ea, ub = eb;
+                    float len = MathF.Sqrt(ea * ea + eb * eb);
+                    if (len != 0f) { ua /= len; ub /= len; }
+                    var q = Vector3.Transform(v, back);
+                    qx0 = MathF.Min(qx0, q.X); qx1 = MathF.Max(qx1, q.X); qz0 = MathF.Min(qz0, q.Z); qz1 = MathF.Max(qz1, q.Z);
+                    outline[k] = q;
+                    edges[k++] = new Edge(Get(v, a), Get(v, b), ea, eb, ua, ub);
+                }
+                Box[fi] = new Vector4(qx0, qx1, qz0, qz1);
+                var centre = Vector3.Zero;
+                for (int i = 0; i < corners; i++) centre += s.Vertices[s.SectorVertices[surface.FirstVertex + i].Vertex];
+                centre /= corners;
+                float reach = 0f;
+                for (int i = 0; i < corners; i++)
+                    reach = MathF.Max(reach, Vector3.Distance(centre, s.Vertices[s.SectorVertices[surface.FirstVertex + i].Vertex]));
+                ball[fi] = new Vector4(centre, reach);
+            }
+            first[count] = k;
+        }
+
+        /// <summary>
+        /// <see cref="Shadows.Misses"/>: the distance from the surface's ball's center to the line from
+        /// <paramref name="mid"/> on along <paramref name="dir"/> (to the middle itself for a center behind
+        /// it) beyond the ball's reach and the beam's width together, with a unit and a thousandth of
+        /// the sizes besides to spare.
+        /// </summary>
+        public bool Misses(int fi, Vector3 mid, Vector3 dir, float across)
+        {
+            var b = ball[fi];
+            var v = new Vector3(b.X, b.Y, b.Z) - mid;
+            float along = Vector3.Dot(v, dir);
+            float off = along > 0f ? Vector3.Cross(v, dir).Length() : v.Length();
+            float reach = b.W + across;
+            return off > reach + 1f + 0.001f * (reach + v.Length());
+        }
+
+        /// <summary>A surface's outline in its plane's frame (<see cref="Back"/>), corner by corner.</summary>
+        public ReadOnlySpan<Vector3> Outline(int fi) => outline.AsSpan(first[fi], first[fi + 1] - first[fi]);
+
+        /// <summary><see cref="Shadows.Within"/> for surface <paramref name="fi"/>.</summary>
+        public bool Within(int fi, Vector3 p, float radius)
+        {
+            float pa0 = Get(p, axisA[fi]), pb0 = Get(p, axisB[fi]);
+            for (int k = first[fi], end = first[fi + 1]; k < end; k++)
+            {
+                ref readonly var e = ref edges[k];
+                float pa = pa0 - e.Va, pb = pb0 - e.Vb;
+                float cross = e.Eb * pa - pb * e.Ea;
+                if (cross >= 0f) continue;
+                if (e.Ub * pa - pb * e.Ua < -radius) return false;
+            }
+            return true;
+        }
+    }
+
     /// <summary>
     /// A cast shadow's rectangle laid on one surface:
     /// each corner carried along the beam onto the plane — a corner already on it stays, one behind
@@ -662,19 +941,26 @@ public sealed class Shadows
     /// does not run into the plane — then, in the plane's own frame (built on its normal), clipped
     /// to the polygon on X and Z carrying texture coordinates and shade, every point put
     /// <see cref="Hover"/> in front of the plane and taken back into the world. Null when fewer than
-    /// three points are left.
+    /// three points are left, and for a surface of fewer than three corners (which the search never finds).
     /// </summary>
     public static ShadowPoly? Lay(NilLevel level, ShadowHit hit, Vector3 dir, ReadOnlySpan<Vector3> corners,
                                  ReadOnlySpan<Vector2> uvs, ReadOnlySpan<float> shades, ShadowTexture texture, int bitmap,
                                  Scratch? scratch = null)
     {
-        scratch ??= new Scratch();
         var s = level.Sectors[hit.Sector];
+        return Lay(Faces.Of(s), s, hit, dir, corners, uvs, shades, texture, bitmap, scratch);
+    }
+
+    static ShadowPoly? Lay(Faces faces, NilSector s, ShadowHit hit, Vector3 dir, ReadOnlySpan<Vector3> corners,
+                           ReadOnlySpan<Vector2> uvs, ReadOnlySpan<float> shades, ShadowTexture texture, int bitmap, Scratch? scratch)
+    {
+        scratch ??= new Scratch();
         var surface = s.Surfaces[hit.Surface];
-        var plane = s.SurfacePlanes[surface.Plane];
+        if (surface.NumVerts < 3) return null;
+        // The plane's frame, and the polygon in it with its box, as the sector's Faces keep them.
+        var plane = faces.Planes[hit.Surface];
         var n = plane.Normal;
-        var onto = BeamEmitter.Basis(n);
-        var back = Matrix4x4.Transpose(onto);
+        var back = faces.Back[hit.Surface];
         var pts = scratch.Points; var tex = scratch.Uvs; var shade = scratch.Shade;
         float into = -Vector3.Dot(dir, n);
         for (int i = 0; i < 4; i++)
@@ -695,25 +981,20 @@ public sealed class Shadows
             tex[i] = uvs[i];
             shade[i] = shades[i];
         }
-        // The surface's polygon in the plane's frame, in the scratch's own room (a frame tried
-        // hundreds of surfaces and made an array for each, most of them only to be turned away below).
-        int sides = surface.NumVerts;
-        if (scratch.Poly.Length < sides) scratch.Poly = new Vector3[sides];
-        var poly = scratch.Poly.AsSpan(0, sides);
-        for (int i = 0; i < sides; i++)
-            poly[i] = Vector3.Transform(s.Vertices[s.SectorVertices[surface.FirstVertex + i].Vertex], back);
-        // A rectangle whose box misses the polygon's on X or Z clips to nothing: said at once (ours,
+        var poly = faces.Outline(hit.Surface);
+        // A rectangle whose box misses the polygon's on X or Z clips to nothing: said at once (Vitomir's own,
         // the same answer the engine would give).
         float px0 = MathF.Min(MathF.Min(pts[0].X, pts[1].X), MathF.Min(pts[2].X, pts[3].X));
         float px1 = MathF.Max(MathF.Max(pts[0].X, pts[1].X), MathF.Max(pts[2].X, pts[3].X));
         float pz0 = MathF.Min(MathF.Min(pts[0].Z, pts[1].Z), MathF.Min(pts[2].Z, pts[3].Z));
         float pz1 = MathF.Max(MathF.Max(pts[0].Z, pts[1].Z), MathF.Max(pts[2].Z, pts[3].Z));
-        float qx0 = float.MaxValue, qx1 = float.MinValue, qz0 = float.MaxValue, qz1 = float.MinValue;
-        foreach (var q in poly) { qx0 = MathF.Min(qx0, q.X); qx1 = MathF.Max(qx1, q.X); qz0 = MathF.Min(qz0, q.Z); qz1 = MathF.Max(qz1, q.Z); }
+        var box = faces.Box[hit.Surface];
+        float qx0 = box.X, qx1 = box.Y, qz0 = box.Z, qz1 = box.W;
         if (px1 < qx0 || qx1 < px0 || pz1 < qz0 || qz1 < pz0) return null;
         int count = Clip(pts, tex, shade, 4, poly, scratch);
         if (count < 3) return null;
         float y = poly[0].Y + Hover;
+        var onto = Matrix4x4.Transpose(back);
         var world = new Vector3[count];
         for (int i = 0; i < count; i++) world[i] = Vector3.Transform(new Vector3(pts[i].X, y, pts[i].Z), onto);
         return new ShadowPoly
@@ -730,8 +1011,6 @@ public sealed class Shadows
         internal readonly Vector3[] Points = new Vector3[N], OutPoints = new Vector3[N];
         internal readonly Vector2[] Uvs = new Vector2[N], OutUvs = new Vector2[N];
         internal readonly float[] Shade = new float[N], OutShade = new float[N];
-        /// <summary>The surface's own polygon, grown to the largest one met.</summary>
-        internal Vector3[] Poly = new Vector3[32];
     }
 
     /// <summary>

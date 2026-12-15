@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 // JSON with comments, both ways. Reading is the framework's own reader told to skip comments and
-// allow trailing commas; writing is ours, because no serialiser writes a comment — so the save's
+// allow trailing commas; writing is Vitomir's own, because no serializer writes a comment — so the save's
 // explanations are generated here from the data, every time the file is written, and a comment a
 // person adds by hand is gone the next time the game saves (the header's `notes`
 // is the place for a person's own words).

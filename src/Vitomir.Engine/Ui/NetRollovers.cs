@@ -14,9 +14,9 @@ public static class NetRollovers
     public const string HeadHotspot = "sbHeadHotspot";
 
     /// <summary>
-    /// **The network status bar's portrait** (installed on `sbHeadHotspot`): the steered
-    /// character (a player's own character, or the host's steered one), **only when it is
-    /// a player's character** (type 7), in **mode 1** (the small box alone): its name (in a
+    /// The network status bar's portrait (installed on `sbHeadHotspot`): the steered
+    /// character (a player's own character, or the host's steered one), <b>only when it is
+    /// a player's character</b> (type 7), in <b>mode 1</b> (the small box alone): its name (in a
     /// network game a player's character's is its player's name, given at the join) and
     /// the party row's line (<see cref="IconRollover.PartyRow"/>: `UI_STATUSIND_ROLLOVERHUMAN` for a human,
     /// `UI_STATUSIND_ROLLOVERKINDRED` otherwise, each number truncated). Anybody else steered — the Storyteller's
@@ -35,7 +35,7 @@ public static class NetRollovers
     }
 
     /// <summary>
-    /// What a row of the Storyteller's object list names (the entry made for each template on the chronicle's
+    /// Returns what a row of the Storyteller's object list names (the entry made for each template on the chronicle's
     /// load): the template's description (template key 82, looked up in the string table — a key it does not
     /// have is shown as itself) when it has a non-empty one, else the template's own name.
     /// </summary>
@@ -49,9 +49,9 @@ public static class NetRollovers
     }
 
     /// <summary>
-    /// **The Storyteller's object list's hover** (the list's own rollover, run as the pointer comes onto it;
+    /// The Storyteller's object list's hover (the list's own rollover, run as the pointer comes onto it;
     /// and the list's hover hook, run as the hovered row changes): with a row hovered (the
-    /// row's entry), **mode 1** — the small box alone — with <see cref="TemplateLine"/> of its template; with none, the
+    /// row's entry), <b>mode 1</b> — the small box alone — with <see cref="TemplateLine"/> of its template; with none, the
     /// boxes taken down (here null). <paramref name="rows"/> are the list's templates, a row's data its
     /// index. Earlier, Vitomir's object pane described nothing on hover.
     /// </summary>

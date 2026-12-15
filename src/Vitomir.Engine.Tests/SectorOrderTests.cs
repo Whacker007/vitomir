@@ -5,7 +5,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The order of a sector's things**. The engine links a thing in at the head of its sector's
+/// The order of a sector's things. The engine links a thing in at the head of its sector's
 /// list, both when it is placed and when it crosses into a new sector,
 /// and the sphere query walks the list from the head — so the
 /// newest arrival is met first. It decides whose shout is heard last in a fight, and with it whom the

@@ -9,22 +9,22 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Rpg;
 
 /// <summary>
-/// **The refill.** When an item used from the quick-use belt is gone from it — used up and destroyed,
+/// The refill. When an item used from the quick-use belt is gone from it — used up and destroyed,
 /// or taken into the hand — and the options word's bit 0x20 is set, the first item in the pack
 /// (its belt flag `0x400`, in the character's own item order) whose
-/// **template name** (compared byte for byte) is the used one's is moved into the same
+/// <b>template name</b> (compared byte for byte) is the used one's is moved into the same
 /// belt cell (slot `0x200`, row 0), with the item's own `wear` foley (event
 /// 0x14 on the item), and the pack is redrawn for the character being steered.
 ///
-/// The callers take the refill only when the use answered **1**, which it does for three
-/// things and no others: a consumable whose last charge destroyed it (`item_flags` 1), a **thrown**
+/// The callers take the refill only when the use answered <b>1</b>, which it does for three
+/// things and no others: a consumable whose last charge destroyed it (`item_flags` 1), a <b>thrown</b>
 /// weapon put in the hand (its attack's flag 0x20), and a scroll made ready (type
 /// 11). A charge spent that leaves the item, spent or not, in its cell answers 0, and so does
 /// an ordinary weapon.
 /// </summary>
 public static class QuickRefill
 {
-    /// <summary>What the refill needs to know before the use: the belt cell and the template name, or (−1, "") off the belt.</summary>
+    /// <summary>Returns what the refill needs to know before the use: the belt cell and the template name, or (−1, "") off the belt.</summary>
     public static (int Cell, string Template) Before(Item item) =>
         item.Location == Slot.QuickUse ? (item.Cell.X, item.Name) : (-1, "");
 

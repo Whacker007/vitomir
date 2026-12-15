@@ -1,12 +1,13 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 using Vitomir.Engine.Diagnostics;
-using Vitomir.Render.Modern;
+using Vitomir.Platform.Render.Modern;
+using Vitomir.Render;
 
 namespace Vitomir.Render.Tests;
 
 /// <summary>
-/// The graphics quality presets on the CPU (ours; <see cref="ModernQualityPreset"/>, <see cref="ModernQualities"/>,
+/// The graphics quality presets on the CPU (Vitomir's own; <see cref="ModernQualityPreset"/>, <see cref="ModernQualities"/>,
 /// <see cref="CellLooks"/>): each setting that costs rises from low to ultra, medium is the renderer's own
 /// defaults, a look comes before a preset and a single option after it, the environment's streaming options
 /// override a preset's, the choice goes into <c>vitomir.ini</c> and comes back out leaving the file's other
@@ -115,18 +116,18 @@ public class ModernQualityTests
         try
         {
             File.WriteAllText(path, "; the player's own\n[options]\ngamma=1.2\n\n[window]\nfullscreen=off\n");
-            Assert.Null(ModernQualities.Read(IniFile.Read(path)));
-            ModernQualities.Write(path, ModernQuality.Ultra);
-            Assert.Equal(ModernQuality.Ultra, ModernQualities.Read(IniFile.Read(path)));
-            ModernQualities.Write(path, ModernQuality.Low);
+            Assert.Null(ModernQualities.Parse(CellLooks.KeptQuality(IniFile.Read(path))));
+            CellLooks.KeepQuality(path, ModernQuality.Ultra);
+            Assert.Equal(ModernQuality.Ultra, ModernQualities.Parse(CellLooks.KeptQuality(IniFile.Read(path))));
+            CellLooks.KeepQuality(path, ModernQuality.Low);
             var text = File.ReadAllText(path);
-            Assert.Equal(ModernQuality.Low, ModernQualities.Read(IniFile.Parse(text)));
+            Assert.Equal(ModernQuality.Low, ModernQualities.Parse(CellLooks.KeptQuality(IniFile.Parse(text))));
             Assert.Contains("; the player's own", text);
             Assert.Contains("gamma=1.2", text);
             Assert.Contains("fullscreen=off", text);
             Assert.Single(text.Split('\n'), l => l.StartsWith("quality", StringComparison.OrdinalIgnoreCase));
-            Assert.Null(ModernQualities.Read(IniFile.Parse("[modern]\nquality=auto\n")));
-            Assert.Equal(ModernQuality.High, ModernQualities.Read(IniFile.Parse("[Modern]\nQuality = HIGH\n")));
+            Assert.Null(ModernQualities.Parse(CellLooks.KeptQuality(IniFile.Parse("[modern]\nquality=auto\n"))));
+            Assert.Equal(ModernQuality.High, ModernQualities.Parse(CellLooks.KeptQuality(IniFile.Parse("[Modern]\nQuality = HIGH\n"))));
         }
         finally { File.Delete(path); }
     }
@@ -137,13 +138,13 @@ public class ModernQualityTests
         var ini = IniFile.Parse("[modern]\nquality=high\n");
         var none = IniFile.Parse("");
         const string laptop = "Intel(R) Iris(R) Xe Graphics", desktop = "NVIDIA GeForce RTX 4070";
-        Assert.Equal(ModernQuality.Ultra, ModernQualities.Resolve("ultra", ini, laptop, out _));
-        Assert.Equal(ModernQuality.High, ModernQualities.Resolve(null, ini, laptop, out _));
-        Assert.Equal(ModernQuality.Low, ModernQualities.Resolve(null, none, laptop, out var why));
+        Assert.Equal(ModernQuality.Ultra, ModernQualities.Resolve("ultra", CellLooks.KeptQuality(ini), laptop, out _));
+        Assert.Equal(ModernQuality.High, ModernQualities.Resolve(null, CellLooks.KeptQuality(ini), laptop, out _));
+        Assert.Equal(ModernQuality.Low, ModernQualities.Resolve(null, CellLooks.KeptQuality(none), laptop, out var why));
         Assert.Contains("integrated", why);
-        Assert.Equal(ModernQuality.Medium, ModernQualities.Resolve(null, none, desktop, out _));
-        Assert.Equal(ModernQuality.Medium, ModernQualities.Resolve(null, none, null, out _));
-        Assert.Equal(ModernQuality.Low, ModernQualities.Resolve("auto", ini, laptop, out _));      // auto: the GPU's, whatever the ini says
+        Assert.Equal(ModernQuality.Medium, ModernQualities.Resolve(null, CellLooks.KeptQuality(none), desktop, out _));
+        Assert.Equal(ModernQuality.Medium, ModernQualities.Resolve(null, CellLooks.KeptQuality(none), null, out _));
+        Assert.Equal(ModernQuality.Low, ModernQualities.Resolve("auto", CellLooks.KeptQuality(ini), laptop, out _));      // auto: the GPU's, whatever the ini says
         Assert.False(ModernQualities.Check("extreme"));
         Assert.True(ModernQualities.Check("Ultra") && ModernQualities.Check("auto") && ModernQualities.Check(null));
     }

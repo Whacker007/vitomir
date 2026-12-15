@@ -40,7 +40,7 @@ public static class Diag
         factory?.CreateLogger(category) ?? NullLogger.Instance;
 
     /// <summary>
-    /// **Ours**: <paramref name="sink"/> hears every line from now until the result is disposed, beside
+    /// Vitomir's own: <paramref name="sink"/> hears every line from now until the result is disposed, beside
     /// whatever the run already logs to — without <see cref="Install"/>'s new factory, which would leave
     /// the loggers classes keep in static fields writing to the old one. With nothing installed yet (a
     /// test), a quiet factory is installed first: no console and no file, but Information and worse built for the
@@ -88,8 +88,8 @@ public static class Diag
         var complaints = new List<string>();
         sources.Clear();
 
-        var installed = Path.Combine(installedDir ?? InstalledFolder, FileName);
-        Read(installed, settings, SettingSource.InstalledFile, complaints);
+        var installed = InstalledSettings(installedDir);
+        if (installed is not null) Read(installed, settings, SettingSource.InstalledFile, complaints);
 
         var user = UserSettingsPath;
         if (!string.Equals(user, installed, StringComparison.OrdinalIgnoreCase))
@@ -163,8 +163,8 @@ public static class Diag
     }
 
     /// <summary>
-    /// The run's log in the logs folder: `vitomir.log`, or, when **a second game running at the same
-    /// time** (a host and a player on one machine) finds that one held by the first, `vitomir-2.log`
+    /// The run's log in the logs folder: `vitomir.log`, or, when <b>a second game running at the same
+    /// time</b> (a host and a player on one machine) finds that one held by the first, `vitomir-2.log`
     /// and on to 9, instead of logging nothing, as a run of two windows once did.
     /// </summary>
     public static FileLogSink OpenIn(string root, IEnumerable<string>? header = null)
@@ -192,8 +192,8 @@ public static class Diag
 
     /// <summary>
     /// The registry's line of what is in force: the profile, the features on that make a
-    /// game modded by name, and how many repairs every game has — <c>faithful rules; 10 repairs always on</c>
-    /// for a plain run, <c>modded rules (fixes.shapetorch); 10 repairs always on</c> with one gameplay Fix.
+    /// game modded by name, and how many repairs every game has — <c>faithful rules; 11 repairs always on</c>
+    /// for a plain run, <c>modded rules (fixes.shapetorch); 11 repairs always on</c> with one gameplay Fix.
     /// </summary>
     public static string FeaturesInForce => Features.GameFeatures.Registry.Line(World.Fixes.Current, World.Qol.Current);
 
@@ -249,9 +249,9 @@ public static class Diag
     public static string? FilePath { get; private set; }
 
     /// <summary>
-    /// **A line a game in a window printed**: such a game has no console, so its plain lines go into the log file
+    /// A line a game in a window printed: such a game has no console, so its plain lines go into the log file
     /// (the category <c>Console</c>); the console's own echo of a log line is not given to it (<see cref="ConsoleLogSink.Writing"/>,
-    /// the program's <c>ConsoleLines.AlreadyLogged</c>). Answers false while there is no log file to take it (the line waits).
+    /// the program's <c>ConsoleLines.AlreadyLogged</c>). Returns false while there is no log file to take it (the line waits).
     /// </summary>
     public static bool Plain(string line) => factory is { } f && f.WritePlain("Vitomir.Console", line);
 
@@ -294,10 +294,11 @@ public static class Diag
     }
 
     /// <summary>
-    /// The folder the installed <c>vitomir.ini</c> layer is read from: the program's own (<see cref="AppContext.BaseDirectory"/>),
-    /// or the folder a host gave (<see cref="HostFolders.Installed"/>: the Classic module's own, read only).
+    /// The installed <c>vitomir.ini</c> layer's file: only one a caller names (a test's, a tool's folder), else none. Until 2.0 it
+    /// was the program's own folder's (or the Classic module's), read before the player's. Since 2.0 nothing in the
+    /// Vitomir folder a player could change is read as a setting, so the game's settings are the user folder's alone.
     /// </summary>
-    public static string InstalledFolder => HostFolders.Installed ?? AppContext.BaseDirectory;
+    public static string? InstalledSettings(string? installedDir) => installedDir is null ? null : Path.Combine(installedDir, FileName);
 
     /// <summary>The player's own settings file, beside their logs rather than in the install.</summary>
     public static string UserSettingsPath => Path.Combine(UserDataFolder, FileName);

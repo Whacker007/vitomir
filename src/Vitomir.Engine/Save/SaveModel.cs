@@ -61,11 +61,11 @@ public sealed class SaveHeader
     /// <summary>The location the party is in.</summary>
     public string Location { get; set; } = "";
     /// <summary>
-    /// What the game was played under, in a word (ours): `faithful` when no feature that
+    /// What the game was played under, in a word (Vitomir's own): `faithful` when no feature that
     /// counts was on when it was saved (`Features.Feature.Counts`: a switch that changes the rules and is no
-    /// quality-of-life switch), `modded` when one was — and **empty in a save from before saves recorded
-    /// this**, which means the save does not say. A save says `changed` where this says `modded`, and
-    /// is read as `modded` (`Features.FeatureRegistry.ProfileRead`). **The word is the writing build's**: two
+    /// quality-of-life switch), `modded` when one was — and <b>empty in a save from before saves recorded
+    /// this</b>, which means the save does not say. A save says `changed` where this says `modded`, and
+    /// is read as `modded` (`Features.FeatureRegistry.ProfileRead`). <b>The word is the writing build's</b>: two
     /// Earlier builds counted the quality-of-life switches, so their saves of a game played as it comes say
     /// `modded`; what a list of saves should show is `Features.FeatureRegistry.ProfileOf`, which reads the
     /// names in <see cref="Rules"/> by today's rule.
@@ -88,6 +88,11 @@ public sealed class SaveHeader
     public List<string> Mods { get; set; } = [];
     /// <summary>A player's own note. Kept word for word; the game never writes it.</summary>
     public string Notes { get; set; } = "";
+    /// <summary>
+    /// True when the save was made with developer mode on (Vitomir's own, 2.0, Q337: the developer window's cheats are there then, so a save
+    /// made then is marked, and the save and load screens' lines say so); left out otherwise, so a save made without it is as before.
+    /// </summary>
+    public bool? Developer { get; set; }
 }
 
 // ---- the chronicle -------------------------------------------------------------------------------
@@ -111,7 +116,7 @@ public sealed class ChronicleSave
     /// <summary>
     /// The chronicle's scripts' timers still to fire, each named by its script's class (1.1 writes every pending timer, its
     /// chronicle's with the rest). Absent: none — no shipped chronicle script sets one; Age of Redemption's does
-    /// (added 2026-12-01, so an older save has none to give back).
+    /// (added later, so an older save has none to give back).
     /// </summary>
     public List<TimerSave>? Timers { get; set; }
     /// <summary>
@@ -159,7 +164,7 @@ public sealed class SessionSave
     public int Gold { get; set; }
     public List<QuestSave> Quests { get; set; } = [];
     /// <summary>
-    /// Every shop record, newest first. **The `.nbs` file name is not kept**, because 1.1 does not
+    /// Every shop record, newest first. <b>The `.nbs` file name is not kept</b>, because 1.1 does not
     /// keep it — which is why the first visit to each shop after a load stocks it afresh.
     /// </summary>
     public List<StoreSave> Stores { get; set; } = [];
@@ -176,7 +181,7 @@ public sealed class SessionSave
     public int ThingCounter { get; set; }
     /// <summary>
     /// The numbers set aside for places a chronicle loads at its start and the party has not yet been
-    /// to (<see cref="World.Preloads"/>, ours), by level and scene: the first GUID each gets. Written by
+    /// to (<see cref="World.Preloads"/>, Vitomir's own), by level and scene: the first GUID each gets. Written by
     /// Which did not load those places; they are loaded on their numbers at the start
     /// (<see cref="World.Campaign.Preload"/>) and nothing is left set aside to write.
     /// </summary>
@@ -265,7 +270,7 @@ public sealed class LocationSave
     /// <summary>The scripts' clock here, in milliseconds since the place was first entered.</summary>
     public long ScriptClockMs { get; set; }
     /// <summary>
-    /// The game's clock when this record was taken (ours: 1.1's file keeps its times on the game's
+    /// The game's clock when this record was taken (Vitomir's own: 1.1's file keeps its times on the game's
     /// clock itself), so a place read back later is put forward by the time between (`AwayTimers`).
     /// </summary>
     public long AsOfMs { get; set; }
@@ -595,22 +600,22 @@ public sealed class EffectSave
     public string? Source { get; set; }
     public ScriptSave? Script { get; set; }
     /// <summary>
-    /// **Ours**: the things its script made that no save keeps and that are still there — a pad, a
+    /// Vitomir's own: the things its script made that no save keeps and that are still there — a pad, a
     /// trail (<see cref="LoadedEffects"/>, the repair <c>loadedeffects</c>). 1.1's record has nothing like it.
     /// Written by every save and made again by a load. Absent when there is none, and in every older save.
     /// </summary>
     public List<EffectThingSave>? Made { get; set; }
-    /// <summary>**Ours**: the shells its script set that are still on their models, as they stand. As <see cref="Made"/>.</summary>
+    /// <summary>Vitomir's own: the shells its script set that are still on their models, as they stand. As <see cref="Made"/>.</summary>
     public List<EffectShellSave>? Shells { get; set; }
     /// <summary>
-    /// **Ours**: the models its script froze that are still frozen (<c>FreezeAnimations</c>: Prison of Ice's
+    /// Vitomir's own: the models its script froze that are still frozen (<c>FreezeAnimations</c>: Prison of Ice's
     /// target), each with the pose it is held in. As <see cref="Made"/>.
     /// </summary>
     public List<EffectFrozenSave>? Frozen { get; set; }
 }
 
 /// <summary>
-/// One model an effect's script froze (<see cref="EffectSave.Frozen"/>, ours), and the pose it stands in:
+/// One model an effect's script froze (<see cref="EffectSave.Frozen"/>, Vitomir's own), and the pose it stands in:
 /// `Anim.ThingAnimation.KeepPose`'s numbers. 1.1's save writes the model's flag word with the freeze bit
 /// (0x20000) in it and its reader throws the word away, and keeps nothing of what a model is
 /// playing but an animation held at its end (<see cref="PoseSave"/>).
@@ -626,7 +631,7 @@ public sealed class EffectFrozenSave
 }
 
 /// <summary>
-/// One thing an effect's script made that no save keeps (<see cref="EffectSave.Made"/>, ours): enough to make it
+/// One thing an effect's script made that no save keeps (<see cref="EffectSave.Made"/>, Vitomir's own): enough to make it
 /// again where it was, under the number it had.
 /// </summary>
 public sealed class EffectThingSave
@@ -651,7 +656,7 @@ public sealed class EffectThingSave
     public List<KeyframeSave>? Keyframes { get; set; }
 }
 
-/// <summary>One shell an effect's script set (<see cref="EffectSave.Shells"/>, ours), as it stood: `World.ModelFx.ShellState`'s words.</summary>
+/// <summary>One shell an effect's script set (<see cref="EffectSave.Shells"/>, Vitomir's own), as it stood: `World.ModelFx.ShellState`'s words.</summary>
 public sealed class EffectShellSave
 {
     /// <summary>The thing whose model wears it, by GUID.</summary>

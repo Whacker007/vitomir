@@ -5,7 +5,7 @@ using Vitomir.Engine.Diagnostics;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The frame log's rows (ours).** The first walk through the
+/// The frame log's rows (Vitomir's own). The first walk through the
 /// new town showed a bit of choppiness that seemed to smooth out with play, and is
 /// worth instrumenting. <c>--frame-log</c> writes a row a second; these pin the arithmetic of
 /// <see cref="FrameLog"/> — when a row closes, its mean, 95th percentile and worst frame times, what was
@@ -16,8 +16,8 @@ namespace Vitomir.Engine.Tests;
 /// </summary>
 public class FrameLogTests
 {
-    static FrameLogSample Sample(FrameLogTotals totals = default, int cells = 0, double working = 0, double managed = 0) =>
-        new(totals, cells, working, managed);
+    static FrameLogSample Sample(FrameLogTotals totals = default, double working = 0, double managed = 0) =>
+        new(totals, working, managed);
 
     static List<FrameLogRow> Run(FrameLog log, IEnumerable<double> frames, Func<FrameLogSample>? sample = null)
     {
@@ -91,42 +91,40 @@ public class FrameLogTests
     [Fact]
     public void A_row_carries_what_was_done_in_it_not_the_running_totals()
     {
-        var totals = new FrameLogTotals(CellsLoaded: 40, CellsUnloaded: 2, TextureLoads: 10, TextureShrinks: 1, UploadedBytes: 64 << 20,
-                                        PipelinesMade: 3, TexturesMade: 12, Gen0: 100, Gen2: 4);
+        var totals = new FrameLogTotals(PipelinesMade: 3, TexturesMade: 12, Gen0: 100, Gen2: 4);
         var log = new FrameLog(totals);
-        var first = Assert.Single(Run(log, Enumerable.Repeat(100.0, 10), () => Sample(totals with { CellsLoaded = 46, UploadedBytes = (64 << 20) + (8 << 20), Gen0 = 103 }, cells: 44, working: 2100.4, managed: 310.6)));
-        Assert.Equal(new FrameLogTotals(6, 0, 0, 0, 8 << 20, 0, 0, 3, 0), first.Made);
-        Assert.Equal(44, first.CellsIn);
+        var first = Assert.Single(Run(log, Enumerable.Repeat(100.0, 10), () => Sample(totals with { TexturesMade = 18, Gen0 = 103 }, working: 2100.4, managed: 310.6)));
+        Assert.Equal(new FrameLogTotals(0, 6, 3, 0), first.Made);
         Assert.Equal(2100.4, first.WorkingSetMB);
         // The next row is counted from where the first ended.
-        var second = Assert.Single(Run(log, Enumerable.Repeat(100.0, 10), () => Sample(totals with { CellsLoaded = 47, CellsUnloaded = 5, UploadedBytes = (64 << 20) + (8 << 20), Gen0 = 103, PipelinesMade = 5 })));
-        Assert.Equal(new FrameLogTotals(1, 3, 0, 0, 0, 2, 0, 0, 0), second.Made);
+        var second = Assert.Single(Run(log, Enumerable.Repeat(100.0, 10), () => Sample(totals with { TexturesMade = 19, Gen0 = 103, PipelinesMade = 5, Gen2 = 7 })));
+        Assert.Equal(new FrameLogTotals(2, 1, 0, 3), second.Made);
     }
 
     [Fact]
     public void A_counter_that_began_again_counts_whole()
     {
         // A journey to another place builds a new renderer, whose counts start from nothing.
-        var before = new FrameLogTotals(0, 0, 0, 0, 0, PipelinesMade: 9, TexturesMade: 200, Gen0: 50, Gen2: 2);
-        var after = new FrameLogTotals(0, 0, 0, 0, 0, PipelinesMade: 4, TexturesMade: 31, Gen0: 55, Gen2: 2);
-        Assert.Equal(new FrameLogTotals(0, 0, 0, 0, 0, 4, 31, 5, 0), after.Since(before));
+        var before = new FrameLogTotals(PipelinesMade: 9, TexturesMade: 200, Gen0: 50, Gen2: 2);
+        var after = new FrameLogTotals(PipelinesMade: 4, TexturesMade: 31, Gen0: 55, Gen2: 2);
+        Assert.Equal(new FrameLogTotals(4, 31, 5, 0), after.Since(before));
     }
 
     [Fact]
     public void The_csv_line_matches_its_header_column_for_column_with_points_for_decimals()
     {
-        var row = new FrameLogRow(Seconds: 12.5, Frames: 58, MeanMs: 17.241, P95Ms: 24.06, WorstMs: 131.5, WorkingSetMB: 2100.4, ManagedMB: 310.6, CellsIn: 44,
-                                  Made: new FrameLogTotals(6, 1, 12, 2, UploadedBytes: 25 << 20, PipelinesMade: 2, TexturesMade: 7, Gen0: 3, Gen2: 1));
+        var row = new FrameLogRow(Seconds: 12.5, Frames: 58, MeanMs: 17.241, P95Ms: 24.06, WorstMs: 131.5, WorkingSetMB: 2100.4, ManagedMB: 310.6,
+                                  Made: new FrameLogTotals(PipelinesMade: 2, TexturesMade: 7, Gen0: 3, Gen2: 1));
         var culture = System.Globalization.CultureInfo.CurrentCulture;
         try
         {
             System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("cs-CZ");   // a comma for the decimal mark
-            Assert.Equal("12.50,58,17.24,24.06,131.50,2100,311,3,1,44,6,1,12,2,25.0,2,7,1", FrameLog.Line(row));
+            Assert.Equal("12.50,58,17.24,24.06,131.50,2100,311,3,1,2,7,1", FrameLog.Line(row));
             Assert.EndsWith(",2,7,0", FrameLog.Line(row with { Focused = false }));
         }
         finally { System.Globalization.CultureInfo.CurrentCulture = culture; }
         Assert.Equal("seconds,frames,mean_ms,p95_ms,worst_ms,working_set_mb,managed_mb,gc_gen0,gc_gen2," +
-                     "cells_in,cells_loaded,cells_unloaded,texture_loads,texture_shrinks,uploaded_mb,pipelines_made,textures_made,focused", FrameLog.Header);
+                     "pipelines_made,textures_made,focused", FrameLog.Header);
         Assert.Equal(FrameLog.Header.Split(',').Length, FrameLog.Line(row).Split(',').Length);
     }
 
@@ -139,7 +137,7 @@ public class FrameLogTests
         for (int i = 0; i < 300; i++)
             if (log.Frame(10.0, () => Sample(), focused: i != 150) is { } row) rows.Add(row);
         Assert.Equal([true, false, true], rows.Select(r => r.Focused));
-        // A caller that says nothing of the window (the cloud's offscreen runs) has it throughout.
+        // A caller that says nothing of the window (an offscreen run) has it throughout.
         Assert.All(Run(new FrameLog(default), Enumerable.Repeat(10.0, 250)), r => Assert.True(r.Focused));
     }
 

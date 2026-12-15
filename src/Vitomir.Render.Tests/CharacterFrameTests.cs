@@ -12,7 +12,7 @@ namespace Vitomir.Render.Tests;
 /// *should* be on screen; this proves it reaches it, which is a different failure — the status
 /// bar's first run was laid out correctly and drawn entirely white.
 ///
-/// **Joins the `headless` collection** rather than taking its own fixture: there is one SDL device
+/// <b>Joins the `headless` collection</b> rather than taking its own fixture: there is one SDL device
 /// for the run and a second `IClassFixture&lt;Headless&gt;` quits the video subsystem out from under
 /// the first. That cost a round trip when the conversation render tests were written.
 /// </summary>
@@ -21,13 +21,13 @@ public unsafe class CharacterFrameTests(Headless gpu)
 {
     const int W = 640, H = 480;
 
-    /// <summary>A mid-grey behind everything, so the pane's own artwork and its text both show.</summary>
+    /// <summary>A mid-gray behind everything, so the pane's own artwork and its text both show.</summary>
     static readonly SDL_FColor Backdrop = new() { r = 0.35f, g = 0.33f, b = 0.30f, a = 1f };
 
     /// <summary>
     /// What `tbtextcolor=255,222,0` actually draws as. The parser stores the three numbers in
     /// written order, lowest byte first, with `0xff` above them, so the first is the low
-    /// byte of a little-endian ARGB word — **blue**. It is a bright cyan, not the yellow the
+    /// byte of a little-endian ARGB word — <b>blue</b>. It is a bright cyan, not the yellow the
     /// numbers read as, and a base-game screenshot shows exactly that.
     /// </summary>
     static readonly (int R, int G, int B) Effective = (0, 222, 255);
@@ -67,8 +67,8 @@ public unsafe class CharacterFrameTests(Headless gpu)
     }
 
     /// <summary>
-    /// Whether a colour appears anywhere in a rectangle of `.nui` space, within a tolerance —
-    /// these run on Direct3D 12 on the laptop and a software Vulkan in the cloud, and "right to
+    /// Returns whether a color appears anywhere in a rectangle of `.nui` space, within a tolerance —
+    /// these run on Direct3D 12 on the laptop and a software Vulkan on Linux, and "right to
     /// within a few levels" is the claim being made.
     /// </summary>
     static bool Ink(byte[] rgba, int x0, int y0, int x1, int y1, (int R, int G, int B) want, int slack = 8)
@@ -119,7 +119,7 @@ public unsafe class CharacterFrameTests(Headless gpu)
     }
 
     /// <summary>
-    /// **The pane reaches the screen, and it occupies the bottom left.** `pos=0,0` in a space that
+    /// The pane reaches the screen, and it occupies the bottom left. `pos=0,0` in a space that
     /// counts up from the bottom puts 320 x 352 of artwork there, and the top right of the frame is
     /// untouched — which is the half of "it drew" that a `.nui` reading alone cannot claim.
     /// </summary>
@@ -143,7 +143,7 @@ public unsafe class CharacterFrameTests(Headless gpu)
     }
 
     /// <summary>
-    /// **The effective column takes the pane's own colour and the base column does not.**
+    /// The effective column takes the pane's own color and the base column does not.
     /// `tbtextcolor` is declared on the nine effective boxes and on nothing else in the left
     /// column, so it has to appear at x=134 and not at x=108.
     /// </summary>
@@ -158,7 +158,7 @@ public unsafe class CharacterFrameTests(Headless gpu)
     }
 
     /// <summary>
-    /// **Only one of each overlapping pair of bars is on screen**, and which one depends on the
+    /// Only one of each overlapping pair of bars is on screen, and which one depends on the
     /// actor's type and nothing else. The two fills are different bitmaps, so a vampire's frame and
     /// a human's frame differ in the same 81 x 8 rectangle — if both were drawn, or the wrong one,
     /// the two frames would match there.
@@ -183,7 +183,7 @@ public unsafe class CharacterFrameTests(Headless gpu)
     }
 
     /// <summary>
-    /// A bar's fill is **proportional**: the health bar at 80 of 100 paints its left four fifths
+    /// A bar's fill is <b>proportional</b>: the health bar at 80 of 100 paints its left four fifths
     /// and leaves the rest of its rectangle as the pane's artwork. Drawn against a second frame at
     /// full health so the difference is the fill and not the backdrop.
     /// </summary>
@@ -208,8 +208,8 @@ public unsafe class CharacterFrameTests(Headless gpu)
     }
 
     /// <summary>
-    /// **The columns line up on their middles, which is what `textboxflags=0x01` asks for.** The
-    /// base game's sheet: every value centred in its box. (This test asserted flush-right
+    /// The columns line up on their middles, which is what `textboxflags=0x01` asks for. The
+    /// base game's sheet: every value centered in its box. (This test asserted flush-right
     /// edges, when the flags had been read with the box's width and height swapped.)
     /// Drawn twice — once with a one-digit value in a box and once with three — the two texts share a
     /// middle and neither shares an edge.
@@ -261,8 +261,8 @@ public unsafe class CharacterFrameTests(Headless gpu)
     static bool Bright((int R, int G, int B) c) => c.R > 170 && c.G > 170 && c.B > 170;
 
     /// <summary>
-    /// **The soak pie as drawn, under both rules.** The fire wedge (`charSoakFire`, pos 209,200,
-    /// 30 x 32) with every other soak at 0. 1.1's sevenths draw leather armour's 10 exactly as they
+    /// The soak pie as drawn, under both rules. The fire wedge (`charSoakFire`, pos 209,200,
+    /// 30 x 32) with every other soak at 0. 1.1's sevenths draw leather armor's 10 exactly as they
     /// draw nothing, and 86 exactly as 100; the <c>soakpie</c> switch draws 10 as the first step and
     /// keeps full for 100 — the two things asked of it, seen on the screen rather than in the
     /// frame number.

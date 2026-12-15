@@ -10,7 +10,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The gaps the save review found**, each shut and pinned here: what 1.1's thing record
+/// The gaps the save review found, each shut and pinned here: what 1.1's thing record
 /// keeps and Vitomir's did not (the collide type, a region's flags, a prop's owner, the finalized bit,
 /// a track mover's own state), and the things a load put back that the next save could not name.
 /// </summary>
@@ -32,7 +32,7 @@ public partial class SaveTests
         into.Things.First(x => ThingIds.Of(into, x) == ThingIds.Of(from, t));
 
     /// <summary>
-    /// **A thing's collide type, a region's flags and a prop's owner come back** (1.1: the 0x28-byte
+    /// A thing's collide type, a region's flags and a prop's owner come back (1.1: the 0x28-byte
     /// block, tag 0x30, tag 0x2f). A script turning a door's collision off —
     /// `FLS3_LibussaHelp`'s heart-room door, `HHX1_23_1`'s — left an invisible wall after a load.
     /// </summary>
@@ -58,7 +58,7 @@ public partial class SaveTests
     }
 
     /// <summary>
-    /// **A door or lift saved on its way carries on and arrives** (1.1 keeps the tracker's 0x90 bytes,
+    /// A door or lift saved on its way carries on and arrives (1.1 keeps the tracker's 0x90 bytes,
     /// the physics flags). It stood frozen part-way, and its `arrived` never came.
     /// </summary>
     [Fact]
@@ -94,7 +94,7 @@ public partial class SaveTests
     }
 
     /// <summary>
-    /// **An item picked up, saved, loaded and then dropped is kept** — it came back into the pack with
+    /// An item picked up, saved, loaded and then dropped is kept — it came back into the pack with
     /// no name a place could file it under, and the next save skipped it: gone at the next load.
     /// </summary>
     [Fact]
@@ -124,7 +124,7 @@ public partial class SaveTests
     }
 
     /// <summary>
-    /// **A companion who leaves the party after a load stays in the place** — the load made them with no
+    /// A companion who leaves the party after a load stays in the place — the load made them with no
     /// name, and the next save had nothing to file them under.
     /// </summary>
     [Fact]
@@ -148,7 +148,7 @@ public partial class SaveTests
     }
 
     /// <summary>
-    /// **A party member standing in the place whose scene placed them keeps that placement**, so the
+    /// A party member standing in the place whose scene placed them keeps that placement, so the
     /// place's scripts that name them get them after a load (`UNIV_7_7`'s Wilhem; 1.1's saved parameters
     /// keep the GUID) — not the stand-in number of the placed thing the load took away.
     /// </summary>
@@ -182,7 +182,7 @@ public partial class SaveTests
     }
 
     /// <summary>
-    /// **An item made straight into a pack and never in the world stays unfinalized** (1.1 keeps the
+    /// An item made straight into a pack and never in the world stays unfinalized (1.1 keeps the
     /// 0x10000000 bit in the flag word it saves), so its first drop still finalizes it and tells its
     /// script `created` (`ItemWeaponSatchel` arms itself there).
     /// </summary>
@@ -205,7 +205,7 @@ public partial class SaveTests
     }
 
     /// <summary>
-    /// **A fade under way is kept where it was heading** (ours: 1.1's record keeps no model alpha). A
+    /// A fade under way is kept where it was heading (Vitomir's own: 1.1's record keeps no model alpha). A
     /// thing saved half-faded stayed half-seen for good.
     /// </summary>
     [Fact]
@@ -222,8 +222,8 @@ public partial class SaveTests
     }
 
     /// <summary>
-    /// **A slot saved over keeps its previous version**, and a save is only put in the slot once it
-    /// has been written whole and read back (ours).
+    /// A slot saved over keeps its previous version, and a save is only put in the slot once it
+    /// has been written whole and read back (Vitomir's own).
     /// </summary>
     [Fact]
     public void A_slot_saved_over_keeps_its_previous_version()

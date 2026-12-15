@@ -138,7 +138,7 @@ public sealed class InputTests
         var area = (Scroll)s.Find("bindingsArea")!;
         s.SetFocus(page.Cell("forward", 0));
         // Down past Menu, over the Quick Slots' heading, to the last slot's row.
-        for (int i = 0; i < ControlsPage.Order.Count + ControlsPage.QuickSlotRows.Count - 1; i++) s.Key(UiKey.Down);
+        for (int i = 0; i < Fixtures.Main.Count + Fixtures.QuickSlots.Count - 1; i++) s.Key(UiKey.Down);
         var last = page.Cell("slot8", 0)!;
         Assert.Same(last, s.Focus);
         Assert.Equal(area.MaxOffset, area.Offset, 0.01f);
@@ -168,11 +168,11 @@ public sealed class InputTests
     {
         var page = Fixtures.LaidPage(2560, 1440);
         var s = page.Screen;
-        var facing = s.Find("facing")!;
-        Assert.Equal("Move", s.Data.Text("facing"));
-        Fixtures.Click(s, facing);
-        Assert.Equal("View", s.Data.Text("facing"));
+        var invert = s.Find("invert")!;        // the page's own (the facing toggle is the enhanced game's, set in by it)
+        Assert.Equal("Off", s.Data.Text("invert"));
+        Fixtures.Click(s, invert);
+        Assert.Equal("On", s.Data.Text("invert"));
         s.Key(UiKey.Right);
-        Assert.Equal("Move", s.Data.Text("facing"));
+        Assert.Equal("Off", s.Data.Text("invert"));
     }
 }

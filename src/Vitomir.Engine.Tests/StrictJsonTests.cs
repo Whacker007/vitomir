@@ -9,8 +9,8 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Every text file Vitomir writes explains itself, and `--save-strict-json` takes the explanations
-/// out** (reading is lenient — comments, trailing commas — and writing is
+/// Every text file Vitomir writes explains itself, and `--save-strict-json` takes the explanations
+/// out (reading is lenient — comments, trailing commas — and writing is
 /// strict apart from the comments themselves). A kept network character (`.vplayer`) was the one
 /// file that broke the rule — plain JSON, no comments, and a reader that refused them — until then;
 /// it is now written and read as the save's parts are (<see cref="Jsonc"/>), and a file written
@@ -50,7 +50,7 @@ public class StrictJsonTests
     }
 
     /// <summary>
-    /// A file written earlier — the framework's default JSON, capitalised names, no comments — still
+    /// A file written earlier — the framework's default JSON, capitalized names, no comments — still
     /// reads; and a person's own comment and trailing comma in one do not stop it.
     /// </summary>
     [Fact]
@@ -86,7 +86,7 @@ public class StrictJsonTests
     [Fact]
     public void A_strict_save_is_plain_json_in_every_part()
     {
-        // His own save where the game keeps it, then its copy in the cloud workspace (as GuidTests finds it).
+        // A player's own save where the game keeps it, then a staged copy of it (as GuidTests finds it).
         string path = new[] { Path.Combine(Diag.UserDataFolder, "Saves", "SP3.vsave"),
                               Path.Combine(Environment.GetEnvironmentVariable("VITOMIR_NPF_SAMPLES") ?? "", "Vitomir", "Saves", "SP3.vsave") }.FirstOrDefault(File.Exists) ?? "";
         Assert.SkipUnless(path.Length > 0, "no player's own save here");

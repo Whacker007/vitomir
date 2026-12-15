@@ -1,13 +1,13 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Modern/ArenaAllocator.cs at b4185ef, reworked for the platform.
+// Adapted from the earlier build's modern renderer (its ArenaAllocator.cs), reworked for the platform; the only copy since 2.0 (the tools draw with it too).
 namespace Vitomir.Platform.Render.Modern;
 
 /// <summary>
-/// **Ours (Phase 3): ranges of one big GPU buffer handed out and taken back** — the streamed level's
+/// Vitomir's own (Phase 3): ranges of one big GPU buffer handed out and taken back — the streamed level's
 /// geometry arena, where every loaded cell's vertices and indices live side by side so the renderer
 /// binds one vertex buffer and one index buffer for the whole world. First fit over a list of free
-/// ranges kept in order, a freed range joined to its free neighbours. Counts are in elements (vertices
+/// ranges kept in order, a freed range joined to its free neighbors. Counts are in elements (vertices
 /// or indices), not bytes.
 /// </summary>
 internal sealed class ArenaAllocator

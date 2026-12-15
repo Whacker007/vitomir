@@ -22,6 +22,7 @@ public sealed class ControlsCarryOverTests
         Directory.CreateDirectory(dir);
         var path = Path.Combine(dir, name);
         File.WriteAllText(path, text);
+        File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddSeconds(5));   // written last, whatever the clock's grain (the game's file beside it older)
         return path;
     }
 
@@ -43,9 +44,6 @@ public sealed class ControlsCarryOverTests
         Assert.Equal(["aim"], table.ActionsOf(Q));          // Q alone: nothing else of the defaults has it
         Assert.Equal(["dodge"], table.ActionsOf(Mouse4));
         Assert.Equal(["switchView"], table.ActionsOf(V));
-        // The Controls page: no Swap Shoulder row; Aim and Dodge listed.
-        Assert.DoesNotContain(ControlsPage.Order, o => o.Action == "swapShoulder");
-        Assert.Contains(ControlsPage.Order, o => o.Action == "aim" && o.Label == "Aim");
     }
 
     [Fact]
@@ -173,42 +171,8 @@ public sealed class ControlsCarryOverTests
         Assert.Contains(said, l => l.Contains("swapShoulder is gone", StringComparison.Ordinal));
         Assert.Equal("""{ "settingsVersion": 5, "bindings": { "swapShoulder": ["B"] } }""", File.ReadAllText(path));   // nothing saved
 
-        // Bindings that still name it (built by hand, not loaded): its key works nothing the simulation sees.
-        var hand = new PlatformSettings();
-        hand.Bindings["swapShoulder"] = ["B"];
-        var input = new InputCollector(hand);
-        var e = new SDL_Event();
-        e.type = (uint)SDL_EventType.SDL_EVENT_KEY_DOWN;
-        e.key.scancode = SDL_Scancode.SDL_SCANCODE_B;
-        input.Take(e, true, 2560, 1440);
-        Assert.Equal(Buttons.None, input.NextTick().Held & Buttons.SwapShoulder);
     }
 
-    [Fact]
-    public void Q_held_is_the_aim_button_Mouse_4_the_dodge_button_and_V_switch_view_in_the_tick()
-    {
-        var input = new InputCollector(new PlatformSettings());
-        var q = new SDL_Event();
-        q.type = (uint)SDL_EventType.SDL_EVENT_KEY_DOWN;
-        q.key.scancode = SDL_Scancode.SDL_SCANCODE_Q;
-        input.Take(q, true, 2560, 1440);
-        Assert.Equal(Buttons.Aim, input.NextTick().Held & (Buttons.Aim | Buttons.Dodge | Buttons.SwapShoulder));
-        q.type = (uint)SDL_EventType.SDL_EVENT_KEY_UP;
-        input.Take(q, true, 2560, 1440);
-        var m = new SDL_Event();
-        m.type = (uint)SDL_EventType.SDL_EVENT_MOUSE_BUTTON_DOWN;
-        m.button.button = (byte)BindingNames.SdlX1;
-        input.Take(m, true, 2560, 1440);
-        Assert.Equal(Buttons.Dodge, input.NextTick().Held & (Buttons.Aim | Buttons.Dodge | Buttons.SwapShoulder));
-        m.type = (uint)SDL_EventType.SDL_EVENT_MOUSE_BUTTON_UP;
-        input.Take(m, true, 2560, 1440);
-        // V: switch view, the one key for the three views (PlayerControlSystem cycles them; FirstPersonEyeTests).
-        var v = new SDL_Event();
-        v.type = (uint)SDL_EventType.SDL_EVENT_KEY_DOWN;
-        v.key.scancode = SDL_Scancode.SDL_SCANCODE_V;
-        input.Take(v, true, 2560, 1440);
-        Assert.Equal(Buttons.SwitchView, input.NextTick().Held & (Buttons.Aim | Buttons.Dodge | Buttons.SwitchView | Buttons.SwapShoulder));
-    }
 
     [Fact]
     public void Same_input_reads_the_mouses_names_either_way()

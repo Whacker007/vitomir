@@ -3,7 +3,7 @@
 namespace Vitomir.Engine.World;
 
 /// <summary>
-/// **A walker held up in its walk scuffs** — the walker's wait, the wait the walker's step
+/// A walker held up in its walk scuffs — the walker's wait, the wait the walker's step
 /// calls when something is in the way: 300 ms for a person, 500 for anything else, and
 /// 100 after a detour's end. Begun while the walk bit is set, the wait says `stopmove` and the
 /// floor's scuff (then the surface's sound offset by 46) exactly as the
@@ -15,7 +15,7 @@ namespace Vitomir.Engine.World;
 public static class HeldUp
 {
     /// <summary>
-    /// Whether <paramref name="thing"/>'s walker has been held up since the footfalls last asked:
+    /// Returns whether <paramref name="thing"/>'s walker has been held up since the footfalls last asked:
     /// the steered character's walker, a mind's, or the one a script gave a thing with no mind.
     /// </summary>
     public static bool Heard(Location place, WorldThing thing)

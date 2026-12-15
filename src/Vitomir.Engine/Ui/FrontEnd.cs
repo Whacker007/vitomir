@@ -33,7 +33,7 @@ public enum MenuRequest
     /// <summary>The main menu's Quit: the window is closed (`WM_CLOSE`), with no question asked.</summary>
     Quit = 100,
     /// <summary>
-    /// Ours: bring 1.1's save in <see cref="FrontEnd.RequestSlot"/> (its `SaveGames\SP&lt;n&gt;`) across
+    /// Vitomir's own: bring 1.1's save in <see cref="FrontEnd.RequestSlot"/> (its `SaveGames\SP&lt;n&gt;`) across
     /// and play it — asked for from the load screen, after the warning.
     /// </summary>
     Import = 101,
@@ -45,7 +45,7 @@ public enum MenuKey { Escape, Enter, Map }
 /// <summary>The save slots as the menus see them: slot 0 is the autosave, 1 to 29 the player's.</summary>
 public interface ISaveSlots
 {
-    /// <summary>Whether the slot has a save in it (the folder test).</summary>
+    /// <summary>Returns whether the slot has a save in it (the folder test).</summary>
     bool Exists(int slot);
     /// <summary>The save's description, or null when it will not open.</summary>
     string? Description(int slot);
@@ -77,7 +77,7 @@ public sealed class FrontEnd
     public const int NameLimit = 120;
     /// <summary>What a slot's row says when its save will not open.</summary>
     public const string Unreadable = "ERROR: Could not open main save file!";
-    /// <summary>Ours: the head of a load-list row that is 1.1's own save, and the warning before it is brought across.</summary>
+    /// <summary>Vitomir's own: the head of a load-list row that is 1.1's own save, and the warning before it is brought across.</summary>
     public const string OriginalLabel = "Original Game (1.1) Save, Slot", OriginalAutosave = "Original Game (1.1) Autosave",
                         ImportWarning = "This save was made by the original game, Vampire 1.1. It will be imported into " +
                                         "Vitomir and played from there; the original save is not changed.  OK to continue?";
@@ -86,11 +86,11 @@ public sealed class FrontEnd
     /// number — "Version 1.1" — and Vitomir once showed exactly that. It changed because
     /// *"it's accurate enough … to the point now where I can legitimately get confused if I'm
     /// playing our engine or the base game."* So the line names this engine and its build instead:
-    /// "Vitomir" and the build's release version (<see cref="Vitomir.Platform.ReleaseVersion"/>). A difference by request,
+    /// "Vitomir" and the build's release version (the platform's release at the services door, <see cref="PlatformDoor.Release"/>). A difference by request,
     /// not a fix. This is the engine's own line; the main menu shows the running program's
     /// (<see cref="Net.NetIdentity.ProgramName"/>: the platform program's own version line under it).
     /// </summary>
-    public static readonly string Version = Vitomir.Platform.ReleaseVersion.Line("Vitomir");
+    public static string Version => PlatformDoor.Release?.Line("Vitomir") ?? "Vitomir";
 
     readonly Func<string, NuiPane> panes;
     readonly Func<string, NfdFont> fonts;
@@ -114,17 +114,17 @@ public sealed class FrontEnd
     /// <summary>The save slots, for the lists and the two overwrite warnings.</summary>
     public ISaveSlots? SaveSlots { get; set; }
     /// <summary>
-    /// Ours: 1.1's own saves in the install (<c>Save.OriginalSaves</c>), by slot, with the description
+    /// Vitomir's own: 1.1's own saves in the install (<c>Save.OriginalSaves</c>), by slot, with the description
     /// each carries — offered at the foot of the load screen, to be imported (<see cref="MenuRequest.Import"/>).
     /// </summary>
     public Func<IReadOnlyList<(int Slot, string Description)>>? OriginalSaves { get; set; }
-    /// <summary>Where the load list's rows for 1.1's saves start numbering (ours): row data is this plus the slot.</summary>
+    /// <summary>Where the load list's rows for 1.1's saves start numbering (Vitomir's own): row data is this plus the slot.</summary>
     public const int OriginalRow = 1000;
     /// <summary>An interface sound (`ui.nag`'s slot).</summary>
     public Action<int>? Sound { get; set; }
 
     /// <summary>
-    /// **The menus' trail** (ours, <c>Diagnostics.MenuTrail</c>): each step through the menus, said in a few words —
+    /// The menus' trail (Vitomir's own, <c>Diagnostics.MenuTrail</c>): each step through the menus, said in a few words —
     /// <c>show</c> and <c>hide</c> a screen, <c>click</c> a button, <c>check</c> a box, <c>pick</c> a row, <c>bar</c> a
     /// step of a bar — for a recording's digest to keep and a replay's check to compare.
     /// </summary>
@@ -142,7 +142,7 @@ public sealed class FrontEnd
     public Func<string>? Describe { get; set; }
     /// <summary>The game's own panes closed before the save or load screen opens.</summary>
     public Action? CloseGamePanes { get; set; }
-    /// <summary>The escape menu's show hook: every screen effect in progress cancelled.</summary>
+    /// <summary>The escape menu's show hook: every screen effect in progress canceled.</summary>
     public Action? EscapeShown { get; set; }
     /// <summary>A line for the status bar's message log — "Game saved.".</summary>
     public event Action<string>? Posted;
@@ -177,7 +177,7 @@ public sealed class FrontEnd
     public Captions Floating { get; } = new();
 
     /// <summary>
-    /// The tip to show by the pointer (ours, <see cref="MenuTips"/>): a tipped control rested on for
+    /// The tip to show by the pointer (Vitomir's own, <see cref="MenuTips"/>): a tipped control rested on for
     /// <see cref="MenuTips.DelayMs"/> with no button held, its words and where the pointer is; else null.
     /// </summary>
     public (string Text, float X, float Y)? Tip =>
@@ -202,13 +202,13 @@ public sealed class FrontEnd
     // ---- panes and layers ----------------------------------------------------------------------
 
     /// <summary>
-    /// **Our lettering on 1.1's screens** (ours, <see cref="MenuLettering"/>): what puts a pane in it, given by the
+    /// Vitomir's lettering on 1.1's screens (Vitomir's own, <see cref="MenuLettering"/>): what puts a pane in it, given by the
     /// host — <c>(pane, file) =&gt; MenuLettering.Dress(assets, pane, file)</c> — when the player has it (the default); null
     /// for 1.1's own pictured words. A pane is dressed once, on a copy, as it is first built.
     /// </summary>
     public Func<NuiPane, string, NuiPane>? Dress { get; set; }
 
-    /// <summary>Whether 1.1's menus wear our lettering (<see cref="Dress"/> given).</summary>
+    /// <summary>Whether 1.1's menus wear Vitomir's lettering (<see cref="Dress"/> given).</summary>
     public bool Lettered => Dress is not null;
 
     NuiPane Dressed(NuiPane nui, string file) =>
@@ -218,7 +218,7 @@ public sealed class FrontEnd
     public MenuPane Pane(string file)
     {
         if (loaded.TryGetValue(file, out var p)) return p;
-        // Our controls on 1.1's panes that a host's menus always have: the create screen's most players.
+        // Vitomir's controls on 1.1's panes that a host's menus always have: the create screen's most players.
         p = new MenuPane(MostPlayersOption.Add(Dressed(panes(file), file), file), file, fonts);
         loaded[file] = p;
         if (Options is not null) OptionsMenu.AddOurButtons(p);
@@ -226,7 +226,7 @@ public sealed class FrontEnd
     }
 
     /// <summary>
-    /// A pane of Vitomir's own, laid out in code rather than read from the install (ours: the Fixes
+    /// A pane of Vitomir's own, laid out in code rather than read from the install (Vitomir's own: the Fixes
     /// page and the key bindings), built the first time it is asked for and kept like any other.
     /// </summary>
     public MenuPane Pane(string file, Func<NuiPane> build)
@@ -269,7 +269,7 @@ public sealed class FrontEnd
         pane.JustShown = false;
     }
 
-    /// <summary>Whether a pane is up: on the top layer or the on-top list.</summary>
+    /// <summary>Returns whether a pane is up: on the top layer or the on-top list.</summary>
     public bool IsUp(MenuPane pane) => pane.Shown && (onTop.Contains(pane) || layers[^1].Contains(pane));
 
     /// <summary>A new, empty top layer: what was showing stays shown but is not drawn.</summary>
@@ -303,7 +303,7 @@ public sealed class FrontEnd
     public bool Up => onTop.Count > 0 || layers.Any(l => l.Count > 0);
 
     /// <summary>
-    /// Whether **a screen that is the whole sheet** is among what is drawn (ours, <see cref="MenuPane.WholeSheet"/>):
+    /// Whether <b>a screen that is the whole sheet</b> is among what is drawn (Vitomir's own, <see cref="MenuPane.WholeSheet"/>):
     /// the Options screen or a page of it, the save or the load screen, the map — with or without a message box over it —
     /// and not the escape menu, a box or a plaque by itself. It hides the world behind it, so a game's frame seats a sheet
     /// shorter than the picture in the middle while it is up (<see cref="UiLayout.InGame"/>).
@@ -311,7 +311,7 @@ public sealed class FrontEnd
     public bool WholeSheet => Visible().Any(p => p.WholeSheet);
 
     /// <summary>
-    /// Whether **a dialog whose art runs up to the sheet's top edge** is drawn (ours,
+    /// Whether <b>a dialog whose art runs up to the sheet's top edge</b> is drawn (Vitomir's own,
     /// <see cref="MenuPane.AgainstTop"/>): the escape menu, the network game's, the console. While one is up on a sheet
     /// seated at the bottom of a taller picture, the rows above the sheet are black (<see cref="MenuPass.TopBand"/>), so
     /// the cut at the top of its art lands on a black edge, as on 1.1's screen.
@@ -337,7 +337,7 @@ public sealed class FrontEnd
 
     /// <summary>
     /// The main menu: every layer cleared, the menu shown with its theme, and the
-    /// version line floated in centred near the bottom for ten seconds.
+    /// version line floated in centered near the bottom for ten seconds.
     /// </summary>
     public void OpenMainMenu()
     {
@@ -345,7 +345,7 @@ public sealed class FrontEnd
         ClearLayers();
         Show(Pane(MainMenuFile));
         var font = fonts(VersionFont);
-        string line = InFont(font, Vitomir.Platform.ReleaseVersion.Shown(Net.NetIdentity.ProgramName));   // and a package's notice
+        string line = InFont(font, PlatformDoor.Release?.Shown(Net.NetIdentity.ProgramName) ?? Net.NetIdentity.ProgramName);   // and a package's notice
         VersionCaption = new Caption(line, VersionFont, (640 - font.Measure(line)) / 2, 5, NowMs, 10000, 2000, 2000, Lines: 1);
         Floating.Add(VersionCaption);
     }
@@ -364,8 +364,8 @@ public sealed class FrontEnd
     public Caption? VersionCaption { get; private set; }
 
     /// <summary>
-    /// Whether a floating caption is drawn now. The version line only while the main menu is up on the top
-    /// layer (where 1.1's own sits): ours — our line is longer than 1.1's "Version 1.1", and a screen opened
+    /// Returns whether a floating caption is drawn now. The version line only while the main menu is up on the top
+    /// layer (where 1.1's own sits): Vitomir's own — Vitomir's line is longer than 1.1's "Version 1.1", and a screen opened
     /// over the main menu within its ten seconds (the Options screens) had it over its bottom buttons.
     /// </summary>
     public bool CaptionDrawn(Caption caption) =>
@@ -394,7 +394,7 @@ public sealed class FrontEnd
     public const string ResumedLine = "UI_STSBUNPAUSE";
 
     /// <summary>
-    /// **The Pause key**: the key's own DirectInput code, `DIK_PAUSE` (0xC5 —
+    /// The Pause key: the key's own DirectInput code, `DIK_PAUSE` (0xC5 —
     /// the key's down-stamp), pressed this frame, and in single player
     /// only. The game pause flips: unset it is set and
     /// <see cref="PausedLine"/> goes to the message box; set, it is
@@ -438,7 +438,7 @@ public sealed class FrontEnd
             string head = slot == 0 ? Text("UI_SPLOADSAVE_AUTOSAVE") : SlotName(slot);
             list.Add($"{head}\n{SaveSlots.Description(slot) ?? Unreadable}", slot);
         }
-        // Then 1.1's own, plainly marked as 1.1's (ours: 1.1 lists only its own slots).
+        // Then 1.1's own, plainly marked as 1.1's (Vitomir's own: 1.1 lists only its own slots).
         foreach (var (slot, description) in OriginalSaves?.Invoke() ?? [])
             list.Add($"{(slot == 0 ? OriginalAutosave : $"{OriginalLabel} {slot}")}\n{description}", OriginalRow + slot);
         list.Select(0);
@@ -504,7 +504,7 @@ public sealed class FrontEnd
     /// (<paramref name="accepts"/> — the box is built afresh each time, so 0 from the
     /// field's constructor), and shows what is typed as itself unless it is a
     /// <paramref name="password"/> (the edit's star bit, which the join's password box sets), or an
-    /// <paramref name="address"/> (ours, dots while streamer mode is on).
+    /// <paramref name="address"/> (Vitomir's own, dots while streamer mode is on).
     /// </summary>
     public bool Input(string title, string text, int limit, Action<int, string>? then = null,
                       bool ok = true, bool cancel = true, EditAccepts accepts = EditAccepts.Any, bool password = false, bool address = false)
@@ -561,7 +561,7 @@ public sealed class FrontEnd
 
     /// <summary>
     /// One frame of the credits, at most one line a frame: a line every 1.2 s, a `&lt;&gt;`
-    /// adding 0.3 s of gap instead of a line, each line centred, stood at y = 40 (plus whatever the
+    /// adding 0.3 s of gap instead of a line, each line centered, stood at y = 40 (plus whatever the
     /// frame was late by) and rising at 20 pixels a second for the rest of its 20 seconds; and 21
     /// seconds after the last, the credits close themselves.
     /// </summary>
@@ -584,7 +584,7 @@ public sealed class FrontEnd
             {
                 int y = (int)((late - 1200) * 0.02 + 40.0);
                 int x = (640 - fonts(font).Measure(line.Text)) / 2;
-                // In our lettering the credits are drawn in our faces, centred by their own measure (Caption.Ours).
+                // In Vitomir's lettering the credits are drawn in Vitomir's faces, centered by their own measure (Caption.Vitomir's own).
                 bool ours = loaded.TryGetValue(CreditsPaneFile, out var creditsPane) && creditsPane.Lettered;
                 Floating.Add(new Caption(line.Text, font, x, y, NowMs, 20000 - late, 2000, 2000, Lines: 1, Rise: 20f, Ours: ours));
             }
@@ -596,7 +596,7 @@ public sealed class FrontEnd
     /// <summary>
     /// `credits.nls` read the way the credits read it, not the way the string table
     /// does: in file order, keys repeating as they like, at most 512 entries — comments and blank
-    /// lines skipped, a label then white space then the text — and **an entry with no text ends it**.
+    /// lines skipped, a label then white space then the text — and <b>an entry with no text ends it</b>.
     /// </summary>
     public static List<CreditLine> ParseCredits(string file)
     {
@@ -808,7 +808,7 @@ public sealed class FrontEnd
 
     /// <summary>
     /// The text of the field with the keyboard, or null when no field has it — what Ctrl+C copies
-    /// (ours, <see cref="TypedLine"/>; 1.1's edit field has no copy).
+    /// (Vitomir's own, <see cref="TypedLine"/>; 1.1's edit field has no copy).
     /// </summary>
     public string? FocusedText
     {
@@ -833,7 +833,7 @@ public sealed class FrontEnd
         NowMs = nowMs;
         var active = Active();
         var on = ControlUnderPointer(active);
-        // The tip under a resting pointer (ours, MenuTips): the same control since tipSince, no button held.
+        // The tip under a resting pointer (Vitomir's own, MenuTips): the same control since tipSince, no button held.
         var tipped = active is not null && !LeftHeld ? MenuTips.At(active, PointerX, PointerY) : null;
         string? tipKey = tipped is { } t ? active!.File + "/" + t.Control : null;
         if (tipKey != tipOn) { tipOn = tipKey; tipSince = nowMs; }
@@ -997,7 +997,7 @@ public sealed class FrontEnd
 
     /// <summary>
     /// New: with an autosave there, the warning first — OK starts the game, Cancel goes
-    /// back to the **main** menu, not this one.
+    /// back to the <b>main</b> menu, not this one.
     /// </summary>
     void NewGame()
     {
@@ -1020,7 +1020,7 @@ public sealed class FrontEnd
     {
         int slot = Pane(LoadFile).Lists["spLoadList"].CurrentData;
         if (slot < 0) return;
-        // A 1.1 save is brought across only on the player's say-so, told plainly what it is (ours:
+        // A 1.1 save is brought across only on the player's say-so, told plainly what it is (Vitomir's own:
         // explicit, with a warning, the original untouched).
         if (slot >= OriginalRow)
         {

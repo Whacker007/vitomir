@@ -2,7 +2,7 @@
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 // The icons of what is on the character you are steering — Celerity's, Fortitude's, a poison's —
 // in the top right corner of the screen. One pass draws them, another finds the
-// one under the pointer, and a right click on one that may be cancelled takes it off.
+// one under the pointer, and a right click on one that may be canceled takes it off.
 // All three walk the same list the same way; this is that walk.
 using Vitomir.Engine.Rpg;
 using Vitomir.Engine.World;
@@ -11,7 +11,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Ui;
 
 /// <summary>
-/// The effect icons. The engine places them in **screen** space — 640 × 480 with
+/// The effect icons. The engine places them in <b>screen</b> space — 640 × 480 with
 /// y counting down, handed straight to the 2-D draw with no pane in between — so the numbers below
 /// are that space's; what this hands out is the interface's usual y-up space, as every pane uses.
 /// </summary>
@@ -19,8 +19,8 @@ public static class EffectIcons
 {
     /// <summary>
     /// Where the rows sit, y down: the right-hand icon's left edge (609) and the first row's top —
-    /// 444, in the bottom corner, or **305 while the status bar is up** (`*` is the
-    /// bar's own pane), which lifts them clear of it. The second row is 36 **higher**
+    /// 444, in the bottom corner, or <b>305 while the status bar is up</b> (`*` is the
+    /// bar's own pane), which lifts them clear of it. The second row is 36 <b>higher</b>
     /// (4 + 32): disciplines on the bottom row, everything else above.
     /// </summary>
     public const float Right = 609f, Top = 444f, TopWithBar = 305f, RowGap = 4f;
@@ -55,8 +55,8 @@ public static class EffectIcons
     }
 
     /// <summary>
-    /// The effect whose icon is under the pointer. Its walk **does not skip a removed
-    /// instance** — the draw does — so for the frame between an effect ending and its reaping, the
+    /// The effect whose icon is under the pointer. Its walk <b>does not skip a removed
+    /// instance</b> — the draw does — so for the frame between an effect ending and its reaping, the
     /// icons to its left answer a click one place further right than they are drawn.
     /// </summary>
     public static Effect? At(WorldThing? steered, bool barShown, float ux, float uy)

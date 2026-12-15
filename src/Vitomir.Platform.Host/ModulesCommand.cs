@@ -6,51 +6,49 @@ using Vitomir.Platform.Modules;
 namespace Vitomir.Platform.Host;
 
 /// <summary>
-/// The program's side of modules: where it looks for them (<c>Modules/</c> beside
-/// it, then <c>--modules &lt;dir&gt;</c>) and for games (<c>Games/</c> beside it), the game asked for
-/// (<c>--game</c>), the switches given, loading them for a session through the platform's
-/// <see cref="ModuleLoader"/>, and <c>--check-modules</c>, the checker on its own.
+/// The program's side of modules: where it looks for them (<c>Modules/</c> next to it, then <c>--modules &lt;dir&gt;</c>) and for games
+/// (<c>Games/</c> next to it), the requested game (<c>--game</c>), the switches given, loading them for a session through the
+/// platform's <see cref="ModuleLoader"/>, and <c>--check-modules</c>, which runs the checker on its own.
 /// </summary>
 internal static class ModulesCommand
 {
     /// <summary>
-    /// The game asked for: <c>--game &lt;id or file&gt;</c>, or, with none named, the base game where the program's <c>Games/</c>
-    /// holds it and not the default (<see cref="ModuleLoader.WhenNoneNamed"/>: release 1's package), else null for the default.
-    /// A <c>--game</c> that names a folder is the 1.1 install given as earlier (<see cref="Program.GameFolder"/> takes it), not a game.
+    /// Returns the requested game: <c>--game &lt;id or file&gt;</c>, or null for the default (<see cref="ModuleLoader.DefaultGame"/>, the
+    /// Classic game). A <c>--game</c> that names a folder is the 1.1 install, given the older way (<see cref="Program.GameFolder"/> takes
+    /// it), not a game.
     /// </summary>
-    internal static string? GameChoice(Cli cli) =>
-        cli.Arg("--game") is { } g && !Directory.Exists(g) ? g : ModuleLoader.WhenNoneNamed(ModuleLoader.ProgramGames);
+    internal static string? GameChoice(Cli cli) => cli.Arg("--game") is { } g && !Directory.Exists(g) ? g : null;
 
-    /// <summary>The folders of module folders: the program's own, then <paramref name="extra"/>.</summary>
+    /// <summary>Returns the folders that hold module folders: the program's own, then <paramref name="extra"/>.</summary>
     internal static List<string> ModuleFolders(string? extra) =>
         extra is null ? [ModuleLoader.ProgramModules] : [ModuleLoader.ProgramModules, Path.GetFullPath(extra)];
 
-    /// <summary>The folders of game files: the program's own.</summary>
+    /// <summary>The folders that hold game files: the program's own.</summary>
     internal static List<string> GameFolders => [ModuleLoader.ProgramGames];
 
-    /// <summary>Every switch on the command line (<c>--sandbox</c> is <c>sandbox</c>); the loader gives each module those its manifest declares.</summary>
+    /// <summary>Returns every switch on the command line (<c>--sandbox</c> is <c>sandbox</c>); the loader gives each module those its manifest declares.</summary>
     internal static HashSet<string> Switches(Cli cli) =>
         new(cli.Args.Where(a => a.Length > 2 && a.StartsWith("--", StringComparison.Ordinal)).Select(a => a[2..]), StringComparer.Ordinal);
 
-    /// <summary>The session's game loaded: found, checked, ordered, its modules' code made and configured.</summary>
-    internal static LoadedGame Load(SessionOptions options, GameInstall? install)
+    /// <summary>Loads a game's modules as a game asked (<see cref="Hosting.IGameLoader"/>): finds, checks and orders them, and makes and configures its modules' code.</summary>
+    internal static LoadedGame Load(Hosting.GameAsk ask, GameInstall? install)
     {
-        var game = ModuleLoader.FindGame(options.GameList, GameFolders);
+        var game = ModuleLoader.FindGame(ask.Game, GameFolders);
         return ModuleLoader.Load(new ModuleLoadOptions
         {
-            ModuleFolders = ModuleFolders(options.ModulesFolder),
+            ModuleFolders = ModuleFolders(ask.ModulesFolder),
             Game = game,
             OneOne = install,
-            Switches = options.Switches,
-            Say = options.Say,
-            DataOverrides = Vitomir.Platform.Modules.DataOverrides.FromNote(options.DataOverrides),
+            Switches = ask.Switches,
+            Say = ask.Say,
+            DataOverrides = Vitomir.Platform.Modules.DataOverrides.FromNote(ask.DataOverrides),
+            MoreServices = Interface.ScreenService.Offer(ask.Say),   // the modules' screens, drawn by the program over play
         });
     }
 
     /// <summary>
-    /// <c>--check-modules</c>: every module found and the game (<c>--game</c>, default the enhanced one, or the base game where
-    /// it is the only one: <see cref="GameChoice"/>) checked,
-    /// every problem named; exit code 0 when all is well, 2 when anything is refused. Nothing is loaded or run.
+    /// <c>--check-modules</c>: checks every module found and the game (<c>--game</c>, the Classic game by default: <see cref="GameChoice"/>),
+    /// naming every problem; exit code 0 when all is well, or 2 when anything is refused. Nothing is loaded or run.
     /// </summary>
     internal static int Check(Cli cli, PlatformSettings settings, HostLog log)
     {
@@ -70,8 +68,14 @@ internal static class ModulesCommand
             log.Say($"  {m.Id} {m.Version}: {m.Name} ({m.Kind.ToString().ToLowerInvariant()}, {(m.HasCode ? m.Assembly : "data only")}, platform API {m.Platform}"
                 + (m.Dependencies.Count == 0 ? "" : $", needs {string.Join(", ", m.Dependencies.Select(d => $"{d.Id} {d.Least}+"))}")
                 + (m.Overrides.Count == 0 ? "" : $", {m.Overrides.Count} override(s)") + $") in {m.Folder}");
-            // The switches its manifest declares (a game played by a module's own loop takes no other without --developer).
+            // The switches its manifest declares (a game played by a module's own loop takes no others without --developer).
             foreach (var sw in m.Switches) log.Say($"    --{sw.Name}: {sw.Help}");
+            // The preview parts of the platform's API its code uses: a note, since they are the likeliest to change, never a refusal. [Q290]
+            if (PreviewUse.Of(m) is { Count: > 0 } preview)
+            {
+                log.Say($"    uses {preview.Count} preview part(s) of the platform's API, the likeliest to change in a minor version:");
+                foreach (var part in preview) log.Say($"      {part}");
+            }
         }
         if (!check.Ok)
         {

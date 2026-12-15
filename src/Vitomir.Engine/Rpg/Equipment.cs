@@ -30,6 +30,11 @@ public enum EquipResult
     Restricted,
     /// <summary>Nobody to wear it.</summary>
     NoActor,
+    /// <summary>
+    /// What it would take off has nowhere to go: no cell in the pack (with this one out of it), none on the belt
+    /// for a single cell, and the hand full (Vitomir's own: 1.1's equip takes nothing off).
+    /// </summary>
+    NoRoom,
 }
 
 /// <summary>
@@ -60,12 +65,12 @@ public static class Equipment
     }
 
     /// <summary>
-    /// **The use test whole** — whether this character may use or wear the item, in the engine's order:
+    /// The use test whole — whether this character may use or wear the item, in the engine's order:
     /// the item's script's `canuse` gets the first word (false ends it); then no shape
     /// change may be in force; then no weapon while a weapon swap is
-    /// (<c>THING_AF2_WEAPONOVERRIDE</c>, <see cref="WeaponOverride"/>); and then **only a
-    /// player-type character** (type 7) is held to the item's restrictions (<see cref="Allows"/>) —
-    /// anybody else may. Between the first two the **character's** scripts are asked `actorcanuse`
+    /// (<c>THING_AF2_WEAPONOVERRIDE</c>, <see cref="WeaponOverride"/>); and then <b>only a
+    /// player-type character</b> (type 7) is held to the item's restrictions (<see cref="Allows"/>) —
+    /// anybody else may. Between the first two the <b>character's</b> scripts are asked `actorcanuse`
     /// — only when the item's said yes, and a false refuses. No shipped class
     /// declares it; a mod's may, and it is asked as 1.1 asks it.
     /// </summary>
@@ -91,14 +96,14 @@ public static class Equipment
     public static bool NoStatChecks { get; set; }
 
     /// <summary>
-    /// Whether this character may use the item at all. **Both halves are shipped content.** The
+    /// Returns whether this character may use the item at all. <b>Both halves are shipped content.</b> The
     /// creature-type gate is what the forty-nine wearables with effects use (fifteen of them); the
     /// stat gate is what the weapons, tomes and relics use — `ITEM_RESTRTYPE` names a stat on 482
-    /// template rows and **118 templates carry a non-zero one**, `Quarterstaff` STR 35 among them.
+    /// template rows and <b>118 templates carry a non-zero one</b>, `Quarterstaff` STR 35 among them.
     /// The stat half is not a mod-only capability.
     ///
-    /// **A negative value is a maximum** — thirteen templates carry one (`HUMANITY` −20/−40/−60,
-    /// `FAITH` −20), which `Ui/Rollover.cs` renders as `Max <abs>`. Settled by
+    /// <b>A negative value is a maximum</b> — thirteen templates carry one (`HUMANITY` −20/−40/−60,
+    /// `FAITH` −20), which `Ui/Rollover.cs` renders as `Max &lt;abs&gt;`. Settled by
     /// The use test's own comparison (the stat negated, failing when it is below the value).
     /// Until then every stat was treated as a minimum, so those thirteen were wearable by anyone.
     /// </summary>
@@ -164,6 +169,17 @@ public static class Equipment
         // No two-handed weapon beside a shield or a utility item, either way round.
         if (!Utility.HandsFree(actor, item)) return EquipResult.Restricted;
 
+        // **Room first** (Vitomir's own, GitHub #16): what comes off goes to the pack's first free cell, else the belt's,
+        // else the hand (`Seat`). With none of them free it was left marked as in the pack at (0, 0), over
+        // whatever lay there: a quick equip with a full pack and something on the cursor laid the old
+        // weapon on the pack's corner item.
+        var displacing = new List<Item>(2);
+        if (InSlot(actor, slot) is { } going) displacing.Add(going);
+        if (Item.Partner(slot) is var pair && pair != Slot.None && InSlot(actor, pair) is { } half
+            && (item.TwoHanded || half.TwoHanded) && !displacing.Contains(half))
+            displacing.Add(half);
+        if (displacing.Count > 0 && !RoomFor(actor, item, displacing)) return EquipResult.NoRoom;
+
         // A two-handed item holds **both** halves of its pair, which cuts both ways: one going on
         // needs the other half free, and one already on has to come off to free the half somebody
         // else wants — a bracelet put on over gloves takes the gloves off.
@@ -203,9 +219,9 @@ public static class Equipment
     }
 
     /// <summary>
-    /// Where something this equip took off goes (ours: 1.1's equip displaces nothing — its
+    /// Where something this equip took off goes (Vitomir's own: 1.1's equip displaces nothing — its
     /// callers take the occupant off first, into the hand). <see cref="Unequip"/> leaves it marked as
-    /// in the pack at the cell it had **before it was worn**, which something else may hold by now; so
+    /// in the pack at the cell it had <b>before it was worn</b>, which something else may hold by now; so
     /// it is given the pack's first free cell by 1.1's own search (<see cref="Stow.Place"/>),
     /// else the belt's, else the hand, as the pick-up's cascade tries them. Until
     /// It kept the old cell, and the quick equip could lay a sword over a potion.
@@ -218,8 +234,63 @@ public static class Equipment
     }
 
     /// <summary>
+    /// Returns whether every item in <paramref name="off"/> would find a seat (<see cref="Seat"/>'s order: the pack's first free
+    /// cell, the belt's for a single cell, then the hand once) with <paramref name="coming"/> out of the pack or the belt.
+    /// The same first-fit walk as <see cref="Stow.FreeCell"/>, on maps of the cells, so the answer is the seating's.
+    /// </summary>
+    static bool RoomFor(Actor actor, Item coming, IReadOnlyList<Item> off)
+    {
+        var pack = Taken(actor, Slot.Inventory, coming, off);
+        var belt = Taken(actor, Slot.QuickUse, coming, off);
+        bool hand = actor.Held is null;
+        foreach (var item in off)
+        {
+            var size = item.IconCells;
+            if (Claim(pack, size)) continue;
+            if (size == (1, 1) && Claim(belt, size)) continue;
+            if (hand) { hand = false; continue; }
+            return false;
+        }
+        return true;
+    }
+
+    static bool[,] Taken(Actor actor, int container, Item coming, IReadOnlyList<Item> off)
+    {
+        var (width, height) = Slot.Size(container);
+        var taken = new bool[width, height];
+        foreach (var other in actor.Inventory.Items)
+        {
+            if (ReferenceEquals(other, coming) || off.Contains(other) || other.Location != container || other.Destroyed) continue;
+            var (oa, od) = other.IconCells;
+            for (int x = Math.Max(0, other.Cell.X); x < other.Cell.X + oa && x < width; x++)
+                for (int y = Math.Max(0, other.Cell.Y); y < other.Cell.Y + od && y < height; y++)
+                    taken[x, y] = true;
+        }
+        return taken;
+    }
+
+    static bool Claim(bool[,] taken, (int Across, int Down) size)
+    {
+        int width = taken.GetLength(0), height = taken.GetLength(1);
+        for (int y = 0; y + size.Down <= height; y++)
+            for (int x = 0; x + size.Across <= width; x++)
+            {
+                bool free = true;
+                for (int dx = 0; dx < size.Across && free; dx++)
+                    for (int dy = 0; dy < size.Down && free; dy++)
+                        if (taken[x + dx, y + dy]) free = false;
+                if (!free) continue;
+                for (int dx = 0; dx < size.Across; dx++)
+                    for (int dy = 0; dy < size.Down; dy++)
+                        taken[x + dx, y + dy] = true;
+                return true;
+            }
+        return false;
+    }
+
+    /// <summary>
     /// Hands an item to the setter for what it *is*. The engine's equip sets the
-    /// equipped bit and then switches on `ITEM_TYPE` — **not on the slot** — over exactly four
+    /// equipped bit and then switches on `ITEM_TYPE` — <b>not on the slot</b> — over exactly four
     /// values:
     /// <list type="bullet">
     /// <item><b>1 `Weapon`</b> → `SetWeapon`: it becomes what the character fights with
@@ -227,13 +298,13 @@ public static class Equipment
     /// <item><b>3 `Shield`</b> → `SetOffhand`: the off hand and the model on the off
     /// arm.</item>
     /// <item><b>8 `Armor`</b> → `SetArmor`, which replaces the character's own
-    /// model with `<model>_<ARMOR_MODEL>` (<see cref="BodyModels"/>).</item>
+    /// model with `&lt;model&gt;_&lt;ARMOR_MODEL&gt;` (<see cref="BodyModels"/>).</item>
     /// <item><b>10 `Utility`</b> → the utility's set, which <i>attaches</i> the item to the bone its
     /// `ITEM_TAG` names — the one place in the game that uses the attachment
     /// subsystem for something you can pick up (<see cref="Utility"/>).</item>
     /// </list>
     ///
-    /// **This was missing, and it was not only cosmetic.** Until then equipping a weapon
+    /// <b>This was missing, and it was not only cosmetic.</b> Until then equipping a weapon
     /// moved an icon into a slot and did nothing else, so a character with a broadsword in its hand
     /// still fought with whatever `ACTOR_WEAPON` gave it — for Christof, his fists. Play showed the
     /// visible half of it (Christof had no drawn weapon, despite holding the
@@ -249,7 +320,7 @@ public static class Equipment
             case ItemType.Weapon when item.Weapon is not null: actor.Weapon = item.Weapon; thing.Locomotion?.Reanimate(); break;
             case ItemType.Shield: actor.Offhand = item; break;
             // SetArmor, when it changes: the body becomes `<model>_<ARMOR_MODEL>` —
-            // christof_plate — or stays its own for an armour with none (World.BodyModels).
+            // christof_plate — or stays its own for an armor with none (World.BodyModels).
             case ItemType.Armor when !ReferenceEquals(actor.Armor, item):
                 actor.Armor = item;
                 BodyModels.Set(thing, item.ArmorModel);
@@ -261,7 +332,7 @@ public static class Equipment
 
     /// <summary>
     /// What a load does with an item it finds in a worn slot (the load's re-equips): the character
-    /// takes it up as what it fights with, its shield or its armour, **and nothing more** — its
+    /// takes it up as what it fights with, its shield or its armor, <b>and nothing more</b> — its
     /// effects are already on the character, because the save kept them there.
     /// </summary>
     internal static void Restore(WorldThing thing, Item item)
@@ -284,8 +355,8 @@ public static class Equipment
     }
 
     /// <summary>
-    /// Whether a slot can take this item without displacing anything — which means the slot itself
-    /// is empty **and**, for a two-handed item, so is the other half of its pair, **and** no
+    /// Returns whether a slot can take this item without displacing anything — which means the slot itself
+    /// is empty <b>and</b>, for a two-handed item, so is the other half of its pair, <b>and</b> no
     /// two-handed item in that other half is already reaching into this one.
     /// </summary>
     static bool Free(Actor actor, int slot, Item item)
@@ -298,11 +369,11 @@ public static class Equipment
     }
 
     /// <summary>
-    /// Takes an item off and puts it back in the grid. Null is a no-op. **It can be
-    /// refused**, and the refusals are the engine's, in its order: the weapon or shield a weapon
+    /// Takes an item off and puts it back in the grid. Null is a no-op. <b>It can be
+    /// refused</b>, and the refusals are the engine's, in its order: the weapon or shield a weapon
     /// swap put aside stays on while the swap lasts; nothing comes off a character in a changed
     /// shape; the item's own script may say no with `unworn`, and then the wearer's with
-    /// `actorunworn`. Answers whether it came off.
+    /// `actorunworn`. Returns whether it came off.
     /// </summary>
     public static bool Unequip(WorldThing thing, Item? item, EffectDefinitions? effects = null,
                                Ground.Scripts? scripts = null)
@@ -358,7 +429,7 @@ public static class Equipment
     /// <summary>
     /// Recomputes the current stat and soak rows from the base rows plus everything live. This is
     /// the one place either row is written outside the template loader, so the invariant is easy to
-    /// state: **base is what the template said, current is base plus effects, always.**
+    /// state: <b>base is what the template said, current is base plus effects, always.</b>
     /// </summary>
     public static void Refresh(WorldThing thing)
     {

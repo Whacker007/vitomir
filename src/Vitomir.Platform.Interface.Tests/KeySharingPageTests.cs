@@ -71,18 +71,12 @@ public sealed class KeySharingPageTests
     }
 
     [Fact]
-    public void Free_look_has_its_two_rows_and_double_tap_and_its_window_are_read_back()
+    public void Free_look_has_its_two_rows()
     {
+        // (Double tap and its window are the enhanced game's own rows, tested in that game's own repository.)
         var page = Fixtures.Page();
         var labels = page.Screen.Data.Items("actions").Select(r => r.Text("label")).ToList();
         Assert.Contains("Free Look", labels);
         Assert.Equal(labels.IndexOf("Free Look") + 1, labels.IndexOf("Free Look (Toggle)"));
-        Assert.Equal("Off", page.Screen.Data.Text("doubleTap"));
-        Assert.Equal("0.25 s", page.Screen.Data.Text("doubleTapText"));
-        page.Screen.Data.Set("doubleTap", "On");
-        page.Screen.Data.Set("doubleTapSeconds", 0.333f);
-        page.Handle(new UiAction("ok", "", page.Screen.Data, null));
-        Assert.True(page.Values.DoubleTapDodge);
-        Assert.Equal(0.33f, page.Values.DoubleTapSeconds, 1e-5f);
     }
 }

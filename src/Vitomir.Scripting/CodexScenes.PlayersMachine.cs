@@ -14,7 +14,7 @@ namespace Vitomir.Scripting;
 public sealed partial class CodexScenes
 {
     /// <summary>
-    /// **These scripts are a player's machine's** (`--players-machine`, which `Program` gives a player's machine in
+    /// These scripts are a player's machine's (`--players-machine`, which `Program` gives a player's machine in
     /// place of `--no-scripts`): entering a place starts none of its scripts — no thing's, level's, scene's or
     /// chronicle's, no `created` or `beginscene` — and only makes the engine's own scripts as the engine asks for
     /// them, which on a player's machine is an effect's as it arrives from the host (<see cref="ClientSeen"/> →
@@ -47,14 +47,14 @@ public sealed partial class CodexScenes
         loc.Killed = Killed;
         loc.ScriptObjects = this;
         MakeMissing(loc, started: true);
-        // Where a place is whole (the autosave's moment), as `Program` asks without scripts (ours: kept so a
+        // Where a place is whole (the autosave's moment), as `Program` asks without scripts (Vitomir's own: kept so a
         // player's machine saves as it did before it had scripts).
         SceneStarting?.Invoke(loc, false);
     }
 
     /// <summary>
     /// The natives as a player's machine answers them (each native's test of the network mode). An
-    /// effect put on by a script — `AddActorEffectByLevel` and `…ByValue`, both into the effect's add — is **refused** there unless it came from the host (the network
+    /// effect put on by a script — `AddActorEffectByLevel` and `…ByValue`, both into the effect's add — is <b>refused</b> there unless it came from the host (the network
     /// argument 0 on a player's machine answers 0); and so is an effect taken off by one — `RemoveActorEffect`
     /// (refused the same way) — as the engine's own callers
     /// are there too (`EffectRuntime.Apply` and `Remove` refuse on a player's machine what is not the host's). A blow a script deals
@@ -76,7 +76,7 @@ public sealed partial class CodexScenes
         Wrap("CodexActor.RemoveActorEffect", (_, local) => Refused() ? CodexHost.Box(false) : local());
     }
 
-    /// <summary>Whether this place is a player's machine's, where the effect's add and removal refuse a script's effect.</summary>
+    /// <summary>Returns whether this place is a player's machine's, where the effect's add and removal refuse a script's effect.</summary>
     bool Refused() => location is { } here && NetOrders.Mode(here) == NetMode.Client;
 
     /// <summary>
@@ -93,7 +93,7 @@ public sealed partial class CodexScenes
     }
 
     /// <summary>
-    /// The same timer, for a save (ours): when it is an effect's script's, what it makes that no save keeps, and
+    /// The same timer, for a save (Vitomir's own): when it is an effect's script's, what it makes that no save keeps, and
     /// a shell it sets, are marked that effect's (<see cref="EffectMade.By"/>). No stretch for any other timer.
     /// </summary>
     EffectMade.Stretch EffectTimerMade(int scriptGuid)

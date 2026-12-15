@@ -44,12 +44,12 @@ public sealed class Overlay
 
     /// <summary>
     /// One line of text at (<paramref name="x"/>, <paramref name="y"/>), the top-left of the first
-    /// cell. Returns where the next character would start, so callers can colour a line in pieces.
+    /// cell. Returns where the next character would start, so callers can color a line in pieces.
     /// </summary>
     public float Text(float x, float y, string text, Tint tint)
     {
         // Streamer mode: an address, the user's folder or a secret is hidden on the overlay too.
-        foreach (char c in Vitomir.Platform.Presentation.StreamerMode.Shown(text))
+        foreach (char c in Vitomir.Engine.Ui.Streamer.Shown(text))
         {
             if (c != ' ')
             {
@@ -63,8 +63,8 @@ public sealed class Overlay
         return x;
     }
 
-    /// <summary>How wide <paramref name="text"/> comes out at the current scale.</summary>
-    public float Measure(string text) => Vitomir.Platform.Presentation.StreamerMode.Shown(text).Length * CellWidth;
+    /// <summary>Returns how wide <paramref name="text"/> comes out at the current scale.</summary>
+    public float Measure(string text) => Vitomir.Engine.Ui.Streamer.Shown(text).Length * CellWidth;
 
     /// <summary>
     /// A block of lines with a dark plate behind it, which is what makes text readable over a
@@ -88,6 +88,23 @@ public sealed class Overlay
         Box(x, y, w, h, Tint.Backdrop);
         float f = Math.Clamp(fraction, 0f, 1f);
         if (f > 0f) Box(x + Scale, y + Scale, Math.Max(Scale, (w - Scale * 2) * f), h - Scale * 2, tint);
+    }
+
+    /// <summary>A straight line from <paramref name="a"/> to <paramref name="b"/>, in pixels from the top left, <paramref name="width"/> pixels wide.</summary>
+    public void Segment(Vector2 a, Vector2 b, float width, Tint t)
+    {
+        var along = b - a;
+        float length = along.Length();
+        if (length < 1e-3f) return;
+        var side = new Vector2(-along.Y, along.X) / length * (width / 2f);
+        var c = new Vector4(t.R, t.G, t.B, t.A);
+        var solid = new Vector2(-1f, -1f);
+        var p0 = new OverlayVertex { Pos = a - side, Uv = solid, Colour = c };
+        var p1 = new OverlayVertex { Pos = a + side, Uv = solid, Colour = c };
+        var p2 = new OverlayVertex { Pos = b - side, Uv = solid, Colour = c };
+        var p3 = new OverlayVertex { Pos = b + side, Uv = solid, Colour = c };
+        vertices.Add(p0); vertices.Add(p1); vertices.Add(p2);
+        vertices.Add(p1); vertices.Add(p3); vertices.Add(p2);
     }
 
     void Quad(float x, float y, float w, float h, float u0, float v0, float u1, float v1, Tint t)

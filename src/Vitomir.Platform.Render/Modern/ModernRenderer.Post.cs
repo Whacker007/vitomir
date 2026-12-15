@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Modern/ModernRenderer.Post.cs at b4185ef, reworked for the platform.
+// Adapted from the earlier build's modern renderer (its ModernRenderer.Post.cs), reworked for the platform; the only copy since 2.0 (the tools draw with it too).
 using System.Numerics;
 using System.Runtime.InteropServices;
 using SDL;
@@ -9,14 +9,14 @@ using static SDL.SDL3;
 namespace Vitomir.Platform.Render.Modern;
 
 /// <summary>
-/// The modern renderer's screen-space passes (ours): the lights' upload, ambient
+/// The modern renderer's screen-space passes (Vitomir's own): the lights' upload, ambient
 /// occlusion and the sun's shafts at half resolution with their depth-aware blur, bloom, the sun's
 /// visibility for the lens flare, tone mapping and FXAA.
 /// </summary>
 internal sealed unsafe partial class ModernRenderer
 {
     const SDL_GPUTextureFormat HalfFormat = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R16G16_FLOAT;
-    /// <summary>Ambient occlusion's targets: r the occlusion, g the depth, b the screen's own occlusion alone (for the light probes; ours).</summary>
+    /// <summary>Ambient occlusion's targets: r the occlusion, g the depth, b the screen's own occlusion alone (for the light probes; Vitomir's own).</summary>
     const SDL_GPUTextureFormat AoFormat = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT;
     const int BloomLevels = 6;
 
@@ -76,7 +76,7 @@ internal sealed unsafe partial class ModernRenderer
         taaHistoryValid = false;
         var use = SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_SAMPLER;
         halfW = Math.Max(1, (w + 1) / 2); halfH = Math.Max(1, (h + 1) / 2);
-        // Ambient occlusion at half resolution, or the picture's own (the ultra quality's, ours).
+        // Ambient occlusion at half resolution, or the picture's own (the ultra quality's, Vitomir's own).
         aoFull = Settings.AoFullResolution;
         (aoW, aoH) = aoFull ? (w, h) : (halfW, halfH);
         aoA = gpu.CreateTarget(aoW, aoH, AoFormat, use); aoB = gpu.CreateTarget(aoW, aoH, AoFormat, use);
@@ -152,7 +152,7 @@ internal sealed unsafe partial class ModernRenderer
     ModernScene? pointShadowScene;
     Matrix4x4[] pointShadowDrawn = [];
 
-    /// <summary>Whether the atlas already holds this frame's cubes: the same scene and the same faces as when last drawn.</summary>
+    /// <summary>Returns whether the atlas already holds this frame's cubes: the same scene and the same faces as when last drawn.</summary>
     bool PointShadowsCurrent(ModernScene scene)
     {
         if (ReferenceEquals(scene, pointShadowScene) && pointShadowMatrices.AsSpan().SequenceEqual(pointShadowDrawn)) return true;
@@ -199,13 +199,13 @@ internal sealed unsafe partial class ModernRenderer
                     SDL_SetGPUScissor(pass, &box);
                     var m = pointShadowMatrices[k * 6 + f];
                     var planes = ModernMath.FrustumPlanes(m);
-                    // Foliage at rest: the cubes are drawn once for a static scene (ours).
+                    // Foliage at rest: the cubes are drawn once for a static scene (Vitomir's own).
                     PushVertex(cmd, m, Vector4.Zero);
                     foreach (var d in scene.Draws)
                     {
                         var mat = scene.Material(d.Material);
                         // What glows (a torch's flame round its own light, a lit window) is light, not an occluder.
-                        if (mat.AlphaMode == GltfAlphaMode.Blend || Glows(mat) || !ModernMath.BoxVisible(planes, d.Min, d.Max)) continue;
+                        if (mat.SeenThrough || Glows(mat) || !ModernMath.BoxVisible(planes, d.Min, d.Max)) continue;
                         Gpu.BindFragmentSampler(pass, scene.Binding(mat.BaseColorTexture, srgb: true));
                         var p = new Vector4(mat.AlphaMode == GltfAlphaMode.Mask ? mat.AlphaCutoff : -1f, mat.BaseColorFactor.W, mat.BaseColorTexture.TexCoord, mat.Foliage ? 1 : 0);
                         SDL_PushGPUFragmentUniformData(cmd, 0, (nint)(&p), (uint)sizeof(Vector4));
@@ -321,7 +321,7 @@ internal sealed unsafe partial class ModernRenderer
         var planes = ModernMath.FrustumPlanes(m);
         SDL_BindGPUGraphicsPipeline(pass, shadowPipeline);
         PushVertex(cmd, m, Vector4.Zero);
-        // Every draw near the camera, in view or not (ours): the sun's casters where the streamer
+        // Every draw near the camera, in view or not (Vitomir's own): the sun's casters where the streamer
         // chose them apart from the view; before, only what was in view, so the sky's occlusion changed as the
         // camera turned.
         foreach (var d in order.Cast(scene.Casters ?? scene.Draws, scene.Source))       // the frame's opaque casters, found once (ModernDrawOrder)

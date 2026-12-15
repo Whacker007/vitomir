@@ -53,7 +53,7 @@ public enum ActionMode
     /// <summary>Walking up to somebody to feed on them (the feed order sets 7; it has a tick).</summary>
     ApproachFeed = 7,
     /// <summary>
-    /// Feeding at the neck — **the feeder**. The dispatcher sends 8 and 11
+    /// Feeding at the neck — <b>the feeder</b>. The dispatcher sends 8 and 11
     /// to the same feeder tick and 9 and 12 to the same victim tick, which
     /// is what settles the four: 8 and 11 feed, 9 and 12 are fed on, and the pairing is neck
     /// (8 with 9) against wrist (11 with 12). This enum had 11 as "fed on" until then.
@@ -66,7 +66,7 @@ public enum ActionMode
     /// <summary>Giving blood from the wrist — the donor of a party feed.</summary>
     WristFedOn = 12,
     /// <summary>
-    /// Casting a discipline (the cast order sets 13). **It has no tick** — the action dispatch
+    /// Casting a discipline (the cast order sets 13). <b>It has no tick</b> — the action dispatch
     /// has no case for it — and nothing resets it when the cast is over; it lingers until the next
     /// order cancels it, which frees the pending discipline.
     /// </summary>
@@ -93,7 +93,7 @@ public enum ActionMode
     /// <summary>Throwing somebody (the special move sets 0x12, with a tick — <see cref="SpecialMove"/>).</summary>
     Throwing = 18,
     /// <summary>
-    /// Walking to a point to **put down** what is in hand (the drop order sets 0xe). The order carries
+    /// Walking to a point to <b>put down</b> what is in hand (the drop order sets 0xe). The order carries
     /// the point and the item's id, and the drop happens on arrival —
     /// which is why the base game walks you over to where you clicked before the item lands.
     /// </summary>
@@ -127,19 +127,19 @@ public static class Actions
     public const int ApproachRetryMs = 500;
 
     /// <summary>
-    /// How close you have to be to **use** something — 75 units, body to body, the constant
+    /// How close you have to be to <b>use</b> something — 75 units, body to body, the constant
     /// 0x42960000 the use tick compares against.
     /// </summary>
     public const float UseReach = 75f;
 
     /// <summary>
-    /// And how long it waits before trying to close again, which is **250 ms** rather than the
+    /// And how long it waits before trying to close again, which is <b>250 ms</b> rather than the
     /// attack's 500 (250). Both numbers are the engine's.
     /// </summary>
     public const int UseRetryMs = 250;
 
     /// <summary>
-    /// How long the **take** waits before asking again. **150 ms**, not the
+    /// How long the <b>take</b> waits before asking again. <b>150 ms</b>, not the
     /// attack's 500 and not the use's 250 — three orders, three numbers, all of them the engine's.
     /// </summary>
     public const int TakeRetryMs = 150;
@@ -181,7 +181,7 @@ public static class Actions
         if (target.IsActor && (target.Actor!.Flags & Unattackable) != 0) return OrderResult.Refused;
         if (target.Has(WorldThing.Flag.Remove)) return OrderResult.Ignored;
 
-        // Whatever it was doing is cancelled first, and asked again — a feed lets go and
+        // Whatever it was doing is canceled first, and asked again — a feed lets go and
         // plays its release, which makes it busy, so the attack waits. Vitomir skipped this until
         // And a Cappadocian feeding on Wilhem turned on Christof with her teeth still in him:
         // the feed was never let go, Wilhem was never released, and his fed-on pose was cut off
@@ -224,13 +224,13 @@ public static class Actions
     }
 
     /// <summary>
-    /// **The player's own attack pulls the party in** (the attack order's tail,
+    /// The player's own attack pulls the party in (the attack order's tail,
     /// calling the party's rally with the steered character as the "victim"). Only for the
     /// character being steered, and only against a character with a mind of its own — and then:
     ///
     /// <list type="bullet">
-    /// <item>against a **townsperson** (home mode `pedwander`) or a **guard** (`searchStyle 1`), only
-    /// with **Ctrl** held;</item>
+    /// <item>against a <b>townsperson</b> (home mode `pedwander`) or a <b>guard</b> (`searchStyle 1`), only
+    /// with <b>Ctrl</b> held;</item>
     /// <item>against anybody else, always.</item>
     /// </list>
     ///
@@ -257,7 +257,7 @@ public static class Actions
     }
 
     /// <summary>
-    /// The take order — walk over and pick that up. An **approach order**: it writes
+    /// The take order — walk over and pick that up. An <b>approach order</b>: it writes
     /// action 3, walks, and does the take on arrival, which is why the base game
     /// marches you across the room before the item moves.
     ///
@@ -305,10 +305,10 @@ public static class Actions
     /// The drop order — walk over there and put this down. Mode `0xE`, the point kept,
     /// and the drop on arrival.
     ///
-    /// **Except with space held**, which is the engine's own shortcut: `mods &amp; 0x8` skips the
+    /// <b>Except with space held</b>, which is the engine's own shortcut: `mods &amp; 0x8` skips the
     /// walk entirely and drops at once (<see cref="GroundOrders.Immediate"/>). Where it lands is
-    /// <see cref="GroundOrders.Landing"/> — past arm's reach the original throws the item **fifty
-    /// times** the click distance away, which is a repair rather than a Fix
+    /// <see cref="GroundOrders.Landing"/> — past arm's reach the original throws the item <b>fifty
+    /// times</b> the click distance away, which is a repair rather than a Fix
     /// (<see cref="World.Repairs.DropLanding"/>) — and the walk-surface test at the far end still
     /// refuses a landing with no ground under it, because that part is the engine's. That is what this
     /// returns <see cref="OrderResult.Ignored"/> for — there was no order to give, because it has
@@ -316,7 +316,7 @@ public static class Actions
     ///
     /// <paramref name="node"/> is the path node of the surface the click struck, which
     /// the order's walk is routed to (<see cref="PutRoute"/>); null finds the ground under the point
-    /// instead (ours, for a caller with no surface in hand).
+    /// instead (Vitomir's own, for a caller with no surface in hand).
     /// </summary>
     public static OrderResult Put(WorldThing dropper, Item item, Vector3 at, int nowMs,
                                   InputModifier mods = InputModifier.None, int? node = null)
@@ -355,7 +355,7 @@ public static class Actions
     }
 
     /// <summary>
-    /// How fast an approach order moves: `(mods &amp; 0x11) == 0` and the point within
+    /// Returns how fast an approach order moves: `(mods &amp; 0x11) == 0` and the point within
     /// <see cref="Stow.WalkWithin"/> walks, and anything else runs — the rule
     /// <see cref="GroundOrders.Walks"/> states, with the MOVESPEED multiplier the engine folds in
     /// when the order is given and not again.
@@ -394,9 +394,9 @@ public static class Actions
     }
 
     /// <summary>
-    /// ACTION_TAKE's arrival test. The reach is **50 units**, asked of the reach test
+    /// ACTION_TAKE's arrival test. The reach is <b>50 units</b>, asked of the reach test
     /// (<see cref="World.Bodies.InReach"/>) like every other reach in this file, and out
-    /// of reach the approach is ordered **again**, every <see cref="TakeRetryMs"/>. An item that has left the world while we were walking — somebody
+    /// of reach the approach is ordered <b>again</b>, every <see cref="TakeRetryMs"/>. An item that has left the world while we were walking — somebody
     /// else got it — ends the order.
     /// </summary>
     static void Fetching(WorldThing thing, Actor me, int nowMs)
@@ -451,7 +451,7 @@ public static class Actions
     }
 
     /// <summary>
-    /// The re-order every approach shares, for an order that walks at a **point** rather
+    /// The re-order every approach shares, for an order that walks at a <b>point</b> rather
     /// than at a thing — which in the engine is only the put-down. Walking at a *thing* goes
     /// through <see cref="Toward"/>, because a thing may be standing somewhere nobody can.
     /// </summary>
@@ -468,18 +468,18 @@ public static class Actions
     }
 
     /// <summary>
-    /// **The gap the engine leaves between two bodies when it cannot stand on top of one**
+    /// The gap the engine leaves between two bodies when it cannot stand on top of one
     /// (45 units). It is added to both radii on the approach's last two attempts.
     /// </summary>
     public const float ApproachMargin = 45f;
 
     /// <summary>
-    /// Where to stand to reach <paramref name="target"/>, or −1 in the node when there is nowhere.
+    /// Returns where to stand to reach <paramref name="target"/>, or −1 in the node when there is nowhere.
     ///
-    /// This is the approach every order shares, and it is a **ladder
-    /// of five**, not the single question Vitomir was asking. The first rung is the obvious one:
-    /// the ground the target is standing on. The other four exist because **a great many things in
-    /// this game are not standing on any ground at all** — a purse on a table, a bracelet on a
+    /// This is the approach every order shares, and it is a <b>ladder
+    /// of five</b>, not the single question Vitomir was asking. The first rung is the obvious one:
+    /// the ground the target is standing on. The other four exist because <b>a great many things in
+    /// this game are not standing on any ground at all</b> — a purse on a table, a bracelet on a
     /// shelf, a lever on a wall — and walking at their own position finds nothing and gives up,
     /// which is exactly what play showed when Christof refused to fetch a gold bag off a table and
     /// had to be walked over by hand.
@@ -501,7 +501,7 @@ public static class Actions
     /// <item>that same point at the walker's height.</item>
     /// </list>
     ///
-    /// The engine then **caches the surface it found on the target**, and
+    /// The engine then <b>caches the surface it found on the target</b>, and
     /// every later approach to it takes the first rung: that surface, at the target's own x and y
     /// (<see cref="ApproachSurface"/>; built — Vitomir searched afresh every time and aimed
     /// at the backed-off point again).
@@ -516,7 +516,7 @@ public static class Actions
         // point, 140 long, and longer for a sphere or a box (`WalkMap.Beneath`). Earlier, Vitomir
         // asked its own narrower window here (64 down, 16 up), which is why a click on the gate to
         // the Judith Bridge from the lower end of the Golden Lane left Christof standing: the gate
-        // is a box centred 140 over its doorstep, and the doorstep is 48 over the lane.
+        // is a box centered 140 over its doorstep, and the doorstep is 48 over the lane.
         // And **whichever rung answers, the point walked at is on that surface's plane** (after the ladder and common to every way out of it), not at the height the ray
         // was cast from.
         int node = map.Beneath(target.Position, target);
@@ -546,8 +546,8 @@ public static class Actions
     static Vector3 OnGround(WalkMap map, Vector3 at, int node) => at with { Z = map.Nodes[node].Height(at.X, at.Y) };
 
     /// <summary>
-    /// How far a body reaches out from its own position for the purposes of the approach:
-    /// its radius, or **zero** when it has no collide shape at all — the shape is tested
+    /// Returns how far a body reaches out from its own position for the purposes of the approach:
+    /// its radius, or <b>zero</b> when it has no collide shape at all — the shape is tested
     /// before the radius is read, and the constant it falls back on is 0.0.
     /// </summary>
     static float Reach(WorldThing thing) => thing.Collide == CollideShape.None ? 0f : thing.Radius;
@@ -586,7 +586,7 @@ public static class Actions
     /// the bodies are within the attack's reach, and otherwise walk at the target — its own
     /// position and its own walk node — and wait half a second before asking again.
     ///
-    /// The walk is only ordered if the character can still **notice** the target (its
+    /// The walk is only ordered if the character can still <b>notice</b> the target (its
     /// stealth against the character's perception). A character that has lost track of what it was
     /// chasing stops rather than walking at a place it cannot see.
     /// </summary>
@@ -636,12 +636,12 @@ public static class Actions
     /// `rpgAction::UseThing`. Puts <paramref name="user"/> on <paramref name="target"/>
     /// with ACTION_USE and either walks at it or uses it on the spot.
     ///
-    /// **Everything the cursor calls "use" comes here**, because the engine's classifier
+    /// <b>Everything the cursor calls "use" comes here</b>, because the engine's classifier
     /// returns the use verb for a whole type rather than for a set of interesting
-    /// things: `case 2: return 4` — **every** `THING_TYPE_PROP` is usable, with no flag test and no
+    /// things: `case 2: return 4` — <b>every</b> `THING_TYPE_PROP` is usable, with no flag test and no
     /// look at whether anything would happen. A door, a lever, a barrel and an invisible
     /// camera-blocking `tracker_thing` all offer the same verb, and the last of those is what a player
-    /// found themselves clicking thirteen times in the monastery. That is the original's behaviour and
+    /// found themselves clicking thirteen times in the monastery. That is the original's behavior and
     /// not a gap.
     /// </summary>
     /// <param name="mods">
@@ -680,7 +680,7 @@ public static class Actions
         // different from the take beside it, which re-walks on every one of its ticks.
         me.ActionSpeed = TakeRules.Speed(me, user, target.Position);
         me.ActionRetryAt = 0;
-        // No approach, and the order says so — but it is not cancelled, so the character
+        // No approach, and the order says so — but it is not canceled, so the character
         // stays on ACTION_USE until something else displaces it. Vitomir used to answer "started"
         // whatever happened, which is what a lever on a wall or a chest against one looked like,
         // since neither is standing on ground anybody can walk to.
@@ -688,11 +688,11 @@ public static class Actions
     }
 
     /// <summary>
-    /// ACTION_USE's tick, and it is **shorter than it looks**: out of
+    /// ACTION_USE's tick, and it is <b>shorter than it looks</b>: out of
     /// reach it sets the retry and returns, and that is all. It does not re-order the walk. The
     /// walk was ordered once by <see cref="Use"/>, and the tick's whole job is to notice when the
-    /// character has got there — every <see cref="UseRetryMs"/>. In reach it **stops walking
-    /// first** and then uses.
+    /// character has got there — every <see cref="UseRetryMs"/>. In reach it <b>stops walking
+    /// first</b> and then uses.
     ///
     /// That is the difference between this and the take beside it, and it is worth keeping
     /// straight because the two orders look identical otherwise: the take calls the approach again
@@ -704,7 +704,7 @@ public static class Actions
     /// script is used successfully and nothing happens, which is most of the props in the game.
     /// The action then ends either way — a use is not held the way a swing is.
     ///
-    /// **Containers are the branch this does not take.** The use sends `THING_TYPE_CONTAINER`
+    /// <b>Containers are the branch this does not take.</b> The use sends `THING_TYPE_CONTAINER`
     /// (type 8) to the container's open instead, which is not what
     /// this project assumed it did.
     /// </summary>
@@ -734,7 +734,7 @@ public static class Actions
     /// <summary>Stops a character walking, whichever walker drives it.</summary>
     public static void StopWalking(WorldThing thing) => Walker(thing)?.Stop();
 
-    /// <summary>Whether a thing is on the move, which is what makes it easier to spot.</summary>
+    /// <summary>Returns whether a thing is on the move, which is what makes it easier to spot.</summary>
     static bool Moving(WorldThing thing) => thing.Mind?.Moving ?? false;
 
     /// <summary>ACTION_SWING: nothing to do but wait for the busy time, then stop.</summary>
@@ -766,7 +766,7 @@ public static class Actions
     }
 
     /// <summary>
-    /// **The held attack, wherever the character is free** (the Fix <c>heldattack</c>, ours; off, nothing). 1.1 asks the held
+    /// The held attack, wherever the character is free (the Fix <c>heldattack</c>, Vitomir's own; off, nothing). 1.1 asks the held
     /// button only at a swing's end (<see cref="Swinging"/>); with the Fix, a character doing nothing, done casting (a cast's
     /// action lingers until the next order) or done flinching, not busy, whose player holds the attack on something to attack (<see cref="Actor.Repeating"/>, which the Controls screen's
     /// *auto repeat attack* gates), is ordered to attack it with the asked attack, as the swing's end would. The host's: on a
@@ -791,11 +791,11 @@ public static class Actions
         Strike(thing, target, target.Position, weapon, nowMs, motions);
 
     /// <summary>
-    /// **Her own swing, started on her machine at her click** (<see cref="Net.OwnStrike"/>): what of the strike her input
+    /// Her own swing, started on her machine at her click (<see cref="Net.OwnStrike"/>): what of the strike her input
     /// certainly causes and nothing the host decides. The walk stopped and the turn to the target, the swing's animation, the
-    /// weapon's own swing noise, busy for the reload and ACTION_SWING; **not** the throw's roll (never on a player's machine), the
-    /// war cry's roll, the scripts' <c>beginswing</c> or anything of the blow. Answers the animation's length (0: none played) and
-    /// the noise's channel (0: none), so a guess the host does not bear out can be taken back. The host's own strike, replayed here
+    /// weapon's own swing noise, busy for the reload and ACTION_SWING; <b>not</b> the throw's roll (never on a player's machine), the
+    /// war cry's roll, the scripts' <c>beginswing</c> or anything of the blow. Returns the animation's length (0: none played) and
+    /// the noise's channel (0 for none), so a guess the host does not bear out can be taken back. The host's own strike, replayed here
     /// when it comes (<see cref="Net.ClientArms"/>), then does the rest without starting it again (<see cref="StrikeStarted"/>).
     /// </summary>
     public static int StartSwing(WorldThing thing, WorldThing target, Weapon weapon, int nowMs, MotionSets? motions, out int sound)
@@ -824,7 +824,7 @@ public static class Actions
         Strike(thing, target, target.Position, weapon, nowMs, null, startedMs: swingMs);
 
     /// <summary>
-    /// The strike at a **point** with no target thing — the attack on the ground's (the order sets
+    /// The strike at a <b>point</b> with no target thing — the attack on the ground's (the order sets
     /// the point and nobody for the target, then the strike): the same swing, turned to
     /// the point, and a shot from it flies at the point (<see cref="Projectiles"/>'s aim with no
     /// target).
@@ -894,7 +894,7 @@ public static class Actions
         me.Action = ActionMode.Swing;
     }
 
-    /// <summary>How long a strike leaves its striker busy: the reload, divided by the attack speed for a swing.</summary>
+    /// <summary>Returns how long a strike leaves its striker busy: the reload, divided by the attack speed for a swing.</summary>
     static int Reload(Actor me, WeaponAttack attack) => attack.Is(WeaponFlag.Ranged)
         ? attack.ReloadTime
         : (int)(attack.ReloadTime / Math.Max(me.AttackSpeedScale, MinAttackSpeed));
@@ -954,7 +954,7 @@ public static class Actions
     public static class StrikeTag { public const uint Fire = 4, Strike = 5; }
 
     /// <summary>
-    /// **Cancel whatever the character is doing** — which every new order
+    /// Cancel whatever the character is doing — which every new order
     /// calls first (the cast, the feed, the attack, the walk). Unless <paramref name="force"/>d it
     /// does nothing at all to a character that is busy, dead or restrained — so a new order cannot
     /// cut a playing swing or cast short, and a neck victim cannot be ordered out of a feed. Then by
@@ -963,8 +963,8 @@ public static class Actions
     /// <item><b>move</b> (1): the walk stopped, the ring taken away, and back to nothing
     /// with target, pending discipline and busy time cleared (<see cref="MoveOrder.Cancelled"/>);</item>
     /// <item><b>attack / swing</b> (2, 5): a weapon swap ended when the weapon's mode is THROWN;
-    /// back to nothing, the busy time cleared — **the target is
-    /// kept** (the action's target is not touched on this branch);</item>
+    /// back to nothing, the busy time cleared — <b>the target is
+    /// kept</b> (the action's target is not touched on this branch);</item>
     /// <item><b>feeding</b> (8, 11): the feed is stopped (<see cref="Feeding.Stop"/>);</item>
     /// <item><b>fed on</b> (9, 12): the feeder's feed is stopped, if the feeder is still a
     /// character; this one's action animation stops and its `ef_restrain` comes off;</item>
@@ -1035,7 +1035,7 @@ public static class Actions
     }
 
     /// <summary>
-    /// `ActorStill`: whatever it was doing cancelled, walking stopped, ACTION 20, and
+    /// `ActorStill`: whatever it was doing canceled, walking stopped, ACTION 20, and
     /// `actorstill` to its scripts. It stays so until an order cancels it — which sends
     /// `actorunstill`. Always taken.
     /// </summary>
@@ -1050,7 +1050,7 @@ public static class Actions
     }
 
     /// <summary>
-    /// Plays a motion-set mode on the **action** channel at thirty frames a second — the engine's
+    /// Plays a motion-set mode on the <b>action</b> channel at thirty frames a second — the engine's
     /// `PlayMotion(mode, 0, 30.0)` (which always restarts). Answers
     /// the animation's length in milliseconds, or −1 when the character has no model or motion set
     /// or its set has no such mode (the lookup has no fallback).
@@ -1061,11 +1061,27 @@ public static class Actions
         return anim.Play(mode, motions, onMotion: false, rate: rate);
     }
 
+    /// <summary>
+    /// Why a character is not taking orders now, for the log (Vitomir's own): <c>dead</c>, <c>held</c> (restrained), or the busy
+    /// clock with what is running it and at whom — <c>busy (Swing at setite_md) for 1300 ms</c>, or <c>still playing an animation for 400 ms</c> when the
+    /// action is already over (a swing's recovery, a feed's release), which reads like a fault and is not one. The click's
+    /// refusal and the inventory's say the same, so a player's log names what held a character.
+    /// </summary>
+    public static string BusyWhy(WorldThing thing, long nowMs)
+    {
+        if (thing.Actor is not { } a) return "busy";
+        if (a.Has(Actor.Flag.Dead)) return "dead";
+        if (a.Has2(Actor.Flag2.Restrained)) return "held";
+        long left = a.BusyUntil - nowMs;
+        if (a.Action == ActionMode.None) return $"still playing an animation for {left} ms";
+        return a.Target is { } at ? $"busy ({a.Action} at {at.Template}) for {left} ms" : $"busy ({a.Action}) for {left} ms";
+    }
+
     /// <summary>Puts the character back to doing nothing, forgetting its target.</summary>
     /// <summary>
     /// The head of the move order (`rpgAction::MoveTo`) — what a click on the ground asks
-    /// before anything walks. **Not now** (false) while the character is busy, dead or
-    /// held; otherwise whatever it is doing is cancelled — a feed lets go and plays its
+    /// before anything walks. <b>Not now</b> (false) while the character is busy, dead or
+    /// held; otherwise whatever it is doing is canceled — a feed lets go and plays its
     /// release, which makes the character busy for it — and then the same question is asked again.
     /// So the click that ends a feed does not also walk, and nothing walks until the release has
     /// played: before this, play had Christof walking off mid wipe-of-the-mouth.
@@ -1087,8 +1103,8 @@ public static class Actions
 
     /// <summary>
     /// The head every order shares after its own refusals
-    /// (**cancel** what the character is doing (not forced) and ask the
-    /// busy, dead and held questions again. Answers whether the order may go on — a feed let go
+    /// (<b>cancel</b> what the character is doing (not forced) and ask the
+    /// busy, dead and held questions again. Returns whether the order may go on — a feed let go
     /// has made the character busy for its release, and the order is refused for now.
     /// </summary>
     public static bool CancelFirst(WorldThing thing, Actor me, int nowMs)

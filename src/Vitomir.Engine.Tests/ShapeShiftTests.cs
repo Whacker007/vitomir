@@ -91,8 +91,8 @@ public class ShapeShiftTests
         Assert.False(ShapeShift.Shift(christof, "wolf_Black", 0));
         Assert.Equal("Wolf.nod", christof.Model, ignoreCase: true);
 
-        // Forced (only the post-load step forces it): the black wolf's record keeps the grey wolf as
-        // "what it had", so its end gives back the grey wolf — Christof's own body is lost.
+        // Forced (only the post-load step forces it): the black wolf's record keeps the gray wolf as
+        // "what it had", so its end gives back the gray wolf — Christof's own body is lost.
         Assert.True(ShapeShift.Shift(christof, "wolf_Black", 0, forced: true));
         Assert.Equal("wolf_black.nod", christof.Model, ignoreCase: true);
         Assert.True(ShapeShift.End(christof));
@@ -455,7 +455,7 @@ public class ShapeShiftTests
     }
 
     /// <summary>
-    /// **1.1's own gap, kept.** Nothing in the shape change touches the utility item (it never
+    /// 1.1's own gap, kept. Nothing in the shape change touches the utility item (it never
     /// reads the utility item; only the equip, the unequip, the scene start and the network's gear message
     /// set it), so a torch held before Shape of the Beast is held by the wolf — and a torch up
     /// makes the swing swap the bite's `punch` (24) for `util_punch` (105). `wolf.nms` has neither that
@@ -494,11 +494,11 @@ public class ShapeShiftTests
     }
 
     /// <summary>
-    /// **Fix `shapetorch`** (off by default; reworked after a play-test): the
+    /// Fix `shapetorch` (off by default; reworked after a play-test): the
     /// torch leaves the hand but not its slot — let go and out of the world as setting no utility item does,
     /// so nothing is in the wolf's hand and it bites — and is remembered on the shape's record; the
     /// shape ended, it is back in the hand, on Christof's own finger bone, equipped all the while.
-    /// A refused shape takes nothing. (1.1's own behaviour, the test above, was confirmed by a
+    /// A refused shape takes nothing. (1.1's own behavior, the test above, was confirmed by a
     /// run and video: the torch at the wolf's tail, the attack order standing
     /// with no act for 2.3 s.)
     /// </summary>
@@ -537,7 +537,7 @@ public class ShapeShiftTests
     }
 
     /// <summary>
-    /// The reason for the rework: the first version put the torch in the pack, and a **full pack**
+    /// The reason for the rework: the first version put the torch in the pack, and a <b>full pack</b>
     /// cannot take it. Now the pack is never asked — full or not, the torch leaves the hand, the
     /// pack is as it was, and the torch comes back.
     /// </summary>
@@ -571,7 +571,7 @@ public class ShapeShiftTests
     }
 
     /// <summary>
-    /// **A save taken in the shape.** The record writes only the shape's name and flags,
+    /// A save taken in the shape. The record writes only the shape's name and flags,
     /// so the torch is saved in its worn slot with its `BEINGWORN` bit off — which only the fix
     /// leaves. The load puts it back in the hand from its slot (the load's re-equips) and the
     /// post-load shape takes it out again, whatever the fix says in the loading run; the shape
@@ -603,10 +603,10 @@ public class ShapeShiftTests
     }
 
     /// <summary>
-    /// **Where a wolf's torch goes.** The attachment keeps a bone *number* (stored with
+    /// Where a wolf's torch goes. The attachment keeps a bone *number* (stored with
     /// the attachment) and the update reads that bone of whatever model the holder has now (the
     /// holder's model's bones), and the shape change leaves the attachment
-    /// alone — so the torch, hung on Christof's bone 29 (his `Lfingers` tag), rides **the wolf's**
+    /// alone — so the torch, hung on Christof's bone 29 (his `Lfingers` tag), rides <b>the wolf's</b>
     /// bone 29, which is the middle of its tail (27, 28, 29 run back from the root). A screenshot
     /// has it hanging at the wolf's rump. The shape ended, it rides Christof's hand again.
     /// </summary>
@@ -637,10 +637,10 @@ public class ShapeShiftTests
     }
 
     /// <summary>
-    /// **Arriving as a wolf** — by an exit or by a load — the torch is set again at the scene start,
+    /// Arriving as a wolf — by an exit or by a load — the torch is set again at the scene start,
     /// and the utility's set looks its tag up in the holder's motion set
-    /// **as it is now** (the holder's current motion set): `wolf.nms` has no `tag` lines, so the torch goes on
-    /// **bone 0 with no offset** — the wolf's root — and stays there after the shape ends, on
+    /// <b>as it is now</b> (the holder's current motion set): `wolf.nms` has no `tag` lines, so the torch goes on
+    /// <b>bone 0 with no offset</b> — the wolf's root — and stays there after the shape ends, on
     /// Christof's root, until it is next set. 1.1's, and odd; kept.
     /// </summary>
     [Fact]

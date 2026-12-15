@@ -58,7 +58,7 @@ public class CodexHost : java.util.Dictionary
     public bool Implements(string key) => handlers.ContainsKey(key);
 
     /// <summary>
-    /// **Ours, for one process playing several machines (the tests)**: the scripts call one host (`EngineBridge.host`),
+    /// Vitomir's own, for one process playing several machines (the tests): the scripts call one host (`EngineBridge.host`),
     /// and each <see cref="CodexScenes"/> registers its natives on it, the last over the first. <see cref="Branch"/>
     /// keeps the natives registered so far and starts a copy for the next machine's to go on; <see cref="Use"/> puts a
     /// machine's back before its turn. A game has one machine to a process and never calls either.
@@ -72,7 +72,7 @@ public class CodexHost : java.util.Dictionary
     public void Use(object natives) => handlers = (Dictionary<string, CodexCall>)natives;
 
     /// <summary>
-    /// **Ours, for a tool that plays many games in one process (the story sweep)**: drops every native and the judge. The
+    /// Vitomir's own, for a tool that plays many games in one process (the story sweep): drops every native and the judge. The
     /// scripts' class loader and its statics stay for the process, and through this host they held each finished game.
     /// </summary>
     public void Forget() { handlers = new(StringComparer.Ordinal); Judging = null; }

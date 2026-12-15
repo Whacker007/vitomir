@@ -49,7 +49,7 @@ internal sealed class SkinWorkers : IDisposable
     /// <summary>
     /// <paramref name="mesh"/>'s vertices (all, or those <paramref name="list"/> names) skinned by <paramref name="placed"/>
     /// (<see cref="CharacterBatch.Place"/>'s) into <paramref name="vertices"/> from <paramref name="first"/> on, on this thread
-    /// and the helpers; answers the box round them.
+    /// and the helpers; returns the box round them.
     /// </summary>
     public (Vector3 Min, Vector3 Max) Skin(PeopleMesh mesh, Matrix4x4[] placed, Matrix4x4 place, int[]? list, ModernVertex[] vertices, int first)
     {

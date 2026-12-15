@@ -6,7 +6,7 @@ using Vitomir.Engine.Vfs;
 namespace Vitomir;
 
 /// <summary>
-/// `--install-data` and `--verify-data` (ours): making Vitomir's own game folder from
+/// `--install-data` and `--verify-data` (Vitomir's own): making Vitomir's own game folder from
 /// the 1.1 install, and checking it.
 /// </summary>
 public static class DataCommands

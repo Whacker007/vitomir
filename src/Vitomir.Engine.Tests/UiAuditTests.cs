@@ -44,7 +44,7 @@ public class UiAuditTests
     /// <summary>
     /// The haven vault opens only for a player-type character (the steered thing's type is
     /// 7) and not over itself, and shows only a player-type subject's own stored page.
-    /// **The companions are type 7 too**: a steered Wilhem opens it on his own page in 1.1
+    /// <b>The companions are type 7 too</b>: a steered Wilhem opens it on his own page in 1.1
     /// (`vaultPane.vaultcurrentchar` is Wilhem). What gets nothing is
     /// a body taken over with Possession — an actor, type 0.
     /// </summary>

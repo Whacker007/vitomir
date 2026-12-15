@@ -100,7 +100,7 @@ public class ModNativeTests(Scripts s)
         m.Run(0.5f);
         Assert.False(sword.InWorld);
         Assert.Same(m.Christof, sword.Owner ?? sword.Holder);
-        // A prop is not an item, weapon or armour.
+        // A prop is not an item, weapon or armor.
         var prop = m.Where.Things.First(t => t.Type == ThingType.Prop);
         Assert.False(Place.Bln(Place.Call(s, "CodexActor.ActorActionPickup", self, prop.Guid, 0)));
     }

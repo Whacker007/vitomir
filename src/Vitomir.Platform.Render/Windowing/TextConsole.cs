@@ -9,31 +9,31 @@ using System.Text;
 namespace Vitomir.Platform.Render.Windowing;
 
 /// <summary>
-/// **Somewhere for a run that is all text to print and read**. Both programs are windowed programs on Windows
+/// Somewhere for a run that is all text to print and read. Both programs are windowed programs on Windows
 /// (<c>WinExe</c>), so they start with no console. What a run wants (<see cref="Wanted"/>, from its command line:
 /// <see cref="TextRuns"/>) and what the program's standard output is (<see cref="Kind"/>, read from the handle itself, never from
 /// what .NET cached) decide what is done (<see cref="Decide"/>, a pure function, tested on every OS). Each program asks once, first
 /// thing:
 ///
-/// - output **redirected** (a pipe or a file: the tests, <c>Tee-Object</c>, <c>&gt; file</c>): left as it is, nothing opened;
-/// - **<c>--headless-server</c>**: **a console window of its own, always** (<c>AllocConsole</c>, any console the
+/// - output <b>redirected</b> (a pipe or a file: the tests, <c>Tee-Object</c>, <c>&gt; file</c>): left as it is, nothing opened;
+/// - <b><c>--headless-server</c></b>: <b>a console window of its own, always</b> (<c>AllocConsole</c>, any console the
 ///   program had let go first), never the terminal it was started from, its title naming the game and its port, its code pages
 ///   UTF-8. The host types after a prompt, <c>&gt; </c> (<see cref="ConsolePrompt"/>; the keys read one by one with
 ///   <c>ReadConsoleInputW</c>, the host's lines put above what is half typed); closing it by its X (or Ctrl+C, Ctrl+Break in it)
 ///   asks the run to stop as <c>/quit</c> does (<see cref="CloseAsked"/>), and the program is given the few seconds Windows allows
-///   to end. **When the host ends** (<see cref="Ending"/>, every end, an unhandled error too), the window stays open on the line
+///   to end. <b>When the host ends</b> (<see cref="Ending"/>, every end, an unhandled error too), the window stays open on the line
 ///   <see cref="ConsolePrompt.Ended"/> until a key is pressed or its X closes it;
 /// - <c>vitomir-tools</c>' <c>--text-window</c>: the terminal it was started from, or a console window of its own when there is none;
-/// - **a run whose whole job is text** (<see cref="TextRuns"/>: the reports, the tools, the checks, <c>--net-bot</c>): the
+/// - <b>a run whose whole job is text</b> (<see cref="TextRuns"/>: the reports, the tools, the checks, <c>--net-bot</c>): the
 ///   terminal it was started from, when there is one; else nothing;
-/// - **a game in a window**: **nothing**, however it was started; what it prints goes to its log
-///   (<see cref="Lines"/>, a <see cref="ConsoleLines"/>), and to its **log window** when one is opened (<see cref="OpenLogWindow"/>,
+/// - <b>a game in a window</b>: <b>nothing</b>, however it was started; what it prints goes to its log
+///   (<see cref="Lines"/>, a <see cref="ConsoleLines"/>), and to its <b>log window</b> when one is opened (<see cref="OpenLogWindow"/>,
 ///   <c>--log-window</c>, <c>logwindow</c>: a viewer of its own, <see cref="LogWindow"/>). A program started with a console of its
 ///   own (the platform's <c>-cli</c> build) keeps it;
-/// - **the log window's viewer** (<c>--log-viewer</c>, <see cref="LogViewer"/>): a console window of its own, UTF-8, its title,
+/// - <b>the log window's viewer</b> (<c>--log-viewer</c>, <see cref="LogViewer"/>): a console window of its own, UTF-8, its title,
 ///   no prompt, and Windows' own handling of its events (its X, Ctrl+C or its tab ends the viewer alone).
 ///
-/// A console found or made is then used **explicitly**: <c>CONOUT$</c> and <c>CONIN$</c> opened (<c>CreateFileW</c>), made the
+/// A console found or made is then used <b>explicitly</b>: <c>CONOUT$</c> and <c>CONIN$</c> opened (<c>CreateFileW</c>), made the
 /// standard handles (<c>SetStdHandle</c>), and <see cref="Console"/>'s out, error and in opened on them afresh, in the console's own
 /// code pages. What was done is said in one line (<see cref="Said"/>), which each program writes to its logs. Done once a process:
 /// a later ask answers the first's line (and names a window of its own). Nothing elsewhere than Windows.
@@ -88,7 +88,7 @@ public static unsafe partial class TextConsole
     }
 
     /// <summary>
-    /// **The decision**, from the standard output's kind, what the run wants and whether the process was started with a console of
+    /// The decision, from the standard output's kind, what the run wants and whether the process was started with a console of
     /// its own (<paramref name="hasConsole"/>: <c>GetConsoleWindow</c>): a pipe or a file is redirected and left.
     /// </summary>
     public static Choice Decide(Kind output, Wanted wanted, bool hasConsole = false) =>
@@ -107,7 +107,7 @@ public static unsafe partial class TextConsole
         : fileType switch { 1 => Kind.File, 2 => Kind.Console, 3 => Kind.Pipe, _ => Kind.Unknown };
 
     /// <summary>
-    /// **The one line that says what was done** (both programs' logs): attached to the terminal it was started from / opened a
+    /// The one line that says what was done (both programs' logs): attached to the terminal it was started from / opened a
     /// console window of its own / output redirected, left as it is / no console, with the Windows error codes. Plain words only.
     /// </summary>
     public static string Line(Choice choice, Kind output, bool attached, bool opened, uint attachError, uint allocError) =>
@@ -124,7 +124,7 @@ public static unsafe partial class TextConsole
         };
 
     /// <summary>
-    /// **Whether a window's end is held** on <see cref="ConsolePrompt.Ended"/> for a key: only the dedicated host's console
+    /// Returns whether a window's end is held on <see cref="ConsolePrompt.Ended"/> for a key: only the dedicated host's console
     /// window of its own, and not when that window is already closing (its X): a redirect, a terminal it attached to, a
     /// <c>--text-window</c> or a log window's viewer never (its own end is <see cref="WaitForKey"/>).
     /// </summary>
@@ -132,7 +132,7 @@ public static unsafe partial class TextConsole
         choice == Choice.OwnWindow && wanted == Wanted.OwnWindow && opened && !closing;
 
     /// <summary>
-    /// **Whether a failure is shown in a message box**: a game in a window that ended with an error (no terminal to see it
+    /// Returns whether a failure is shown in a message box: a game in a window that ended with an error (no terminal to see it
     /// in), never a run with a console, a redirect, or one that has shown its own box already.
     /// </summary>
     public static bool BoxesFailure(Choice? choice, int exitCode, bool boxShown) => choice == Choice.Nothing && exitCode != 0 && !boxShown;
@@ -158,9 +158,9 @@ public static unsafe partial class TextConsole
     static nint conIn = -1;
 
     /// <summary>
-    /// **The console for this process** (the first ask decides; a later one answers its line): see the class. <paramref name="title"/>
+    /// The console for this process (the first ask decides; a later one answers its line): see the class. <paramref name="title"/>
     /// names a window of its own (set whenever it is given). <paramref name="log"/> takes a game in a window's lines into its log
-    /// (it can be given later: <see cref="Lines"/>). Answers the line to say, or null elsewhere than Windows.
+    /// (it can be given later: <see cref="Lines"/>). Returns the line to say, or null elsewhere than Windows.
     /// </summary>
     public static string? Open(Wanted wanted, string? title = null, Func<string, bool>? log = null)
     {
@@ -375,7 +375,7 @@ public static unsafe partial class TextConsole
     static int crashHooked;
 
     /// <summary>
-    /// **The host has ended**: in the dedicated host's own window, the key reading stopped, the
+    /// The host has ended: in the dedicated host's own window, the key reading stopped, the
     /// prompt's line replaced by <see cref="ConsolePrompt.Ended"/>, and the program waits for one key (any key, Ctrl+C too) or the
     /// window's X, which then ends it at once. Called by each program as it ends, every end; does nothing for any other console
     /// (a redirect, a terminal, a log window) or when the window is already closing. Once a process.
@@ -413,7 +413,7 @@ public static unsafe partial class TextConsole
     }
 
     /// <summary>
-    /// **One key waited for** in a console window this process opened (the log window's viewer at its end): any key; Ctrl+C or
+    /// One key waited for in a console window this process opened (the log window's viewer at its end): any key; Ctrl+C or
     /// the window's X end the process as Windows does. Nothing for any other console, or elsewhere than Windows.
     /// </summary>
     public static void WaitForKey()
@@ -436,12 +436,12 @@ public static unsafe partial class TextConsole
     public static bool LogWindowOpen { get { lock (windowGate) return logWindow is { Open: true }; } }
 
     /// <summary>
-    /// **A game's log window** (<i>"Have the game with it's own log window. It could be like a developer
+    /// A game's log window (<i>"Have the game with it's own log window. It could be like a developer
     /// option or toggle. Other games have this"</i>): a viewer of its own (<see cref="LogWindow"/>: the same program started with
     /// <c>--log-viewer</c>, a process of its own, its console window titled <paramref name="title"/>, <c>Vitomir log: &lt;game&gt;</c>),
     /// fed the game's lines (<see cref="Lines"/>: those from before it opened first, then each as it comes) over a named pipe.
-    /// **Closing it (its X, Ctrl+C, its Windows Terminal tab) ends only the viewer**: the game says <c>log window: closed</c> in its
-    /// log and can open another. Only for a game in a window (<see cref="Choice.Nothing"/>). Answers the line to say.
+    /// <b>Closing it (its X, Ctrl+C, its Windows Terminal tab) ends only the viewer</b>: the game says <c>log window: closed</c> in its
+    /// log and can open another. Only for a game in a window (<see cref="Choice.Nothing"/>). Returns the line to say.
     /// </summary>
     public static string OpenLogWindow(string title)
     {
@@ -480,8 +480,8 @@ public static unsafe partial class TextConsole
     }
 
     /// <summary>
-    /// **The log window set** (<c>--log-window</c> at the start, the console's <c>logwindow</c>): <paramref name="on"/> true
-    /// opens it, false closes it, null toggles. Answers the line to say.
+    /// The log window set (<c>--log-window</c> at the start, the console's <c>logwindow</c>): <paramref name="on"/> true
+    /// opens it, false closes it, null toggles. Returns the line to say.
     /// </summary>
     public static string LogWindowSet(string title, bool? on) =>
         on ?? !LogWindowOpen ? OpenLogWindow(title) : CloseLogWindow();

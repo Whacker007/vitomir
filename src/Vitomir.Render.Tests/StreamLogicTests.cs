@@ -1,11 +1,11 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-using Vitomir.Render.Modern;
+using Vitomir.Platform.Render.Modern;
 
 namespace Vitomir.Render.Tests;
 
 /// <summary>
-/// The streamed renderer's pure decisions (ours, Phase 3): the
+/// The streamed renderer's pure decisions (Vitomir's own, Phase 3): the
 /// geometry arena's ranges handed out and joined again, the mip a surface asks for at a distance, and
 /// the texture budget's choice of which maps give up a mip.
 /// </summary>
@@ -31,7 +31,7 @@ public class StreamLogicTests
     [Fact]
     public void A_surface_asks_for_the_mip_whose_texels_a_metre_are_nearest_the_screen_s_pixels()
     {
-        // A 1024 map repeated once a metre: 1024 texels a metre at full size.
+        // A 1024 map repeated once a meter: 1024 texels a meter at full size.
         Assert.Equal(0, TextureStreamer.MipFor(1024, 1024, 2000, 1, 11));   // closer than a texel a pixel: full size
         Assert.Equal(0, TextureStreamer.MipFor(1024, 1024, 1024, 1, 11));
         Assert.Equal(1, TextureStreamer.MipFor(1024, 1024, 512, 1, 11));

@@ -46,7 +46,7 @@ public sealed partial class CodexScenes
             l.Radius = MathF.Abs(CodexHost.Float(a, 0));
             return CodexHost.Box(true);
         });
-        // The colour: three floats, 0–255 a channel; (0, 0, 0) with no light or
+        // The color: three floats, 0–255 a channel; (0, 0, 0) with no light or
         // no thing. The setter takes the array's first three.
         Engine.On("CodexThing.GetDynamicLightColor", (self, _) =>
         {

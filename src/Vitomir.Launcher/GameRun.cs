@@ -1,37 +1,37 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The game started by Play as a process of its own and watched to its end.
+// The game, started by Play as a process of its own and watched until it ends.
 using System.Diagnostics;
 using System.Text;
 
 namespace Vitomir.Launcher;
 
-/// <summary>A game the launcher started: its process, its end, what it said last, the log the launcher keeps of it.</summary>
+/// <summary>A game the launcher started: its process, its end, what it printed last, and the log the launcher keeps of it.</summary>
 public interface IRunningGame
 {
-    /// <summary>Its process id (0 for a test's).</summary>
+    /// <summary>Its process id (0 for a test's game).</summary>
     int Id { get; }
     /// <summary>Its exit code once it has ended.</summary>
     Task<int> Ended { get; }
-    /// <summary>The last lines it printed (its standard error's when it printed any there, else its standard output's).</summary>
+    /// <summary>The last lines it printed (from its standard error when it printed anything there, otherwise from its standard output).</summary>
     IReadOnlyList<string> LastLines { get; }
-    /// <summary>The file every line it printed went to.</summary>
+    /// <summary>The file every line it printed was written to.</summary>
     string LogPath { get; }
 }
 
 /// <summary>
-/// What Play starts: the program, its command line, where its lines are kept; <paramref name="Detached"/> when the launcher closes as the
-/// game starts (its output then not read: the game keeps its own log, and shows its own box when it ends badly).
+/// What Play starts: the program, its command line, and where its lines are kept. <paramref name="Detached"/> is set when the launcher
+/// closes as the game starts (its output is then not read: the game keeps its own log, and shows its own box when it fails).
 /// </summary>
 public sealed record GameStart(string Program, IReadOnlyList<string> Args, string LogPath, bool Detached = false);
 
 /// <summary>
-/// **The game as a process of its own**: <c>vitomir-platform</c> beside the launcher, started with Play's command line
-/// (<c>--game classic</c>), its standard output and error read by the launcher (so the game shows no box of its own when it ends badly:
-/// a redirected game leaves its failures to whoever started it, <c>TextConsole.BoxesFailure</c>) and every line written to
+/// The game as a process of its own: <c>vitomir-platform</c> next to the launcher, started with Play's command line
+/// (<c>--game classic</c>). The launcher reads its standard output and error, so the game shows no box of its own when it fails (a
+/// redirected game leaves its failures to whoever started it, <c>TextConsole.BoxesFailure</c>), and writes every line to
 /// <see cref="GameStart.LogPath"/> as it comes (<c>&lt;user data&gt;\Logs\game-&lt;when&gt;.log</c>: the platform's lines and the
 /// module's, everything it printed). The last lines are kept for the launcher's failure notice. The environment is the launcher's
-/// (<c>VITOMIR_USERDATA</c> with it). One game at a time.
+/// (including <c>VITOMIR_USERDATA</c>). One game at a time.
 /// </summary>
 public sealed class ProcessGame : IRunningGame
 {
@@ -60,7 +60,7 @@ public sealed class ProcessGame : IRunningGame
         get { lock (gate) return lastErrors.Count > 0 ? [.. lastErrors] : [.. last]; }
     }
 
-    /// <summary>Starts it; throws when it cannot be started (the program missing, not allowed).</summary>
+    /// <summary>Starts the game; throws when it can't be started (the program is missing, or not allowed to run).</summary>
     public static ProcessGame Start(GameStart start)
     {
         var info = new ProcessStartInfo(start.Program)
@@ -72,8 +72,8 @@ public sealed class ProcessGame : IRunningGame
         foreach (var a in start.Args) info.ArgumentList.Add(a);
         if (start.Detached)
         {
-            // The launcher closes as the game starts: nothing reads its output (a pipe whose reader is gone would fail the game's writes), so
-            // it is not redirected; the game keeps its own log and says a failure in a box of its own.
+            // The launcher closes as the game starts, so nothing reads its output (a pipe whose reader is gone would make the game's writes fail),
+            // and it isn't redirected; the game keeps its own log and reports a failure in a box of its own.
             var alone = new Process { StartInfo = info };
             if (!alone.Start()) throw new InvalidOperationException("the process did not start");
             var detached = new ProcessGame(alone, null, start.LogPath);
@@ -104,7 +104,7 @@ public sealed class ProcessGame : IRunningGame
         log?.WriteLine($"launcher: started {start.Program} {string.Join(' ', start.Args)} (process {process.Id})");
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
-        // Its end once it has exited and both its streams are read to their ends.
+        // It has ended once it has exited and both its streams have been read to the end.
         _ = process.WaitForExitAsync().ContinueWith(_ => game.Finish(), TaskScheduler.Default);
         return game;
     }
@@ -134,20 +134,20 @@ public sealed class ProcessGame : IRunningGame
     }
 }
 
-/// <summary>What the launcher asks of Windows' shell: a folder or a file opened, a command run in a console window the player sees.</summary>
+/// <summary>What the launcher asks of Windows' shell: to open a folder or a file, or to run a command in a console window the player sees.</summary>
 public interface ILauncherShell
 {
-    /// <summary>Opens a folder in Explorer; answers null, or why it could not.</summary>
+    /// <summary>Opens a folder in Explorer; returns null, or the reason it couldn't.</summary>
     string? OpenFolder(string folder);
-    /// <summary>Opens a file with what opens it (a log: Notepad when nothing else does); answers null, or why it could not.</summary>
+    /// <summary>Opens a file with its associated program (for a log, Notepad when nothing else is set); returns null, or the reason it couldn't.</summary>
     string? OpenFile(string file);
-    /// <summary>Opens a web address in the browser (About's source link); answers null, or why it could not.</summary>
+    /// <summary>Opens a web address in the browser (About's source link); returns null, or the reason it couldn't.</summary>
     string? OpenLink(string url);
-    /// <summary>Runs <paramref name="line"/> in a console window of its own that stays until a key (winget); answers its end, or throws.</summary>
+    /// <summary>Runs <paramref name="line"/> in a console window of its own that stays open until a key is pressed (winget); returns its exit code, or throws.</summary>
     Task<int> RunVisible(string line);
 }
 
-/// <summary>Windows' shell (elsewhere, <c>xdg-open</c> for a folder or file and <c>sh</c> for a line, a developer's).</summary>
+/// <summary>Windows' shell (elsewhere, for developers: <c>xdg-open</c> for a folder or file, and <c>sh</c> for a command line).</summary>
 public sealed class WindowsShell : ILauncherShell
 {
     public static readonly WindowsShell Instance = new();
@@ -162,7 +162,7 @@ public sealed class WindowsShell : ILauncherShell
     {
         if (!File.Exists(file)) return $"{file} is not there";
         if (!OperatingSystem.IsWindows()) return Open("xdg-open", file);
-        // A .log has no program of its own on many Windows machines: Notepad, which every one has.
+        // On many Windows machines a .log has no program of its own, so it falls back to Notepad, which every machine has.
         try
         {
             using var p = Process.Start(new ProcessStartInfo(file) { UseShellExecute = true });
@@ -196,7 +196,7 @@ public sealed class WindowsShell : ILauncherShell
 
     public Task<int> RunVisible(string line)
     {
-        // cmd /c "<line> & pause": the player sees winget's own words and the window stays until a key.
+        // cmd /c "<line> & pause": the player sees winget's own words, and the window stays open until a key is pressed.
         var info = OperatingSystem.IsWindows()
             ? new ProcessStartInfo("cmd.exe") { UseShellExecute = true, Arguments = $"/c \"{line} & echo. & pause\"" }
             : new ProcessStartInfo("sh") { UseShellExecute = false, ArgumentList = { "-c", line } };

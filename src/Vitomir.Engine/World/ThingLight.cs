@@ -4,16 +4,16 @@
 //
 // **The world's things are lit every frame by `ModelLight` and `Scene.ThingLighting`**, the
 // engine's own model path read end to end. What is left here is the light a
-// model is *built* with — the colours a thing has before its first frame is drawn, and the whole of
+// model is *built* with — the colors a thing has before its first frame is drawn, and the whole of
 // the light of the status bar's heads, which have two fixed lights of their own and no level.
 //
-// Most things in the game have none: of the roughly 13,100 modelled things across the 112 levels
-// only 2,641 carry vertex colours, so the rest are lit at run time from the lights in the sector
+// Most things in the game have none: of the roughly 13,100 modeled things across the 112 levels
+// only 2,641 carry vertex colors, so the rest are lit at run time from the lights in the sector
 // they stand in. The engine's own light picker — it takes a thing and a
 // maximum (asserted <= 8, RENDEROPTIONS_MAX_T…), scores every light in the sector, and keeps the
 // strongest, evicting the weakest when it is full. The scoring below is that function's, per light
 // type; what is not the original's, and is marked where it happens, is how the chosen lights become
-// a vertex colour.
+// a vertex color.
 using System.Numerics;
 using Vitomir.Formats;
 
@@ -29,8 +29,8 @@ public static class ThingLight
 
     /// <summary>
     /// The light the engine invents when the picker chose none: white, intensity 400, range 350,
-    /// falloff 1, placed at the thing and offset (−50, +50, +100). **It is the
-    /// shadow's** — the thing draw hands it to the shadow draw after the model is drawn, and it never lights the
+    /// falloff 1, placed at the thing and offset (−50, +50, +100). <b>It is the
+    /// shadow's</b> — the thing draw hands it to the shadow draw after the model is drawn, and it never lights the
     /// model; this stand-in used it for the build-time light until then read the model path.
     /// </summary>
     public static NilLight Fallback(Vector3 at) => new(
@@ -42,11 +42,11 @@ public static class ThingLight
     public static readonly Vector3 FallbackOffset = new(-50, 50, 100);
 
     /// <summary>
-    /// How strongly one light reaches a point, as the engine scores it. The light's
+    /// Returns how strongly one light reaches a point, as the engine scores it. The light's
     /// style multiplies its intensity first, so a light on an animated style dims for things
     /// exactly as it dims the lightmap it drives.
     /// </summary>
-    /// <param name="radius">The thing's own radius: the falloff starts at its surface, not its centre.</param>
+    /// <param name="radius">The thing's own radius: the falloff starts at its surface, not its center.</param>
     public static float Strength(NilLight light, Vector3 at, float radius, float styleValue)
     {
         float intensity = light.Style == 0 ? light.Intensity2 : light.Intensity2 * styleValue;
@@ -101,7 +101,7 @@ public static class ThingLight
     }
 
     /// <summary>
-    /// Intensity is in the same 0-255 units as colour. The evidence is the ambient term: a level
+    /// Intensity is in the same 0-255 units as color. The evidence is the ambient term: a level
     /// stores it as <c>AmbientColor × AmbientIntensity</c>, and Prague by day comes out
     /// (51000, 46000, 34000) — that is (255, 230, 170) × 200. Its sun is intensity 250 and East
     /// London's moon is 50, on the same scale, so dividing a light's strength by 255 puts
@@ -109,19 +109,19 @@ public static class ThingLight
     /// </summary>
     public const float Scale = 255f;
 
-    /// <summary>A level or sector's ambient, which is colour × intensity, as a 0-1 colour.</summary>
+    /// <summary>A level or sector's ambient, which is color × intensity, as a 0-1 color.</summary>
     public static Vector3 Ambient(Vector3 stored) =>
         Vector3.Clamp(stored / (Scale * Scale), Vector3.Zero, Vector3.One);
 
     /// <summary>
-    /// The colour a vertex takes from those lights.
+    /// The color a vertex takes from those lights.
     ///
     /// <b>The attenuation and the scale are the original's</b>: its score is
     /// <c>intensity − distance × falloff</c>, the file stores <c>range = intensity / falloff</c> so
-    /// the score reaches zero exactly at the light's edge, and intensity shares colour's 0-255
+    /// the score reaches zero exactly at the light's edge, and intensity shares color's 0-255
     /// range (see <see cref="Scale"/>).
     ///
-    /// <b>The rest is ours</b> until the engine's model path is read: that the light falls off with
+    /// <b>The rest is Vitomir's own</b> until the engine's model path is read: that the light falls off with
     /// the cosine of the surface angle, that the lights add, and that the ambient is the floor.
     /// </summary>
     public static Vector3 Shade(ChosenLight[] lights, Vector3 position, Vector3 normal, Vector3 ambient)
@@ -136,7 +136,7 @@ public static class ThingLight
         return Vector3.Clamp(colour, Vector3.Zero, Vector3.One);
     }
 
-    /// <summary>How square a surface is to a light. Ours, not the original's — see <see cref="Shade"/>.</summary>
+    /// <summary>How square a surface is to a light. Vitomir's own, not the original's — see <see cref="Shade"/>.</summary>
     static float Facing(NilLight light, Vector3 position, Vector3 normal)
     {
         if (normal == Vector3.Zero) return 1f;
@@ -152,7 +152,7 @@ public static class ThingLight
         return d > 0.0001f ? Math.Max(0f, Vector3.Dot(normal, toLight / d)) : 1f;
     }
 
-    /// <summary>The colour packed the way a scene vertex carries it (R, G, B, A bytes).</summary>
+    /// <summary>The color packed the way a scene vertex carries it (R, G, B, A bytes).</summary>
     public static uint Pack(Vector3 colour) =>
         (uint)(colour.X * 255f + 0.5f) | ((uint)(colour.Y * 255f + 0.5f) << 8) |
         ((uint)(colour.Z * 255f + 0.5f) << 16) | 0xff000000u;

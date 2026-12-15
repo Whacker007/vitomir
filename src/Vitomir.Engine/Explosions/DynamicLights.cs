@@ -42,14 +42,14 @@ public sealed class DynamicLights
     readonly HashSet<WorldThing> seen = new(ReferenceEqualityComparer.Instance);
 
     /// <summary>
-    /// The value ramps — one table for the place. **Ours**: the engine has one for the
+    /// The value ramps — one table for the place. <b>Vitomir's own</b>: the engine has one for the
     /// whole game; a place is all that is ever running.
     /// </summary>
     public ValueRamps Ramps { get; } = new();
 
     /// <summary>
     /// The blob pass runs for a light only above this intensity (50.0),
-    /// and gathers the walls within its intensity **less this** (50.0).
+    /// and gathers the walls within its intensity <b>less this</b> (50.0).
     /// </summary>
     public const float BlobFloor = 50f;
     /// <summary>A surface counts while the light is no more than this far behind its plane.</summary>
@@ -74,7 +74,7 @@ public sealed class DynamicLights
     public PortalView? View { get; set; }
 
     /// <summary>
-    /// Whether a blob on a surface of <paramref name="sector"/> shows in the main view: the group is
+    /// Returns whether a blob on a surface of <paramref name="sector"/> shows in the main view: the group is
     /// drawn only for a sector the walk reached (over the visible list; the blobs are part of
     /// the group's draw). True with no walk.
     /// </summary>
@@ -119,7 +119,7 @@ public sealed class DynamicLights
     /// <summary>A system with no place — what the ramp and blob tests use.</summary>
     public DynamicLights() { }
 
-    /// <summary>The light a thing has been given so far, or null — <see cref="Of"/> without making a template's (a look at a thing's light that changes nothing; ours).</summary>
+    /// <summary>The light a thing has been given so far, or null — <see cref="Of"/> without making a template's (a look at a thing's light that changes nothing; Vitomir's own).</summary>
     public DynamicLight? Peek(WorldThing thing) => byThing.GetValueOrDefault(thing);
 
     /// <summary>The light a thing has, or null.</summary>
@@ -180,9 +180,9 @@ public sealed class DynamicLights
     }
 
     /// <summary>
-    /// The template's light (cases 0x79–0x7f and 0x87). **Ours: the order.** The engine
+    /// The template's light (cases 0x79–0x7f and 0x87). <b>Vitomir's own: the order.</b> The engine
     /// applies a template's tags in the order the file lists them, which in every shipped template
-    /// is the editor's (intensity, material, colour, bone, offset, flags, style, radius); this
+    /// is the editor's (intensity, material, color, bone, offset, flags, style, radius); this
     /// applies them in that order from the resolved set. It matters for one pair — the radius
     /// divides by the intensity — and no shipped template puts them the other way round.
     /// </summary>
@@ -263,7 +263,7 @@ public sealed class DynamicLights
 
     /// <summary>
     /// the placing. With a bone: the offset turned by the bone (its rotation, not its
-    /// translation) and added to the thing's position. Without: **the thing's position alone** —
+    /// translation) and added to the thing's position. Without: <b>the thing's position alone</b> —
     /// the engine turns the offset by the thing's matrix and then throws the answer away, so
     /// `DYNA_OFFSET` does nothing on a thing with no bone.
     /// </summary>
@@ -271,7 +271,7 @@ public sealed class DynamicLights
     {
         if (light.Bone != -1 && thing.Animation is { } anim && light.Bone < anim.BoneCount)
         {
-            // Ours in part: the engine reads the model's bone matrix at model+300 (+100 + bone ×
+            // Vitomir's in part: the engine reads the model's bone matrix at model+300 (+100 + bone ×
             // 0x110), in its own space; the posed bone is the nearest thing here.
             var m = anim.BoneMatrix(light.Bone);
             light.Position = thing.Position + Vector3.TransformNormal(light.Offset, m);
@@ -291,7 +291,7 @@ public sealed class DynamicLights
     /// (<see cref="World.SphereTree"/>) — so no blob lands on a Detail surface, whose plane is
     /// not in the tree.
     ///
-    /// **Which lights**: the pass walks the portal walk's list (<see cref="View"/>) in
+    /// <b>Which lights</b>: the pass walks the portal walk's list (<see cref="View"/>) in
     /// its order, and in each sector the things in that sector's own list (the sector's live
     /// list) that carry a light (flag <c>0x80</c>) — so a torch in a room the walk
     /// did not reach lays no blob, even on a wall of a room that is in view, and the table's 2,048
@@ -345,9 +345,9 @@ public sealed class DynamicLights
     }
 
     /// <summary>
-    /// Whether a circle in a surface's plane reaches the polygon: the polygon is
-    /// flattened onto the plane's two dominant axes and the circle's centre is inside it or within
-    /// the radius of one of its edges. **Ours in method**: 1.1 walks the edges on those axes
+    /// Returns whether a circle in a surface's plane reaches the polygon: the polygon is
+    /// flattened onto the plane's two dominant axes and the circle's center is inside it or within
+    /// the radius of one of its edges. <b>Vitomir's in method</b>: 1.1 walks the edges on those axes
     /// too, but its edge arithmetic is not read line by line.
     /// </summary>
     public static bool Touches(NilSector sector, NilSurface surface, NilPlane plane, Vector3 centre, float radius)
@@ -377,18 +377,18 @@ public sealed class DynamicLights
     public const float BlobScale = 0.0025510204f;
 
     /// <summary>
-    /// The radius of the circle the blob is drawn over: where a sphere of the light's **full**
+    /// The radius of the circle the blob is drawn over: where a sphere of the light's <b>full</b>
     /// intensity (not less 50) cuts the plane, <c>sqrt(I² − d²)</c>.
     /// </summary>
     public static float BlobRadius(LightBlob blob) =>
         MathF.Sqrt(blob.Light.Intensity * blob.Light.Intensity - blob.Distance * blob.Distance);
 
     /// <summary>
-    /// The blob's vertex colour: each channel <c>colour × (I − d) / 392</c>, turned into
+    /// The blob's vertex color: each channel <c>colour × (I − d) / 392</c>, turned into
     /// a byte by the float trick the renderer uses everywhere (adding 1.5 × 2²³ and taking the low
     /// bits) and packed <b>without a clamp</b> — red keeps its low eight bits, green and blue are
     /// ORed in shifted, so a channel past 255 spills into the one above it. A 600-intensity flash
-    /// at a wall a few units away is past 255 and comes out in the wrong colour; that is 1.1's.
+    /// at a wall a few units away is past 255 and comes out in the wrong color; that is 1.1's.
     /// Answered as <c>0xAARRGGBB</c>, alpha 255.
     /// </summary>
     public static uint BlobColor(LightBlob blob)
@@ -405,8 +405,8 @@ public sealed class DynamicLights
     /// <summary>
     /// A blob vertex's texture coordinates: the vertex's position in the plane's own
     /// frame, less the foot's, plus the circle's radius, times 0.5 / radius — so the blob's texture
-    /// spans the circle and its centre sits on the foot. The plane's frame is the one the renderer
-    /// builds looking along the reversed normal; <b>ours</b>: which of its in-plane axes is u and
+    /// spans the circle and its center sits on the foot. The plane's frame is the one the renderer
+    /// builds looking along the reversed normal; <b>Vitomir's own</b>: which of its in-plane axes is u and
     /// which v is not read, and the blob texture is round, so it does not show.
     /// </summary>
     public static Vector2 BlobUv(LightBlob blob, Vector3 normal, Vector3 vertex)

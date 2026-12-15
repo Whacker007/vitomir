@@ -3,20 +3,30 @@
 // The file on disk. Decided: **one file, which is a zip of readable parts** — exactly
 // what a `.nob` already is — so the player sees one save and anyone can open it with any zip tool:
 //
-//   save.jsonc              what the load list shows, and what the game was played under
-//   chronicle.jsonc         where the story is
-//   session.jsonc           the purse, the quests, the shops
-//   party.jsonc             who travels with the player
-//   world/<location>.jsonc  every place the game still remembers, one each
-//   modules/<id>.jsonc      a player module's own block (1.2.0, the module SDK), when its code keeps one
+//   platform.jsonc                           the platform's manifest (2.0): the game, its modules, the sections
+//   sections/classic/save.jsonc              what the load list shows, and what the game was played under
+//   sections/classic/chronicle.jsonc         where the story is
+//   sections/classic/session.jsonc           the purse, the quests, the shops
+//   sections/classic/party.jsonc             who travels with the player
+//   sections/classic/world/<location>.jsonc  every place the game still remembers, one each
+//   sections/classic/modules/<id>.jsonc      a player module's own block (1.2.0, the module SDK), when its code keeps one
+//
+// Since 2.0 the game's parts are its section of a platform save (Q278 (a)), as every module's: each part a section of the
+// Classic module's (`classic:save`, `classic:world:<location>` …), listed in the manifest, and the save checked against the game's
+// modules before it is read. 1.0 to 1.2 wrote the same parts at the top of the file, with no manifest; those still read as they were.
 //
 // `WritePlain` writes the same parts as a loose folder, for development and for anyone who would
 // rather edit files than an archive; `Read` takes either.
+//
+// The file itself (the zip, written crash-safe, the previous version kept, the loose folder) is the platform's save
+// container (`Vitomir.Formats.Saves.SaveContainer`); what is in it is the Classic game's, as here.
 using System.IO.Compression;
 using System.Reflection;
 using System.Text;
 using System.Text.Json.Nodes;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Modules;
+using Vitomir.Platform.Saves;
 
 namespace Vitomir.Engine.Save;
 
@@ -35,10 +45,28 @@ public static class SaveArchive
     public const string HeaderPart = "save.jsonc", ChroniclePart = "chronicle.jsonc", SessionPart = "session.jsonc",
                         PartyPart = "party.jsonc", WorldFolder = "world/", ModulesFolder = "modules/";
 
+    /// <summary>The Classic module's id: the owner of the save's sections.</summary>
+    public const string Owner = "classic";
+
+    /// <summary>The folder of the game's parts in a save of 2.0's layout: its section's.</summary>
+    public const string SectionFolder = SaveManifest.SectionsFolder + Owner + "/";
+
+    /// <summary>The name the Classic game's time goes by in a manifest it writes itself: 1.1's, each frame stepped by its wall time.</summary>
+    public const string TimeName = "frame";
+
+    /// <summary>
+    /// The section a part is: <c>classic:</c> and the part's name without <c>.jsonc</c>, a <c>:</c> for each folder
+    /// (<c>world/vienna.jsonc</c> is <c>classic:world:vienna</c>).
+    /// </summary>
+    public static string SectionOf(string part) => Owner + ":" + part[..^".jsonc".Length].Replace('/', ':');
+
+    /// <summary>Where a part is in the file: its section's part (<c>sections/classic/world/vienna.jsonc</c>).</summary>
+    public static string InFile(string part) => SaveManifest.PartOf(SectionOf(part));
+
     // ---- writing -------------------------------------------------------------------------------
 
     /// <summary>
-    /// Every part's name and text, in the order they go into the archive; without comments when
+    /// Returns every part's name and text, in the order they go into the archive; without comments when
     /// <paramref name="strict"/> (or `--save-strict-json`, <see cref="Jsonc.Strict"/>) says so.
     /// </summary>
     public static List<(string Name, string Text)> Parts(SaveGame game, bool? strict = null)
@@ -74,81 +102,77 @@ public static class SaveArchive
         return parts;
     }
 
+    /// <summary>
+    /// The file's parts: the platform's manifest first (the game, its modules with their versions and hashes, the time, and a
+    /// section for each of the game's parts, at this format's version), then each part as its section. The manifest is begun by the
+    /// game's saves (<see cref="PlatformDoor.Saves"/>); a tool's run or a test's has none, and writes the Classic game's own. Its
+    /// moment is the header's.
+    /// </summary>
+    public static List<(string Name, string Text)> Packed(SaveGame game, bool? strict = null)
+    {
+        var parts = Parts(game, strict);
+        var manifest = PlatformDoor.Saves?.NewManifest() ?? new SaveManifest { Game = Owner, Platform = PlatformApi.Version.ToString() };
+        if (manifest.Time.Length == 0) manifest.Time = TimeName;
+        manifest.Saved = game.Header.Saved;
+        manifest.Sections = [.. parts.Select(p => new SaveSectionInfo(SectionOf(p.Name), Owner, FormatVersion, Optional: false))];
+        var packed = new List<(string, string)>(parts.Count + 1) { (SaveManifest.Part, manifest.Write()) };
+        packed.AddRange(parts.Select(p => (InFile(p.Name), p.Text)));
+        return packed;
+    }
+
     /// <summary>The previous version of a slot, kept beside it when it is saved over (<see cref="Write"/>).</summary>
     public static string PreviousOf(string path) => path + ".previous";
 
     /// <summary>
-    /// Writes a save as one zip, **crash-safe** (ours): the new file is written beside the
+    /// Writes a save as one zip, <b>crash-safe</b> (Vitomir's own): the new file is written beside the
     /// slot, forced to the disk and read back whole before anything is replaced, so a crash or a power
     /// cut part-way leaves the slot as it was; and the version it replaces is kept as
     /// <see cref="PreviousOf"/> — one bad save (a party saved dead, a save over the wrong slot) never
     /// costs a play-through. The load list does not show the previous versions; renaming one to the
     /// slot's own name brings it back.
     /// </summary>
-    public static void Write(SaveGame game, string path)
-    {
-        string? dir = Path.GetDirectoryName(Path.GetFullPath(path));
-        if (dir is not null) Directory.CreateDirectory(dir);
-        string temp = path + ".writing";
-        using (var file = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None))
-        {
-            using (var zip = new ZipArchive(file, ZipArchiveMode.Create, leaveOpen: true))
-                foreach (var (name, text) in Parts(game))
-                {
-                    var entry = zip.CreateEntry(name, CompressionLevel.Optimal);
-                    using var w = new StreamWriter(entry.Open(), new UTF8Encoding(false));
-                    w.Write(text);
-                }
-            file.Flush(flushToDisk: true);
-        }
-        Read(temp);                                                                 // it must read back, or the slot is not touched
-        if (File.Exists(path)) File.Copy(path, PreviousOf(path), overwrite: true);
-        File.Move(temp, path, overwrite: true);
-    }
+    public static void Write(SaveGame game, string path) =>
+        Vitomir.Formats.Saves.SaveContainer.Write(path, Packed(game), check: written => Read(written));   // the platform's container: the slot replaced only once it reads back whole
 
     /// <summary>Writes the parts as a loose folder — the development form (<c>--save-plain</c>).</summary>
-    public static void WritePlain(SaveGame game, string folder)
-    {
-        Directory.CreateDirectory(folder);
-        foreach (var (name, text) in Parts(game))
-        {
-            string at = Path.Combine(folder, name.Replace('/', Path.DirectorySeparatorChar));
-            Directory.CreateDirectory(Path.GetDirectoryName(at)!);
-            File.WriteAllText(at, text, new UTF8Encoding(false));
-        }
-    }
+    public static void WritePlain(SaveGame game, string folder) => Vitomir.Formats.Saves.SaveContainer.WritePlain(folder, Packed(game));
 
     // ---- reading -------------------------------------------------------------------------------
 
     /// <summary>Reads a save, a zip or a loose folder, leniently: comments and trailing commas are fine.</summary>
-    public static SaveGame Read(string path)
+    public static SaveGame Read(string path) => FromFile(Vitomir.Formats.Saves.SaveContainer.Read(path));
+
+    /// <summary>
+    /// A save from its file's parts. 2.0's layout (a manifest) is <b>checked against the game first</b>, as every platform save is
+    /// (the game, its modules, its sections; <see cref="ISaves.Check"/>), and refused with every reason, as a save the game cannot
+    /// read is (an <see cref="InvalidDataException"/>, the platform's <see cref="SaveRefusedException"/> inside it), then read from
+    /// its section; a tool's run or a test's has no game's saves and checks nothing. 1.0 to 1.2's layout (the parts at the top, no
+    /// manifest) reads as it did.
+    /// </summary>
+    public static SaveGame FromFile(IReadOnlyDictionary<string, string> texts) => FromFile(texts, PlatformDoor.Saves);
+
+    /// <summary>A save from its file's parts, checked against <paramref name="saves"/> (none: nothing checked).</summary>
+    public static SaveGame FromFile(IReadOnlyDictionary<string, string> texts, ISaves? saves)
     {
-        if (Directory.Exists(path))
-            return FromParts(name =>
-            {
-                string at = Path.Combine(path, name.Replace('/', Path.DirectorySeparatorChar));
-                return File.Exists(at) ? File.ReadAllText(at) : null;
-            }, Directory.EnumerateFiles(path, "*.jsonc", SearchOption.AllDirectories)
-                        .Select(f => Path.GetRelativePath(path, f).Replace(Path.DirectorySeparatorChar, '/')));
-        using var zip = ZipFile.OpenRead(path);
-        var texts = zip.Entries.Where(e => e.Name.Length > 0).ToDictionary(e => e.FullName.Replace('\\', '/'), e =>
+        ArgumentNullException.ThrowIfNull(texts);
+        if (!texts.TryGetValue(SaveManifest.Part, out var m))
+            return FromParts(n => texts.GetValueOrDefault(n), texts.Keys);
+        var manifest = SaveManifest.Read(m);
+        if (saves?.Check(manifest, new HashSet<string>(texts.Keys, StringComparer.OrdinalIgnoreCase)) is { Loads: false } check)
         {
-            using var r = new StreamReader(e.Open(), Encoding.UTF8);
-            return r.ReadToEnd();
-        }, StringComparer.OrdinalIgnoreCase);
-        return FromParts(n => texts.GetValueOrDefault(n), texts.Keys);
+            var refused = new SaveRefusedException(check.Reasons);
+            throw new InvalidDataException(refused.Message, refused);
+        }
+        var own = texts.Where(kv => kv.Key.StartsWith(SectionFolder, StringComparison.OrdinalIgnoreCase))
+            .ToDictionary(kv => kv.Key[SectionFolder.Length..], kv => kv.Value, StringComparer.OrdinalIgnoreCase);
+        return FromParts(n => own.GetValueOrDefault(n), own.Keys);
     }
 
-    /// <summary>Just the header — what a load list needs, without reading the world.</summary>
-    public static SaveHeader ReadHeader(string path)
-    {
-        if (Directory.Exists(path))
-            return Jsonc.Read<SaveHeader>(File.ReadAllText(Path.Combine(path, HeaderPart)));
-        using var zip = ZipFile.OpenRead(path);
-        var entry = zip.GetEntry(HeaderPart) ?? throw new InvalidDataException($"{path} has no {HeaderPart}");
-        using var r = new StreamReader(entry.Open(), Encoding.UTF8);
-        return Jsonc.Read<SaveHeader>(r.ReadToEnd());
-    }
+    /// <summary>Just the header — what a load list needs, without reading the world — in either layout.</summary>
+    public static SaveHeader ReadHeader(string path) =>
+        Jsonc.Read<SaveHeader>(Vitomir.Formats.Saves.SaveContainer.ReadPart(path, InFile(HeaderPart))
+                               ?? Vitomir.Formats.Saves.SaveContainer.ReadPart(path, HeaderPart)
+                               ?? throw new InvalidDataException($"{path} has no {HeaderPart}"));
 
     static SaveGame FromParts(Func<string, string?> part, IEnumerable<string> names)
     {

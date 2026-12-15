@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Shaders/ModernBloom.hlsl at b4185ef, reworked for the platform.
+// Taken from the earlier build's modern renderer (its ModernBloom.hlsl at b4185ef), reworked for the platform; the one copy since 2.0 (the tools draw with it).
 // Bloom and the sun's visibility for the modern path (ours). Bloom is a lens's
 // veiling glare: the picture scattered into a wide, soft halo, a few percent of all its light, not only
 // of what is brightest. It is made the way Jimenez's "Next Generation Post Processing in Call of Duty:

@@ -40,7 +40,7 @@ public enum HeadMode
 /// <summary>One head to draw: whose it is, which model and motion, where, and doing what.</summary>
 /// <param name="Who">The party member.</param>
 /// <param name="Model">
-/// The head model to draw: its <c>ACTOR_HEADMODEL</c> (tag 57), or the armour's head standing in for
+/// The head model to draw: its <c>ACTOR_HEADMODEL</c> (tag 57), or the armor's head standing in for
 /// it (<see cref="Actor.PortraitModel"/>).
 /// </param>
 /// <param name="MotionSet">Its <c>ACTOR_HEADMOTION</c> (tag 58).</param>
@@ -60,7 +60,7 @@ public static class PartyHeads
     public const float Spacing = 2.2f;
 
     /// <summary>
-    /// The viewport, in the interface's own 640×480 space with **y down the screen**, from
+    /// The viewport, in the interface's own 640×480 space with <b>y down the screen</b>, from
     /// The canvas's single-player case. It is exactly `ui/descLargeSP.nui`'s rectangle, which is why
     /// the large description box covers the heads rather than replacing them.
     /// </summary>
@@ -75,7 +75,7 @@ public static class PartyHeads
     /// <summary>
     /// The head camera (given 30, 0, 5, 1000, 1 for the single-player bar).
     ///
-    /// **<see cref="Fov"/> is the HORIZONTAL field of view, and the aspect argument is dead.**
+    /// <b><see cref="Fov"/> is the HORIZONTAL field of view, and the aspect argument is dead.</b>
     /// Both facts are read, not assumed, out of the function that actually builds the
     /// projection, reached from `SetCanvas`, which first copies the canvas rectangle
     /// into the camera's viewport rectangle unchanged. See <see cref="Scales"/> for the formula.
@@ -93,7 +93,7 @@ public static class PartyHeads
     /// <code>
     /// halfW = (width  + 1) × 0.5            ; the rectangle is inclusive of both edges
     /// halfH = (height + 1) × 0.5
-    /// d     = halfW / tan(fov / 2)         ; **width only** — this is the whole trick
+    /// d     = halfW / tan(fov / 2)         ; <b>width only</b> — this is the whole trick
     /// xScale = d / halfW,  yScale = d / halfH
     /// </code>
     ///
@@ -105,7 +105,7 @@ public static class PartyHeads
     /// why the ratio is 321/89 and not 320/88.
     ///
     /// The consequence that matters to the eye: with a 30° *horizontal* fov in a box 3.6 times
-    /// wider than it is tall, the **vertical** field of view is only 8.5°. Treating the 30° as
+    /// wider than it is tall, the <b>vertical</b> field of view is only 8.5°. Treating the 30° as
     /// vertical — which is what a stock perspective helper assumes — draws the head about
     /// three and a half times too small.
     ///
@@ -140,8 +140,8 @@ public static class PartyHeads
     /// <summary>
     /// The canvas for each of the three modes, in the 640 x 480 space with y down, and its
     /// horizontal lens: mode 0 is the bar's hole (160,390 to 480,478, 30°); mode 1 is 9,360 to
-    /// 89,448 and mode 2 is **72,360 to 152,448**, both at 7.5° — a quarter of the width at a
-    /// quarter of the angle. **Mode 2 is the advancement screen's** (which sets mode 2),
+    /// 89,448 and mode 2 is <b>72,360 to 152,448</b>, both at 7.5° — a quarter of the width at a
+    /// quarter of the angle. <b>Mode 2 is the advancement screen's</b> (which sets mode 2),
     /// the black square at the left of `statusBarADV`, and while it is up the
     /// heads' draw puts one head there and returns: the character being advanced,
     /// at the canvas's middle (448).
@@ -170,10 +170,10 @@ public static class PartyHeads
     ];
 
     /// <summary>
-    /// Which motion mode a character's state calls for, in the engine's own precedence
+    /// Returns which motion mode a character's state calls for, in the engine's own precedence
     /// (then the resting state).
     ///
-    /// **Dead beats staked beats frenzied**, and anything else is the resting pair — `head_hurt`
+    /// <b>Dead beats staked beats frenzied</b>, and anything else is the resting pair — `head_hurt`
     /// while `THING_AF2_LIMPING` is up, `head_idle` otherwise. The one-shots (`head_bite`,
     /// `head_feed`, `head_impact`) are not in here because they are not states: the action that
     /// causes them plays them and the head falls back to this afterwards.
@@ -189,7 +189,7 @@ public static class PartyHeads
     }
 
     /// <summary>
-    /// Whether a mode plays on the **motion** channel rather than over the top of it.
+    /// Returns whether a mode plays on the <b>motion</b> channel rather than over the top of it.
     ///
     /// The engine has two entry points and they do not use the same channel. The first is the
     /// resting pair — <c>head_idle</c> and <c>head_hurt</c> — and passes 1 for
@@ -211,7 +211,7 @@ public static class PartyHeads
     public static bool OneShot(HeadMode mode) => mode is HeadMode.Impact or HeadMode.Bite;
 
     /// <summary>
-    /// **A one-shot has played out on the portrait**: the head goes back to its resting state. The
+    /// A one-shot has played out on the portrait: the head goes back to its resting state. The
     /// engine keeps no memory of an impact — the action start begins `head_impact` on the head's action
     /// channel and the mixer drops the channel when a `noloop` mode runs out — so neither
     /// may Vitomir's <see cref="Actor.HeadAction"/>, or the next impact (the same mode again) would
@@ -240,15 +240,15 @@ public static class PartyHeads
     /// <summary>
     /// The heads to draw, in order, with the x offset each one sits at.
     ///
-    /// **The offset only advances when a head actually draws**, which is the engine's own loop
+    /// <b>The offset only advances when a head actually draws</b>, which is the engine's own loop
     /// (the light pass answers 0 when the actor has no head model, and the caller only decrements the
-    /// offset on a non-zero answer). So a party member with no head is skipped **and the gap lands
-    /// at the end of the row, not in their slot** — everyone after them shifts one place across and
+    /// offset on a non-zero answer). So a party member with no head is skipped <b>and the gap lands
+    /// at the end of the row, not in their slot</b> — everyone after them shifts one place across and
     /// stops lining up with their own status-bar row. That is reachable in shipped data:
     /// `HEADchristoph_da.nod` is named by `_player_MD` and `_player_MP` and is in no archive.
     ///
-    /// The row is centred: the first offset is <c>(count − 1) × Spacing / 2</c> and each head after
-    /// it steps <c>−Spacing</c>, where <c>count</c> is the **party size**, not the number of heads.
+    /// The row is centered: the first offset is <c>(count − 1) × Spacing / 2</c> and each head after
+    /// it steps <c>−Spacing</c>, where <c>count</c> is the <b>party size</b>, not the number of heads.
     /// </summary>
     public static List<PartyHead> Of(IReadOnlyList<WorldThing> party)
     {
@@ -260,7 +260,7 @@ public static class PartyHeads
             var thing = party[i];
             if (thing.Actor is not { } who) continue;
             if (who.HeadModel is not { Length: > 0 } model) continue;
-            // The armour's head, when there is one, stands in for the head's own.
+            // The armor's head, when there is one, stands in for the head's own.
             string drawn = who.PortraitModel is { Length: > 0 } worn ? worn : model;
             heads.Add(new PartyHead(thing, drawn, who.HeadMotionSet, offset, ModeFor(who), model));
             offset -= Spacing;

@@ -8,17 +8,17 @@ using System.Text.Json.Serialization;
 
 namespace Vitomir.Platform.Setup;
 
-/// <summary>Why an import was not accepted (<see cref="None"/> when it was).</summary>
+/// <summary>Why an import wasn't accepted (<see cref="None"/> when it was).</summary>
 public enum ImportRefusal { None, NotAnInstall, Inside, DataNotWhole, NoRoom, Failed }
 
 /// <summary>
-/// **The imported data's marker** (<see cref="ImportedData.MarkerName"/>), written last: the manifest it was checked against, the install it
+/// The imported data's marker (<see cref="ImportedData.MarkerName"/>), written last: the manifest it was checked against, the install it
 /// came from (for 1.1's own saves, which stay there), its store, when and by what, how many files and bytes, and whether 1.1's options
-/// file came with it. A folder without it is one that did not finish, and no start uses it.
+/// file came with it. A folder without it didn't finish, and no start uses it.
 /// </summary>
 public sealed record ImportedMarker
 {
-    /// <summary>1: this marker.</summary>
+    /// <summary>The marker's format: 1 for this marker.</summary>
     public int Format { get; init; } = 1;
     public string Manifest { get; init; } = "";
     public int ManifestVersion { get; init; }
@@ -30,16 +30,16 @@ public sealed record ImportedMarker
     public int Files { get; init; }
     public long Bytes { get; init; }
     /// <summary>
-    /// The scripts' sources (the manifest's optional part) came with it, checked: true only of an import made earlier. Now
-    /// the import takes them no more — the game runs <c>Codex.nob</c>'s own compiled classes, and the SDK's sources are ignored even
-    /// where they are (<c>CodexCompiler</c>) — so a new marker says false; an older one's files are still checked at a start.
+    /// Whether the scripts' sources (the manifest's optional part) came with it, checked: true only for an import made earlier. The import no
+    /// longer takes them (the game runs <c>Codex.nob</c>'s own compiled classes, and the SDK's sources are ignored even where they are,
+    /// <c>CodexCompiler</c>), so a new marker says false; an older marker's files are still checked at a start.
     /// </summary>
     public bool Scripts { get; init; }
-    /// <summary>1.1's own options file (<c>masquerade.ini</c>) was copied with it, unchecked (the player's own settings).</summary>
+    /// <summary>Whether 1.1's own options file (<c>masquerade.ini</c>) was copied with it, unchecked (the player's own settings).</summary>
     public bool Options { get; init; }
 }
 
-/// <summary>What an import did, or why it was not accepted (<see cref="Refusal"/>, <see cref="Problems"/> naming each file).</summary>
+/// <summary>What an import did, or why it wasn't accepted (<see cref="Refusal"/>, with <see cref="Problems"/> naming each file).</summary>
 public sealed record DataImportReport(
     string Source, string Target, ImportRefusal Refusal, IReadOnlyList<string> Problems,
     int Copied, int Kept, long BytesCopied, long BytesNeeded, PartState Scripts, bool OptionsCopied,
@@ -49,24 +49,24 @@ public sealed record DataImportReport(
 }
 
 /// <summary>
-/// **The import of the base game's data** (into the user folder, the install never changed). The
-/// install is checked by size first (a missing or changed file refused by name before anything is written), the room needed is checked
-/// against the drive's free space, and then each file of the manifest's required part is copied to a <c>.partial</c> beside its place with its SHA-256 taken as it is read, moved in once whole,
-/// and read back and hashed again: **a file is accepted only when both hashes are the manifest's**. A file already there at its size and
-/// hash is kept (a stopped import carries on; a finished one run again checks everything and copies nothing). Anything else in the folder
-/// is set aside (<c>Imported\set-aside\&lt;when&gt;\</c>), never deleted, so nothing but the manifest's files is ever read from it. The
-/// marker is written last, through a temporary file: until it is there the folder is not used.
-/// <para>The copy is the install's own shape (the archives whole, the loose files where 1.1 has them), so the game reads it exactly as it
-/// reads the install, less the overriding files left out. <c>GameData.Make</c>'s layout by kind (<c>vitomir-tools</c>'
-/// <c>--install-data</c>) is not used: it is the engine's, which the platform does not reference, it takes every loose file and every
-/// <c>.nob</c> the install has (what this import must leave out), and the same manifest checks both the install and this copy.</para>
+/// Imports the base game's data into the user folder, never changing the install. The install is first checked by size (a missing or
+/// changed file is refused by name before anything is written), and the space needed is checked against the drive's free space. Then each
+/// file of the manifest's required part is copied to a <c>.partial</c> next to its place, with its SHA-256 taken as it is read, moved in
+/// once whole, and read back and hashed again: <b>a file is accepted only when both hashes match the manifest's</b>. A file already there
+/// at its size and hash is kept (a stopped import continues; a finished one run again checks everything and copies nothing). Anything else
+/// in the folder is set aside (<c>Imported\set-aside\&lt;when&gt;\</c>), never deleted, so nothing but the manifest's files is ever read
+/// from it. The marker is written last, through a temporary file: until it is there, the folder isn't used.
+/// <para>The copy has the install's own shape (the archives whole, the loose files where 1.1 has them), so the game reads it exactly as it
+/// reads the install, minus the overriding files left out. <c>GameData.Make</c>'s layout by kind (<c>vitomir-tools</c>'
+/// <c>--install-data</c>) isn't used: it belongs to the engine, which the platform doesn't reference; it takes every loose file and every
+/// <c>.nob</c> the install has (which this import must leave out); and the same manifest checks both the install and this copy.</para>
 /// </summary>
 public static class DataImport
 {
-    /// <summary>The room kept free beyond what the files need.</summary>
+    /// <summary>The space kept free beyond what the files need.</summary>
     public const long Margin = 64L << 20;
 
-    /// <summary>1.1's options file, copied when the install has one (each player's own, so not in the manifest; 1.1 reads it from its folder).</summary>
+    /// <summary>1.1's options file, copied when the install has one (each player's own, so it isn't in the manifest; 1.1 reads it from its folder).</summary>
     public const string OptionsFile = "masquerade.ini";
 
     /// <summary>Imports <paramref name="source"/> into <paramref name="target"/> (<see cref="ImportedData.Folder"/> for the player's).</summary>
@@ -85,8 +85,8 @@ public static class DataImport
         // Sizes first: a missing or changed file is refused by name before anything is written.
         var check = DataCheck.Run(source, manifest, CheckDepth.Sizes, progress, cancel);
         if (!check.GameWhole) return Refuse(ImportRefusal.DataNotWhole, [.. check.Problems.Select(p => p.ToString())], check.Scripts, 0, check.Overriding);
-        // The required part only: the scripts the game runs are Codex.nob's own classes, in the game part. The optional part — the
-        // SDK's sources — stays the manifest's list that knows them (the check says how the install's stand), never imported.
+        // The required part only: the scripts the game runs are Codex.nob's own classes, in the game part. The optional part (the SDK's
+        // sources) stays in the manifest as the list that knows them (the check reports how the install's stand), and is never imported.
         var plan = manifest.Files.Where(f => manifest.Parts.First(p => p.Name == f.Part).Required).ToList();
         string? options = InstallFinder.FileIn(source, OptionsFile);
 
@@ -103,7 +103,7 @@ public static class DataImport
         try
         {
             Directory.CreateDirectory(target);
-            // An earlier marker goes first: from here until the new one is written, the folder is not used.
+            // An earlier marker is removed first: from here until the new one is written, the folder isn't used.
             File.Delete(Path.Combine(target, ImportedData.MarkerName));
             foreach (var f in plan)
             {
@@ -138,8 +138,8 @@ public static class DataImport
             if (options is not null && !File.Exists(optionsTo)) { File.Copy(options, optionsTo); optionsCopied = true; }
             if (File.Exists(optionsTo)) placed.Add(OptionsFile);
 
-            // Anything else in the folder — a file put there by hand, an older import's scripts' sources, a stopped copy's .partial — set aside or
-            // deleted (only a .partial, which is this import's own), so the game reads nothing but the manifest's files from it.
+            // Anything else in the folder (a file put there by hand, an older import's script sources, a stopped copy's .partial) is set aside, or
+            // deleted (only a .partial, which is this import's own), so the game reads nothing from it but the manifest's files.
             int setAside = 0;
             string aside = Path.Combine(Path.GetDirectoryName(target)!, "set-aside", DateTime.UtcNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture));
             foreach (var (rel, full) in DataCheck.Index(target))
@@ -155,8 +155,8 @@ public static class DataImport
             foreach (var dir in Directory.EnumerateDirectories(target, "*", SearchOption.AllDirectories).OrderByDescending(d => d.Length))
                 if (!Directory.EnumerateFileSystemEntries(dir).Any()) Directory.Delete(dir);
 
-            // The manifest it was checked against, kept beside it: a start checks the files against this copy (a developer's
-            // manifest, --manifest, is then known as one: ImportedData.Open).
+            // The manifest it was checked against is kept next to it: a start checks the files against this copy (a developer's manifest, from
+            // --manifest, is then recognized as one: ImportedData.Open).
             File.WriteAllText(Path.Combine(target, ImportedData.ManifestCopyName), manifest.Text());
             var marker = new ImportedMarker
             {
@@ -175,10 +175,10 @@ public static class DataImport
         }
     }
 
-    /// <summary>Where the file the install knows as <paramref name="relative"/> goes under <paramref name="root"/>.</summary>
+    /// <summary>Returns where the file the install knows as <paramref name="relative"/> goes under <paramref name="root"/>.</summary>
     public static string Place(string root, string relative) => Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar));
 
-    /// <summary>Copies <paramref name="from"/> to <paramref name="to"/> (made afresh), answering the SHA-256 of the bytes read.</summary>
+    /// <summary>Copies <paramref name="from"/> to <paramref name="to"/> (created afresh), returning the SHA-256 of the bytes read.</summary>
     internal static string CopyHashing(string from, string to, ManifestFile f, IProgress<SetupProgress>? progress, long before, long total, CancellationToken cancel)
     {
         using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
@@ -211,15 +211,15 @@ public static class DataImport
 /// <summary>How the imported data stands at a start (<see cref="ImportedData.Open"/>).</summary>
 public sealed record ImportedState(string Folder, ImportedMarker? Marker, IReadOnlyList<string> Problems, IReadOnlyList<string> Notes)
 {
-    /// <summary>Imported, its marker there, every file of it at its size.</summary>
+    /// <summary>Whether the data is imported, with its marker there and every file of it at its size.</summary>
     public bool Ready => Marker is not null && Problems.Count == 0;
 
-    /// <summary>Nothing imported yet (no marker).</summary>
+    /// <summary>Whether nothing is imported yet (no marker).</summary>
     public bool None => Marker is null;
 }
 
 /// <summary>
-/// **The imported data in the user folder**: <c>&lt;user data&gt;\Imported\vtmr-1.1\</c> (the platform's user data,
+/// The imported data in the user folder: <c>&lt;user data&gt;\Imported\vtmr-1.1\</c> (in the platform's user data,
 /// <c>%LOCALAPPDATA%\Vitomir</c> or <c>VITOMIR_USERDATA</c>), finished when its marker is there.
 /// </summary>
 public static class ImportedData
@@ -227,21 +227,21 @@ public static class ImportedData
     /// <summary>The folder of imported things in the user data.</summary>
     public const string ImportedFolderName = "Imported";
 
-    /// <summary>The base game's data's folder in it.</summary>
-    public const string GameFolderName = "vtmr-1.1";
+    /// <summary>The folder of the base game's data within it.</summary>
+    public const string GameFolderName = ImportedGame.FolderName;
 
     /// <summary>The marker, written last.</summary>
     public const string MarkerName = "vitomir-imported.json";
 
-    /// <summary>The manifest the data was checked against, kept beside the marker.</summary>
+    /// <summary>The manifest the data was checked against, kept next to the marker.</summary>
     public const string ManifestCopyName = "vitomir-imported-manifest.tsv";
 
-    /// <summary>The base game's imported data under <paramref name="userData"/>.</summary>
+    /// <summary>Returns the base game's imported data folder under <paramref name="userData"/>.</summary>
     public static string Folder(string userData) => Path.Combine(userData, ImportedFolderName, GameFolderName);
 
     static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, WriteIndented = true, DefaultIgnoreCondition = JsonIgnoreCondition.Never };
 
-    /// <summary>The marker of the folder, or null when there is none or it does not read.</summary>
+    /// <summary>Reads the folder's marker, or returns null when there is none or it can't be read.</summary>
     public static ImportedMarker? ReadMarker(string folder)
     {
         string path = Path.Combine(folder, MarkerName);
@@ -258,17 +258,18 @@ public static class ImportedData
     }
 
     /// <summary>
-    /// The install a folder of imported data came from, when it is one and that install is still there (1.1's own saves are read from
-    /// it: the load screen's list, <c>GameData.OriginalInstall</c>); null otherwise.
+    /// Returns the install that a folder of imported data came from, when it is one and that install is still there (1.1's own saves are read
+    /// from it: the load screen's list, <c>GameData.OriginalInstall</c>); null otherwise.
     /// </summary>
     public static string? SourceOf(string folder) =>
         ReadMarker(folder) is { Source.Length: > 0 } m && Directory.Exists(m.Source) ? m.Source : null;
 
     /// <summary>
-    /// **The imported data as a start finds it**: its marker, the manifest it was checked against (its copy beside the marker), and every
-    /// file of the parts it took at that manifest's size (a few milliseconds; the import hashed them). Data checked against another manifest
-    /// than <paramref name="carried"/> (this program's, <see cref="DataManifest.Builtin"/>) is to be imported again — unless
-    /// <paramref name="developer"/>: a developer's manifest (<c>--manifest</c>) is then taken, and <see cref="ImportedState.Notes"/> says so.
+    /// Returns the imported data as a start finds it: its marker, the manifest it was checked against (its copy next to the marker), and every
+    /// file of the parts it took at that manifest's size (a few milliseconds; the import hashed them). Data checked against a different manifest
+    /// from <paramref name="carried"/> (this program's, <see cref="DataManifest.Builtin"/>) must be imported again, unless
+    /// <paramref name="developer"/> is set: a developer's manifest (<c>--manifest</c>) is then accepted, and <see cref="ImportedState.Notes"/>
+    /// says so.
     /// </summary>
     public static ImportedState Open(string userData, DataManifest carried, bool developer = false)
     {

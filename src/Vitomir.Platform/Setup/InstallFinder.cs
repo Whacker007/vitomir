@@ -1,36 +1,36 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Finding the player's 1.1: GOG, Steam, the usual folders, the player's own pick.
+// Finding the player's 1.1: GOG, Steam, the usual folders, and the player's own pick.
 using System.Text.RegularExpressions;
 
 namespace Vitomir.Platform.Setup;
 
-/// <summary>Which store's copy an install is: GOG's, Steam's, or neither's (the original CD release or another store: not supported).</summary>
+/// <summary>Which store's copy an install is: GOG's, Steam's, or neither (the original CD release or another store: not supported).</summary>
 public enum Store { Unknown, Gog, Steam }
 
 /// <summary>One install found: its folder, its store, and every way it was found (<c>GOG's registry entry</c>, <c>Steam library D:\…</c>, …).</summary>
 public sealed record InstallCandidate(string Folder, Store Store, IReadOnlyList<string> FoundBy)
 {
-    /// <summary>Steam's or GOG's (only those two are supported).</summary>
+    /// <summary>Whether it is Steam's or GOG's (only those two are supported).</summary>
     public bool Supported => Store != Store.Unknown;
 
-    /// <summary>The store's name as the setup says it.</summary>
+    /// <summary>The store's name as the setup shows it.</summary>
     public string StoreName => SetupWords.StoreName(Store);
 }
 
 /// <summary>
-/// **Where the player's 1.1 is** (Steam and GOG only). In order: GOG by its registry entry (the game's
-/// product number, 1207658831, under <c>GOG.com\Games</c>) and its <c>goggame-1207658831.info</c>; Steam by its app manifest
-/// (<c>appmanifest_559680.acf</c>) in every library folder its <c>libraryfolders.vdf</c> names, Steam itself found by its registry
-/// entries and its usual folder, and by its uninstall entry for the game; then the usual folders on each fixed drive; then
-/// <c>VTMR_GAME_DIR</c> (a developer's); then the folder the player names. A folder counts only when it holds <c>Resource.nob</c>;
-/// each is given its store by what is in it (<see cref="StoreOf"/>). **Found by itself, only a store's own copy is listed** (GOG's or
-/// Steam's marks in it): a player's own copies elsewhere, often modified and sometimes many, are left off, though one can always be
-/// named, and a named one that is neither store's is listed as not supported. Nothing is written.
+/// Finds where the player's 1.1 is (Steam and GOG only). In order: GOG by its registry entry (the game's product number, 1207658831,
+/// under <c>GOG.com\Games</c>) and its <c>goggame-1207658831.info</c>; Steam by its app manifest (<c>appmanifest_559680.acf</c>) in every
+/// library folder its <c>libraryfolders.vdf</c> names, with Steam itself found by its registry entries and its usual folder, and by its
+/// uninstall entry for the game; then the usual folders on each fixed drive; then <c>VTMR_GAME_DIR</c> (for developers); then the folder
+/// the player names. A folder counts only when it holds <c>Resource.nob</c>, and each is given its store by what is in it
+/// (<see cref="StoreOf"/>). <b>When searching on its own, it lists only a store's own copy</b> (with GOG's or Steam's marks in it): a
+/// player's own copies elsewhere, often modified and sometimes many, are left off, though one can always be named, and a named one that
+/// is neither store's is listed as not supported. Nothing is written.
 /// </summary>
 public static class InstallFinder
 {
-    /// <summary>GOG's product number for the game (its <c>goggame-*.info</c>, its registry key).</summary>
+    /// <summary>GOG's product number for the game (in its <c>goggame-*.info</c> and its registry key).</summary>
     public const string GogProduct = "1207658831";
 
     /// <summary>Steam's app number for the game.</summary>
@@ -61,9 +61,8 @@ public static class InstallFinder
     public const string SteamUninstallKey = @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Steam App " + SteamApp;
 
     /// <summary>
-    /// The usual folders, under each fixed drive's root: where GOG, GOG Galaxy and Steam put the game. Only the stores' own: a copy a
-    /// player made elsewhere (often a modified one, sometimes several) is not looked for, but can always be named (Whacker007,
-    /// 2026-11-23).
+    /// The usual folders, under each fixed drive's root: where GOG, GOG Galaxy and Steam put the game. Only the stores' own: a copy a player
+    /// made elsewhere (often a modified one, sometimes several) isn't searched for, but can always be named.
     /// </summary>
     public static readonly string[][] UsualFolders =
     [
@@ -75,7 +74,7 @@ public static class InstallFinder
         ["Games", "Steam", "steamapps", "common", StoreFolderName],
     ];
 
-    /// <summary>Every install found, each once (the first way it was found first, every other way after it), in the order above.</summary>
+    /// <summary>Returns every install found, each once (with the first way it was found first, and every other way after it), in the order above.</summary>
     public static IReadOnlyList<InstallCandidate> Find(ISetupMachine machine, string? named = null)
     {
         var found = new List<(string Folder, List<string> By)>();
@@ -86,7 +85,7 @@ public static class InstallFinder
             try { full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder.Trim().Trim('"'))); }
             catch (Exception e) when (e is ArgumentException or NotSupportedException or PathTooLongException) { return; }
             if (!IsInstall(full)) return;
-            // Found by itself, a copy must be a store's own (its GOG or Steam marks in it); one named is taken as it is.
+            // When searching on its own, a copy must be a store's own (with its GOG or Steam marks in it); a named one is taken as it is.
             if (official && StoreOf(full) == Store.Unknown) return;
             var cmp = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
             int at = found.FindIndex(f => f.Folder.Equals(full, cmp));
@@ -106,12 +105,13 @@ public static class InstallFinder
         return [.. found.Select(f => new InstallCandidate(f.Folder, StoreOf(f.Folder), f.By))];
     }
 
-    /// <summary>Whether <paramref name="folder"/> is a 1.1 install: it holds <c>Resource.nob</c> (looked for case-insensitively).</summary>
+    /// <summary>Returns whether <paramref name="folder"/> is a 1.1 install: it holds <c>Resource.nob</c> (looked for ignoring case).</summary>
     public static bool IsInstall(string folder) => Directory.Exists(folder) && FileIn(folder, "Resource.nob") is not null;
 
     /// <summary>
-    /// **Whose copy it is**, by what is in it: GOG's (its <c>goggame-1207658831.info</c>), Steam's (its app manifest in the library
-    /// the folder is in, or Steam's own <c>installscript.vdf</c> beside the game, which only Steam's copy has: the survey), or neither's.
+    /// Returns whose copy it is, by what is in it: GOG's (its <c>goggame-1207658831.info</c>), Steam's (its app manifest in the library the
+    /// folder is in, or Steam's own <c>installscript.vdf</c> next to the game, which only Steam's copy has, as a survey of real installs
+    /// found), or neither.
     /// </summary>
     public static Store StoreOf(string folder)
     {
@@ -127,7 +127,7 @@ public static class InstallFinder
         return Store.Unknown;
     }
 
-    /// <summary>Steam's library folders: Steam's own folders (the registry's, the usual one), then each one its <c>libraryfolders.vdf</c> names.</summary>
+    /// <summary>Returns Steam's library folders: Steam's own folders (the registry's, and the usual one), then each one its <c>libraryfolders.vdf</c> names.</summary>
     public static IReadOnlyList<string> SteamLibraries(ISetupMachine machine)
     {
         var roots = new List<string>();
@@ -154,7 +154,7 @@ public static class InstallFinder
         return libraries;
     }
 
-    /// <summary>The game's folder a library's <c>appmanifest_559680.acf</c> names (its <c>installdir</c> under <c>steamapps\common</c>), or null.</summary>
+    /// <summary>Returns the game's folder that a library's <c>appmanifest_559680.acf</c> names (its <c>installdir</c> under <c>steamapps\common</c>), or null.</summary>
     public static string? AppManifestFolder(string library)
     {
         string steamapps = Path.Combine(library, "steamapps");
@@ -163,7 +163,7 @@ public static class InstallFinder
         return string.IsNullOrWhiteSpace(dir) ? null : Path.Combine(steamapps, "common", dir);
     }
 
-    /// <summary>Every value of <paramref name="key"/> in a Valve key-values text (<c>"key"  "value"</c>, backslashes escaped).</summary>
+    /// <summary>Returns every value of <paramref name="key"/> in a Valve key-values text (<c>"key"  "value"</c>, backslashes escaped).</summary>
     public static IEnumerable<string> VdfValues(string text, string key) =>
         Regex.Matches(text, "\"" + Regex.Escape(key) + "\"\\s+\"((?:[^\"\\\\]|\\\\.)*)\"", RegexOptions.IgnoreCase)
              .Select(m => Regex.Replace(m.Groups[1].Value, @"\\(.)", "$1"));
@@ -174,7 +174,7 @@ public static class InstallFinder
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return ""; }
     }
 
-    /// <summary>The file <paramref name="name"/> in <paramref name="folder"/> however its case is spelt, or null.</summary>
+    /// <summary>Returns the file <paramref name="name"/> in <paramref name="folder"/>, however its case is spelled, or null.</summary>
     public static string? FileIn(string folder, string name)
     {
         try
@@ -198,18 +198,18 @@ public static class SetupWords
         _ => "neither GOG's nor Steam's",
     };
 
-    /// <summary>The store as the imported data's marker records it: <c>GOG</c>, <c>Steam</c> or <c>unknown</c>.</summary>
+    /// <summary>Returns the store as the imported data's marker records it: <c>GOG</c>, <c>Steam</c> or <c>unknown</c>.</summary>
     public static string StoreKey(Store store) => store switch { Store.Gog => "GOG", Store.Steam => "Steam", _ => "unknown" };
 
-    /// <summary>What is said of an install that is neither store's.</summary>
+    /// <summary>What is said about an install that is neither store's.</summary>
     public const string Unsupported =
         "not a GOG or Steam copy: the original CD release and other stores are not supported (Vitomir supports 1.1 as GOG and Steam sell it)";
 
     /// <summary>
-    /// **A line as plain ASCII punctuation** (a console showed "&#x2426; " for an arrow: a console's code page has none of
-    /// these): the arrows, the ellipsis, the dashes, the curly quotes and the multiplication sign as their ASCII forms (<c>-&gt;</c>,
-    /// <c>...</c>, <c>-</c>, <c>'</c>, <c>"</c>, <c>x</c>), a no-break space as a space. Every line <c>--setup</c> prints goes through it, so
-    /// a path's or a save's own words come out plain too; a letter that is not ASCII (a folder's name) is left as it is.
+    /// Returns a line with plain ASCII punctuation (a console once showed "&#x2426; " for an arrow, since a console's code page has none of
+    /// these): the arrows, the ellipsis, the dashes, the curly quotes and the multiplication sign become their ASCII forms (<c>-&gt;</c>,
+    /// <c>...</c>, <c>-</c>, <c>'</c>, <c>"</c>, <c>x</c>), and a no-break space becomes a space. Every line <c>--setup</c> prints goes through
+    /// it, so that a path's or a save's own words come out plain too; a letter that isn't ASCII (in a folder's name) is left as it is.
     /// </summary>
     public static string Plain(string line)
     {
@@ -233,7 +233,7 @@ public static class SetupWords
         return b.ToString();
     }
 
-    /// <summary>Bytes as the setup says them, in decimal units as the survey and the docs give them (1.26 GB for the game's files).</summary>
+    /// <summary>Returns bytes as the setup shows them, in decimal units, as the survey of installs and the docs give them (1.26 GB for the game's files).</summary>
     public static string Size(long bytes) => bytes >= 1_000_000_000
         ? (bytes / 1e9).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " GB"
         : (bytes / 1e6).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " MB";

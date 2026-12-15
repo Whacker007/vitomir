@@ -10,7 +10,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Explosions** (thing type 10) and the **dynamic lights** they flash, end to end against the
+/// Explosions (thing type 10) and the <b>dynamic lights</b> they flash, end to end against the
 /// shipped data: a fireball's `.nex` timeline — what exists at which
 /// millisecond, and the light's ramp — a grenade's blow (who is hit, how hard at which distance,
 /// and that the kill is the thrower's), the muzzle flash a gun makes, a projectile detonating into
@@ -31,7 +31,7 @@ public class ExplosionTests
     // ---- the light's ramp ------------------------------------------------------------------------
 
     /// <summary>
-    /// **A ramp**: the rate is fixed when it starts —
+    /// A ramp: the rate is fixed when it starts —
     /// <c>(target − now) / ms</c> — each frame adds frame-ms × rate while the clock is before the
     /// end, and the frame the clock reaches the end puts the value on the target. The frame it
     /// starts in already steps it, so a ramp of 200 ms in 16 ms frames overshoots by half a frame's
@@ -71,7 +71,7 @@ public class ExplosionTests
     }
 
     /// <summary>
-    /// **A colour ramp's "already there" test reads the wrong words**: red against red,
+    /// A color ramp's "already there" test reads the wrong words: red against red,
     /// then this frame's intensity against green and the spot direction's Y (always 0) against blue.
     /// A light whose red and intensity happen to match the target's red and green, ramping to a
     /// blue of 0, does not ramp at all.
@@ -93,9 +93,9 @@ public class ExplosionTests
     // ---- lights from templates -----------------------------------------------------------------
 
     /// <summary>
-    /// **A template's light**: `torchFlame` — the torch the Old Town
+    /// A template's light: `torchFlame` — the torch the Old Town
     /// beggar and the knights carry — is 270 strong, range 270 and falloff 1 (no `DYNA_RADIUS`),
-    /// torch-coloured, on light style 1 (the low-turbulence flicker); `exp_fireball`'s radius of 100
+    /// torch-colored, on light style 1 (the low-turbulence flicker); `exp_fireball`'s radius of 100
     /// makes its falloff 150 / 100. Both are on the moment they are made.
     /// </summary>
     [Fact]
@@ -125,8 +125,8 @@ public class ExplosionTests
     }
 
     /// <summary>
-    /// **What a script's `AllocateDynamicLight` makes** (the light's set-up with its argument set): 200 strong,
-    /// range 200, white, no bone, the `lightblob` material, and a falloff of **0** — the template path
+    /// What a script's `AllocateDynamicLight` makes (the light's set-up with its argument set): 200 strong,
+    /// range 200, white, no bone, the `lightblob` material, and a falloff of <b>0</b> — the template path
     /// is the only one that writes the 1. A second allocation is refused; clearing takes the light
     /// and the thing's flag away.
     /// </summary>
@@ -149,9 +149,9 @@ public class ExplosionTests
     }
 
     /// <summary>
-    /// **The blob's colour is packed without a clamp**: colour × (I − d) / 392 a channel,
+    /// The blob's color is packed without a clamp: color × (I − d) / 392 a channel,
     /// red keeping its low byte, green and blue ORed in shifted — so a white 600 light at a wall 10
-    /// away (377 a channel) comes out a different colour, not white.
+    /// away (377 a channel) comes out a different color, not white.
     /// </summary>
     [Fact]
     public void A_blobs_colour_is_the_light_over_392_and_overflows_rather_than_clamps()
@@ -175,9 +175,9 @@ public class ExplosionTests
     // ---- the explosions ----------------------------------------------------------------------------
 
     /// <summary>
-    /// **The fireball's timeline** (`fireball.nex` through the explosion's step): made at a point,
+    /// The fireball's timeline (`fireball.nex` through the explosion's step): made at a point,
     /// at 1 ms its light goes on and `incendExplosion` appears 5 units below it (the offset
-    /// <c>0 0 −1</c> normalised, times 5) for 750 ms; from 120 ms the light climbs to 200 over 200 ms;
+    /// <c>0 0 −1</c> normalized, times 5) for 750 ms; from 120 ms the light climbs to 200 over 200 ms;
     /// from 430 it sinks to 10 over two seconds while it reddens; at 2450 it goes off and at 2500 the
     /// explosion removes itself. Nothing is hurt: a fireball's harm is its projectile's, and
     /// `fireball.nex` has no SETDAMAGE.
@@ -226,7 +226,7 @@ public class ExplosionTests
     }
 
     /// <summary>
-    /// **A grenade's blow** (`grenadeEXP.nex`: SETDAMAGE 30 1 0 4 128 at 120 ms, APPLYDAMAGE at
+    /// A grenade's blow (`grenadeEXP.nex`: SETDAMAGE 30 1 0 4 128 at 120 ms, APPLYDAMAGE at
     /// 125): everything within 128 is hit with <c>30 + (31 − 30) × (128 − d) / 128</c> fire — the
     /// thrower too, since `exp_grenade` carries no `NO DAMAGE TO SELF` — and nothing further out;
     /// the kill is the thrower's (the damage is handed the owner looked up by GUID).
@@ -269,7 +269,7 @@ public class ExplosionTests
     }
 
     /// <summary>
-    /// **An explosion's line of sight is the engine's sweep** (things and
+    /// An explosion's line of sight is the engine's sweep (things and
     /// surfaces, the type mask <c>0xfffffffb</c>). A wall within the length stops it and one beyond
     /// does not; a character standing on the line is not met at all, the mask leaving out all but
     /// props; a prop flagged `CAMERA BLOCK` stops it, and the same prop as the target clears it. In
@@ -319,7 +319,7 @@ public class ExplosionTests
     }
 
     /// <summary>
-    /// **A prop's scripts are told**: `damaged` with the prop, the
+    /// A prop's scripts are told: `damaged` with the prop, the
     /// explosion's owner, the damage by distance and the explosion's damage type.
     /// </summary>
     [Fact]
@@ -347,7 +347,7 @@ public class ExplosionTests
     }
 
     /// <summary>
-    /// **`NO DAMAGE TO SELF` spares the owner, `NO DAMAGE TO TEAM` his friends**
+    /// `NO DAMAGE TO SELF` spares the owner, `NO DAMAGE TO TEAM` his friends
     /// (A holy-water burst (0xf3) thrown by Christof hits neither him nor anyone he counts
     /// as friendly, and does hit the rest.
     /// </summary>
@@ -369,7 +369,7 @@ public class ExplosionTests
     }
 
     /// <summary>
-    /// **A muzzle flash**: the attack's `WEAPON_MUZZLEFLASH` made at the muzzle with the
+    /// A muzzle flash: the attack's `WEAPON_MUZZLEFLASH` made at the muzzle with the
     /// shooter's orientation, flagged `NO NET SYNCH`; `exp_muzzleMagnum` has no `WORLD ORIENT`, so it
     /// keeps the shooter's facing; its light rises to 150 and is gone with it at 225 ms.
     /// </summary>
@@ -398,7 +398,7 @@ public class ExplosionTests
     }
 
     /// <summary>
-    /// **A fireball detonates into its explosion**, owned by the caster: `proj_fireball` fired from
+    /// A fireball detonates into its explosion, owned by the caster: `proj_fireball` fired from
     /// Christof at the wall in front of him bursts on it (`PROJ_EXPLODE_ONWALL`), and `exp_fireball`
     /// begins where it struck with Christof as its owner.
     /// </summary>
@@ -436,7 +436,7 @@ public class ExplosionTests
     // ---- the walls -----------------------------------------------------------------------------------
 
     /// <summary>
-    /// **A torch lights the walls round it**. No scene in the game places a thing with a
+    /// A torch lights the walls round it. No scene in the game places a thing with a
     /// dynamic light — the monastery's wall torches are `flametest` emitters and carry none — so
     /// every one comes in at run time: the torch a `TorchBearer` or the player's torch item makes
     /// (`torchFlame`), a discipline's glow, a fireball, an explosion. One made in the monastery has

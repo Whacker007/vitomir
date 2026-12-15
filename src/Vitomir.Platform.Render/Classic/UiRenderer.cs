@@ -8,7 +8,7 @@
 // coordinate space the `.nui` files are authored in; and it batches by texture, because a pane
 // names dozens of them where the overlay has one atlas. The pipeline is the overlay's — same
 // vertex layout, same straight-alpha blend — but its own fragment shader, because the overlay's
-// takes only the atlas's alpha and a pane needs the artwork's colour as well (`Shaders/Ui.hlsl`).
+// takes only the atlas's alpha and a pane needs the artwork's color as well (`Shaders/Ui.hlsl`).
 //
 // Coordinates are the original's: 640 x 480 with the origin at the **bottom** left, and the whole
 // space is stretched to the window the way the original stretches it (the UI has no aspect ratio of
@@ -16,7 +16,7 @@
 //
 // **It is the 2D backend**: it draws the
 // platform's DrawList that the interface passes emitted from the engine (Engine.Ui.UiCanvas), with the pictures, 1.1's
-// fonts, our faces and the scenes the list names taken from its resource channel by id. It reads no engine object
+// fonts, Vitomir's faces and the scenes the list names taken from its resource channel by id. It reads no engine object
 // (UiBoundaryTests). The quads, their order, their batches and their arithmetic are the old immediate layer's.
 using System.Numerics;
 using System.Runtime.InteropServices;
@@ -38,7 +38,7 @@ public unsafe interface IModelInserts
 }
 
 /// <summary>Draws the interface's draw lists: a `.nui` pane's quads, bitmaps and text. Built once with the GPU, a list drawn after each pass.</summary>
-public sealed unsafe class UiRenderer : IClassicInterface
+public sealed unsafe class UiRenderer : IDisposable
 {
     [StructLayout(LayoutKind.Sequential)]
     struct Vertex
@@ -54,7 +54,7 @@ public sealed unsafe class UiRenderer : IClassicInterface
         public float Width, Height, Pad0, Pad1;
     }
 
-    /// <summary>One run of triangles that share a texture — and, for our lettering, a style (-1 for none).</summary>
+    /// <summary>One run of triangles that share a texture — and, for Vitomir's lettering, a style (-1 for none).</summary>
     readonly record struct Batch(nint Texture, int First, int Count, int Style);
 
     /// <summary>The lettering shader's style block (`UiLetters.hlsl`'s <c>Style</c>).</summary>
@@ -67,18 +67,18 @@ public sealed unsafe class UiRenderer : IClassicInterface
     readonly Gpu gpu;
     readonly SDL_GPUGraphicsPipeline* pipeline;
     readonly SDL_GPUSampler* sampler;
-    // Finer art (ours, UiAssets.Finer) is drawn smaller than it was painted on most pictures, so it has
+    // Finer art (Vitomir's own, UiAssets.Finer) is drawn smaller than it was painted on most pictures, so it has
     // its smaller copies made and is read through them; 1.1's own art, a texel to a sheet unit, has none.
     readonly SDL_GPUSampler* finerSampler;
     readonly HashSet<nint> finerTextures = [];
     readonly SDL_GPUTexture* white;
     // What the lists name, by id, as their resource channel sent it: pictures (with their sizes), 1.1's fonts with
-    // their strips, our faces with their atlases, and the scenes model inserts draw.
+    // their strips, Vitomir's faces with their atlases, and the scenes model inserts draw.
     readonly Dictionary<int, (nint Texture, int Width, int Height)> textures = [];
     readonly Dictionary<int, (DrawBitmapFont Font, nint Texture)> fonts = [];
     readonly Dictionary<int, ClassicScene> scenes = [];
     readonly List<object> taken = [];
-    // Our own lettering (ours): each face's atlas once, and the styles this frame's lettering asked for.
+    // Vitomir's own lettering (Vitomir's own): each face's atlas once, and the styles this frame's lettering asked for.
     readonly SDL_GPUGraphicsPipeline* lettersPipeline;
     readonly Dictionary<int, (DrawFace Face, nint Atlas)> faces = [];
     readonly List<StyleBlock> styles = [];
@@ -94,7 +94,7 @@ public sealed unsafe class UiRenderer : IClassicInterface
 
     /// <summary>How the list's space maps onto the picture: set by each <see cref="DrawKind.Space"/> entry.</summary>
     float scaleX = 1f, scaleY = 1f;
-    /// <summary>Where the sheet's left edge and its bottom edge are on the surface (ours, the engine's UiLayout).</summary>
+    /// <summary>Where the sheet's left edge and its bottom edge are on the surface (Vitomir's own, the engine's UiLayout).</summary>
     float originX, sheetBottom = 1f;
 
     /// <summary>Who draws the lists' model inserts (the heads, the portrait); none draws none.</summary>
@@ -150,7 +150,7 @@ public sealed unsafe class UiRenderer : IClassicInterface
         SDL_ReleaseGPUShader(gpu.Device, fs);
         if (pipeline == null) throw new SdlException("SDL_CreateGPUGraphicsPipeline(Ui)");
 
-        // Our lettering: the same vertices and blend, a fragment stage that reads distances (ours).
+        // Vitomir's lettering: the same vertices and blend, a fragment stage that reads distances (Vitomir's own).
         var lvs = gpu.LoadShader("UiLetters", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_VERTEX, samplers: 0, uniformBuffers: 1);
         var lfs = gpu.LoadShader("UiLetters", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, samplers: Gpu.FragmentSamplers, uniformBuffers: 1);
         info.vertex_shader = lvs;
@@ -162,18 +162,24 @@ public sealed unsafe class UiRenderer : IClassicInterface
     }
 
     /// <summary>
-    /// **Draws a list** onto <paramref name="target"/> (its pictures, fonts, faces and scenes taken in first, whatever it
+    /// Draws a list onto <paramref name="target"/> (its pictures, fonts, faces and scenes taken in first, whatever it
     /// holds): its entries in order, the quads batched by texture and style as the old layer batched them, a model insert
     /// breaking the 2D stream (1.1 flushes the pending 2D batch on the way in and on the way out).
     /// </summary>
-    public void DrawTo(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, DrawList list)
+    public void DrawTo(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, DrawList list) => DrawTo(cmd, target, list, 0, int.MaxValue);
+
+    /// <summary>
+    /// Draws a part of a list, its entries <paramref name="from"/> up to <paramref name="to"/> (the space the part before set kept:
+    /// the parts drawn in order are the whole list drawn), the resources taken in all the same.
+    /// </summary>
+    public void DrawTo(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, DrawList list, int from, int to)
     {
         Take(list.Resources);
         width = Math.Max(1, list.Width);
         height = Math.Max(1, list.Height);
         Start();
         var commands = list.Commands;
-        for (int i = 0; i < commands.Count; i++)
+        for (int i = Math.Max(0, from); i < Math.Min(to, commands.Count); i++)
         {
             var c = commands[i];
             switch (c.Kind)
@@ -236,7 +242,7 @@ public sealed unsafe class UiRenderer : IClassicInterface
     }
 
     /// <summary>
-    /// A picture by id: made the first time (mipmapped when finer art is read through its smaller copies, ours),
+    /// A picture by id: made the first time (mipmapped when finer art is read through its smaller copies, Vitomir's own),
     /// overwritten when it is sent again at its size (a film's next frame), made again at another, let go when gone.
     /// </summary>
     void Picture(DrawPicture p)
@@ -267,7 +273,7 @@ public sealed unsafe class UiRenderer : IClassicInterface
     }
 
     /// <summary>
-    /// A picture onto its quad (<see cref="DrawImage"/>): picture 0 is the flat white the tint colours. A pane's quad, an
+    /// A picture onto its quad (<see cref="DrawImage"/>): picture 0 is the flat white the tint colors. A pane's quad, an
     /// icon, a sub-picture, a fitted icon, a film's frame, a box: the engine's emitter worked out which part (UiCanvas).
     /// </summary>
     void Image(in DrawImage image)
@@ -326,9 +332,9 @@ public sealed unsafe class UiRenderer : IClassicInterface
     }
 
     /// <summary>
-    /// **A run of our own lettering** (ours): its baseline's left end at the run's pen in the sheet's
+    /// A run of Vitomir's own lettering (Vitomir's own): its baseline's left end at the run's pen in the sheet's
     /// units and an em of its size, filled and dressed by its look; tracking spaces the letters by that share of the em; cut
-    /// at a box when it has one (ours), a letter's glow and shadow with it.
+    /// at a box when it has one (Vitomir's own), a letter's glow and shadow with it.
     /// </summary>
     void Letters(in LetterRun run, ReadOnlySpan<char> text)
     {
@@ -387,11 +393,11 @@ public sealed unsafe class UiRenderer : IClassicInterface
         return styles.Count - 1;
     }
 
-    /// <summary>A face's atlas on the GPU, made once: the shipped greyscale picture, its value in every channel.</summary>
+    /// <summary>A face's atlas on the GPU, made once: the shipped grayscale picture, its value in every channel.</summary>
     SDL_GPUTexture* Atlas(DrawFace face)
     {
         SDL_GPUTexture* tex = null;
-        if (Vitomir.Platform.Render.Modern.PngDecoder.Decode(face.AtlasPng, out int w, out int h) is { } rgba)
+        if (Png.Decode(face.AtlasPng, out int w, out int h) is { } rgba)                         // the device's PNG (the formats' decoder)
             tex = gpu.CreateTexture(w, h, rgba, mipmaps: false);
         return tex;
     }

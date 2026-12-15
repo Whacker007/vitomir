@@ -1,12 +1,12 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// A template file's recooked text (ours), and a template file written back as the engine reads it.
+// A template file's recooked text (Vitomir's own), and a template file written back as the engine reads it.
 using System.Text;
 
 namespace Vitomir.Formats;
 
 /// <summary>
-/// **A template as text** (ours): one file a template, its own values only, one <c>KEY = value</c> line a tag in the template's order,
+/// A template as text (Vitomir's own): one file a template, its own values only, one <c>KEY = value</c> line a tag in the template's order,
 /// <c>PARENT</c> first where it has one. What it does not set, it inherits, as the original file's template does. The original editor's
 /// comment on the template is written above it as comment lines, and read back as nothing (the engine never reads it).
 /// <para>The templates of one original file (<c>misc/Templates/darkAges.not</c>) are a folder of the same name
@@ -88,7 +88,7 @@ public static class NotText
 public static class NotFileWrite
 {
     /// <summary>
-    /// **A template file as the engine reads it** (<c>NOT\x10</c>, version 1): the directory, then each template's tags and an empty
+    /// A template file as the engine reads it (<c>NOT\x10</c>, version 1): the directory, then each template's tags and an empty
     /// comment. What <see cref="NotFile.Read"/> reads back is the same templates, tag for tag.
     /// </summary>
     public static byte[] Write(IReadOnlyList<NotTemplate> templates)

@@ -5,11 +5,11 @@ using System.Numerics;
 namespace Vitomir.Engine.World;
 
 /// <summary>
-/// **Driving over a riser's gap** — ours, like driving itself.
+/// Driving over a riser's gap — Vitomir's own, like driving itself.
 /// The keyboard's step (<see cref="Move"/>) lands only on ground: the piece it stands on or
 /// one linked to it. But a step in the shipped levels is not always two treads meeting at an edge.
 /// Where the riser between them slopes rather than stands upright, or the lower tread's edge is set
-/// back from the upper's, there is a strip of **no ground at all** between two linked pieces — the
+/// back from the upper's, there is a strip of <b>no ground at all</b> between two linked pieces — the
 /// riser is Walk-flagged but steeper than <see cref="MinFloorNormalZ"/> (the Silver Mines' rough
 /// steps: normal Z 0.45 and 0.55, eight units deep, eighteen and twenty-one high), or there is
 /// nothing there (a ten-unit step down in the same mines, six units across; a sixteen-unit tread in
@@ -24,11 +24,11 @@ namespace Vitomir.Engine.World;
 /// route crosses the strip on the tread it came from and lands on the next when the ray finds it.
 ///
 /// Driving now does the same over such a strip and nowhere else: a step that is over no ground
-/// at all is taken, on the plane of the ground it came from, when **a piece of ground linked to
-/// that one** lies straight ahead within <see cref="DriveGap"/> — where the next tread is. A step
+/// at all is taken, on the plane of the ground it came from, when <b>a piece of ground linked to
+/// that one</b> lies straight ahead within <see cref="DriveGap"/> — where the next tread is. A step
 /// over a drop to ground not linked to it (a ledge, the floor below a walkway) is refused as it
 /// was, and so is a step into a wall (nothing ahead at all), because a click walk would not take
-/// either: it follows the level's own links, which is all a neighbour here is.
+/// either: it follows the level's own links, which is all a neighbor here is.
 ///
 /// The same play's other stop is here too: <see cref="Along"/>, the slide along a slanting edge.
 /// </summary>
@@ -36,7 +36,7 @@ public sealed partial class WalkMap
 {
     /// <summary>
     /// How far ahead the keyboard's step looks for the linked ground beyond a riser's gap: two cells
-    /// of the levels' 8-unit grid. Ours. Of the 113,510 linked pairs of ground in the shipped
+    /// of the levels' 8-unit grid. Vitomir's own. Of the 113,510 linked pairs of ground in the shipped
     /// levels (bridged risers included), 58,236 touch and 902 are 1 to 16 units apart — 170 of them
     /// 4, 93 of them 8, 241 of them 16; the rest are farther apart than any step, and a gap that
     /// wide is not something to drive over.
@@ -73,7 +73,7 @@ public sealed partial class WalkMap
     }
 
     /// <summary>
-    /// **The keyboard's slide along a slanting edge** (ours). The slide <see cref="Move"/> tries first
+    /// The keyboard's slide along a slanting edge (Vitomir's own). The slide <see cref="Move"/> tries first
     /// is one axis at a time, which runs along a wall that lies along an axis and nowhere else: pressed
     /// along a ledge whose edge slants a few degrees off the axis, both axes leave the ground and the
     /// driver stops dead where a click walk runs along the same edge (the Silver Mines, the ledge

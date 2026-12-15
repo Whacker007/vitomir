@@ -1,11 +1,11 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// What the rules file says of each of its keys (ours): the line of documentation the shipped rules.cfg carries above it,
+// What the rules file says of each of its keys (Vitomir's own): the line of documentation the shipped rules.cfg carries above it,
 // and the few checks a value must pass before it is taken.
 namespace Vitomir.Engine.Rules;
 
 /// <summary>
-/// **One key of the rules file**, on a public field of a section (<see cref="RuleSectionAttribute"/>). The field's name is the key,
+/// One key of the rules file, on a public field of a section (<see cref="RuleSectionAttribute"/>). The field's name is the key,
 /// its type the value's (<c>int</c>, <c>long</c>, <c>float</c>, <c>double</c>, <c>bool</c>, <c>string</c>, or an array of one of those: a list on one
 /// line, comma separated), and its initial value the default, taken from the engine's own named constant: 1.1's number unless the
 /// key says <see cref="Ours"/>.
@@ -16,7 +16,7 @@ public sealed class RuleAttribute(string what) : Attribute
     /// <summary>What the number does, in a line or two: the shipped file's comment above the key.</summary>
     public string What { get; } = what;
 
-    /// <summary>The default is Vitomir's own, not a number of 1.1's (a repair or a guard of ours).</summary>
+    /// <summary>The default is Vitomir's own, not a number of 1.1's (a repair or a guard of Vitomir's).</summary>
     public bool Ours { get; init; }
 
     /// <summary>

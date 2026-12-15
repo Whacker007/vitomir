@@ -37,20 +37,20 @@ public enum CursorVerb
 public static class Cursor
 {
     /// <summary>
-    /// What a click on <paramref name="thing"/> would do, in the engine's own order:
+    /// Returns what a click on <paramref name="thing"/> would do, in the engine's own order:
     /// <list type="number">
     /// <item>the player itself is never a target of its own cursor;</item>
-    /// <item>a **dead** character offers nothing at all — which is the other half of why you
+    /// <item>a <b>dead</b> character offers nothing at all — which is the other half of why you
     /// cannot feed on a corpse: not only does the discipline refuse, the click
     /// never reaches it;</item>
     /// <item>`THING_AF_TALKTO` is <see cref="CursorVerb.Use"/>, and so is `THING_AF_PICKUP` on
     /// anything that is not a party member — that is a body you can carry;</item>
     /// <item>`THING_AF_NEUTRAL` (with `TALKTO`, the same 0x40080 mask every search steps over)
     /// offers nothing;</item>
-    /// <item>otherwise it comes down to the **team test** — the same one the searches use: a
+    /// <item>otherwise it comes down to the <b>team test</b> — the same one the searches use: a
     /// friendly staked character is <see cref="CursorVerb.Unstake"/>, a friendly one is nothing,
     /// and anybody else is <see cref="CursorVerb.Attack"/>;</item>
-    /// <item>an item, a weapon or armour is <see cref="CursorVerb.Take"/>; a prop is
+    /// <item>an item, a weapon or armor is <see cref="CursorVerb.Take"/>; a prop is
     /// <see cref="CursorVerb.Use"/>;</item>
     /// <item>and a container is <see cref="CursorVerb.Use"/> unless its flag bit 2 says to break
     /// it open, which makes it <see cref="CursorVerb.Attack"/>. Bit 1 shuts it out entirely.</item>
@@ -107,7 +107,7 @@ public static class Cursor
     public const uint ContainerBreakable = Container.Breakable;
 
     /// <summary>
-    /// Whether a click should take the **second** attack. The click handler passes
+    /// Whether a click should take the <b>second</b> attack. The click handler passes
     /// <c>flags &amp; 1</c> straight through as the attack index, so the modifier the
     /// player holds is what chooses the alternate attack — the same index the AI rolls `attackAlt`
     /// for.

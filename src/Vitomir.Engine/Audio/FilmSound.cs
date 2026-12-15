@@ -6,16 +6,16 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Audio;
 
 /// <summary>
-/// **A film's sound** — a story film's (<see cref="Video.StoryFilm"/>) and a material film's
-/// (<see cref="Video.MaterialFilms"/>) — started on the mixer, and **the one place its level is decided**, so a later
+/// A film's sound — a story film's (<see cref="Video.StoryFilm"/>) and a material film's
+/// (<see cref="Video.MaterialFilms"/>) — started on the mixer, and <b>the one place its level is decided</b>, so a later
 /// sound category for films (<i>"I want to eventually have some way of differentiating between
 /// speech, sounds, music, cutscenes, and in game videos"</i>) takes over here and nowhere else.
 /// <para>
 /// In 1.1 a film's sound is Bink's own: Bink plays the film's track on a Miles sample of its own, set before every
 /// story film (<c>BinkSetSoundSystem(BinkOpenMiles, …)</c>) and opened with sound for a material film,
-/// and **no slider reaches it** — the sliders scale the mixer's channels one by one, and the driver's master
+/// and <b>no slider reaches it</b> — the sliders scale the mixer's channels one by one, and the driver's master
 /// volume, which would, is set once to full at start (1.0; its setter has
-/// no caller). Vitomir plays the track as a streaming mixer channel, flat and centred, at level 1 (ours: Bink's sample
+/// no caller). Vitomir plays the track as a streaming mixer channel, flat and centered, at level 1 (Vitomir's own: Bink's sample
 /// is not the mixer's). With the QoL <c>filmvolume</c> on (<see cref="Qol.FilmVolume"/>, the default) the channel is
 /// not flagged absolute, so the Options' <b>Sound</b> slider (<c>opsoSoundScroll</c>, the
 /// mixer's effects volume) scales it; off, it is flagged <see cref="ChannelFlag.Absolute"/>, which
@@ -25,7 +25,7 @@ namespace Vitomir.Engine.Audio;
 /// </summary>
 public static class FilmSound
 {
-    /// <summary>The level a film's track is played at: full, as Bink's sample (ours: a mixer channel's level).</summary>
+    /// <summary>The level a film's track is played at: full, as Bink's sample (Vitomir's own: a mixer channel's level).</summary>
     public const float Level = 1f;
 
     /// <summary>Where it sits: the middle, as Bink's flat sample.</summary>

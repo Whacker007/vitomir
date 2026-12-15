@@ -10,23 +10,23 @@ namespace Vitomir.Engine.World;
 /// The click-to-move marker: a single textured quad laid flat on the surface the click ray hit,
 /// which shrinks and fades out over one second.
 ///
-/// **It is one quad, not a ring of polygons** — the ring is the texture,
-/// `materials/General/WalkTarget.tga` (64x64, in `LMaterials.nob`), whose colour is premultiplied
+/// <b>It is one quad, not a ring of polygons</b> — the ring is the texture,
+/// `materials/General/WalkTarget.tga` (64x64, in `LMaterials.nob`), whose color is premultiplied
 /// by its own alpha: every texel's RGB is its alpha times a constant warm off-white
-/// (0.721, 0.655, 0.545), measured over the whole image with a spread of 0.003. Its centre is
+/// (0.721, 0.655, 0.545), measured over the whole image with a spread of 0.003. Its center is
 /// hollow and its alpha peaks at 211 about twenty texels out of thirty-two.
 ///
 /// The engine keeps it in three globals — the point, the elapsed time,
 /// the active flag — set by the click, cleared by the walker's stop, and drawn by the effects' draw,
-/// which is the **last** call the world draw makes, after every piece of geometry.
+/// which is the <b>last</b> call the world draw makes, after every piece of geometry.
 ///
-/// **The draw mode is read, not guessed.** The effects' draw passes **13** to the renderer's draw entry, and
+/// <b>The draw mode is read, not guessed.</b> The effects' draw passes <b>13</b> to the renderer's draw entry, and
 /// 13 is <see cref="RenderKind.Glow"/> in the mode table this tree already decoded from the
-/// executable: source and destination blend both **one**, so purely
-/// additive — which is what a premultiplied texture wants and why fading the vertex colour to black
-/// fades the ring to nothing — with the depth test set to **always**, which is what lets a quad
+/// executable: source and destination blend both <b>one</b>, so purely
+/// additive — which is what a premultiplied texture wants and why fading the vertex color to black
+/// fades the ring to nothing — with the depth test set to <b>always</b>, which is what lets a quad
 /// sitting exactly in the floor's own plane draw without fighting it. The drop-shadow blobs next
-/// door pass **30**, which is <see cref="RenderKind.Shadow"/>; the two together are what identify
+/// door pass <b>30</b>, which is <see cref="RenderKind.Shadow"/>; the two together are what identify
 /// the argument as a mode index rather than a flag word.
 /// </summary>
 public sealed class WalkTarget
@@ -36,11 +36,11 @@ public sealed class WalkTarget
 
     /// <summary>
     /// Half the quad's width: <c>remaining x 31.8 + 0.2</c> (`_DAT_004eb738`, `_DAT_004eb734`). So
-    /// it is **64 world units across** the instant you click and **0.4** just before it goes.
+    /// it is <b>64 world units across</b> the instant you click and <b>0.4</b> just before it goes.
     /// </summary>
     public const float SizeRamp = 31.8f, SizeBase = 0.2f;
 
-    /// <summary>The vertex colour's full value (`_DAT_004eb714` = 255.0); alpha is always this.</summary>
+    /// <summary>The vertex color's full value (`_DAT_004eb714` = 255.0); alpha is always this.</summary>
     public const float Full = 255f;
 
     /// <summary>The material the engine asks the registry for.</summary>
@@ -62,7 +62,7 @@ public sealed class WalkTarget
     public float Elapsed { get; private set; }
 
     /// <summary>
-    /// Places one. **A click that picked no surface places nothing** — the engine's
+    /// Places one. <b>A click that picked no surface places nothing</b> — the engine's
     /// first line is a null test on the node it would take the ground plane from, and it returns
     /// without touching anything else, so a failed pick leaves whatever was there still running.
     /// </summary>
@@ -77,8 +77,8 @@ public sealed class WalkTarget
 
     /// <summary>
     /// Takes it away. The engine calls this from three places, and all three are
-    /// **about the character rather than the clock**: the walker stopping (whether it
-    /// arrived or gave up), the walk order being cancelled, and selecting a party member
+    /// <b>about the character rather than the clock</b>: the walker stopping (whether it
+    /// arrived or gave up), the walk order being canceled, and selecting a party member
     /// who is not moving. So the ring usually goes when you get there, not a second
     /// after you set off.
     /// </summary>
@@ -87,7 +87,7 @@ public sealed class WalkTarget
     /// <summary>
     /// Moves the clock on and answers whether there is still anything to draw. The engine does this
     /// at the head of the draw itself: <c>elapsed += dt</c>, clamp to <see cref="Lifetime"/>, and
-    /// when nothing is left, clear the flag. It uses the **interface's** clock (`_DAT_006f2050`,
+    /// when nothing is left, clear the flag. It uses the <b>interface's</b> clock (`_DAT_006f2050`,
     /// whose pause word nothing sets), so the ring goes on spinning and runs out while the game is
     /// paused (<see cref="DrawClocks"/>).
     /// </summary>
@@ -107,8 +107,8 @@ public sealed class WalkTarget
     public float HalfSize => Remaining * SizeRamp + SizeBase;
 
     /// <summary>
-    /// The vertex colour now, in the engine's own 0..255: <c>(b, b, b, 255)</c> with
-    /// <c>b = remaining x 255</c>. **The alpha never changes** — the fade is the colour going to
+    /// The vertex color now, in the engine's own 0..255: <c>(b, b, b, 255)</c> with
+    /// <c>b = remaining x 255</c>. <b>The alpha never changes</b> — the fade is the color going to
     /// black, which is invisible only because the blend is additive.
     /// </summary>
     public Vector4 Colour => new(Remaining * Full, Remaining * Full, Remaining * Full, Full);
@@ -117,7 +117,7 @@ public sealed class WalkTarget
     /// The quad's four corners, in the plane of the surface that was clicked, with the texture's
     /// whole 0..1 laid across them.
     ///
-    /// **The quad's rotation within that plane is ours and cannot be seen.** The engine builds its
+    /// <b>The quad's rotation within that plane is Vitomir's and cannot be seen.</b> The engine builds its
     /// basis by crossing the surface normal against fixed axes; this crosses against
     /// whichever world axis the normal leans on least, which is a different basis and the same
     /// picture, because the artwork is a ring and a ring has no corners to give it away.

@@ -8,7 +8,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Seeing through what is in the way** (ours, <see cref="SeeThrough"/>): the one decision a frame of what is drawn faded
+/// Seeing through what is in the way (Vitomir's own, <see cref="SeeThrough"/>): the one decision a frame of what is drawn faded
 /// — a wall between the eye and the subject is, one beside it is not, a ceiling over the subject is and a roof beyond it
 /// is not, a prop in the way is and a character never — and the pointer reading that same decision: a click through a
 /// faded wall lands on the floor behind it, and a faded prop is looked through. With see-through off nothing is faded and
@@ -89,7 +89,7 @@ public class SeeThroughTests
     }
 
     /// <summary>
-    /// **A body drawn away from its point** (<see cref="SeeThrough.PointsOf"/>): 1.1's opening has Christof's point beside the
+    /// A body drawn away from its point (<see cref="SeeThrough.PointsOf"/>): 1.1's opening has Christof's point beside the
     /// convent's bed while his waking draws him lying on it under a sheet; framed from the point, the line from the eye to his
     /// feet passed through the bed and the sheet, and both were drawn clear. Framed where the body is drawn, what holds it is
     /// kept solid; a crate truly between the eye and the body is still faded; and a body drawn over its own point, upright,
@@ -183,7 +183,7 @@ public class SeeThroughTests
     }
 
     /// <summary>
-    /// Issue 5 (1.0.1, Whacker007's idea): a prop within <see cref="SeeThrough.NearKeep"/> of the subject — the anvil he stands
+    /// Issue 5 (1.0.1): a prop within <see cref="SeeThrough.NearKeep"/> of the subject — the anvil he stands
     /// at, the bed he lies in — is never faded, even in the way under the game camera; one further off still is.
     /// </summary>
     [Fact]
@@ -332,6 +332,11 @@ public class SeeThroughTests
         camera.SetupCutscene(christof, wilhem);
         SeeThrough.SubjectsOf(place, camera, who);
         Assert.Equal([christof, wilhem], who);
+        // A camera path (a place's opening flight) frames no one: nothing is seen through for the steered character behind a wall.
+        Assert.True(camera.PlayPath(new NcpCameraPath { Keyframes = [new NcpKeyframe(0f, 0f, Vector3.Zero, new float[12], Vector3.Zero, new float[12])] }, 100f, null));
+        Assert.Equal(CameraMode.Path, camera.Mode);
+        SeeThrough.SubjectsOf(place, camera, who);
+        Assert.Empty(who);
     }
 
     [Fact]

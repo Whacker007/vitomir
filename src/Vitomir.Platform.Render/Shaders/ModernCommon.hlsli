@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Shaders/ModernCommon.hlsli at b4185ef, reworked for the platform.
+// Taken from the earlier build's modern renderer (its ModernCommon.hlsli at b4185ef), reworked for the platform; the one copy since 2.0 (the tools draw with it).
 // What the modern path's shaders share (ours): the frame's constants, the sky, the
 // height fog and the sun's in-scatter, the ambient light's spherical harmonics, and reading the depth
 // buffer back into positions. Included by the Modern*.hlsl shaders; the C# side is ModernRenderer.FrameUniforms.
@@ -45,8 +45,8 @@ cbuffer Frame : register(b0, space3)
     float4 ProbeOrigin;     // the light probes (ModernProbes.hlsli; ours): xyz the first probe (world); w 1 = on
     float4 ProbeGrid;       // x: probes per world unit (1 / spacing); y: how far a surface's point is lifted off it along its normal (units); z: a room's rise (units); w: the spacing (units)
     float4 ProbeDims;       // xyz: probes along x, y, z; w: how many rooms follow
-    float4 ProbeRoomA[4];   // the rooms in the probes (ours; ModernProbeRoom.cs): xyz the box's lowest corner (world); w the cosine of its turn
-    float4 ProbeRoomB[4];   // xyz its sizes along its own sides; w the sine of its turn
+    float4 ProbeRoomA[16];   // the rooms in the probes (ours; ModernProbeRoom.cs): xyz the box's lowest corner (world); w the cosine of its turn
+    float4 ProbeRoomB[16];   // xyz its sizes along its own sides; w the sine of its turn
 };
 
 static const float PI = 3.14159265;

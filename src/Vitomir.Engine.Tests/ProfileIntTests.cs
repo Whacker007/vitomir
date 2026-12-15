@@ -6,9 +6,9 @@ using Vitomir.Engine.Ui;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The `[gameOptions]` switches read the way 1.1 reads them**
+/// The `[gameOptions]` switches read the way 1.1 reads them
 /// (<c>GetPrivateProfileIntA</c> with the switch's bit as its default): the leading number, so a word
-/// with no digits switches it **off**, where Vitomir had kept what it was. Only a hand-edited
+/// with no digits switches it <b>off</b>, where Vitomir had kept what it was. Only a hand-edited
 /// <c>masquerade.ini</c> meets it: the game's own writer puts 0 or 1.
 /// </summary>
 public class ProfileIntTests

@@ -8,7 +8,7 @@ using Vitomir.Formats.L2;
 namespace Vitomir;
 
 /// <summary>
-/// **Ours.** <c>vitomir --relayout-l2 &lt;package.l2&gt; --layout &lt;layout.json&gt; [--out &lt;new.l2&gt;]</c>:
+/// Vitomir's own. <c>vitomir --relayout-l2 &lt;package.l2&gt; --layout &lt;layout.json&gt; [--out &lt;new.l2&gt;]</c>:
 /// a cooked cell level's manifest written again from its generator's layout, without cooking — its player
 /// starts (every <c>start</c> anchor, by entrance), its exits and its areas (<see cref="L2LayoutExits"/>,
 /// <see cref="L2Area.FromLayout"/>). What the cook made of the geometry — cells, collision, the navigation

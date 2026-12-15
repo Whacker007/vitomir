@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 // The advancement screen's own status bar, `ui/statusBarADV.nui`: six quads of artwork over the
-// bottom of the screen, the "done" and "revert" buttons, and the SP dummy over the bar's centre.
+// bottom of the screen, the "done" and "revert" buttons, and the SP dummy over the bar's center.
 using Vitomir.Engine.World;
 using Vitomir.Formats;
 
@@ -36,7 +36,7 @@ public sealed class AdvancementBarPass(UiCanvas ui) : IUiPass
         return null;
     }
 
-    /// <summary>Whether a point is on the bar's artwork, which swallows the click.</summary>
+    /// <summary>Returns whether a point is on the bar's artwork, which swallows the click.</summary>
     public bool Covers(float x, float y) =>
         Pane.Quads.Any(q => x >= q.Pos[0] && x <= q.Pos[0] + q.Size[0] && y >= q.Pos[1] && y <= q.Pos[1] + q.Size[1]);
 
@@ -48,7 +48,7 @@ public sealed class AdvancementBarPass(UiCanvas ui) : IUiPass
         if (!Enabled || width <= 0 || height <= 0) return;
         ui.Begin(width, height);
         foreach (var q in Pane.Quads) ui.Draw(q.Material, q.Pos[0], q.Pos[1], q.Size[0], q.Size[1]);
-        // `advSpDummy` covers the SP bar's centre hole in single player (hidden only in MP).
+        // `advSpDummy` covers the SP bar's center hole in single player (hidden only in MP).
         if (Element("ADVspDummy") is { Pos.Length: > 1, Size.Length: > 1 } dummy && dummy.Get("bitmap") is { } art)
             ui.Draw(art, dummy.Pos[0], dummy.Pos[1], dummy.Size[0], dummy.Size[1]);
         if (Pressed is { } held && Element(held) is { Pos.Length: > 1, Size.Length: > 1 } b && b.Get("depressed") is { } dep)

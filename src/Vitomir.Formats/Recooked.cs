@@ -1,13 +1,13 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The recooked base game (ours): the original's templates, scenes and camera paths made into text at the import, and its text data
+// The recooked base game (Vitomir's own): the original's templates, scenes and camera paths made into text at the import, and its text data
 // files laid out, where they live, and the making of them.
 using System.Text;
 
 namespace Vitomir.Formats;
 
 /// <summary>
-/// **The recooked base game** (ours): what the import makes of the original game's binary data that a person edits — the template
+/// The recooked base game (Vitomir's own): what the import makes of the original game's binary data that a person edits — the template
 /// files, the scenes and the camera paths — as text (<see cref="NotText"/>, <see cref="NsdText"/>, <see cref="NcpText"/>), in a folder
 /// of its own beside the imported data (<see cref="FolderName"/>). The game reads it as the base game's own, over the original archives
 /// and under the player's modules, which may carry the same text — a single template, a scene — to change it. The original files stay
@@ -73,7 +73,7 @@ public static class Recooked
                  .OrderBy(p => Path.GetFileName(p).ToUpperInvariant(), StringComparer.Ordinal);
 
     /// <summary>
-    /// **Recooks the original game's data** from the archives of <paramref name="data"/> (the imported data, or an install) into
+    /// Recooks the original game's data from the archives of <paramref name="data"/> (the imported data, or an install) into
     /// <paramref name="to"/>: made whole in a folder beside it first, then put in its place, so a stopped recooking leaves the last one
     /// (or none) and never half of one. The marker is written last.
     /// </summary>

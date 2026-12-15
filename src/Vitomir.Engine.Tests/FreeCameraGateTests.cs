@@ -7,7 +7,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Ctrl+P's way into the free camera** (*"if it's on, then the player can press ctrl p and use that
+/// Ctrl+P's way into the free camera (*"if it's on, then the player can press ctrl p and use that
 /// mode. Off, that free camera mode doesn't work."*). 1.1 opens it only with its developer switch (the options
 /// word's 0x80, <c>-devmode</c>), never on a player's machine and on a host only in a moderated game. Vitomir's QoL
 /// <c>freecamera</c>, off by default, stands beside <c>--devmode</c>; <c>--debug</c> no longer opens it; the rest of

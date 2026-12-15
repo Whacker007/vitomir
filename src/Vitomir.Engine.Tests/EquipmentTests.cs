@@ -9,8 +9,8 @@ namespace Vitomir.Engine.Tests;
 /// <summary>
 /// Wearing things, and what wearing them does to the numbers.
 ///
-/// The interesting half of this file is not the unit tests but the ones that rebuild **Christof's
-/// actual character sheet** out of the shipped templates and `misc/effects.ned`. A play to a
+/// The interesting half of this file is not the unit tests but the ones that rebuild <b>Christof's
+/// actual character sheet</b> out of the shipped templates and `misc/effects.ned`. A play to a
 /// known state gave a screenshot of the sheet and the saves behind it, and every number in them is
 /// now derivable: rags and leathergloves give bash 5, lethal 15, aggravated 10; a `ringMAN` takes
 /// Manipulation from 25 to 30. If any link of the chain — the tag ids, the level-into-value-row
@@ -370,4 +370,41 @@ public class EquipmentTests
     }
 
     static EffectDefinitions Effects() => new(Install.Open());
+
+    /// <summary>
+    /// What an equip takes off needs somewhere to go (GitHub #16). The quick equip of a dagger from a full pack, with
+    /// something on the cursor: the broadsword in the hand has no cell in the pack (the dagger's two leave one short), no
+    /// belt cell (it is not one cell) and no hand. The equip is refused and nothing moves; it was taken off and left marked
+    /// as in the pack at (0, 0), over the item there. With the hand empty it goes to the hand.
+    /// </summary>
+    [Fact]
+    public void An_equip_whose_displaced_item_has_nowhere_to_go_is_refused_and_moves_nothing()
+    {
+        var (thing, actor) = Someone();
+        var effects = Effects();
+        var broadsword = new Item { Name = "broadsword", Type = ItemType.Weapon, IconSize = 5, Flags = ItemFlags.Identified, Location = Slot.Inventory };
+        actor.Inventory.Add(broadsword);
+        Assert.Equal(EquipResult.Equipped, Equipment.Equip(thing, broadsword, Slot.None, effects, 0));
+        var dagger = new Item { Name = "dagger", Type = ItemType.Weapon, IconSize = 1, Flags = ItemFlags.Identified };
+        actor.Inventory.Add(dagger);
+        Assert.True(Stow.Place(actor, dagger, Slot.Inventory));
+        for (int i = 0; i < 38; i++)
+        {
+            var ring = new Item { Name = "ring", Type = ItemType.Rings, Flags = ItemFlags.Identified };
+            actor.Inventory.Add(ring);
+            Assert.True(Stow.Place(actor, ring, Slot.Inventory));
+        }
+        var held = new Item { Name = "skullcap", Type = ItemType.Headgear, IconSize = 4 };
+        Assert.True(Ground.Hand(thing, held));
+
+        Assert.Equal(EquipResult.NoRoom, Equipment.Equip(thing, dagger, Slot.None, effects, 0));
+        Assert.Equal(Slot.RightWeapon, broadsword.Location);
+        Assert.Equal(Slot.Inventory, dagger.Location);
+        Assert.Same(held, actor.Held);
+
+        Ground.ClearHand(thing);
+        Assert.Equal(EquipResult.Equipped, Equipment.Equip(thing, dagger, Slot.None, effects, 0));
+        Assert.Same(broadsword, actor.Held);
+        Assert.Equal(Slot.RightWeapon, dagger.Location);
+    }
 }

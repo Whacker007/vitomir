@@ -5,8 +5,8 @@ using Vitomir.Platform.Render.Windowing;
 namespace Vitomir.Platform.Render.Tests;
 
 /// <summary>
-/// **The dedicated host's prompt and its last line** (<c>Windowing/ConsolePrompt.cs</c>), and **a game in a
-/// window's lines** (<c>Windowing/ConsoleLines.cs</c>): the pure parts, on every OS; the console's keys themselves
+/// The dedicated host's prompt and its last line (<c>Windowing/ConsolePrompt.cs</c>), and <b>a game in a
+/// window's lines</b> (<c>Windowing/ConsoleLines.cs</c>): the pure parts, on every OS; the console's keys themselves
 /// (<c>ReadConsoleInputW</c>) are read only on Windows. What each answers is replayed on a model of a console's line (a carriage
 /// return goes back to the line's start, a backspace one place back, a line feed to a fresh line) and the screen it leaves checked.
 /// </summary>

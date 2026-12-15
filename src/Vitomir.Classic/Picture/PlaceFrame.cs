@@ -1,8 +1,7 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 // A place's frame as the module says it (the module never draws): the game half of the frame renderer; its drawing half is
-// the host's
-// renderer's (Vitomir.Platform.Render.Classic.ClassicFrameRenderer).
+// the 1.1 look's.
 using System.Numerics;
 using Vitomir.Engine.Scene;
 using Vitomir.Engine.World;
@@ -10,37 +9,35 @@ using Vitomir.Engine.World;
 namespace Vitomir.Classic;
 
 /// <summary>
-/// **A place's frame, the module's side**: the place, its simulation, the frame's game side (<see cref="Game"/>,
+/// A place's frame, the module's side: the place, its simulation, the frame's game side (<see cref="Game"/>,
 /// Engine.World.WorldFrame: the step, the walk, the mirrors, the sky's and the ring's clocks, the poses), the poses and the
 /// snapshot's producer (<see cref="Snapshot"/>), and what goes over the frame (<see cref="After"/>: the interface's passes, the
 /// screen's fade and flash, the developer overlay). It says what the frame is — the Classic snapshot (<see cref="ClassicFrame"/>)
-/// and the frame's <see cref="ClassicOver"/> — and the host's renderer draws it (<see cref="World"/>, asked of the host's
-/// <see cref="IClassicRenderer"/>). It holds no GPU object and makes no GPU call.
+/// and the frame's <see cref="ClassicOver"/> — and the 1.1 look draws it (<see cref="World"/>, the place as the look keeps it,
+/// <see cref="IClassicLook.Place"/>). It holds no GPU object and makes no GPU call.
 /// <para>Until then this and the drawing were one class of the old glue (<c>Vitomir.Render.FrameRenderer</c>); the members kept
 /// their names, so the controller reads as before.</para>
 /// </summary>
 public sealed class PlaceFrame : IDisposable
 {
-    readonly Location location;
     readonly ClassicOver over = new();
-    FreeCamera? drawnCamera;
 
     /// <summary>The host's renderer's world for this place (made with the place's frame, as the old glue made its own).</summary>
-    public IClassicWorld World { get; }
+    public ILookPlace World { get; }
     /// <summary>
     /// The clock this frame draws. Every frame shows where the simulation has got to; the
     /// drawing advances nothing itself (<see cref="Game"/> does, before the draw).
     /// </summary>
     public Simulation Sim { get; }
     /// <summary>
-    /// **The frame's game side** (Engine.World.WorldFrame): the step, the walk, the mirrors, the sky's and the ring's
+    /// The frame's game side (Engine.World.WorldFrame): the step, the walk, the mirrors, the sky's and the ring's
     /// clocks, the poses. <c>Game.Frame</c> runs before every <see cref="Render"/>, <c>Game.Advance</c> for a still's
     /// later moment; the snapshot reads what they leave.
     /// </summary>
     public WorldFrame Game { get; }
     /// <summary>The place's animating things posed and lit for the picture (Engine.Scene.ScenePoses; <see cref="Game"/> poses them).</summary>
     public ScenePoses Poses { get; }
-    /// <summary>**The frame's Classic snapshot** (Engine.World.WorldSnapshot): filled by <see cref="Render"/> after the game side.</summary>
+    /// <summary>The frame's Classic snapshot (Engine.World.WorldSnapshot): filled by <see cref="Render"/> after the game side.</summary>
     public WorldSnapshot Snapshot { get; }
     /// <summary>
     /// The scene's scripts. Defaults to none; the game installs the real script layer, which is
@@ -65,15 +62,8 @@ public sealed class PlaceFrame : IDisposable
     /// </summary>
     public IFrameLayer? After { get; set; }
 
-    /// <summary>
-    /// The levels generator's cell world under the things, for a cell level (switched off); null for every 1.1 level,
-    /// and under the platform always (<see cref="CellWorlds"/>).
-    /// </summary>
-    public ICellWorld? Below { get; }
-
-    public PlaceFrame(IClassicRenderer renderer, Location location, Simulation? sim = null)
+    public PlaceFrame(IClassicLook look, Location location, Simulation? sim = null)
     {
-        this.location = location;
         Sim = sim ?? new Simulation(location);
         // The place's own styles; the renderer makes no spare of its own: whoever builds it draws the one it used to
         // make first (LightStyles.DrawTheRenderersSpare).
@@ -81,10 +71,7 @@ public sealed class PlaceFrame : IDisposable
         Game = new WorldFrame(location, Sim) { Poses = Poses };
         Snapshot = new WorldSnapshot(location, Game, Poses);
         // The host's renderer's world, with the place's sky as it is now (a viewer's --sky-only and --sky-hide are set on it next).
-        World = renderer.World(Snapshot.Lightmaps, Snapshot.Sky);
-        // A cooked level's world and its characters (ours, which only vitomir-tools draws).
-        Below = CellWorlds.Make?.Invoke(location, Sim, World, () => drawnCamera ?? location.Camera());
-        if (Below is not null) World.Below = Below.Below;
+        World = look.Place(Snapshot.Lightmaps, Snapshot.Sky);
     }
 
     /// <summary>
@@ -92,10 +79,10 @@ public sealed class PlaceFrame : IDisposable
     /// simulation (<see cref="Simulation.WalkTarget"/>) because the walker clears it; its clock runs in
     /// <see cref="Game"/> while there is a ring to draw.
     /// </summary>
-    public IClassicRing? Marker { get => World.Ring; set { World.Ring = value; Game.Ring = value is not null; } }
+    public ILookRing? Marker { get => World.Ring; set { World.Ring = value; Game.Ring = value is not null; } }
 
     /// <summary>A ring for this frame's world (its material loaded now; <see cref="WorldSnapshot.RingMaterial"/>).</summary>
-    public IClassicRing NewMarker() => World.NewRing(Snapshot.RingMaterial());
+    public ILookRing NewMarker() => World.NewRing(Snapshot.RingMaterial());
 
     /// <summary>
     /// How much of the window's height the world is drawn into, measured from the top, as a share of the whole
@@ -115,7 +102,7 @@ public sealed class PlaceFrame : IDisposable
         WorldFrame.Viewport(camera, width, height, rows, far, magnify, stretch, drawn);
 
     /// <summary>
-    /// The size the world is drawn at when it is not the target's (ours, <see cref="WorldFrame.WorldSize"/>, which the
+    /// The size the world is drawn at when it is not the target's (Vitomir's own, <see cref="WorldFrame.WorldSize"/>, which the
     /// walk lays its picture out by too). A picture taken to a file (F12) shows what the screen shows.
     /// </summary>
     public static (int Width, int Height)? WorldSize { get => WorldFrame.WorldSize; set => WorldFrame.WorldSize = value; }
@@ -148,16 +135,13 @@ public sealed class PlaceFrame : IDisposable
     public bool PoseOnlySeen { get => Game.PoseOnlySeen; set => Game.PoseOnlySeen = value; }
 
     /// <summary>
-    /// **The frame said** for a target <paramref name="width"/> × <paramref name="height"/> from <paramref name="camera"/>: what
+    /// The frame said for a target <paramref name="width"/> × <paramref name="height"/> from <paramref name="camera"/>: what
     /// <see cref="Game"/>'s <c>Frame</c> left, taken into the frame's snapshot, and what goes over it emitted. Writes nothing of the
     /// game's.
     /// </summary>
     ClassicFrame Say(FreeCamera camera, int width, int height)
     {
-        drawnCamera = camera;
-        var frame = Snapshot.Fill(camera, width, height, cellWorld: Below is not null,
-                                  castShadows: Below is not { DrawsThings: true },   // a cell level's cast the sun's own (ours)
-                                  ring: Marker is not null);
+        var frame = Snapshot.Fill(camera, width, height, ring: Marker is not null);
         ViewProjection = frame.Layout.ViewProjection;      // the show-objects key's view test (ours, Engine.Ui.ShowObjects)
         long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
         over.Clear();
@@ -167,10 +151,10 @@ public sealed class PlaceFrame : IDisposable
     }
 
     /// <summary>One frame of <paramref name="camera"/>'s view said and drawn by the host's renderer into the host's picture.</summary>
-    public void Render(in GpuPicture picture, FreeCamera camera)
+    public void Render(in LookPicture picture, FreeCamera camera)
     {
         var frame = Say(camera, picture.Width, picture.Height);
-        World.Draw(picture, frame, over);
+        World.Show(picture, frame, over);
     }
 
     /// <summary>

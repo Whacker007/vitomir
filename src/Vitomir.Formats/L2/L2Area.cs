@@ -8,10 +8,10 @@ using System.Text.Json.Serialization;
 namespace Vitomir.Formats.L2;
 
 /// <summary>
-/// **Ours: a named volume of a cell level** (manifest key <c>areas</c>).
+/// Vitomir's own: a named volume of a cell level (manifest key <c>areas</c>).
 /// The first kind is an <see cref="Interior"/>: a room entered from the street through a real doorway, a part of
 /// the same streamed map (the smithy of the Old Town is the first). An area is a box turned about the vertical
-/// axis, in metres in the level's frame, with a name; later rounds hang scripts, sound and culling on it. What
+/// axis, in meters in the level's frame, with a name; later rounds hang scripts, sound and culling on it. What
 /// reads it today is the modern renderer's exposure: inside an area the picture is exposed <see cref="Exposure"/>
 /// stops brighter, as an eye opens in a dim room (<see cref="ExposureStops"/>), since a room lit by a fire and a
 /// doorway has a hundredth of the street's light. A package without the key has no areas, and a build that does
@@ -22,7 +22,7 @@ public sealed class L2Area
     /// <summary>The kind of an area that is a room indoors.</summary>
     public const string Interior = "interior";
     /// <summary>
-    /// How far outside an area's box the exposure begins to rise, metres (ours: a house wall's thickness, so it
+    /// How far outside an area's box the exposure begins to rise, meters (Vitomir's own: a house wall's thickness, so it
     /// rises through the doorway's depth and an eye in the street, or the game's camera pulled in against a wall
     /// from either side, never stands in the blend).
     /// </summary>
@@ -34,24 +34,31 @@ public sealed class L2Area
     /// <summary>How many stops brighter the picture is exposed inside the area (0 for none).</summary>
     [JsonPropertyName("exposure")] public float Exposure { get; set; }
     /// <summary>
-    /// The chronicle place the area stands for (ours): 1.1's location
+    /// How many stops brighter than the day's base the picture is exposed inside the area by night (Vitomir's own, optional; any
+    /// value, below the night's own lift for a room its lights make brighter than the moon makes the street). Without it,
+    /// by night the eye inside opens to the greater of the night's lift and <see cref="Exposure"/>: the two are not added
+    /// (<see cref="StopsBy"/>).
+    /// </summary>
+    [JsonPropertyName("exposureNight")] public float? ExposureNight { get; set; }
+    /// <summary>
+    /// The chronicle place the area stands for (Vitomir's own): 1.1's location
     /// name, <c>SmithyDay</c> for the Old Town's smithy by day. Its scene's music, ambient loop and room type
     /// are the area's sound. Optional: an area without one is only a volume.
     /// </summary>
     [JsonPropertyName("place")] public string? Place { get; set; }
     /// <summary>
-    /// The exit of the level's own place that 1.1 takes to the area's place (ours): 9 for the Old
+    /// The exit of the level's own place that 1.1 takes to the area's place (Vitomir's own): 9 for the Old
     /// Town's smithy. With the room in the map, taking that exit walks the party in through the door instead
     /// of changing the level. Optional.
     /// </summary>
     [JsonPropertyName("exit")] public int? Exit { get; set; }
-    /// <summary>The area's doorways (ours; typed): the thresholds the party crosses.</summary>
+    /// <summary>The area's doorways (Vitomir's own; typed): the thresholds the party crosses.</summary>
     [JsonPropertyName("doors")] public List<L2AreaDoor>? Doors { get; set; }
     /// <summary>Properties this build does not know, kept for the write.</summary>
     [JsonExtensionData] public Dictionary<string, JsonElement>? Unknown { get; set; }
 
     /// <summary>
-    /// How deep a point (metres, the level's frame) is inside the area's box: the distance to the nearest face
+    /// Returns how deep a point (meters, the level's frame) is inside the area's box: the distance to the nearest face
     /// when inside (positive), minus the distance to the box when outside.
     /// </summary>
     public float Depth(Vector3 point)
@@ -69,23 +76,36 @@ public sealed class L2Area
     }
 
     /// <summary>
-    /// The stops the picture is exposed brighter for an eye at <paramref name="point"/> (metres): the greatest of
+    /// The stops the picture is exposed brighter for an eye at <paramref name="point"/> (meters): the greatest of
     /// the areas' <see cref="Exposure"/>, each rising smoothly from nothing <see cref="BlendOutside"/> outside its
-    /// box to the whole on the box's faces and inside it. 0 with no areas or in the street.
+    /// box to the whole on the box's faces and inside it. 0 with no areas or in the street. By night
+    /// <paramref name="nightLift"/> is the stops the night's look already lifts the picture over the day's, and each area's
+    /// part is its <see cref="StopsBy"/>, on top of the night's (Vitomir's own: the two are not added).
     /// </summary>
-    public static float ExposureStops(IReadOnlyList<L2Area>? areas, Vector3 point)
+    public static float ExposureStops(IReadOnlyList<L2Area>? areas, Vector3 point, float? nightLift = null)
     {
         float stops = 0;
         if (areas is null) return 0;
         foreach (var a in areas)
         {
-            if (a.Exposure == 0 || !float.IsFinite(a.Exposure)) continue;
+            float target = a.StopsBy(nightLift);
+            if (target == 0 || !float.IsFinite(target)) continue;
             float t = Math.Clamp(a.Depth(point) / BlendOutside + 1f, 0f, 1f);
             t = t * t * (3 - 2 * t);
-            if (MathF.Abs(a.Exposure * t) > MathF.Abs(stops)) stops = a.Exposure * t;
+            if (MathF.Abs(target * t) > MathF.Abs(stops)) stops = target * t;
         }
         return stops;
     }
+
+    /// <summary>
+    /// The stops this area adds to the picture's exposure inside it (Vitomir's own): by day (<paramref name="nightLift"/> null) its
+    /// <see cref="Exposure"/>; by night, counted from the day's base, its <see cref="ExposureNight"/>, else the greater of
+    /// the night's lift and its <see cref="Exposure"/>, less the night's lift the picture already has. So a room's +2.5 is
+    /// not added to the night's lift (about as much), and a porch's +1 leaves it at the street's by night.
+    /// </summary>
+    public float StopsBy(float? nightLift) =>
+        nightLift is not { } lift ? Exposure
+        : (ExposureNight is { } night && float.IsFinite(night) ? night : MathF.Max(Exposure, lift)) - lift;
 
     /// <summary>
     /// The areas in a generator's <c>layout.json</c> (its <c>areas</c>: each <c>{"name": "smithy", "kind":
@@ -104,6 +124,7 @@ public sealed class L2Area
             catch (Exception e) when (e is JsonException or FormatException or InvalidOperationException) { continue; }
             if (a is null || a.Name.Length == 0 || !a.Box.Sound) continue;
             if (!float.IsFinite(a.Exposure)) a.Exposure = 0;
+            if (a.ExposureNight is { } night && !float.IsFinite(night)) a.ExposureNight = null;
             Threshold(a, layout!);
             areas.Add(a);
         }
@@ -112,7 +133,7 @@ public sealed class L2Area
 
     /// <summary>
     /// What the layout's <c>interiors</c> and <c>exits</c> say about an area that does not say it itself
-    /// (ours): the interior of the same name gives its door's <c>exit</c> number and the points
+    /// (Vitomir's own): the interior of the same name gives its door's <c>exit</c> number and the points
     /// just outside and inside the doorway, and the exit of that number names the place the area stands for
     /// (the chronicle's location, the layout's <c>exits[].to</c>). An area that carries <c>place</c>,
     /// <c>exit</c> or a door's points keeps its own.
@@ -150,12 +171,13 @@ public sealed class L2Area
 
     public override string ToString() => $"{Name} ({Kind}, {Box.Size[0]:0.#} × {Box.Size[1]:0.#} × {Box.Size[2]:0.#} m" +
                                          (Exposure != 0 ? $", {Exposure:+0.#;-0.#} stops" : "") +
+                                         (ExposureNight is { } night ? $", by night {night:+0.#;-0.#;0}" : "") +
                                          (Place is { Length: > 0 } ? $", stands for {Place}" + (Exit is { } e ? $" by exit {e}" : "") : "") + ")";
 }
 
 /// <summary>
-/// One doorway of an area (ours): where its threshold is, how wide and high the opening, and — for the party
-/// walking through it — a point just outside and one just inside, metres in the level's frame.
+/// One doorway of an area (Vitomir's own): where its threshold is, how wide and high the opening, and — for the party
+/// walking through it — a point just outside and one just inside, meters in the level's frame.
 /// </summary>
 public sealed class L2AreaDoor
 {
@@ -163,21 +185,21 @@ public sealed class L2AreaDoor
     [JsonPropertyName("position")] public float[] Position { get; set; } = [0, 0, 0];
     [JsonPropertyName("width")] public float Width { get; set; }
     [JsonPropertyName("height")] public float Height { get; set; }
-    /// <summary>A point on the floor just inside the door (ours), where the party is walked to when the area's exit is taken.</summary>
+    /// <summary>A point on the floor just inside the door (Vitomir's own), where the party is walked to when the area's exit is taken.</summary>
     [JsonPropertyName("inside")] public float[]? Inside { get; set; }
-    /// <summary>A point on the ground just outside the door (ours).</summary>
+    /// <summary>A point on the ground just outside the door (Vitomir's own).</summary>
     [JsonPropertyName("outside")] public float[]? Outside { get; set; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? Unknown { get; set; }
 }
 
-/// <summary>An area's box (ours): its lowest corner, its turn about the vertical axis and its sizes along its own sides, metres.</summary>
+/// <summary>An area's box (Vitomir's own): its lowest corner, its turn about the vertical axis and its sizes along its own sides, meters.</summary>
 public sealed class L2AreaBox
 {
-    /// <summary>The corner the sides run from, metres, the level's frame (Z up).</summary>
+    /// <summary>The corner the sides run from, meters, the level's frame (Z up).</summary>
     [JsonPropertyName("origin")] public float[] Origin { get; set; } = [0, 0, 0];
     /// <summary>The turn of the box's own x side from the level's x, radians, anticlockwise seen from above.</summary>
     [JsonPropertyName("rotZ")] public float RotZ { get; set; }
-    /// <summary>The sizes along the box's own x, y and the vertical, metres.</summary>
+    /// <summary>The sizes along the box's own x, y and the vertical, meters.</summary>
     [JsonPropertyName("size")] public float[] Size { get; set; } = [0, 0, 0];
     [JsonExtensionData] public Dictionary<string, JsonElement>? Unknown { get; set; }
 

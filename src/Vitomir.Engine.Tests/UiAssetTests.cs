@@ -96,13 +96,13 @@ public class UiAssetTests
     }
 
     /// <summary>
-    /// **An icon is never stretched, and the shipped files prove it.** The engine's icon blit is a
+    /// An icon is never stretched, and the shipped files prove it. The engine's icon blit is a
     /// 1:1 rectangle copy from the source's origin, so an icon file is the cell-sized artwork in a
     /// power-of-two canvas with transparent padding at the top and right that the blit never
     /// reaches — 27 x 32 art in a 32 x 32 file, 54 x 96 in a 64 x 128 one.
     ///
-    /// The test is the strong form of that: across every icon in the install, **no plain icon's
-    /// artwork is wider or taller than the cell rectangle its canvas implies**, so cropping to the
+    /// The test is the strong form of that: across every icon in the install, <b>no plain icon's
+    /// artwork is wider or taller than the cell rectangle its canvas implies</b>, so cropping to the
     /// cell never clips a pixel anybody drew. If it ever does, either the rule is wrong or a mod
     /// has authored an icon the original could not have drawn.
     /// </summary>
@@ -162,7 +162,7 @@ public class UiAssetTests
     }
 
     /// <summary>
-    /// Every discipline has **three** bitmaps in the install and each is authored at exactly the
+    /// Every discipline has <b>three</b> bitmaps in the install and each is authored at exactly the
     /// size of the control that draws it: the plain one for a quick slot (27 x 32 of a 32 x 32
     /// canvas), `_R` with its red selection ring for the slot holding the selected discipline, and
     /// `_L` at 40 x 48 for `sbCurrentDiscipline`. The original asserts on the `_L` while it

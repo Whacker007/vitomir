@@ -57,7 +57,7 @@ public sealed class CursorState
     /// <summary>
     /// One frame. <paramref name="held"/> is the actor's hand; <paramref name="context"/> is what
     /// <see cref="Highlight.Cursor"/> made of the thing under the pointer — null when the cursor choice's
-    /// switch sets nothing (a friendly character), which **keeps the cursor it had**. A refusal that
+    /// switch sets nothing (a friendly character), which <b>keeps the cursor it had</b>. A refusal that
     /// has run out puts the plain pointer back first, so a friend hovered then
     /// shows the plain one.
     /// </summary>
@@ -105,12 +105,12 @@ public sealed class CursorState
     /// </summary>
     public string? Dragging { get; set; }
 
-    /// <summary>The anchor for whatever is being shown — a carried icon is always centred.</summary>
+    /// <summary>The anchor for whatever is being shown — a carried icon is always centered.</summary>
     public CursorAnchor Anchor => Showing is null && Dragging is null ? Cursors.Anchor(Current) : CursorAnchor.Centre;
 
     /// <summary>
     /// The size the glyph is drawn at: 32 x 32 for one of the eight, and for a carried item the
-    /// **icon element's own** size, which is its cell footprint — the icon builds that cursor from
+    /// <b>icon element's own</b> size, which is its cell footprint — the icon builds that cursor from
     /// the element's width and height.
     /// </summary>
     public (float W, float H) Extent => Dragging is not null ? (EffectIcons.Width, EffectIcons.Height)

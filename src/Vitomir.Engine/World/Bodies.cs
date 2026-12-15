@@ -23,7 +23,7 @@
 //     collects every thing in reach, and returns the first that blocks. A walker that is not itself
 //     a sphere or a cylinder is never blocked by anything.
 //   * Reach is a **portal flood**: start in the walker's sector, and step through a
-//     portal into its neighbour when the walker is in front of that portal's plane by less than its
+//     portal into its neighbor when the walker is in front of that portal's plane by less than its
 //     radius. Only things in the sectors that flood reaches are considered.
 //   * The six shape pairings each have their own test, and they are not symmetric — sphere-vs-
 //     sphere measures in three dimensions, everything else measures across the ground and handles
@@ -47,7 +47,7 @@ public sealed class Bodies
 
     /// <summary>
     /// The thing types a walker ignores outright. The walker's query sets its ignore mask to
-    /// 0x472 — items, projectiles, weapons, armour and type 10 — so
+    /// 0x472 — items, projectiles, weapons, armor and type 10 — so
     /// characters walk through dropped swords but not through each other or the scenery.
     /// </summary>
     public const uint WalkerIgnoreMask = 0x472;
@@ -67,7 +67,7 @@ public sealed class Bodies
     }
 
     /// <summary>
-    /// A thing goes in **at the head** of its sector's list, as the engine links it — placed in the
+    /// A thing goes in <b>at the head</b> of its sector's list, as the engine links it — placed in the
     /// world or moved across a portal: the thing's next = the old head,
     /// the sector's head = the thing. The queries walk the list from the
     /// head, so within a sector the newest arrival comes first. It decides whose
@@ -145,16 +145,16 @@ public sealed class Bodies
 
     /// <summary>
     /// What stops <paramref name="mover"/> if it stands at <paramref name="at"/>, or null if nothing
-    /// does — **the walker's body test**.
+    /// does — <b>the walker's body test</b>.
     ///
     /// The last rule is the one that matters in play: a thing only blocks when it is *ahead* —
     /// <c>dot(thing − me, direction) &gt; 0</c>. That is what lets a character who has
-    /// somehow ended up inside a barrel walk back out of it instead of being trapped. **"Me" is where
+    /// somehow ended up inside a barrel walk back out of it instead of being trapped. <b>"Me" is where
     /// the walker stands now, not the point being tested, and the direction is its three-dimensional
-    /// move direction** (it reads the walker's position and the unit
+    /// move direction</b> (it reads the walker's position and the unit
     /// direction of the leg `StartWalk` set) — which a slide does not change: the slide asks
     /// about the slid-to point with the leg's own direction still set. Earlier, this
-    /// measured from the new point along a flat heading, and a slide passed its own direction (ours).
+    /// measured from the new point along a flat heading, and a slide passed its own direction (Vitomir's own).
     /// </summary>
     /// <param name="mover">The walker.</param>
     /// <param name="at">The point it would stand on.</param>
@@ -182,7 +182,7 @@ public sealed class Bodies
 
     /// <summary>
     /// What is standing where someone wants to walk to. `rpgAction::MoveTo` asks this before it
-    /// starts and **refuses the move outright** when the nearest thing there
+    /// starts and <b>refuses the move outright</b> when the nearest thing there
     /// is not the walker itself (<see cref="FreeSpot"/>).
     ///
     /// The filters are not the walker's: the walker itself is not excluded, and the move order sets
@@ -207,17 +207,17 @@ public sealed class Bodies
     }
 
     /// <summary>
-    /// **Does a thing fit at a point** (a collision routine nothing obvious reaches; read)
+    /// Does a thing fit at a point (a collision routine nothing obvious reaches; read)
     /// — the follow's slot test. Its own
     /// shape and radius (and height) put at the point — a sphere or a cylinder;
-    /// anything else touches nothing — the flood from **its own sector** (the thing's sector), and
+    /// anything else touches nothing — the flood from <b>its own sector</b> (the thing's sector), and
     /// every thing in the flooded sectors tested by its shape: for a sphere inline,
     /// against a sphere, a cylinder or a model; for a cylinder a
     /// sector at a time through the cylinder's sector test, against a sphere,
     /// a cylinder or a model. The answer is whether anything was
     /// hit at all (the hit count non-zero).
     ///
-    /// The query is set up with **no filters of its own** (flag word 0, type mask
+    /// The query is set up with <b>no filters of its own</b> (flag word 0, type mask
     /// 0) and with the thing itself as the one left out, so through the query's filter only
     /// a <c>DISABLECOLLIDE</c> thing is passed over: a body, a dropped sword and a plain item all
     /// count, a <c>NOBLOCK</c> thing counts, and there is no "ahead" rule. The flags word its one
@@ -235,7 +235,7 @@ public sealed class Bodies
         return false;
     }
 
-    /// <summary>Whether a walker's query looks at that thing at all.</summary>
+    /// <summary>Returns whether a walker's query looks at that thing at all.</summary>
     public static bool Considers(WorldThing mover, WorldThing thing)
     {
         if (ReferenceEquals(mover, thing)) return false;
@@ -246,7 +246,7 @@ public sealed class Bodies
     }
 
     /// <summary>
-    /// Whether a thing that was hit actually stops a walker. Two things do not:
+    /// Returns whether a thing that was hit actually stops a walker. Two things do not:
     /// anything flagged NOBLOCK — which the flag's own comment in Codex.java describes as
     /// "will not block walkers but collides normally" — and a dead character, so that people can
     /// walk over the bodies.
@@ -267,7 +267,7 @@ public sealed class Bodies
     /// what "distance" means. Sphere against sphere measures in three dimensions;
     /// everything else measures across the ground and tests the vertical overlap separately.
     /// A box hit is recorded at distance 0, and a cylinder-against-cylinder hit is recorded with
-    /// an uninitialised stack slot — which on a 32-bit stack address is a denormal, so
+    /// an uninitialized stack slot — which on a 32-bit stack address is a denormal, so
     /// in practice both sort first and the original returns whichever it met first. Recording 0 for
     /// both is what reproduces that; it is the one place here that copies an effect rather than the
     /// arithmetic that caused it.
@@ -307,7 +307,7 @@ public sealed class Bodies
     }
 
     /// <summary>
-    /// A sphere centred at <paramref name="centre"/> against a cylinder standing on
+    /// A sphere centered at <paramref name="centre"/> against a cylinder standing on
     /// <paramref name="feet"/>: the sphere spans <c>z ± r</c>, the cylinder <c>z … z + h</c>, and
     /// what is measured across the ground is the distance between the two axes.
     /// </summary>
@@ -377,32 +377,32 @@ public sealed class Bodies
         MathF.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
 
     /// <summary>
-    /// How much clear space there is between two bodies: the distance between their centres, in
-    /// three dimensions, less each one's radius. **Not the reach test** — 1.1's reach is measured
+    /// How much clear space there is between two bodies: the distance between their centers, in
+    /// three dimensions, less each one's radius. <b>Not the reach test</b> — 1.1's reach is measured
     /// across the ground and asks the heights overlap (<see cref="InReach"/>); this is
-    /// Vitomir's own measure (ours), kept for what is not the reach test: the diagnostics, the
+    /// Vitomir's own measure (Vitomir's own), kept for what is not the reach test: the diagnostics, the
     /// spawner's overlap, and distances whose own routine has not been read as that.
     /// </summary>
     public static float Gap(WorldThing a, WorldThing b) =>
         Vector3.Distance(a.Position, b.Position) - a.Radius - b.Radius;
 
     /// <summary>
-    /// **The reach test**: whether <paramref name="a"/> can reach
+    /// The reach test: whether <paramref name="a"/> can reach
     /// <paramref name="b"/> across <paramref name="reach"/> — every melee close-in and blow, the AI's
     /// combat and approach tests, the take, the use, the bite and the stake ask it. It has two halves,
     /// both of which must pass:
     /// <list type="number">
-    /// <item>**the two bodies' height spans overlap** (<see cref="HeightSpan"/>) —
+    /// <item><b>the two bodies' height spans overlap</b> (<see cref="HeightSpan"/>) —
     /// a character on a ledge above the other's head, or down a stairwell below its feet, is out of
     /// reach however close it stands across the ground;</item>
-    /// <item>**the distance across the ground** (x and y only) **less both radii**
+    /// <item><b>the distance across the ground</b> (x and y only) <b>less both radii</b>
     /// (whatever the shape) is no more than the reach — so a target down a slope is as
     /// near as it is across the floor, where a three-dimensional measure found it out of reach
     /// sooner.</item>
     /// </list>
     /// A reach of 0 asks that the bodies touch; a negative one that they overlap by that much.
     ///
-    /// <para>**The seam for hit ranges.** This is the one place a reach is measured: every reach 1.1
+    /// <para>The seam for hit ranges. This is the one place a reach is measured: every reach 1.1
     /// measures comes here and nowhere else, so a later hitbox or hit-range modification
     /// replaces this method's body and every one of them follows. The
     /// measures that are <em>not</em> the reach test in 1.1 — the approach's stopping distance,
@@ -420,10 +420,10 @@ public sealed class Bodies
 
     /// <summary>
     /// The height a body occupies for the reach test, bottom and top, by its collide shape:
-    /// a **cylinder** from its feet up by its height; a **box** from its
+    /// a <b>cylinder</b> from its feet up by its height; a <b>box</b> from its
     /// position plus its own box's bottom to its position plus its top, unturned;
-    /// **anything else** — a sphere, or a thing that collides with nothing — its radius
-    /// either side of its centre.
+    /// <b>anything else</b> — a sphere, or a thing that collides with nothing — its radius
+    /// either side of its center.
     /// </summary>
     public static (float Low, float High) HeightSpan(WorldThing thing)
     {

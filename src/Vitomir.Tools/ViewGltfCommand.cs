@@ -7,15 +7,16 @@ using System.Numerics;
 using SDL;
 using Vitomir.Engine.World;
 using Vitomir.Render;
-using Vitomir.Render.Modern;
+using Vitomir.Platform.Render.Modern;
 using static SDL.SDL3;
+using FreeCamera = Vitomir.Engine.World.FreeCamera;   // the tool's own (moved, turned, its 4:3 angle); the renderer's eye from it (CellLooks.Eye)
 
 namespace Vitomir;
 
 /// <summary>
-/// `vitomir --view-gltf &lt;file.gltf|glb&gt;` (ours): a glTF scene drawn by the
+/// `vitomir --view-gltf &lt;file.gltf|glb&gt;` (Vitomir's own): a glTF scene drawn by the
 /// modern renderer, in a window with a free camera or, with `--headless &lt;out.png&gt;`, as one still. The
-/// file is placed in the engine's world at 72 units a metre, Z up, so the camera takes the same
+/// file is placed in the engine's world at 72 units a meter, Z up, so the camera takes the same
 /// `--pos x,y,z --yaw a --pitch b` as the game's free camera and a view of a level's export matches
 /// the same view of the level. Nothing of the game runs; it reads no game files.
 /// </summary>
@@ -110,7 +111,7 @@ public static unsafe class ViewGltfCommand
 
         var settings = new ModernSettings();
         if (Arg("--day") is { } dayArg) settings.Day = Math.Clamp(int.Parse(dayArg, CultureInfo.InvariantCulture), 1, 365);   // the date the morning follows
-        // A look first, then the quality preset (ours), so the options after them can change any of their values.
+        // A look first, then the quality preset (Vitomir's own), so the options after them can change any of their values.
         if (Arg("--look") is { } look) ModernLooks.Apply(settings, look);
         quality?.Apply(settings);
         if (Arg("--cloud-pass") is { } cp) settings.Clouds.HalfResolution = cp != "full";
@@ -143,7 +144,7 @@ public static unsafe class ViewGltfCommand
         if (Flag("--no-flare")) settings.LensFlare = false;
         if (Arg("--debug") is { } dbg) settings.Debug = dbg == "ao" ? ModernDebugView.AmbientOcclusion : dbg == "shafts" ? ModernDebugView.Shafts : ModernDebugView.None;
         if (Arg("--tonemap") is { } tm) settings.ToneCurve = tm == "agx" ? ModernToneCurve.AgX : ModernToneCurve.Aces;
-        // Ours: parallax, screen-space reflections, the physically based sky, the large-scale variation.
+        // Vitomir's own: parallax, screen-space reflections, the physically based sky, the large-scale variation.
         if (Arg("--parallax-steps") is { } ps) settings.ParallaxSteps = Math.Clamp(int.Parse(ps, CultureInfo.InvariantCulture), 0, 64);
         if (Arg("--ssr-steps") is { } srs) settings.SsrSteps = Math.Clamp(int.Parse(srs, CultureInfo.InvariantCulture), 0, 96);
         if (Flag("--no-atmosphere")) settings.Atmosphere = false;
@@ -159,9 +160,11 @@ public static unsafe class ViewGltfCommand
                     string? headless, int width, int height, int bench)
     {
         using var gpu = GpuDrivers.Open(window, driver, false, Console.WriteLine);   // Vulkan first on Windows (ours)
-        // The quality preset needs the GPU (an integrated one gets low); a choice is kept only from a window (ours).
+        // The quality preset needs the GPU (an integrated one gets low); a choice is kept only from a window (Vitomir's own).
         int q = Array.IndexOf(args, "--quality");
-        var preset = ModernQualities.ForRun(q >= 0 && q + 1 < args.Length ? args[q + 1] : null, gpu, remember: headless is null && bench == 0);
+        Render.CellLooks.Quality = q >= 0 && q + 1 < args.Length ? args[q + 1] : null;
+        Render.CellLooks.RememberQuality = headless is null && bench == 0;
+        var preset = Render.CellLooks.ResolveQuality(gpu);
         var settings = Options(args, preset);
         var clock = Stopwatch.StartNew();
         using var scene = new ModernScene(gpu, gltf, settings.Anisotropy);
@@ -170,14 +173,14 @@ public static unsafe class ViewGltfCommand
         Console.WriteLine($"  on the GPU ({gpu.Driver}) in {clock.ElapsedMilliseconds} ms; {scene.Lights.Count} point and spot lights");
         if (bench > 0)
         {
-            ModernBench.Run(renderer, scene, camera, width, height, bench);
+            ModernBench.Run(renderer, scene, Render.CellLooks.Eye(camera), width, height, bench);
             return 0;
         }
 
         if (headless is not null)
         {
             clock.Restart();
-            var pixels = renderer.RenderToImage(scene, camera, width, height);
+            var pixels = renderer.RenderToImage(scene, Render.CellLooks.Eye(camera), width, height);
             Png.Write(headless, width, height, pixels);
             Console.WriteLine($"wrote {headless} ({width}x{height}, {renderer.LastDrawn}/{scene.Draws.Count} draws in view) in {clock.ElapsedMilliseconds} ms from {Fmt(camera.Position)} yaw {camera.Yaw:0.#} pitch {camera.Pitch:0.#}");
             return 0;
@@ -246,7 +249,7 @@ public static unsafe class ViewGltfCommand
             var cmd = SDL_AcquireGPUCommandBuffer(gpu.Device);
             SDL_GPUTexture* swap; uint sw, sh;
             if (SDL_WaitAndAcquireGPUSwapchainTexture(cmd, window, &swap, &sw, &sh) && swap != null && sw > 0 && sh > 0)
-                renderer.Render(cmd, swap, (int)sw, (int)sh, scene, camera);
+                renderer.Render(cmd, swap, (int)sw, (int)sh, scene, Render.CellLooks.Eye(camera));
             SDL_SubmitGPUCommandBuffer(cmd);
             if (D3D12SamplerBudget.Stopped is not null) return;   // Direct3D 12 could not draw it: said once, and the viewer closes (ours)
         }

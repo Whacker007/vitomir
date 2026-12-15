@@ -1,23 +1,25 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Modern/ModernLights.cs at b4185ef, reworked for the platform.
+// Adapted from the earlier build's modern renderer (its ModernLights.cs), reworked for the platform; the only copy since 2.0 (the tools draw with it too).
 using System.Numerics;
 
 namespace Vitomir.Platform.Render.Modern;
 
 /// <summary>
-/// A point or spot light of the modern path (ours): where it is (engine units), its colour times its
-/// intensity (relative units: the irradiance it gives one metre away, facing it), how far it reaches
-/// (engine units; the light fades to nothing there), and for a spot its direction and cone.
+/// A point or spot light of the modern path (Vitomir's own): where it is (engine units), its color times its
+/// intensity (relative units: the irradiance it gives one meter away, facing it), how far it reaches
+/// (engine units; the light fades to nothing there), for a spot its direction and cone, and whether it may take one of the
+/// shadowed lights (a level's candle says not).
 /// </summary>
 internal readonly record struct ModernPointLight(Vector3 Position, Vector3 Colour, float Range,
-                                               Vector3 Direction = default, float CosInner = 1f, float CosOuter = -2f)
+                                               Vector3 Direction = default, float CosInner = 1f, float CosOuter = -2f,
+                                               bool CastsShadows = true)
 {
     public bool Spot => CosOuter > -1.5f;
 }
 
 /// <summary>
-/// The scene's point and spot lights, sorted into clusters (ours).
+/// The scene's point and spot lights, sorted into clusters (Vitomir's own).
 /// The view is cut into tiles on the screen (<see cref="TileSize"/> pixels square) and into slices by
 /// distance, evenly in its logarithm from <see cref="ClusterNear"/> to <see cref="ClusterFar"/>, so near
 /// slices are thin and far ones deep; each cluster lists the lights whose reach overlaps it. A pixel then
@@ -38,7 +40,7 @@ internal static class ModernLights
 
     /// <summary>
     /// The irradiance a light gives at distance <paramref name="distance"/> (engine units), per unit of its
-    /// intensity: the inverse square in metres (floored at 10 cm, so a surface at the bulb does not blow
+    /// intensity: the inverse square in meters (floored at 10 cm, so a surface at the bulb does not blow
     /// up), times glTF's recommended window (1 − (d / range)⁴)², which reaches zero at the range and
     /// leaves the inverse square nearly untouched well inside it. The shader's LightFalloff is the same.
     /// </summary>
@@ -58,8 +60,8 @@ internal static class ModernLights
     }
 
     /// <summary>
-    /// How far a light without a range of its own reaches: where its irradiance falls to
-    /// <paramref name="cutoff"/>, √(intensity / cutoff) metres, in engine units.
+    /// Returns how far a light without a range of its own reaches: where its irradiance falls to
+    /// <paramref name="cutoff"/>, √(intensity / cutoff) meters, in engine units.
     /// </summary>
     public static float ReachFor(float intensity, float cutoff) =>
         MathF.Sqrt(MathF.Max(intensity, 0f) / MathF.Max(cutoff, 1e-6f)) * ModernMath.UnitsPerMetre;
@@ -89,9 +91,9 @@ internal static class ModernLights
     static float MaxChannel(Vector3 c) => MathF.Max(c.X, MathF.Max(c.Y, c.Z));
 
     /// <summary>
-    /// The lights packed for the shader: four float4 each — position and range; colour; a spot's
+    /// The lights packed for the shader: four float4 each — position and range; color; a spot's
     /// direction and outer cone cosine (−2 for a point light); the inner cosine, 1 / (inner − outer), and
-    /// the light's row in the shadow atlas (−1: no shadows), from <paramref name="shadowed"/>.
+    /// the light's row in the shadow atlas (−1 for no shadows), from <paramref name="shadowed"/>.
     /// </summary>
     public static Vector4[] Pack(IReadOnlyList<ModernPointLight> lights, IReadOnlyList<int>? shadowed = null)
     {
@@ -113,7 +115,8 @@ internal static class ModernLights
     /// <summary>
     /// Which lights cast shadows this frame: up to <paramref name="budget"/> of those whose reach comes
     /// within <paramref name="near"/> of the eye or is in view, the ones giving most light at the eye
-    /// first (colour's brightest channel over the square of the distance, floored at 1 m).
+    /// first (color's brightest channel over the square of the distance, floored at 1 m). A light that casts no
+    /// shadows is never one.
     /// </summary>
     public static List<int> PickShadowed(IReadOnlyList<ModernPointLight> lights, Vector3 eye, int budget, ReadOnlySpan<Vector4> viewPlanes)
     {
@@ -122,6 +125,7 @@ internal static class ModernLights
         for (int i = 0; i < n && budget > 0; i++)
         {
             var l = lights[i];
+            if (!l.CastsShadows) continue;
             var r = new Vector3(l.Range);
             if (!ModernMath.BoxVisible(viewPlanes, l.Position - r, l.Position + r)) continue;
             float d = MathF.Max(Vector3.Distance(l.Position, eye) / ModernMath.UnitsPerMetre, 1f);
@@ -183,7 +187,7 @@ internal static class ModernLights
         new ClusterSorter().Assign(lights, view, xScale, yScale, width, height).ToArray();
 
     /// <summary>
-    /// <see cref="ModernLights.Assign"/> with its arrays kept from one frame to the next (ours, levels round
+    /// <see cref="ModernLights.Assign"/> with its arrays kept from one frame to the next (Vitomir's own, levels round
     /// 26). The grid was made anew each frame: a list for every
     /// cluster a light touched, an array of those lists, and the buffer grown and then copied. At the
     /// <c>high</c> preset's picture two of those arrays were over 85,000 bytes, so they went to the large
@@ -280,8 +284,8 @@ internal static class ModernLights
     }
 
     /// <summary>
-    /// Whether a sphere (view space, centre <paramref name="c"/>, radius <paramref name="r"/>) touches a
-    /// cluster: the distance from the centre to the cluster's box, the box being the tile's four corner
+    /// Returns whether a sphere (view space, center <paramref name="c"/>, radius <paramref name="r"/>) touches a
+    /// cluster: the distance from the center to the cluster's box, the box being the tile's four corner
     /// rays cut at the slice's two depths.
     /// </summary>
     static bool Touches(Vector3 c, float r, int tx, int ty, int s, int width, int height, float xScale, float yScale)

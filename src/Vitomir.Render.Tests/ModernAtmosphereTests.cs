@@ -1,12 +1,12 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 using System.Numerics;
-using Vitomir.Render.Modern;
+using Vitomir.Platform.Render.Modern;
 
 namespace Vitomir.Render.Tests;
 
 /// <summary>
-/// The physically based atmosphere (ours; <see cref="ModernAtmosphere"/>, after Hillaire 2020) on the
+/// The physically based atmosphere (Vitomir's own; <see cref="ModernAtmosphere"/>, after Hillaire 2020) on the
 /// CPU: its transmittance against the closed form for a vertical path, its tables' mappings, and the sky and
 /// air it gives — blue overhead and paler towards the horizon, warm round a low sun, the distance hazed blue —
 /// and the morning look's light from it. No GPU.

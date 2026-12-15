@@ -8,7 +8,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Scripting.Tests;
 
 /// <summary>
-/// **A scene script's things are found by their scene index**. In
+/// A scene script's things are found by their scene index. In
 /// an autosave in Old Town by day: the monk beside the Knights of St John outside the convent spoke
 /// the old man's speech from the east gate, the party was then standing at the gate, and the old man
 /// himself answered nothing. `OTDY_4_1` names its "Stranger" by his index in the chapter scene;

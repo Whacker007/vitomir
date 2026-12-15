@@ -24,10 +24,10 @@ public static class KeyframeSounds
 {
     public const uint Lwalk = 0, Rwalk = 1, Lrun = 2, Rrun = 3, Fall = 7, Flap = 9, Idle = 11, Idle2 = 12;
 
-    /// <summary>Plays the noise a tag asks for, when it asks for one. Answers the channel or 0.</summary>
+    /// <summary>Plays the noise a tag asks for, when it asks for one. Returns the channel or 0.</summary>
     public static int Sound(WorldThing thing, NadTag tag)
     {
-        // Every machine plays the noises of the animations it shows, so these are not relayed (ours).
+        // Every machine plays the noises of the animations it shows, so these are not relayed (Vitomir's own).
         using var _ = Net.HostSeen.Local();
         return tag.Type switch
         {
@@ -103,7 +103,7 @@ public static class KeyframeSounds
 
     /// <summary>
     /// The <c>sound</c> keyword of a level material, as its number; stone when it has none. Each
-    /// material's answer is remembered for the files it was read from (ours): the `.nam` does not change,
+    /// material's answer is remembered for the files it was read from (Vitomir's own): the `.nam` does not change,
     /// and a floor walked on in a new sector otherwise opened its file again.
     /// </summary>
     public static int MaterialSound(Vfs.GameFiles? files, string material)

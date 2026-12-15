@@ -46,7 +46,7 @@ public class MessageBoxTests
     /// <summary>
     /// The first line said sits against the top of the box and each later one below it
     /// (counting up from the box's bottom); while they fit nothing scrolls, and the slider is at the
-    /// **bottom** of its track — where a box that fits always leaves it (the scroll bar turns every value
+    /// <b>bottom</b> of its track — where a box that fits always leaves it (the scroll bar turns every value
     /// outside the range into the range's minimum, and the range is upside down).
     /// </summary>
     [Fact]
@@ -82,8 +82,8 @@ public class MessageBoxTests
 
     /// <summary>
     /// The wheel over the box moves it a page — the box's own 41 pixels — towards the
-    /// oldest for a turn away, held at the top, and the slider follows; **a new line puts the view
-    /// back on the newest** wherever it was, because the add scrolls unconditionally.
+    /// oldest for a turn away, held at the top, and the slider follows; <b>a new line puts the view
+    /// back on the newest</b> wherever it was, because the add scrolls unconditionally.
     /// </summary>
     [Fact]
     public void The_wheel_pages_and_a_new_line_brings_the_view_back()
@@ -186,8 +186,8 @@ public class MessageBoxTests
 
     /// <summary>
     /// A line wider than the box is broken between words into one item two lines tall, and
-    /// its first line is drawn above its second; a line posted without a colour takes the box's own
-    /// 240 grey.
+    /// its first line is drawn above its second; a line posted without a color takes the box's own
+    /// 240 gray.
     /// </summary>
     [Fact]
     public void A_long_line_wraps_and_keeps_its_order()

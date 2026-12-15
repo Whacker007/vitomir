@@ -17,6 +17,7 @@ using Vitomir.Engine.World;
 using Vitomir.Engine.Video;
 using Vitomir.Formats;
 using Vitomir.Platform.Audio;
+using Vitomir.Platform.Hosting;
 using Vitomir.Scripting;
 using Vitomir;
 using Vitomir.Platform.Modules;
@@ -33,7 +34,7 @@ unsafe abstract class ClassicRun
     protected readonly IClassicHost host;
     /// <summary>The input the host handed in, waiting to be read: the tape's live side, and the opening films' own.</summary>
     protected readonly FrameInput input;
-    /// <summary>The host's clock when this frame began (<see cref="HostFrame.TimeNs"/>): what the frame's time is read from.</summary>
+    /// <summary>The host's clock when this frame began (the program's <c>IProgram.FrameTimeNs</c>): what the frame's time is read from.</summary>
     protected ulong frameNs;
     protected string[] args;
     protected string? headless;
@@ -57,14 +58,14 @@ unsafe abstract class ClassicRun
     }
 
     /// <summary>
-    /// **The run's own start**, in the frame its <see cref="RunStart"/> prepared it in (a frame of its own: nothing of the run
-    /// is stepped in it): what the run's loop did before its first turn. Answers an exit code when the run is over already (a
+    /// The run's own start, in the frame its <see cref="RunStart"/> prepared it in (a frame of its own: nothing of the run
+    /// is stepped in it): what the run's loop did before its first turn. Returns an exit code when the run is over already (a
     /// still, a tool's report), or null to go on to <see cref="Step"/> on the next frames. <paramref name="now"/> is the frame's time.
     /// </summary>
     internal abstract int? Begin(ulong now);
 
     /// <summary>
-    /// **One frame of the run**: one turn of the loop the run ran until then, from one poll of its input to the next, in the
+    /// One frame of the run: one turn of the loop the run ran until then, from one poll of its input to the next, in the
     /// same order; <paramref name="now"/> is the frame's time, which the frame's clock readings are.
     /// </summary>
     internal abstract RunStep Step(ulong now);
@@ -114,8 +115,9 @@ unsafe abstract class ClassicRun
         });
 
     /// <summary>
-    /// Where the window keeps <c>[window]</c>: the host's when it keeps them (the platform's program, per game: ),
-    /// never written in a replay; else the player's <c>vitomir.ini</c>, as always (<c>vitomir-tools</c>' runs).
+    /// Where the window keeps <c>[window]</c>: the host's settings when it keeps them (the platform's program, per game:
+    /// <c>Games\&lt;id&gt;\window.json</c>), never written in a replay; otherwise the player's <c>vitomir.ini</c>, as always
+    /// (<c>vitomir-tools</c>' runs).
     /// </summary>
     Vitomir.Platform.Windowing.IWindowSettings WindowKept() =>
         host.WindowSettings is { } hosts
@@ -126,10 +128,10 @@ unsafe abstract class ClassicRun
     static void WindowLog(string line) =>
         Microsoft.Extensions.Logging.LoggerExtensions.LogInformation(Diag.For("Vitomir.Window"), "{Line}", line);
 
-    // `--gpu` names a driver (ours: GpuDrivers); `--gpu-debug` its validation, `--no-vsync` no wait for the screen, and so does the
-    // player's VSync off (the window's `vsync`, the launcher's Play page: ours, FrameKeys).
+    // `--gpu` names a driver (Vitomir's own: GpuDrivers); `--gpu-debug` its validation, `--no-vsync` no wait for the screen, and so does the
+    // player's VSync off (the window's `vsync`, the launcher's Play page: Vitomir's own, FrameKeys).
     // The validation only with the log on (the host asked Diag.Enabled itself until then).
-    protected IClassicRenderer OpenGpu() => host.OpenGpu(new GpuAsk(Arg("--gpu"), Flag("--gpu-debug") && Diag.Enabled,
+    protected IClassicLook OpenGpu() => host.OpenGpu(new LookAsk(Arg("--gpu"), Flag("--gpu-debug") && Diag.Enabled,
         Flag("--no-vsync") || !Vitomir.Platform.Windowing.FrameKeys.VSyncOn(WindowKept().Read()),
         Unwatched: InputTape.Unwatched ? (InputTape.Checking ? "replay-check" : "replay") : null));   // a check runs on its tape's steps
 
@@ -139,7 +141,7 @@ unsafe abstract class ClassicRun
     protected virtual bool Windowless => false;
 
     /// <summary>
-    /// **The shortest a frame may be** (ours), in nanoseconds, which the host waits out from a frame's start before the next: the
+    /// The shortest a frame may be (Vitomir's own), in nanoseconds, which the host waits out from a frame's start before the next: the
     /// player's frame limit (the window's <c>framelimit</c>, FrameKeys), and never less than a millisecond, as 1.1's clock waits
     /// a millisecond out before a frame (Vitomir took a shorter frame as a millisecond of play, so with VSync off and no limit a
     /// machine drawing more than a thousand frames a second ran the game fast). None for a run that is not played in a window
@@ -294,7 +296,7 @@ unsafe abstract class ClassicRun
                 menus.Input(strings0.Find("UI_SPLOADSAVE_ENTERNAME") ?? "", menus.Describe?.Invoke() ?? "", FrontEnd.NameLimit);
                 break;
             case "dropcash": Vitomir.Engine.Ui.DropCash.Ask(menus, null, strings0.Find); break;   // the coin button's box
-            // `pane:<file>` (ours): any pane of the install shown by itself, for a still of it (the multiplayer
+            // `pane:<file>` (Vitomir's own): any pane of the install shown by itself, for a still of it (the multiplayer
             // screens, the loading plaque), without the screen's own wiring.
             case { } named when named.StartsWith("pane:", StringComparison.Ordinal):
                 menus.ClearLayers();

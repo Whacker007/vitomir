@@ -9,19 +9,19 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Net;
 
 /// <summary>
-/// **The Storyteller steers a carried body in its new place**. 1.1's possession is the current
+/// The Storyteller steers a carried body in its new place. 1.1's possession is the current
 /// control, one for the whole game: the mover's last branch moves the controlled body to
 /// another place without touching it, and gives the camera the body — so the camera's sector
 /// is the body's and the world is drawn from there, and a click on the ground is an order
-/// to the control, which walks in the body's own world — **until the Storyteller
-/// lets it go** (Possess asked again, or another possession or Set Ghost), when the control and
+/// to the control, which walks in the body's own world — <b>until the Storyteller
+/// lets it go</b> (Possess asked again, or another possession or Set Ghost), when the control and
 /// the camera go back to the host's own character (F6 does it too). (1.1's pick casts
 /// from the camera's sector — read, <see cref="Point"/>.) Vitomir's steering is a place's own
 /// (`Minds.Steered`), so the body is made the steered one of the place it went to
 /// (<see cref="Take"/>), the host's place keeps its own, and the host's window hands its clicks and keys
 /// to the body while it looks there (<see cref="Walk"/>, and the keys' push, <see cref="Drive"/>, which is
-/// the QoL `driving`'s and ours; `Vitomir.StoryView`).
-/// **Ours**, the limits of it: a click on the ground walks it (the walk within 300 units, the run past
+/// the QoL `driving`'s and Vitomir's own; `Vitomir.StoryView`).
+/// <b>Vitomir's own</b>, the limits of it: a click on the ground walks it (the walk within 300 units, the run past
 /// it or with shift, as the host's own click). The pointer picks there too
 /// (<see cref="Point"/>), a click on a thing is the seat's target or, out of the seat, the body's order on
 /// it (<see cref="Order"/>), the right button casts (<see cref="Cast"/>), and the walk rings.
@@ -50,7 +50,7 @@ public static class StoryHand
         if (body.Place?.Minds is { } minds && ReferenceEquals(minds.Steered, body)) minds.Steered = null;
     }
 
-    /// <summary>Whether <paramref name="body"/> is the one steered in its own place — what the host's window then drives.</summary>
+    /// <summary>Returns whether <paramref name="body"/> is the steered character in its own place — what the host's window then drives.</summary>
     public static bool Holds(WorldThing? body) =>
         body is { InWorld: true, Place: { } there } && ReferenceEquals(there.Minds?.Steered, body);
 
@@ -58,7 +58,7 @@ public static class StoryHand
     /// A left click in the body's place, as the host's own ground click: the ray
     /// from the camera meets the ground there; walkable ground is a move order — the walk within 300
     /// units unless shift is held, the run otherwise, at the body's own speed — refused while it is busy
-    /// or held (the click's gate) or will not take orders. Answers what happened, for the console.
+    /// or held (the click's gate) or will not take orders. Returns what happened, for the console.
     /// </summary>
     public static string Walk(WorldThing body, Vector3 origin, Vector3 direction, InputModifier mods) =>
         Walk(body, origin, direction, mods, out _);
@@ -88,11 +88,11 @@ public static class StoryHand
     // ---- the pointer, a click on a thing and the cast, in the body's place ------------------
 
     /// <summary>
-    /// **What the pointer is over in the body's place**. 1.1's pick casts its ray from **the
-    /// camera's sector** — a sweep 2,000 units long — the sector the draw starts from, so with the camera following the carried body it
+    /// What the pointer is over in the body's place. 1.1's pick casts its ray from <b>the
+    /// camera's sector</b> — a sweep 2,000 units long — the sector the draw starts from, so with the camera following the carried body it
     /// meets that place's ground and things, as they are drawn. Each thing met is offered by the pick's filter, which
-    /// **in the Storyteller's seat** answers "anything but the current target"
-    /// and otherwise the player's rule for the one steered (<see cref="Ui.Highlight.Offers"/>); a BLOCKSELECT
+    /// <b>in the Storyteller's seat</b> answers "anything but the current target"
+    /// and otherwise the player's rule for the steered character (<see cref="Ui.Highlight.Offers"/>); a BLOCKSELECT
     /// thing stops the ray and swallows the click (<paramref name="blocked"/>). The ground met is
     /// <paramref name="ground"/>. Null when nothing is offered.
     /// </summary>
@@ -109,7 +109,7 @@ public static class StoryHand
     }
 
     /// <summary>
-    /// **A left click on a thing, out of the seat** (the left click's own arm, for the control): refused
+    /// A left click on a thing, out of the seat (the left click's own arm, for the control): refused
     /// while its mind has the controls, then by the cursor's verb (<see cref="Cursor.Verb"/>)
     /// — attack (shift the second attack, space striking where it stands), pick up (alt
     /// into the hand), use or talk, pull a stake out — as the host's own click orders
@@ -147,8 +147,8 @@ public static class StoryHand
     }
 
     /// <summary>
-    /// **The held button's repeat, for the body in hand**. 1.1's end-of-swing question asks
-    /// whether the swinger **is the control** — the carried body, not the host's
+    /// The held button's repeat, for the body in hand. 1.1's end-of-swing question asks
+    /// whether the swinger <b>is the control</b> — the carried body, not the host's
     /// character — and its mind does not have the controls (the mind's refusal alone: a frenzy, fear, a trance or a daze,
     /// a pet, a Dominate's possession), then what <see cref="SwingRepeat.Ask"/> reads: the *auto repeat attack*
     /// option, the button still held, the thing under the pointer now (the view's pick, <see cref="Point"/>) and
@@ -164,9 +164,9 @@ public static class StoryHand
     }
 
     /// <summary>
-    /// **The right button in the body's place** (on a thing the pointer offered, or on the
+    /// The right button in the body's place (on a thing the pointer offered, or on the
     /// ground, neither asking about the seat): the body casts its own selected discipline
-    /// (<see cref="CastInput.OnThing"/>, <see cref="CastInput.OnGround"/>). Answers what it said.
+    /// (<see cref="CastInput.OnThing"/>, <see cref="CastInput.OnGround"/>). Returns what it said.
     /// </summary>
     public static string Cast(WorldThing body, WorldThing? on, Vector3? ground, InputModifier mods)
     {
@@ -177,7 +177,7 @@ public static class StoryHand
     }
 
     /// <summary>
-    /// The keys' push on the body (the QoL `driving`, ours as the host's own is): the walker moves the way
+    /// The keys' push on the body (the QoL `driving`, Vitomir's as the host's own is): the walker moves the way
     /// pushed, shift running, and a push is refused while the body is busy — the click's gate.
     /// </summary>
     public static void Drive(WorldThing body, Vector2 push, bool run, float seconds)

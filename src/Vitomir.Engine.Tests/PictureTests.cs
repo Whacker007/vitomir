@@ -7,10 +7,10 @@ using Vitomir.Platform.Windowing;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The picture's rectangle in borderless full screen (ours).** His
+/// The picture's rectangle in borderless full screen (Vitomir's own). His
 /// desktop is 7680x1440 — three screens the system sees as one display — and borderless full screen drew
 /// across all three. Decided: the picture, world and interface together, takes the shape of the size
-/// picked on the Display screen, as large as fits the desktop, centred, black everywhere else; the size
+/// picked on the Display screen, as large as fits the desktop, centered, black everywhere else; the size
 /// picked stays the size the world is drawn at; and the pointer is kept inside the picture. These pin
 /// the rules of <see cref="Picture"/> on a three-screen desktop and on ordinary ones, the pointer's mapping at the
 /// picture's corners and on a bar, and — by reading the source — that the game's loops ask the picture's
@@ -78,7 +78,7 @@ public class PictureTests
                 Assert.True(r.Width == desk.Width || r.Height == desk.Height, $"{picked} on {desk} fills neither way: {r}");
                 // The picked shape, to the pixel's rounding.
                 Assert.InRange(r.Width * (double)picked.Height / picked.Width - r.Height, -1.0, 1.0);
-                // Centred: the two bars differ by at most the odd pixel.
+                // Centered: the two bars differ by at most the odd pixel.
                 Assert.InRange(desk.Width - r.Width - 2 * r.X, 0, 1);
                 Assert.InRange(desk.Height - r.Height - 2 * r.Y, 0, 1);
             }
@@ -178,7 +178,7 @@ public class PictureTests
     ];
 
     /// <summary>
-    /// **No loop reads the window's size, the pointer or the swapchain past the picture.** Every file of
+    /// No loop reads the window's size, the pointer or the swapchain past the picture. Every file of
     /// the program but the window's own hosts must use <c>PictureHost.Size</c>, <c>PictureHost.Warp</c>,
     /// <c>PictureHost.Acquire</c> and the input tape's poll and mouse state (which go through
     /// <c>PictureHost</c>): a direct call is a layout, a pick or a frame that ignores the bars.

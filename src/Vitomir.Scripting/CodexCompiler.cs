@@ -37,7 +37,7 @@ public enum JavaLevel
 /// <param name="OutputDir">The classes the loader searches first, and where a recompile writes: the source path's whole build,
 /// or the shipped classes' overlay (empty when the Codex folder holds nothing but the SDK's own sources).</param>
 /// <param name="Classes">How many .class files the build has (the base's and the overlay's).</param>
-/// <param name="Sources">How many sources went in (the source path), or how many classes (the shipped ones and our two).</param>
+/// <param name="Sources">How many sources went in (the source path), or how many classes (the shipped ones and Vitomir's two).</param>
 /// <param name="Notes">JDK 1.1 compatibility fixes applied, if any (the shipped classes' every start; the source path's when it compiles).</param>
 /// <param name="FromClasses">Made from the shipped classes (`Codex.nob`) rather than compiled from sources.</param>
 /// <param name="BaseDir">The shipped classes, bridged, searched after <paramref name="OutputDir"/>; null for the source path.</param>
@@ -83,7 +83,7 @@ public sealed record CodexBuild(string OutputDir, int Classes, int Sources, int 
 public sealed record OverlayClass(string Name, string From);
 
 /// <summary>
-/// **A player module's scripts** (1.2.0): its <c>Codex</c> folder (laid out as 1.1's, sources and loose classes in its root,
+/// A player module's scripts (1.2.0): its <c>Codex</c> folder (laid out as 1.1's, sources and loose classes in its root,
 /// <c>SP</c>, <c>MP</c> and <c>System</c>), its <c>Files</c> folder (what its scripts read as the game's folder) and its data folder in the
 /// player's user data (what they write). Its classes go over the shipped ones and the player's own Codex folder, held to what a
 /// script may do (<see cref="ScriptSandbox"/>).
@@ -91,9 +91,9 @@ public sealed record OverlayClass(string Name, string From);
 public sealed record ModuleScripts(string Id, string Codex, string Files, string Data)
 {
     /// <summary>A module's scripts' folder in its module folder.</summary>
-    public const string CodexFolder = Vitomir.Platform.PlayerModules.PlayerModule.ScriptsFolderName;
+    public const string CodexFolder = Vitomir.Platform.PlayerModules.PlayerModuleLayer.ScriptsFolderName;
     /// <summary>A module's files its scripts read, in its module folder.</summary>
-    public const string FilesFolder = Vitomir.Platform.PlayerModules.PlayerModule.ScriptFilesFolderName;
+    public const string FilesFolder = Vitomir.Platform.PlayerModules.PlayerModuleLayer.ScriptFilesFolderName;
 
     /// <summary>The scripts of each of a game's modules that has a <see cref="CodexFolder"/>, in load order; their data under <paramref name="dataRoot"/>.</summary>
     public static IReadOnlyList<ModuleScripts> Of(IEnumerable<Vitomir.Platform.PlayerModules.PlayerModuleLayer> modules, string dataRoot) =>
@@ -124,7 +124,7 @@ public sealed class CodexCompiler
         : this(Path.Combine(gameDir, "Codex"), Path.Combine(gameDir, "classes.zip"), cacheRoot, level) { }
 
     /// <summary>
-    /// **The scripts a game runs**: the shipped classes of a game folder or an install
+    /// The scripts a game runs: the shipped classes of a game folder or an install
     /// (`GameFiles.CompiledScripts`: `Codex.nob`, or the layout's <c>scripts\compiled</c>), bridged, with the overlay of its Codex folder
     /// (`GameFiles.CodexFolder`) — what 1.1 runs. <paramref name="sources"/> (<see cref="SourcesSwitch"/>, a developer's) or
     /// <see cref="SourcesVariable"/> (the suites' seam) takes the source path instead: the whole Codex folder compiled.
@@ -141,7 +141,7 @@ public sealed class CodexCompiler
     public static string ModuleDataRoot => Path.Combine(Vitomir.Engine.Diagnostics.Diag.UserDataFolder, "ModuleData");
 
     /// <summary>
-    /// **The player modules' scripts** (1.2.0), in load order: over the shipped classes and the player's own Codex folder, the later
+    /// The player modules' scripts (1.2.0), in load order: over the shipped classes and the player's own Codex folder, the later
     /// module's class over an earlier one's, each held to what a script may do (<see cref="ScriptSandbox"/>). Only the shipped classes'
     /// path takes them (the source path is a developer's comparison of 1.1's own).
     /// </summary>
@@ -153,7 +153,7 @@ public sealed class CodexCompiler
                                  : FromClasses(Path.Combine(gameDir, "Codex.nob"), Path.Combine(gameDir, "Codex"), Path.Combine(gameDir, "classes.zip"), cacheRoot, level);
 
     /// <summary>
-    /// **The developer's switch for the source path**: <c>--script-sources</c> compiles the whole Codex folder (the SDK's
+    /// The developer's switch for the source path: <c>--script-sources</c> compiles the whole Codex folder (the SDK's
     /// sources, the bridge generated from them) instead of running the shipped classes, for comparison. Through
     /// <c>vitomir-platform --game classic</c> it is a developer's (with <c>--developer</c>: the module's manifest does not declare it).
     /// </summary>
@@ -191,7 +191,7 @@ public sealed class CodexCompiler
     }
 
     /// <summary>
-    /// Writes our own Java — the host the engine calls scripts through — out of the assembly and
+    /// Writes Vitomir's own Java — the host the engine calls scripts through — out of the assembly and
     /// into the cache, next to the generated bridge.
     /// </summary>
     static string WriteHost(string dir)
@@ -226,7 +226,7 @@ public sealed class CodexCompiler
     {
         if (Level == JavaLevel.Legacy && !File.Exists(ClassesZip))
             throw new FileNotFoundException($"Legacy needs the game's classes.zip", ClassesZip);
-        // **One build at a time in a cache** (ours): the bridge and the host are written out afresh by every
+        // **One build at a time in a cache** (Vitomir's own): the bridge and the host are written out afresh by every
         // process, then hashed and compiled, and a build that finds no marker deletes the folder it is about to fill.
         // Four replays started together by `--replay-folder` did all of that at once, and one of them read a
         // bridge another was writing: its scripts did not compile, and its game ran with none (a recording,
@@ -255,7 +255,7 @@ public sealed class CodexCompiler
         if (Directory.Exists(outDir)) Directory.Delete(outDir, true);
         Directory.CreateDirectory(outDir);
 
-        // Compile. If the only errors are JDK 1.1 leniencies we know how to neutralise, fix them in
+        // Compile. If the only errors are JDK 1.1 leniencies we know how to neutralize, fix them in
         // shadow copies — never in the player's files — and compile again.
         var notes = new List<string>();
         long total = 0; bool ok = false; string errors = "";
@@ -287,7 +287,7 @@ public sealed class CodexCompiler
 
     /// <summary>
     /// The shipped classes, the `Codex*` ones bridged and every one checked for a local read unassigned (<see cref="CodexClasses.Rewrite"/>),
-    /// into a cache folder keyed by every class's bytes, with our two Java files — the bridge's dispatcher and the host — compiled
+    /// into a cache folder keyed by every class's bytes, with Vitomir's two Java files — the bridge's dispatcher and the host — compiled
     /// beside them by ECJ against them (the base); then the overlay of the Codex folder over it (<see cref="BuildOverlay"/>). The
     /// copy-protection hook stays out, as the source path leaves its source out.
     /// </summary>
@@ -376,12 +376,12 @@ public sealed class CodexCompiler
     static readonly string[] SearchFolders = ["", "SP", "MP", "System"];
 
     /// <summary>
-    /// **The SDK's own sources**: the setup's manifest's <c>scripts</c> part, each file by its path in the Codex folder (lower
+    /// The SDK's own sources: the setup's manifest's <c>scripts</c> part, each file by its path in the Codex folder (lower
     /// case, forward slashes) and its SHA-256. A source of the Codex folder that is one of them, byte for byte, is the SDK's
     /// (Nihilistic's revision of the tree the shipped classes were compiled from) and is ignored: the shipped class wins.
     /// </summary>
     static readonly Lazy<IReadOnlyDictionary<string, string>> sdk = new(() =>
-        Vitomir.Platform.Setup.DataManifest.Builtin.Of(Vitomir.Platform.Setup.DataManifest.Scripts)
+        (Vitomir.Engine.PlatformDoor.Setup?.Carried(Vitomir.Platform.Setup.ImportedGame.ScriptsPart) ?? [])
             .ToDictionary(f => f.Path[(f.Path.IndexOf('/') + 1)..].ToLowerInvariant(), f => f.Sha256));
 
     /// <summary>The SDK's own sources, by path (<see cref="sdk"/>); a test's own set may stand in (<see cref="SdkSourcesForTests"/>).</summary>
@@ -390,9 +390,16 @@ public sealed class CodexCompiler
     /// <summary>The tests' seam: another set of the SDK's sources (path in the Codex folder → SHA-256) than the manifest's.</summary>
     public static IReadOnlyDictionary<string, string>? SdkSourcesForTests { get; set; }
 
-    /// <summary>Whether a file of the Codex folder (by its path in it) is one of the SDK's own sources, byte for byte.</summary>
+    /// <summary>Returns whether a file of the Codex folder (by its path in it) is one of the SDK's own sources, byte for byte.</summary>
     static bool IsSdkOwn(string rel, string full) =>
-        Sdk.TryGetValue(rel.ToLowerInvariant(), out var sha) && Vitomir.Platform.Setup.DataManifest.Sha256Of(full) == sha;
+        Sdk.TryGetValue(rel.ToLowerInvariant(), out var sha) && Sha256Of(full) == sha;
+
+    /// <summary>A file's SHA-256 in lower-case hex, as the setup's manifest writes it.</summary>
+    static string Sha256Of(string path)
+    {
+        using var s = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 20);
+        return Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(s));
+    }
 
     /// <summary>
     /// What the Codex folder holds that is not the SDK's own: each <c>.java</c> and <c>.class</c> of its four folders, in 1.1's search
@@ -451,7 +458,7 @@ public sealed class CodexCompiler
     }
 
     /// <summary>
-    /// **The overlay**: the Codex folder's files that are not the SDK's own (<see cref="ModFiles"/>), into a cache folder keyed by
+    /// The overlay: the Codex folder's files that are not the SDK's own (<see cref="ModFiles"/>), into a cache folder keyed by
     /// the base and by each file's path and bytes — the loose classes copied (a `Codex*` one bridged; any with a local read unassigned
     /// fixed, as the base's), then the sources compiled by ECJ against the overlay and the base (a `Codex*.java` bridged first, as the
     /// source path bridges it; a JDK 1.1 leniency fixed in a shadow copy, as the source path's). The loader searches it before the
@@ -554,7 +561,7 @@ public sealed class CodexCompiler
             "# Vitomir script cache: the Codex folder's overlay over the shipped classes. Delete this file (or the folder) to make it again.",
             $"# {DateTime.UtcNow:o} {Level} {mods.Count} files, {sw.ElapsedMilliseconds} ms",
             .. made.Select(m => $"from {m.Name}\t{m.From}"),
-            .. Directory.GetFiles(dir, "*.class").Order(StringComparer.Ordinal).Select(f => $"class {Path.GetFileName(f)}\t{Vitomir.Platform.Setup.DataManifest.Sha256Of(f)}"),
+            .. Directory.GetFiles(dir, "*.class").Order(StringComparer.Ordinal).Select(f => $"class {Path.GetFileName(f)}\t{Sha256Of(f)}"),
             .. mine.Select(n => "note " + n.Replace('\n', ' ')),
         ]);
         ms = sw.ElapsedMilliseconds;
@@ -578,7 +585,7 @@ public sealed class CodexCompiler
         var there = Directory.GetFiles(dir, "*.class");
         if (there.Length != listed.Count) return null;
         foreach (var f in there)
-            if (!listed.TryGetValue(Path.GetFileName(f), out var sha) || Vitomir.Platform.Setup.DataManifest.Sha256Of(f) != sha) return null;
+            if (!listed.TryGetValue(Path.GetFileName(f), out var sha) || Sha256Of(f) != sha) return null;
         return [.. lines.Where(l => l.StartsWith("from ", StringComparison.Ordinal)).Select(l => l[5..].Split('\t')).Select(f => new OverlayClass(f[0], f[1]))];
     }
 
@@ -616,7 +623,7 @@ public sealed class CodexCompiler
         }
     }
 
-    /// <summary>Whether a script's source is newer than the class the cache holds for it (for the shipped classes, the overlay's).</summary>
+    /// <summary>Returns whether a script's source is newer than the class the cache holds for it (for the shipped classes, the overlay's).</summary>
     public bool NeedsRecompile(string sourceFile)
     {
         var build = Current;
@@ -643,7 +650,7 @@ public sealed class CodexCompiler
     }
 
     /// <summary>
-    /// Our bridge and host, then the player's Codex tree: the root, SP, MP, and System minus the
+    /// Vitomir's bridge and host, then the player's Codex tree: the root, SP, MP, and System minus the
     /// <c>Codex*</c> classes the bridge replaces (and the copy-protection hook, which we never run).
     /// </summary>
     List<string> Gather(string bridgeDir, string hostDir)
@@ -663,7 +670,7 @@ public sealed class CodexCompiler
         return [.. sources.Select(Path.GetFullPath).OrderBy(f => f, StringComparer.OrdinalIgnoreCase)];
     }
 
-    /// <summary>Every source's name and bytes, plus the compiler settings: change any and the cache misses.</summary>
+    /// <summary>Returns every source's name and bytes, plus the compiler settings: change any and the cache misses.</summary>
     static string Hash(List<string> sources, List<string> switches)
     {
         using var sha = SHA256.Create();

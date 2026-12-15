@@ -7,6 +7,7 @@ using Vitomir.Engine.Rpg;
 using Vitomir.Engine.Ui;
 using Vitomir.Engine.Vfs;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Tests;
 
@@ -68,7 +69,7 @@ public class MpMenusTests
     }
 
     /// <summary>
-    /// **Join Game** (ours; 1.1's LAN) opens the join screen — 1.1's LAN room, mode 1 — with no character asked for: Back,
+    /// Join Game (Vitomir's own; 1.1's LAN) opens the join screen — 1.1's LAN room, mode 1 — with no character asked for: Back,
     /// Join Game and By Address… shown, Create Game, Player Setup, Leave Game and Start hidden.
     /// </summary>
     [Fact]
@@ -93,7 +94,7 @@ public class MpMenusTests
     }
 
     /// <summary>
-    /// **A character pack's `.npm`**: after `mpcharacters.txt`'s nineteen, every `misc/*.npm`'s lines the same way, a line
+    /// A character pack's `.npm`: after `mpcharacters.txt`'s nineteen, every `misc/*.npm`'s lines the same way, a line
     /// whose template no file has passed over — the hook CreaturesPack, the movie skins and the Bloodlines skins use.
     /// </summary>
     [Fact]
@@ -219,7 +220,7 @@ public class MpMenusTests
         Click(rig.Menus, MpMenus.CreateGameFile, "mpcgCreateGameButton");
         Assert.NotNull(rig.Mp.Server);
         Assert.Equal(4, rig.Mp.Mode);                                          // the host's game room
-        // Ours: 1.1's hosting line, which it never shows (it writes to a null output), in the game's chat.
+        // Vitomir's own: 1.1's hosting line, which it never shows (it writes to a null output), in the game's chat.
         Assert.Equal(new Strings(files)["UI_NET_YOUAREHOSTING"] + " 'Anna's game'.", rig.Menus.Pane(MpMenus.ChatFile).Lists["mpChatGame"].Rows[0].Text);
         var flags = rig.Mp.Server!.Flags;
         Assert.True(flags.HasFlag(GameFlags.Moderated) && flags.HasFlag(GameFlags.AutoStoryteller) && flags.HasFlag(GameFlags.Password));
@@ -230,7 +231,7 @@ public class MpMenusTests
     }
 
     /// <summary>
-    /// **The most players** (ours, <see cref="MostPlayersOption"/>): the create screen's field shows 1.1's
+    /// The most players (Vitomir's own, <see cref="MostPlayersOption"/>): the create screen's field shows 1.1's
     /// eight, takes digits only, refuses anything but 2 to 8 in Create Game's own box; chosen 3 (clicked and typed as the other
     /// fields are), the game made allows three — the host and two players — and a fourth is refused with 1.1's
     /// <c>UI_NET_JOINFULL</c>; the choice is kept in the player's <c>vitomir.ini</c> (<c>[multiplayer] mostplayers</c>) and shown by the
@@ -416,7 +417,7 @@ public class MpMenusTests
         Click(rig.Menus, MpMenus.PlayerSelectFile, "mppsOkButton");
         while (sw.ElapsedMilliseconds < 8000 && rig.Mp.Client is { Accepted: false }) { host.Poll((int)sw.ElapsedMilliseconds); rig.Mp.Frame(0); Thread.Sleep(5); }
         Assert.Contains(host.Players, p => p.Name == "Anna");
-        // The host starts: nothing comes to the player until the host's place is up, and Start stays greyed.
+        // The host starts: nothing comes to the player until the host's place is up, and Start stays grayed.
         var start = rig.Menus.Pane(MpMenus.ChatFile);
         Assert.Equal(ButtonState.Greyed, start.Buttons["mpChatStartButton"]);
         host.Start();
@@ -435,7 +436,7 @@ public class MpMenusTests
     }
 
     /// <summary>
-    /// **The LAN room never takes the finder's port** (from a Windows run, where the test
+    /// The LAN room never takes the finder's port (from a Windows run, where the test
     /// above found no game). The room binds the game's port plus one with SO_REUSEADDR so two games on
     /// one machine share it; on Windows such a socket takes over a port another already holds, and
     /// Windows gives free ports out in order, so the room could land on the finder's own port and
@@ -489,9 +490,9 @@ public class MpMenusTests
     }
 
     /// <summary>
-    /// **Possess refuses 1.1's three minds**: a pet, a body a possession holds
+    /// Possess refuses 1.1's three minds: a pet, a body a possession holds
     /// already and a mind itself possessing (mode 13) — and takes a frenzied, afraid or
-    /// mesmerised one, which an earlier build refused instead.
+    /// mesmerized one, which an earlier build refused instead.
     /// </summary>
     [Fact]
     public void Possess_refuses_a_pet_a_possessed_body_and_a_possessor_and_takes_a_frenzied_or_afraid_one()
@@ -526,7 +527,7 @@ public class MpMenusTests
     }
 
     /// <summary>
-    /// **A second Possess steers the host's own character, not the ghost** (the button's other branch:
+    /// A second Possess steers the host's own character, not the ghost (the button's other branch:
     /// `*`, the local player): after Set Ghost, a possession asked again goes back to
     /// the host's character.
     /// </summary>
@@ -640,10 +641,12 @@ public class MpMenusTests
         bool Run(Func<bool> until)
         {
             var sw = System.Diagnostics.Stopwatch.StartNew();
-            while (sw.ElapsedMilliseconds < 4000 && !until()) { ms += 33; sim.Step(0.033f); server.Poll(ms); client.Poll(0.033f); Thread.Sleep(2); }
+            while (sw.ElapsedMilliseconds < 30_000 && !until()) { ms += 33; sim.Step(0.033f); server.Poll(ms); client.Poll(0.033f); Thread.Sleep(2); }
             return until();
         }
-        Assert.True(Run(() => client.Avatar is not null));
+        // Thirty seconds of wall clock, not four: on a machine running every suite at once the join can wait its turn
+        // (it ran out twice in a full run there). Each wait ends the moment its answer comes.
+        Assert.True(Run(() => client.Avatar is not null), $"the client did not join: {client.State}");
         st.Pause(true);
         Assert.True(Run(() => client.Paused));
         mine!.Player!.WalkTo(mine.Player.Position + new Vector3(100, 0, 0), mine.Walk!.Find(mine.Player.Position, 256f));
@@ -657,7 +660,7 @@ public class MpMenusTests
     /// <summary>
     /// The LAN room's own talk: a line said in one lobby is broadcast,
     /// and every lobby in the room — the speaker's own included, as 1.1's one socket hears its own
-    /// broadcast — shows it as `<name> text` (kind 8, `"<%s> %s"`; Vitomir wrote
+    /// broadcast — shows it as `&lt;name&gt; text` (kind 8, `"&lt;%s&gt; %s"`; Vitomir wrote
     /// `name: text` until then).
     /// </summary>
     [Fact]
@@ -682,8 +685,8 @@ public class MpMenusTests
 
     /// <summary>
     /// Load Saved: the load screen over the
-    /// network saves (`MP<n>`, not the single-player `SP<n>`), and Load makes the game — from the create
-    /// screen's name and boxes — **at the chronicle's revive location and entrance** (the start, then the
+    /// network saves (`MP&lt;n&gt;`, not the single-player `SP&lt;n&gt;`), and Load makes the game — from the create
+    /// screen's name and boxes — <b>at the chronicle's revive location and entrance</b> (the start, then the
     /// arrival), wherever the save was taken; Start hands it over with the save. A save taken in *To Curse the
     /// Darkness*' cottage is hosted at the inn.
     /// </summary>
@@ -722,7 +725,7 @@ public class MpMenusTests
     }
 
     /// <summary>
-    /// **A single-player save is not hosted**: 1.1's every save path is `SaveGames\MP<n>` while a
+    /// <b>A single-player save is not hosted</b>: 1.1's every save path is `SaveGames\MP&lt;n&gt;` while a
     /// network session is up, so Load Saved reaches only the saves a network game
     /// wrote. One that names a single-player chronicle — a *Prague* save put among them — is refused with
     /// the create screen's error, and no game is made.

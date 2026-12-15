@@ -7,7 +7,7 @@ namespace Vitomir.Engine.World;
 public sealed partial class Campaign
 {
     /// <summary>
-    /// **A place loaded for somebody else**: a network game's host loads the
+    /// A place loaded for somebody else: a network game's host loads the
     /// location a player is going to alone, and the party — the host's own — stays where it is. A
     /// place still loaded is answered as it is (the chronicle's load does nothing for a location with a
     /// world; a changed chapter is swapped in it at the end of the frame); a place a load

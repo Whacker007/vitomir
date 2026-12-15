@@ -112,7 +112,7 @@ public sealed class ScriptRuntime
     /// <summary>Sets the chronicle every scene script reads through <c>Codex.GetChronicleScript</c>.</summary>
     public bool SetChronicle(string className) => TryInstantiate(className, out var c, out _) && (Chronicle = c) is not null;
 
-    /// <summary>Whether a class is a scene script: a public no-arg constructor and beginscene(int,int).</summary>
+    /// <summary>Returns whether a class is a scene script: a public no-arg constructor and beginscene(int,int).</summary>
     public bool IsScene(string className) =>
         isScene(className);
 
@@ -219,8 +219,8 @@ public sealed class ScriptRuntime
         callClicked(script, thingGuid, clickerGuid, captureId);
 
     /// <summary>
-    /// The engine's destroy callback: <c>killed(thingGuid, killerGuid, captureId)</c>. **Opening a
-    /// container is one of these** — see `Rpg.Container`.
+    /// The engine's destroy callback: <c>killed(thingGuid, killerGuid, captureId)</c>. <b>Opening a
+    /// container is one of these</b> — see `Rpg.Container`.
     /// </summary>
     public bool CallKilled(object script, int thingGuid, int killerGuid, int captureId) =>
         callKilled(script, thingGuid, killerGuid, captureId);
@@ -256,7 +256,7 @@ public sealed class ScriptRuntime
     /// <c>cast(II)I</c>, <c>effectstarted(IIII)V</c> — with what it returned. False when the class
     /// has no such method, which is not a failure: most scripts implement a handful of the
     /// fifty-eight. Exceptions inside the script are the caller's.
-    /// <para>**Found as 1.1 finds it**: by the name, the parameter types **and the return type**
+    /// <para>Found as 1.1 finds it: by the name, the parameter types <b>and the return type</b>
     /// (`GetMethodID` with the table's full signature), so a class whose method
     /// has the name and parameters but returns something else does not answer — the two shipped
     /// <c>void soaked</c> are not the engine's <c>soaked(IIFIFI)F</c>. A callback's signature must be
@@ -273,7 +273,7 @@ public sealed class ScriptRuntime
     }
 
     /// <summary>
-    /// Whether a script's class has a callback, without calling it — the engine's own test of the
+    /// Returns whether a script's class has a callback, without calling it — the engine's own test of the
     /// class's method slot before it sends one (`actorcast`'s capture loop reads exactly this). Found
     /// as <see cref="TryInvoke"/> finds it: name, parameters and return type.
     /// </summary>
@@ -284,7 +284,7 @@ public sealed class ScriptRuntime
     }
 
     /// <summary>
-    /// Whether a class, by name, resolves a callback as 1.1's `GetMethodID` would — without
+    /// Returns whether a class, by name, resolves a callback as 1.1's `GetMethodID` would — without
     /// making one, so without running its constructor. For the scan of every class
     /// (<c>CallbackLookupTests</c>).
     /// </summary>
@@ -344,7 +344,7 @@ public sealed class ScriptRuntime
         return [.. list];
     }
 
-    /// <summary>Every class in the build (the overlay's and the shipped ones', once each), which is how the tests find the scene scripts.</summary>
+    /// <summary>Returns every class in the build (the overlay's and the shipped ones', once each), which is how the tests find the scene scripts.</summary>
     public IEnumerable<string> ClassNames() =>
         Build.SearchPath.SelectMany(d => Directory.GetFiles(d, "*.class"))
                  .Select(Path.GetFileNameWithoutExtension)
@@ -382,7 +382,7 @@ public sealed class ScriptException(string className, string javaType, Exception
     }
 
     /// <summary>
-    /// **Ours, a diagnostic hook**: told of every script failure as it is wrapped, with the exception the
+    /// Vitomir's own, a diagnostic hook: told of every script failure as it is wrapped, with the exception the
     /// script actually threw (its Java stack included), which the one-line log message leaves out. The
     /// story sweep listens (<c>StorySweep</c>, vitomir-tools'); nothing in the game does.
     /// </summary>

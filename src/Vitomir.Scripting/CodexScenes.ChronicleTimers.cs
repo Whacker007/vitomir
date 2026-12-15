@@ -16,7 +16,7 @@ namespace Vitomir.Scripting;
 public sealed partial class CodexScenes
 {
     /// <summary>
-    /// **Ours**: the chronicle scripts' GUIDs, apart from the things' and the places' scripts' (which count up from
+    /// Vitomir's own: the chronicle scripts' GUIDs, apart from the things' and the places' scripts' (which count up from
     /// <see cref="ScriptGuidBase"/>), so giving the chronicle's objects one moves no other script's number.
     /// </summary>
     public const int ChronicleGuidBase = 0x7f000000;
@@ -54,7 +54,7 @@ public sealed partial class CodexScenes
     {
         var saved = new List<TimerSave>();
         foreach (var t in timers)
-            if (ChronicleOf(t.Guid) is { } c) saved.Add(Kept(c.Name, t, t.At - now));
+            if (ChronicleOf(t.Guid) is { } c) saved.Add(Kept(c.Name, t, (float)(t.At - now)));
         foreach (var (t, left) in carriedTimers)
             if (ChronicleOf(t.Guid) is { } c) saved.Add(Kept(c.Name, t, left));
         return saved;

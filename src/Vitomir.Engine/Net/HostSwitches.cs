@@ -1,22 +1,22 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Which of the Fixes and quality-of-life switches a network game takes from the host (ours).
+// Which of the Fixes and quality-of-life switches a network game takes from the host (Vitomir's own).
 using Vitomir.Engine.Features;
 using Vitomir.Engine.World;
 
 namespace Vitomir.Engine.Net;
 
 /// <summary>
-/// **Whose switch it is in a network game** — ours, since 1.1 has no switches:
+/// Whose switch it is in a network game — Vitomir's own, since 1.1 has no switches:
 ///
 ///
 /// > *"For things that are purely visual, I think the client's machine should govern that.
 /// > Resolution, detail, advance graphics options, control mapping. Things that govern game
 /// > functionality should be controlled at the server level."*
 ///
-/// So every switch is one of two kinds. A **machine** switch changes only what one player sees or
+/// So every switch is one of two kinds. A <b>machine</b> switch changes only what one player sees or
 /// how their own hands reach the game — a picture, an animation's rate, the camera's controls, the
-/// keys — and each machine keeps its own. A **host** switch changes what the game does — where a
+/// keys — and each machine keeps its own. A <b>host</b> switch changes what the game does — where a
 /// character may go, what an order does, whether a character can be steered from the keyboard at
 /// all — and the host's is in force on every machine: it is sent in the welcome and again with every
 /// journey, and a player's machine lays it over its own for as long as it is in that game.
@@ -42,8 +42,8 @@ public static class HostSwitches
     public readonly record struct Setting(string Register, string Name, bool On);
 
     /// <summary>
-    /// Who governs each switch, by register (<c>fixes</c> or <c>qol</c>) and name: **what its declaration
-    /// says** (<see cref="Feature.Whose"/>). A declaration that does not say is the
+    /// Who governs each switch, by register (<c>fixes</c> or <c>qol</c>) and name: <b>what its declaration
+    /// says</b> (<see cref="Feature.Whose"/>). A declaration that does not say is the
     /// host's, and so is a name the registry does not hold — a new switch that changes the game is safe by
     /// default, and one that is purely one machine's has to be declared so. The registry's own check keeps
     /// the two honest: a switch declared a machine's must come out presentation, taking no rules switch
@@ -102,7 +102,7 @@ public static class HostSwitches
 
     /// <summary>
     /// A player's machine takes the host's switches: its own are kept aside (the first time) and the
-    /// host's laid over <see cref="Fixes.Current"/> and <see cref="Qol.Current"/>. **Process-wide**,
+    /// host's laid over <see cref="Fixes.Current"/> and <see cref="Qol.Current"/>. <b>Process-wide</b>,
     /// like <see cref="Fixes.Configure"/>: the game calls it, a test uses <see cref="Apply"/>.
     /// </summary>
     public static void Install(IReadOnlyList<Setting> fromHost)

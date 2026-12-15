@@ -117,9 +117,9 @@ public sealed class GameFiles : IDisposable
     public bool HasPatches => patched.Count > 0;
 
     /// <summary>
-    /// **The patches of one game path**, in the order they apply (the first module in the load order first, so the last module's
-    /// entries win): each module's, from its loose files or its archives (<see cref="TextPatch"/>). **Only the modules after
-    /// <paramref name="over"/>**, the module that gives the file whole under them (null: none does, the base game's is under them all):
+    /// The patches of one game path, in the order they apply (the first module in the load order first, so the last module's
+    /// entries win): each module's, from its loose files or its archives (<see cref="TextPatch"/>). <b>Only the modules after
+    /// <paramref name="over"/></b>, the module that gives the file whole under them (null: none does, the base game's is under them all):
     /// a module that gives a file whole replaces it, earlier modules' patches of it with it, as the later module wins (Q164).
     /// </summary>
     public IEnumerable<(string Module, byte[] Patch)> PatchesOf(string path, string? over = null)
@@ -198,7 +198,7 @@ public sealed class GameFiles : IDisposable
             return Index().Keys.Where(n => n.StartsWith(folder, StringComparison.OrdinalIgnoreCase) && n.IndexOf('/', folder.Length) < 0).ToList();
         }
 
-        /// <summary>Every file under this folder, as a forward-slash path relative to it.</summary>
+        /// <summary>Returns every file under this folder, as a forward-slash path relative to it.</summary>
         public IEnumerable<string> RelativePaths() =>
             Directory.Exists(Dir) ? Index().Keys : [];
 
@@ -253,13 +253,13 @@ public sealed class GameFiles : IDisposable
     public static Action<string, double>? Traced;
 
     /// <summary>
-    /// Reads answered from <see cref="Cache"/> instead of the files (ours): a file read ahead
+    /// Reads answered from <see cref="Cache"/> instead of the files (Vitomir's own): a file read ahead
     /// (<see cref="Prefetcher"/>). <see cref="Reads"/> and <see cref="Traced"/> count only the reads
     /// that reached the files.
     /// </summary>
     public static long Served;
 
-    /// <summary>Files read ahead of the game and held until it reads them (ours, FileCache.cs).</summary>
+    /// <summary>Files read ahead of the game and held until it reads them (Vitomir's own, FileCache.cs).</summary>
     public FileCache Cache { get; } = new();
 
     public bool TryRead(string path, out byte[] data)
@@ -299,7 +299,7 @@ public sealed class GameFiles : IDisposable
                     if (lines is not null) { under = TextLines.Apply(lines, under, patch, name); continue; }
                     if (layout is null) { under = TextPatch.ApplyStrings(under, patch, name); continue; }
                     // A table's patch the import checked can still name a row the layers under it lack, without every column:
-                    // that patch is passed over, said in the log, and the file read as the layers under it give it.
+                    // that patch is passed over, logged, and the file read as the layers under it give it.
                     try { under = TextRecords.Apply(layout, under, patch, name); }
                     catch (InvalidDataException e) { Diagnostics.Diag.For("Vitomir.Modules").LogWarning("a patch passed over: {Why}", e.Message); }
                 }
@@ -342,7 +342,7 @@ public sealed class GameFiles : IDisposable
     public byte[] Read(string path) => TryRead(path, out var d) ? d : throw new FileNotFoundException(path);
 
     /// <summary>
-    /// The recooked base game (ours, <see cref="Recooked"/>): the text the import made of the original's templates, scenes and camera
+    /// The recooked base game (Vitomir's own, <see cref="Recooked"/>): the text the import made of the original's templates, scenes and camera
     /// paths, read as the base game's own over its archives and under everything else. Null when there is none.
     /// </summary>
     public string? RecookedFolder => recooked?.Dir;
@@ -351,7 +351,7 @@ public sealed class GameFiles : IDisposable
     public static string? RecookedBeside(string root)
     {
         string trimmed = Path.TrimEndingDirectorySeparator(root);
-        return Path.GetFileName(trimmed).Equals(Vitomir.Platform.Setup.ImportedData.GameFolderName, StringComparison.OrdinalIgnoreCase)
+        return Path.GetFileName(trimmed).Equals(Vitomir.Platform.Setup.ImportedGame.FolderName, StringComparison.OrdinalIgnoreCase)
                && Path.GetDirectoryName(trimmed) is { } parent ? Path.Combine(parent, Recooked.FolderName) : null;
     }
     readonly LooseFolder? recooked;
@@ -390,7 +390,7 @@ public sealed class GameFiles : IDisposable
     bool MayHaveText => recooked is not null || moduleLayers.Count > 0 || DataFolderCount > 0;   // a module's text or its patches
 
     /// <summary>
-    /// **A template file, a scene or a camera path from recooked text** (<see cref="Recooked"/>), made into the original's bytes so every
+    /// A template file, a scene or a camera path from recooked text (<see cref="Recooked"/>), made into the original's bytes so every
     /// reader reads it as before. The places are tried in order: the first that has the file whole — the original's binary, or a scene's or
     /// a path's text — gives it. A template file is the exception, merged template by template: each template comes from the first place
     /// that has its text, and the rest from the first place that has the whole file (the original's binary, or the recooked folder), so a
@@ -549,7 +549,7 @@ public sealed class GameFiles : IDisposable
     }
 
     /// <summary>
-    /// Where the file 1.1 knows as <paramref name="path"/> is on disk, for what is read by path rather
+    /// Returns where the file 1.1 knows as <paramref name="path"/> is on disk, for what is read by path rather
     /// than by bytes (a film, handed to the player; the scripts' sources): the game folder's place for
     /// it, or the install's own loose file. Null when there is none (a file only in an archive).
     /// The <c>--data</c> folders are not consulted, as they never were for these.
@@ -562,7 +562,7 @@ public sealed class GameFiles : IDisposable
     }
 
     /// <summary>
-    /// **What data this machine's game reads, in one word** (ours; the join's check, <c>Net.NetIdentity</c>): every
+    /// Returns what data this machine's game reads, in one word (Vitomir's own; the join's check, <c>Net.NetIdentity</c>): every
     /// file a read can reach — the archives' (the first in mount order holding a path winning), the install's loose files
     /// (left out what a game folder leaves out, <see cref="GameData.LeftOut"/>) or a game folder's manifest, then the
     /// <c>--data</c> folders over them — each as its path (in lower case) and its length, sorted, SHA-256 over the lot and
@@ -605,7 +605,7 @@ public sealed class GameFiles : IDisposable
     }
 
     /// <summary>
-    /// Which store's 1.1 this is, as far as its install says (for the join's line): GOG (a <c>goggame-*</c> file),
+    /// Returns which store's 1.1 this is, as far as its install says (for the join's line): GOG (a <c>goggame-*</c> file),
     /// Steam (<c>steam_api.dll</c> or <c>steam_appid.txt</c>), or empty when neither is there (or the install is gone).
     /// </summary>
     public string Store()
@@ -629,7 +629,7 @@ public sealed class GameFiles : IDisposable
     public string CodexFolder => IsLayout ? Path.Combine(Root, "scripts", "source") : Path.Combine(Root, "Codex");
 
     /// <summary>
-    /// **The scripts the game runs**: 1.1's own, compiled, as it ships them — the layout's <c>scripts\compiled</c> (where
+    /// The scripts the game runs: 1.1's own, compiled, as it ships them — the layout's <c>scripts\compiled</c> (where
     /// <c>GameData.Place</c> puts <c>Codex.nob</c>'s classes), or the install's (and the imported data's) <c>Codex.nob</c> itself.
     /// </summary>
     public string CompiledScripts => IsLayout ? Path.Combine(Root, "scripts", "compiled") : Path.Combine(Root, "Codex.nob");

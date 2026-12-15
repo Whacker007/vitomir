@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The platform's API: what a game module codes against, and nothing else — the world, its entities, component stores,
+       events and schedule (Core), and the module contract with the door to the platform's services (Modules). It references
+       nothing of ours and no package that ships: PlatformBoundaryTests keeps it so. Its public surface is recorded in
+       PublicAPI.Shipped.txt and PublicAPI.Unshipped.txt (Microsoft's public API analyzers): a change to the surface fails
+       the build until the files say it, so every change to what modules see shows in the diff. The namespaces are the
+       ones these types had in Vitomir.Platform, so the world's digest (which hashes types by full name) and every
+       recording are unchanged by the move. -->
+  <PropertyGroup>
+    <RootNamespace>Vitomir.Platform</RootNamespace>
+    <!-- Its comments file beside it (Vitomir.Platform.Api.xml): what an editor shows a modder as each member is typed, and what
+         tools/reference/reference.cs makes the API's reference from. A member without a comment is not yet an error (CS1591), nor is a record with some of its parameters described and not all (CS1573):
+         the reference lists them (its missing.txt), and a settled type's are checked by ApiReferenceTests. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
+    <!-- Also a NuGet package (2.0; tools/sdk builds it for the SDK download's Platform\ folder): a module's project references
+         it, its build/ targets lay out the module folder and refuse a game's assemblies without that game among the
+         dependencies. The package's version is the API's (PlatformApi.Version, which a test holds equal to it); the
+         assembly's stays the release's. -->
+    <PackageId>Vitomir.Platform.Api</PackageId>
+    <PackageVersion>2.16.0</PackageVersion>
+    <Authors>Whacker007</Authors>
+    <Description>The platform's API for a Vitomir module's code: the world, its entities, stores, events and schedule, the module's door to the platform's services, and each service's types; and the build step that lays out the module folder the platform loads.</Description>
+    <PackageTags>vitomir;modding;sdk</PackageTags>
+    <PackageProjectUrl>https://github.com/Whacker007/vitomir</PackageProjectUrl>
+    <PackageLicenseFile>LICENSE</PackageLicenseFile>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="..\..\LICENSE" Pack="true" PackagePath="\" Visible="false" />
+    <None Include="build\README.md" Pack="true" PackagePath="\" />
+    <None Include="build\Vitomir.Platform.Api.targets" Pack="true" PackagePath="build\" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Build time only, never shipped (MIT). -->
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+  <ItemGroup>
+    <AdditionalFiles Include="PublicAPI.Shipped.txt" />
+    <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The platform is the API's implementation (its world's late services, the schedule); its tests read the queues. -->
+    <InternalsVisibleTo Include="Vitomir.Platform" />
+    <InternalsVisibleTo Include="Vitomir.Platform.Tests" />
+  </ItemGroup>
+</Project>

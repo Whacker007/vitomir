@@ -9,16 +9,16 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Net;
 
 /// <summary>
-/// Where a player is, as the host asks it of their slot (the slot's state; 1.1's numbers): **in the
-/// room** (2) — joined, with a character made, not yet in the game (the room before the start, or a joiner of
-/// a game under way who has not asked in, message 0x40); **loading** (3, travelling between places;
-/// or 5, going in); **playing** (4).
+/// Where a player is, as the host asks it of their slot (the slot's state; 1.1's numbers): <b>in the
+/// room</b> (2) — joined, with a character made, not yet in the game (the room before the start, or a joiner of
+/// a game under way who has not asked in, message 0x40); <b>loading</b> (3, traveling between places;
+/// or 5, going in); <b>playing</b> (4).
 /// </summary>
 public enum ChatSlot : byte { Room = 2, Loading = 3, Playing = 4 }
 
 /// <summary>
 /// One end of a chat line as the host weighs it: the slot, the character in the host's world (none
-/// while the player has none there — before their first arrival, or travelling), the place it is in,
+/// while the player has none there — before their first arrival, or traveling), the place it is in,
 /// where it stands, its team, and the slot's state.
 /// </summary>
 public readonly record struct ChatEar(int Slot, bool HasCharacter, object? Place, Vector3 At, int Team, ChatSlot State = ChatSlot.Playing)
@@ -26,7 +26,7 @@ public readonly record struct ChatEar(int Slot, bool HasCharacter, object? Place
     /// <summary>
     /// A player's ear: their character when it is in the world, in <paramref name="place"/>. Before the game has
     /// <paramref name="started"/> everybody is in the room; after it, a player with a character in the world is
-    /// playing, one let in without one is loading, and **one not yet let in is still in the room** (slot state 2 until
+    /// playing, one let in without one is loading, and <b>one not yet let in is still in the room</b> (slot state 2 until
     /// its Start is answered; earlier, Vitomir had no room after the start).
     /// </summary>
     public static ChatEar Of(NetPlayer p, Location? place, bool started = true) =>
@@ -42,23 +42,23 @@ public static class ChatHearing
     public const float SayRange = 5000f;
 
     /// <summary>
-    /// **Whether <paramref name="listener"/> hears <paramref name="speaker"/>'s line** (by kind).
-    /// **Comm Lock** is the Storyteller's (`UI_STCPCOMMSLOCKED`, the game's flag 0x80, <see cref="GameFlags.CommLocked"/>):
+    /// Returns whether <paramref name="listener"/> hears <paramref name="speaker"/>'s line (by kind).
+    /// <b>Comm Lock</b> is the Storyteller's (`UI_STCPCOMMSLOCKED`, the game's flag 0x80, <see cref="GameFlags.CommLocked"/>):
     /// it keeps the room out of the game's talk and the room's talk out of the game.
     /// <list type="bullet">
-    /// <item>**say, emote, roll** (0, 3, 6): a player in the room hears it **wherever the speaker is** unless Comm
+    /// <item><b>say, emote, roll</b> (0, 3, 6): a player in the room hears it <b>wherever the speaker is</b> unless Comm
     /// Lock is on; otherwise a listener with a character — the host when the game
     /// is moderated (0x400; slot 0 is the Storyteller's seat), anybody else only in the speaker's place and within
     /// <see cref="SayRange"/> of the speaker (the distance in three dimensions);</item>
-    /// <item>**team** (7): a listener with a character on the speaker's team;</item>
-    /// <item>**whisper** (2): **the one whispered to, and nobody else** — its sender's own copy is Vitomir's QoL
+    /// <item><b>team</b> (7): a listener with a character on the speaker's team;</item>
+    /// <item><b>whisper</b> (2): <b>the one whispered to, and nobody else</b> — its sender's own copy is Vitomir's QoL
     /// (<see cref="Echoes"/>), the moderated host's `MP_WHISPERALT` is <see cref="StoryChat.HostCopy"/>;</item>
-    /// <item>**shout, the server's own** (1, 5): everybody, but the room while Comm Lock is on;</item>
-    /// <item>**lobby** (8): everybody; while Comm Lock is on, only those not playing — the room and those
+    /// <item><b>shout, the server's own</b> (1, 5): everybody, but the room while Comm Lock is on;</item>
+    /// <item><b>lobby</b> (8): everybody; while Comm Lock is on, only those not playing — the room and those
     /// loading — and the host when the game is moderated.</item>
     /// </list>
     /// A speaker with no character playing speaks to the lobby (the slot not in state 4, or the line
-    /// without a GUID; `GameServer.Say` parses it so). **Ours**: the host's own line when the host has no body
+    /// without a GUID; `GameServer.Say` parses it so). <b>Vitomir's own</b>: the host's own line when the host has no body
     /// (Vitomir's host without a character, which 1.1's has not — its host drops such a line) is heard by all.
     /// </summary>
     public static bool Hears(ChatLine line, ChatEar speaker, ChatEar listener, GameFlags flags)
@@ -87,7 +87,7 @@ public static class ChatHearing
     }
 
     /// <summary>
-    /// **Whether a whisper's sender is sent their own copy** — the QoL `whisperecho` (ours; *"Yes leave
+    /// Returns whether a whisper's sender is sent their own copy — the QoL `whisperecho` (ours; *"Yes leave
     /// it on."*): a whisper to somebody else, unless the sender is the moderated host, whose own copy is 1.1's
     /// (<see cref="StoryChat.HostCopy"/>). The host sends it always; the sender's machine shows it by its own switch
     /// (<see cref="World.Qol.WhisperEcho"/>), since it changes only what that player sees.
@@ -98,11 +98,11 @@ public static class ChatHearing
 }
 
 /// <summary>
-/// **The interface noise a chat line makes as it is shown**, on
+/// The interface noise a chat line makes as it is shown, on
 /// every machine, the host's too: `ui.nag`'s `MPMESSAGE1` (slot 0xf) for a said, shouted, whispered or
 /// team line, `MPMESSAGE2` (0x10) for a roll, none for an emote or the server's own. A lobby line's
 /// noise turns on the game's state (none in state 2), which is unread here, so it
-/// is left silent (ours).
+/// is left silent (Vitomir's own).
 /// </summary>
 public static class ChatNoise
 {

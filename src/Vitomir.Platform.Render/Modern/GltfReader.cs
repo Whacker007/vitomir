@@ -1,30 +1,31 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Modern/GltfReader.cs at b4185ef, reworked for the platform.
+// Adapted from the earlier build's modern renderer (its GltfReader.cs), reworked for the platform; the only copy since 2.0 (the tools draw with it too).
 using System.Numerics;
 using System.Text.Json;
+using PngDecoder = Vitomir.Formats.Png.PngDecoder;
 
 namespace Vitomir.Platform.Render.Modern;
 
 /// <summary>How <see cref="GltfReader"/> places a file in the engine's world.</summary>
-/// <param name="UnitsPerMetre">Engine units per glTF metre: 72 (Christof's 128 units are 1.78 m).</param>
-/// <param name="VertexColours">Whether <c>COLOR_0</c> tints the base colour, as glTF says it does. Null: yes,
-/// except for a file from Vitomir's own level exporter, whose vertex colours are 1.1's baked light, not paint.</param>
-/// <param name="DeferImages">Ours: leave the images undecoded (<see cref="GltfImage.Encoded"/>), and read a
+/// <param name="UnitsPerMetre">Engine units per glTF meter: 72 (Christof's 128 units are 1.78 m).</param>
+/// <param name="VertexColours">Whether <c>COLOR_0</c> tints the base color, as glTF says it does. Null: yes,
+/// except for a file from Vitomir's own level exporter, whose vertex colors are 1.1's baked light, not paint.</param>
+/// <param name="DeferImages">Vitomir's own: leave the images undecoded (<see cref="GltfImage.Encoded"/>), and read a
 /// <c>.glb</c>'s binary chunk from the file a buffer view at a time rather than whole — the cook's way, so a town of
 /// 2K–4K maps is never all in memory at once.</param>
 internal sealed record GltfReadOptions(float UnitsPerMetre = 72f, bool? VertexColours = null, bool DeferImages = false);
 
 /// <summary>
 /// Reads a glTF 2.0 file, <c>.gltf</c> (with its <c>.bin</c> and images beside it, or data URIs) or
-/// <c>.glb</c>, into a <see cref="GltfScene"/> (ours). What it takes: the default scene's node tree
+/// <c>.glb</c>, into a <see cref="GltfScene"/> (Vitomir's own). What it takes: the default scene's node tree
 /// with translation, rotation, scale or matrix; triangle, strip and fan primitives, indexed or not; every
-/// accessor component type, normalised or not, strided or packed, and sparse; the metallic-roughness
+/// accessor component type, normalized or not, strided or packed, and sparse; the metallic-roughness
 /// material with all five textures, its alpha mode and double-sidedness, and
 /// <c>KHR_materials_emissive_strength</c>; PNG images (JPEG is not decoded yet: such a texture reads as
 /// white and a warning says so).
 ///
-/// **Axes and scale.** glTF is Y up, right-handed, in metres; the engine is Z up, right-handed, in units
+/// <b>Axes and scale.</b> glTF is Y up, right-handed, in meters; the engine is Z up, right-handed, in units
 /// of 1/72 m. A point goes over as engine (x, y, z) = 72 · (x, −z, y), the inverse of the level
 /// exporter's glTF (x, y, z) = s · NIL (x, z, −y) — a quarter turn about x,
 /// which keeps triangles' winding. Every node transform, and this change, is baked into the vertices:
@@ -72,7 +73,7 @@ internal static class GltfReader
         return new Reader(doc.RootElement, folder, glbBin, options).Build();
     }
 
-    /// <summary>A <c>.glb</c>'s binary chunk left in its file (ours): the file and where the chunk starts and how long it is.</summary>
+    /// <summary>A <c>.glb</c>'s binary chunk left in its file (Vitomir's own): the file and where the chunk starts and how long it is.</summary>
     sealed record DiskChunk(string Path, long Start, long Length)
     {
         /// <summary>Bytes of the chunk, read from the file (a handle of its own each time, so any thread may call it).</summary>
@@ -112,7 +113,7 @@ internal static class GltfReader
         return json is null ? null : (json, bin);
     }
 
-    /// <summary>The change from glTF's axes and metres to the engine's, as a row-vector matrix (p' = p · M).</summary>
+    /// <summary>The change from glTF's axes and meters to the engine's, as a row-vector matrix (p' = p · M).</summary>
     public static Matrix4x4 ToEngine(float unitsPerMetre) => new(
         unitsPerMetre, 0, 0, 0,
         0, 0, unitsPerMetre, 0,
@@ -134,7 +135,7 @@ internal static class GltfReader
             vertexColours = options.VertexColours ?? !generator.StartsWith("Vitomir level exporter", StringComparison.Ordinal);
             if (root.TryGetProperty("extensionsRequired", out var req))
                 foreach (var e in req.EnumerateArray())
-                    if (e.GetString() is { } name && name != "KHR_materials_emissive_strength")
+                    if (e.GetString() is { } name && name is not ("KHR_materials_emissive_strength" or "KHR_materials_transmission" or "KHR_materials_diffuse_transmission"))
                         scene.Warnings.Add($"required extension {name} is not supported; drawn without it");
             ReadImages();
             ReadTextures();
@@ -418,11 +419,30 @@ internal static class GltfReader
                     && es.TryGetProperty("emissiveStrength", out var esv)) mat.EmissiveStrength = esv.GetSingle();
                 if (m.TryGetProperty("extensions", out var ext2) && ext2.TryGetProperty("KHR_materials_specular", out var sp)
                     && sp.TryGetProperty("specularFactor", out var spf)) mat.SpecularFactor = spf.GetSingle();
+                // Glass (KHR_materials_transmission): the factor (0 when absent) and its map, read as drawn — thin, no
+                // refraction (KHR_materials_ior and _volume are not read).
+                if (m.TryGetProperty("extensions", out var ext3) && ext3.TryGetProperty("KHR_materials_transmission", out var glass))
+                {
+                    if (glass.TryGetProperty("transmissionFactor", out var gf)) mat.Transmission = Math.Clamp(gf.GetSingle(), 0f, 1f);
+                    mat.TransmissionTexture = Slot(glass, "transmissionTexture");
+                }
+                // Wax and thin cloth (KHR_materials_diffuse_transmission): the factor and its map (alpha), and the
+                // color factor. The color's map is not read (the surfaces' samplers are all taken); a glass's transmission
+                // overrides it, as the extension says.
+                if (mat.Transmission <= 0f && m.TryGetProperty("extensions", out var ext4)
+                    && ext4.TryGetProperty("KHR_materials_diffuse_transmission", out var through))
+                {
+                    if (through.TryGetProperty("diffuseTransmissionFactor", out var df)) mat.DiffuseTransmission = Math.Clamp(df.GetSingle(), 0f, 1f);
+                    mat.DiffuseTransmissionTexture = Slot(through, "diffuseTransmissionTexture");
+                    if (through.TryGetProperty("diffuseTransmissionColorFactor", out var dc)) mat.DiffuseTransmissionColor = Vector3.Clamp(Vec3(dc), Vector3.Zero, Vector3.One);
+                    if (through.TryGetProperty("diffuseTransmissionColorTexture", out _))
+                        scene.Warnings.Add($"material {mat.Name}: the diffuse transmission's colour map is not read; its colour factor is");
+                }
                 if (m.TryGetProperty("alphaMode", out var am))
                     mat.AlphaMode = am.GetString() switch { "MASK" => GltfAlphaMode.Mask, "BLEND" => GltfAlphaMode.Blend, _ => GltfAlphaMode.Opaque };
                 if (m.TryGetProperty("alphaCutoff", out var ac)) mat.AlphaCutoff = ac.GetSingle();
                 if (m.TryGetProperty("doubleSided", out var ds)) mat.DoubleSided = ds.GetBoolean();
-                // Ours: a height map and foliage in the material's extras.
+                // Vitomir's own: a height map and foliage in the material's extras.
                 if (m.TryGetProperty("extras", out var ex) && ex.ValueKind == JsonValueKind.Object)
                 {
                     if (ex.TryGetProperty("height", out var hx) && hx.ValueKind == JsonValueKind.Object)
@@ -489,7 +509,7 @@ internal static class GltfReader
                 {
                     if (options.DeferImages && Deferred(im) is { } read)
                     {
-                        // Ours: only the PNG's header now (its size); the pixels when the cook wants them.
+                        // Vitomir's own: only the PNG's header now (its size); the pixels when the cook wants them.
                         var head = read(24);
                         if (PngDecoder.IsPng(head) && head.Length >= 24)
                         {
@@ -517,7 +537,7 @@ internal static class GltfReader
         }
 
         /// <summary>
-        /// An image's first so many bytes, read again at each call (ours, <see cref="GltfReadOptions.DeferImages"/>): a
+        /// An image's first so many bytes, read again at each call (Vitomir's own, <see cref="GltfReadOptions.DeferImages"/>): a
         /// view of a <c>.glb</c>'s binary chunk from the file, a file beside the glTF, or a data URI's bytes (kept);
         /// null when the image is in a buffer held in memory, which is read as before.
         /// </summary>
@@ -574,7 +594,7 @@ internal static class GltfReader
         {
             var view = root.GetProperty("bufferViews")[index];
             int buffer = view.GetProperty("buffer").GetInt32();
-            // A .glb's binary chunk left in its file (ours, DeferImages): this view alone, read once.
+            // A .glb's binary chunk left in its file (Vitomir's own, DeferImages): this view alone, read once.
             if (Disk is { } disk && !root.GetProperty("buffers")[buffer].TryGetProperty("uri", out _))
             {
                 if (!diskViews.TryGetValue(index, out var bytes))
@@ -590,7 +610,7 @@ internal static class GltfReader
         static int Size(int componentType) => componentType switch { 5120 or 5121 => 1, 5122 or 5123 => 2, _ => 4 };
 
         /// <summary>
-        /// An accessor as floats, <paramref name="count"/> elements of its width. Normalised integers become
+        /// An accessor as floats, <paramref name="count"/> elements of its width. Normalized integers become
         /// 0..1 (or −1..1); <paramref name="raw"/> keeps integers as they are (indices).
         /// </summary>
         float[] Floats(int accessorIndex, out int count, bool raw = false)

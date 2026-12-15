@@ -11,7 +11,7 @@ using Vitomir.Formats;
 namespace Vitomir.Scripting.Tests;
 
 /// <summary>
-/// **The shipped disciplines' <c>cancast</c> judged on a player's machine** (<see cref="CodexScenes.Judge"/>,
+/// The shipped disciplines' <c>cancast</c> judged on a player's machine (<see cref="CodexScenes.Judge"/>,
 /// <see cref="OwnCast"/>): each class's own script, run on a player's machine's script layer (<see cref="CodexScenes.PlayersMachine"/>)
 /// at her character and, for a power that takes a thing, at a townsman beside her. The judge answers yes or no when the script read
 /// only what her machine has as the host has it, and nothing when it read anything else — and then her cast's start is not guessed.

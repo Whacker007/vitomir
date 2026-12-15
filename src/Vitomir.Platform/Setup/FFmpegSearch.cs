@@ -1,47 +1,44 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Finding the player's own FFmpeg (moved here from Vitomir.Engine/Video/FFmpegTool.cs, so the setup asks the same search the
-// game does; the engine's FFmpegTool.Find calls this).
+// Finding the player's own FFmpeg (moved here from Vitomir.Engine/Video/FFmpegTool.cs, so that the setup runs the same search as the game;
+// the engine's FFmpegTool.Find calls this).
 //
-// The game's films are Bink. Vitomir does not decode Bink and does not ship anything that does: it asks
-// for an `ffmpeg` the player already has, and **when there is none it plays no film at all** rather than half-working: the
-// player has their own ffmpeg installed somehow, and if the player does not have it, the engine
-// fails closed and skips the video.
+// The game's movies are Bink. Vitomir doesn't decode Bink and doesn't ship anything that does: it asks for an `ffmpeg` the player already
+// has, and when there is none it plays no movie at all rather than half-working. The engine fails closed and skips the video.
 using System.Diagnostics;
 
 namespace Vitomir.Platform.Setup;
 
-/// <summary>An FFmpeg found: the decoder, its inspector beside it (a convenience), and the first line of its banner.</summary>
-public sealed record FFmpegFound(string FFmpeg, string? FFprobe, string Version);
-
-/// <summary>**Where the player's FFmpeg is**, as the game looks for it.</summary>
+/// <summary>Where the player's FFmpeg is, found as the game looks for it.</summary>
 public static class FFmpegSearch
 {
-    /// <summary>The environment variable that names an ffmpeg, or the folder holding one.</summary>
+    /// <summary>The environment variable that names an ffmpeg, or the folder that holds one.</summary>
     public const string Variable = "VITOMIR_FFMPEG";
 
     /// <summary>winget's package of FFmpeg (Gyan's build, the one FFmpeg's own site links for Windows), as the setup offers it.</summary>
     public const string WingetPackage = "Gyan.FFmpeg";
 
-    /// <summary>The line the setup offers (and runs only when asked, <c>--install-ffmpeg</c>).</summary>
+    /// <summary>The line the setup offers (and runs only when asked to, with <c>--install-ffmpeg</c>).</summary>
     public const string WingetLine = "winget install --exact --id " + WingetPackage;
 
-    /// <summary>What is said when there is none: the films are skipped.</summary>
+    /// <summary>What is said when there is none: the movies are skipped.</summary>
     public const string Skipped = "no ffmpeg found, so the films will be skipped (Vitomir never ships one; the game plays on without them)";
 
     /// <summary>
-    /// Looks for ffmpeg, in this order: what the caller was told to use (the <c>--ffmpeg</c> flag), then <see cref="Variable"/>, then the
-    /// PATH, then the places the Windows installers put it (<see cref="InstallerFolders"/>). Either of the first two may name the program
-    /// itself or the folder it is in. Each candidate is run (<c>-version</c>) before it is believed. Null when there is none; nothing throws.
+    /// Looks for ffmpeg in this order: what the caller was told to use (the <c>--ffmpeg</c> flag), then <see cref="Variable"/>, then the PATH,
+    /// then the places the Windows installers put it (<see cref="InstallerFolders"/>). Either of the first two may name the program itself or
+    /// the folder it is in. Each candidate is run (<c>-version</c>) before it is believed, and only one that is a program for this system is run
+    /// (<see cref="LooksRunnable"/>). Returns null when there is none; nothing throws.
     /// </summary>
     public static FFmpegFound? Find(string? told = null) => Find(told, InstallerFolders());
 
-    /// <summary>The same search with the installers' folders given (a test that wants a machine with no FFmpeg passes none).</summary>
+    /// <summary>Runs the same search with the installers' folders given (a test that wants a machine with no FFmpeg passes none).</summary>
     public static FFmpegFound? Find(string? told, IEnumerable<string> installerFolders)
     {
         foreach (var candidate in Candidates(told, installerFolders))
         {
             if (candidate is null || !File.Exists(candidate)) continue;
+            if (!LooksRunnable(candidate)) continue;
             if (Banner(candidate) is not { } version) continue;
             return new FFmpegFound(candidate, Beside(candidate, "ffprobe"), version);
         }
@@ -49,8 +46,8 @@ public static class FFmpegSearch
     }
 
     /// <summary>
-    /// Where winget, choco and scoop leave it on Windows, and where a person who unzipped it usually does (it may be in a folder itself or
-    /// in its <c>bin</c>). None anywhere else: there the PATH is the answer.
+    /// Returns where winget, choco and scoop leave it on Windows, and where a person who unzipped it usually does (it may be in a folder of
+    /// its own or in that folder's <c>bin</c>). None anywhere else: there, the PATH is the answer.
     /// </summary>
     public static IReadOnlyList<string> InstallerFolders()
     {
@@ -89,7 +86,39 @@ public static class FFmpegSearch
         return File.Exists(at) ? at : null;
     }
 
-    /// <summary>Runs <c>-version</c> and answers its first line, or null if it will not run at all.</summary>
+    /// <summary>
+    /// Returns whether a file is a program for this system, before it is run. On Windows, a file named <c>ffmpeg.exe</c> that isn't a 32- or
+    /// 64-bit program (text, or an old DOS program, with no <c>PE</c> header after its <c>MZ</c>) is taken by Windows for a 16-bit one, and
+    /// starting it puts up Windows' own box ("Unsupported 16-Bit Application"), which waits for a click before the start fails; so such a
+    /// file is passed over without running it. Elsewhere: an ELF or Mach-O program, or a script (<c>#!</c>).
+    /// </summary>
+    internal static bool LooksRunnable(string path)
+    {
+        try
+        {
+            using var f = File.OpenRead(path);
+            var head = new byte[64];
+            int got = f.ReadAtLeast(head, head.Length, throwOnEndOfStream: false);
+            if (OperatingSystem.IsWindows())
+            {
+                if (got < 64 || head[0] != (byte)'M' || head[1] != (byte)'Z') return false;
+                long pe = BitConverter.ToInt32(head, 0x3C);
+                if (pe < 64 || pe > f.Length - 4) return false;
+                f.Position = pe;
+                var sig = new byte[4];
+                return f.ReadAtLeast(sig, 4, throwOnEndOfStream: false) == 4
+                       && sig[0] == (byte)'P' && sig[1] == (byte)'E' && sig[2] == 0 && sig[3] == 0;
+            }
+            if (got < 4) return got >= 2 && head[0] == (byte)'#' && head[1] == (byte)'!';
+            uint magic = BitConverter.ToUInt32(head, 0);
+            return (head[0] == 0x7f && head[1] == (byte)'E' && head[2] == (byte)'L' && head[3] == (byte)'F')
+                   || (head[0] == (byte)'#' && head[1] == (byte)'!')
+                   || magic is 0xFEEDFACE or 0xFEEDFACF or 0xCEFAEDFE or 0xCFFAEDFE or 0xCAFEBABE or 0xBEBAFECA;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+    }
+
+    /// <summary>Runs <c>-version</c> and returns its first line, or null if it won't run at all.</summary>
     static string? Banner(string ffmpeg)
     {
         try
@@ -108,8 +137,8 @@ public static class FFmpegSearch
     }
 
     /// <summary>
-    /// **Runs winget to install FFmpeg** (only when the player asks: <c>--install-ffmpeg</c>; never by a test). Windows only; its lines are
-    /// handed to <paramref name="say"/>; the exit code is winget's (−1 when it could not be started, or on another system).
+    /// Runs winget to install FFmpeg (only when the player asks, with <c>--install-ffmpeg</c>; never in a test). Windows only; its lines are
+    /// passed to <paramref name="say"/>, and the exit code is winget's (−1 when it couldn't be started, or on another system).
     /// </summary>
     public static int InstallWithWinget(Action<string> say)
     {

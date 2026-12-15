@@ -7,7 +7,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The dead still hear**. The think's gate turns a dead character away, but nothing
+/// The dead still hear. The think's gate turns a dead character away, but nothing
 /// on the way to an event does: the broadcast delivers to every thing in the sector flood
 /// with a mind (asked with no dead filter), and the event switch asks nothing of the
 /// listener but that it has a thing — so event 14 makes a dead pedestrian at heart afraid of the one who

@@ -97,7 +97,7 @@ public class PartyTests
             var leader = place.Player!.Thing;
             // This measures the *follow* leash, so the Attack-stance hunt has to be out of the way -
             // otherwise an aggressive companion goes off after the townspeople instead of settling,
-            // which is correct behaviour and a different test. The engine has its own switch for it.
+            // which is correct behavior and a different test. The engine has its own switch for it.
             minds.MainFlags |= AiMainFlag.NoPartySearch;
             member.Thing.Position = leader.Position + new Vector3(900f, 0f, 0f);
             member.Walker.Ground();
@@ -295,7 +295,7 @@ public class PartyTests
     // ---- getting out of the way (AI event 7) ----
 
     /// <summary>
-    /// Christof and Wilhem, both `THING_TYPE_PLAYER`, which is what event 7 needs at **both** ends.
+    /// Christof and Wilhem, both `THING_TYPE_PLAYER`, which is what event 7 needs at <b>both</b> ends.
     /// The Old Town recruit used by the tests above is an ordinary civilian and would fail the
     /// gates — correctly, because only the playable cast shoves the playable cast.
     /// </summary>
@@ -396,7 +396,7 @@ public class PartyTests
     // ---- the party piling in (AI event 9's party half) ----
 
     /// <summary>
-    /// **An attacker in the thick of a fight rallies the party** — the event handler's gate asks for an
+    /// An attacker in the thick of a fight rallies the party — the event handler's gate asks for an
     /// `enemysearch` character by its *home* mode, and one swinging at you is in
     /// `enemy` by its current one. Read as the current mode until then, which made the rally
     /// unreachable from any real fight. In 1.1's first monastery, with
@@ -473,7 +473,7 @@ public class PartyTests
     }
 
     /// <summary>
-    /// **The rally asks whether the victim can make the attacker out** (the sight test, range
+    /// The rally asks whether the victim can make the attacker out (the sight test, range
     /// flag clear): stealth against the victim's perception first, then the line. An attacker hidden
     /// from the victim brings nobody in; Vitomir asked only the line until then.
     /// </summary>
@@ -534,7 +534,7 @@ public class PartyTests
     }
 
     /// <summary>
-    /// **The rally gives each member its pick by the whole set-target**: the
+    /// The rally gives each member its pick by the whole set-target: the
     /// pick is checked, so a dead one — the dead hear a shout like the living — is stored as
     /// nobody; a member that never reacted reacts, and the react does not stop its walk
     /// (the locomotion is put back, not a stop). Earlier, the rally stored the pick alone, so
@@ -566,7 +566,7 @@ public class PartyTests
     }
 
     /// <summary>
-    /// **The oscillation check counts a take after a drop** (<see cref="Mind.Retakes"/>, ours): a target
+    /// The oscillation check counts a take after a drop (<see cref="Mind.Retakes"/>, Vitomir's own): a target
     /// handed over for another — the rally does it to the selected member once for every listener of a
     /// shout — is not a drop. Earlier, every change counted, and an idle steered Christof under two
     /// attackers read as a loop in the story sweep (TEU1_22_1, TEU3_22_1, CNVT_7_1).
@@ -668,8 +668,8 @@ public class PartyTests
     }
 
     /// <summary>
-    /// **The player's own attack brings the party in** (the tail of the attack order, calling the rally with
-    /// the steered character as the victim). Listed as unpinned since batch 9 and read: the
+    /// The player's own attack brings the party in (the tail of the attack order, calling the rally with
+    /// the steered character as the victim). Once listed as unpinned, and read: the
     /// gate is who the target is, and against an ordinary enemy there is no gate at all.
     /// </summary>
     [Fact]
@@ -689,7 +689,7 @@ public class PartyTests
     }
 
     /// <summary>
-    /// **But not on a townsperson or a guard — unless Ctrl is held.** A target whose home mode is
+    /// But not on a townsperson or a guard — unless Ctrl is held. A target whose home mode is
     /// `pedwander` or whose AI file says `searchStyle 1` is left to the player
     /// alone; Ctrl (`flags &amp; 2`) lets the party in on them too. The manual's name for
     /// Ctrl + left click on a target is *party attack*.
@@ -722,7 +722,7 @@ public class PartyTests
     }
 
     /// <summary>
-    /// **Ctrl is also an order to drop what you are doing**: the rally's second argument counts as
+    /// Ctrl is also an order to drop what you are doing: the rally's second argument counts as
     /// the victim being hurt, so a companion that already has a target takes the new one, and on its
     /// own it lets in a companion that is feeding, which nothing else does.
     /// </summary>

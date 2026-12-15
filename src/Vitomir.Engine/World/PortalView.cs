@@ -8,7 +8,7 @@ using Vitomir.Formats;
 
 namespace Vitomir.Engine.World;
 
-/// <summary>A rectangle on the screen, in normalised device coordinates (x right, y up, −1 to 1).</summary>
+/// <summary>A rectangle on the screen, in normalized device coordinates (x right, y up, −1 to 1).</summary>
 public readonly record struct ScreenRect(float X0, float Y0, float X1, float Y1)
 {
     /// <summary>The whole view.</summary>
@@ -28,7 +28,7 @@ public readonly record struct ScreenRect(float X0, float Y0, float X1, float Y1)
 /// <summary>
 /// What the portal tests take from the engine's camera beyond its eye and its view-projection:
 /// the way it looks, the cosine of half its horizontal field of
-/// view and its far clip — and, ours, the sine of half the
+/// view and its far clip — and, Vitomir's own, the sine of half the
 /// view's corner-to-corner angle, which is what the facing test compares against in Vitomir
 /// (<see cref="PortalView"/>, *the facing test on a wide screen*).
 /// </summary>
@@ -36,8 +36,8 @@ public readonly record struct PortalCamera(Vector3 Forward, float CosHalfFov, fl
 {
     /// <summary>
     /// The facing test's bound (the second half): a portal is passed over when the camera looks
-    /// along its normal — away from it — by more than this. **1.1 compares against the cosine of half the
-    /// horizontal field of view**, which is only safe while that half is no wider than 90° less half the
+    /// along its normal — away from it — by more than this. <b>1.1 compares against the cosine of half the
+    /// horizontal field of view</b>, which is only safe while that half is no wider than 90° less half the
     /// corner-to-corner angle: at 1.1's 4:3 (40° across, 46.4° to the corner) it is, and never drops a
     /// portal on the screen. Vitomir widens the view across on a wider window (48.2° at 16:9), and 1.1's
     /// bound then drops a sector seen at the screen's edge for the frames a turning camera spends
@@ -108,7 +108,7 @@ public sealed class PortalView
     int steps;
 
     /// <summary>
-    /// **Ours**: how many sectors one walk may open or re-open before it stops. A sector reached
+    /// Vitomir's own: how many sectors one walk may open or re-open before it stops. A sector reached
     /// again with a larger rectangle is walked again (as 1.1 does); this bounds a ring of portals
     /// whose rectangles keep growing by a hair.
     /// </summary>
@@ -118,13 +118,13 @@ public sealed class PortalView
     Vector3 eye;
     PortalCamera? camera;
 
-    /// <summary>How many sectors the last walk opened or re-opened (ours; at most a little over <see cref="MaxSteps"/>).</summary>
+    /// <summary>How many sectors the last walk opened or re-opened (Vitomir's own; at most a little over <see cref="MaxSteps"/>).</summary>
     public int Steps => steps;
 
     /// <summary>The sectors of the last walk, in the order they were found, with their rectangles.</summary>
     public IReadOnlyList<(int Sector, ScreenRect Rect)> Visible => visible;
 
-    /// <summary>Whether a sector was reached by the last walk.</summary>
+    /// <summary>Returns whether a sector was reached by the last walk.</summary>
     public bool Sees(int sector) => sector >= 0 && sector < slot.Length && slot[sector] >= 0;
 
     /// <summary>
@@ -149,7 +149,7 @@ public sealed class PortalView
     }
 
     /// <summary>
-    /// **The sector a walk starts from, settled** (ours): the sector search (<see cref="Collision.SectorAt"/>)
+    /// The sector a walk starts from, settled (Vitomir's own): the sector search (<see cref="Collision.SectorAt"/>)
     /// counts a point up to <see cref="Collision.Slack"/> past a sector's plane as still inside it, and
     /// tries the last frame's sector first, so an eye that has just crossed into the next sector can be
     /// answered with the one it left. The walk's own test on the eye's side of a portal has no slack,
@@ -198,11 +198,11 @@ public sealed class PortalView
     /// The walk on from <paramref name="sector"/> — each portal on the eye's side, facing the
     /// camera and on the screen within the sector's rectangle takes the walk into the sector beyond, first
     /// time or with a rectangle that grew, depth first, in the portals' order.
-    /// <para>**Ours: a stack of our own instead of the machine's.** 1.1 recurses (the walk calls itself for
+    /// <para>Vitomir's own: a stack of Vitomir's own instead of the machine's. 1.1 recurses (the walk calls itself for
     /// each sector it opens or re-opens), and so did Vitomir until then, when a play-test
     /// crashed in the third monastery level: there a ring of portals re-opens its sectors with rectangles
     /// that grow by a hair each time round, the walk ran to its <see cref="MaxSteps"/> as nested calls, and
-    /// on Windows (a 1 MB main-thread stack) that many frames of ours overflowed it. This loop walks the
+    /// on Windows (a 1 MB main-thread stack) that many frames of Vitomir's overflowed it. This loop walks the
     /// sectors in exactly the order the recursion did — each entry keeps its sector, where it is in the
     /// sector's portals and the rectangle it started from, as a call's locals did — so what is found, and
     /// in what order, is unchanged (<c>PortalWalkTests</c>).</para>
@@ -252,7 +252,7 @@ public sealed class PortalView
         }
     }
 
-    /// <summary>One sector of the walk under way: which, the next of its portals to try, and the rectangle it started with (ours).</summary>
+    /// <summary>One sector of the walk under way: which, the next of its portals to try, and the rectangle it started with (Vitomir's own).</summary>
     readonly record struct Frame(int Sector, int Next, ScreenRect Parent);
     readonly List<Frame> frames = [];
 

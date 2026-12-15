@@ -9,14 +9,14 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Ui;
 
 /// <summary>
-/// **A new multiplayer character's set-up**, in the order 1.1 does it:
+/// A new multiplayer character's set-up, in the order 1.1 does it:
 /// <list type="number">
 /// <item>a clan with the "no socials" weakness (flag 4, Nosferatu) has Appearance put to 0, base and
 /// current (stat 13);</item>
 /// <item>the first discipline of each of the clan's three groups is made, known and not yet
 /// learnt (level −1) — what the advancement screen then sells;</item>
 /// <item>a clan flagged to know every group (flag 1, the Caitiff) is given the first discipline of
-/// **every group but those flagged 0x1** — the first of each over the whole group table, in `game.ndg`'s order, the
+/// <b>every group but those flagged 0x1</b> — the first of each over the whole group table, in `game.ndg`'s order, the
 /// group's flag 1 tested (<see cref="ClanOnlyGroup"/>);</item>
 /// <item>clan 14 (Ventrue) has its base Blood Rating (stat 15) put to 0.6 (0x3f19999a), clan 7 (Giovanni) to
 /// 0.75 (0x3f400000) and the actor flag 0x800 (`THING_AF_FASTDRINKER`) — the clan's number, the record's

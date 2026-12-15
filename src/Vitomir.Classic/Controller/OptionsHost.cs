@@ -7,6 +7,7 @@ using Vitomir.Engine.Audio;
 using Vitomir.Engine.Rpg;
 using Vitomir.Engine.Ui;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Hosting;
 using Vitomir.Platform.Windowing;
 
 namespace Vitomir;
@@ -15,21 +16,22 @@ namespace Vitomir;
 /// Gives a <see cref="FrontEnd"/> its Options screen and says what each setting does here.
 /// Every setting, and when it applies:
 ///
-/// - **taken up as it moves**: brightness and both volumes;
-/// - **taken up on OK**: the video mode (the full-screen mode while full screen, the window's size while not), no blood, subtitles, the party AI's boxes (folded into the
+/// - <b>taken up as it moves</b>: brightness and both volumes;
+/// - <b>taken up on OK</b>: the video mode (the full-screen mode while full screen, the window's size while not), no blood, subtitles, the party AI's boxes (folded into the
 ///   AI flags as 1.1 does), the Fixes page's switches and the key page's keys — and mouse pitch,
 ///   camera slewing, repeat attack and the quick-slot autoload, which the game reads as it needs them;
-/// - **kept and not used**, because Vitomir has nothing they could change: the device, the speaker
+/// - <b>kept and not used</b>, because Vitomir has nothing they could change: the device, the speaker
 ///   type and the provider;
-/// - **kept and inert by decision**: the detail level and the Advanced screen — Vitomir draws 1.1
+/// - <b>kept and inert by decision</b>: the detail level and the Advanced screen — Vitomir draws 1.1
 ///   maxed out whatever they say (<c>DetailPresets.Maxed</c>). The Display screen now does not show them
-///   (<c>OptionsMenu.InertDisplayControls</c>: not drawn, not hit), so the Advanced screen is not reached from it.
+///   (<c>OptionsMenu.InertDisplayControls</c>: not drawn, not hit), so the Advanced screen is not reached from it. Where the
+///   program offers its Advanced Graphical Settings page, the Advanced Options button is shown again and opens that page.
 ///
 /// Every choice is also kept for the session (<see cref="MenuChoices"/>), so the next run keeps it.
 /// </summary>
 static class OptionsHost
 {
-    /// <summary>The one provider Vitomir's mixer is (ours: 1.1 lists what Miles finds on the machine).</summary>
+    /// <summary>The one provider Vitomir's mixer is (Vitomir's own: 1.1 lists what Miles finds on the machine).</summary>
     public const string Provider = "Vitomir software mixer";
 
     /// <summary>
@@ -44,10 +46,10 @@ static class OptionsHost
         var win = window;
         options.MusicVolume = v => sound.SetMusicVolume(v);
         options.EffectsVolume = v => sound.Mixer.SetEffectsVolume(v);
-        // The device list is the four window modes (ours): the row in use, the
+        // The device list is the four window modes (Vitomir's own): the row in use, the
         // video modes each row offers, and OK makes the row and the mode the window's at once. A
         // headless run has the one row it always had.
-        options.Devices = () => win is not null ? FullScreen.WindowModes : [$"Vitomir ({gpuDriver})"];
+        options.Devices = () => win is not null ? WindowModes.Names : [$"Vitomir ({gpuDriver})"];
         if (win is not null)
         {
             options.CurrentDevice = win.Mode;
@@ -67,7 +69,7 @@ static class OptionsHost
         {
             // Borderless is at the desktop's own size and no other: one row, so that picking a
             // mode there cannot quietly turn it into the other kind of full screen.
-            if (win is not null && win.Mode() == FullScreen.ModeBorderless && win.Desktop() is { } desk)
+            if (win is not null && win.Mode() == WindowModes.Borderless && win.Desktop() is { } desk)
                 return [new VideoMode(desk.Width, desk.Height, 32)];
             if (win is not null && win.FullModes() is { } full) return [.. full.Select(m => new VideoMode(m.Width, m.Height, 32))];
             var now = options.CurrentMode!();
@@ -79,8 +81,8 @@ static class OptionsHost
         {
             if (win is null) return true;
             int kind = win.Mode();
-            if (kind == FullScreen.ModeBorderless) return true;                     // the desktop's size: nothing to set
-            if (kind == FullScreen.ModeFull) return win.SetFullMode(mode.Width, mode.Height);
+            if (kind == WindowModes.Borderless) return true;                     // the desktop's size: nothing to set
+            if (kind == WindowModes.Full) return win.SetFullMode(mode.Width, mode.Height);
             return win.SetWindowSize(mode.Width, mode.Height);
         };
         options.Fixes.Changed += (fixes, qol) =>
@@ -96,8 +98,7 @@ static class OptionsHost
         // Streamer mode: the platform's setting, in force at once and kept in the platform's file (a replay keeps nothing).
         options.Fixes.StreamerChanged += on =>
         {
-            if (InputTape.Replaying) Vitomir.Platform.Presentation.StreamerMode.On = on;
-            else Vitomir.Platform.Presentation.StreamerMode.Set(on);
+            Vitomir.Engine.Ui.Streamer.Set(on, keep: !InputTape.Replaying);
             Console.WriteLine($"streamer: {(on ? "on" : "off")} (the Fixes page)");
         };
         options.Keys.Changed += keys =>
@@ -111,7 +112,7 @@ static class OptionsHost
         return options;
     }
 
-    /// <summary>The window sizes the Display screen offers a window beside the one in use (ours: 1.1 lists the card's modes, as a full screen's list does).</summary>
+    /// <summary>The window sizes the Display screen offers a window beside the one in use (Vitomir's own: 1.1 lists the card's modes, as a full screen's list does).</summary>
     static readonly VideoMode[] StandardModes =
     [
         new(640, 480, 32), new(800, 600, 32), new(1024, 768, 32), new(1280, 720, 32), new(1280, 1024, 32),
@@ -140,7 +141,7 @@ static class OptionsHost
 
     /// <summary>
     /// `--menu-open options` and its pages, for a headless still: the Options screen, then the
-    /// screen named on top of it. Answers false for anything else, which the caller's own list opens.
+    /// screen named on top of it. Returns false for anything else, which the caller's own list opens.
     /// </summary>
     public static bool Open(FrontEnd menus, string? what)
     {
@@ -174,7 +175,7 @@ static class OptionsHost
     /// <summary>
     /// M, or the map button: the map of the place the party is in. The chronicle's own
     /// record of where it is decides; a harness run started at a level the chronicle was not told
-    /// about is matched by the level's name instead (ours).
+    /// about is matched by the level's name instead (Vitomir's own).
     /// </summary>
     public static bool OpenMap(FrontEnd menus, Chronicle? chronicle, Vitomir.Engine.Vfs.GameFiles files, string levelName)
     {

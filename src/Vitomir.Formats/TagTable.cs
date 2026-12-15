@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// A tag's value as text and back (ours): how the recooked files (RecookText.cs) write the 32 bytes of a tag.
+// A tag's value as text and back (Vitomir's own): how the recooked files (RecookText.cs) write the 32 bytes of a tag.
 using System.Buffers.Binary;
 using System.Globalization;
 using System.Numerics;
@@ -15,7 +15,7 @@ public enum TagKind
     Float,
     Int,
     UInt,
-    /// <summary>Three floats (a position, an angle triple, a colour).</summary>
+    /// <summary>Three floats (a position, an angle triple, a color).</summary>
     Vector,
     /// <summary>A whole number, one of a list's named values.</summary>
     Enum,
@@ -27,7 +27,7 @@ public enum TagKind
 public sealed record TagDef(uint Id, string Name, TagKind Kind, string? List);
 
 /// <summary>
-/// **The engine's tags by name** (ours, for the recooked files): each tag's number, name and type, and the names of the values of the
+/// The engine's tags by name (Vitomir's own, for the recooked files): each tag's number, name and type, and the names of the values of the
 /// enums and flags among them. A tag's value is written by its type — a number, three numbers, a name, a value's name, flags' names
 /// separated by commas — and read back into the same bytes the engine reads. The bytes a tag's type does not read (what the original
 /// editor left after a name's end or a number's four bytes) are not kept: nothing reads them.

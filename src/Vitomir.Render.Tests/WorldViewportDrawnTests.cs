@@ -7,7 +7,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Render.Tests;
 
 /// <summary>
-/// **The world carried on down under a status bar that lies over it** (ours, `UiLayout.Overlays`,
+/// The world carried on down under a status bar that lies over it (Vitomir's own, `UiLayout.Overlays`,
 /// `FrameRenderer.WorldViewport`'s `drawn`). Fitted on a picture wider than the sheet, the bar no longer
 /// reaches the picture's sides, and the world is drawn to the bottom edge so that what shows beside the bar
 /// is world. The one thing that may not happen is the view moving: everything 1.1 draws above the bar has to

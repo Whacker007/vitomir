@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// A play-test's files written compressed (ours; about 200 MB an hour as plain text).
+// A play-test's files written compressed (Vitomir's own; about 200 MB an hour as plain text).
 // `LogFile` writes gzip when the name ends in `.gz` and plain otherwise, and reads either whatever the
 // name. What is pinned: the rule itself, the companions' names, both forms read back by the tape's and
 // the digest's own readers, a log added to under a second header, and a compressed file cut short
@@ -108,7 +108,7 @@ public sealed class LogFileTests : IDisposable
     }
 
     /// <summary>
-    /// **A crash's file.** A compressed file whose writer never closed it has no gzip trailer and may stop
+    /// A crash's file. A compressed file whose writer never closed it has no gzip trailer and may stop
     /// inside a block; it reads up to where it stops rather than throwing the play-test away.
     /// </summary>
     [Fact]

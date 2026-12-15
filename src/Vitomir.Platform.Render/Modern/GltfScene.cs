@@ -1,14 +1,15 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Modern/GltfScene.cs at b4185ef, reworked for the platform.
+// Adapted from the earlier build's modern renderer (its GltfScene.cs), reworked for the platform; the only copy since 2.0 (the tools draw with it too).
 using System.Numerics;
 using System.Runtime.InteropServices;
+using PngDecoder = Vitomir.Formats.Png.PngDecoder;
 
 namespace Vitomir.Platform.Render.Modern;
 
 /// <summary>
-/// One vertex of the modern path (ours): position, normal and tangent in the engine's world space
-/// (Z up, engine units), two texture-coordinate sets and a colour. 60 bytes.
+/// One vertex of the modern path (Vitomir's own): position, normal and tangent in the engine's world space
+/// (Z up, engine units), two texture-coordinate sets and a color. 60 bytes.
 /// </summary>
 [StructLayout(LayoutKind.Sequential)]
 internal struct ModernVertex
@@ -60,30 +61,56 @@ internal sealed class GltfMaterial
     public GltfAlphaMode AlphaMode = GltfAlphaMode.Opaque;
     public float AlphaCutoff = 0.5f;
     public bool DoubleSided;
-    /// <summary>A height map (ours: <c>extras.height</c>'s index; 1 the highest), drawn with parallax occlusion.</summary>
+    /// <summary>
+    /// <c>KHR_materials_transmission</c>'s factor: how much of the light behind the surface passes through it, 0..1,
+    /// times its map's red, tinted by the base color (glass); 0 without it. The alpha mode stays coverage, as the
+    /// extension says: a transmissive material's alpha is whether the surface is there, not how clear it is.
+    /// </summary>
+    public float Transmission;
+    /// <summary>The transmission's map: its red channel times <see cref="Transmission"/>.</summary>
+    public GltfTextureSlot TransmissionTexture = GltfTextureSlot.None;
+    /// <summary>
+    /// <c>KHR_materials_diffuse_transmission</c>'s factor (wax, thin cloth): the share of the light not
+    /// reflected by the surface's specular layer that passes through it diffusely, 0..1, times its map's alpha; 0 without it.
+    /// The surface stays opaque; light from behind it shows on it, tinted by <see cref="DiffuseTransmissionColor"/>. A glass
+    /// material's transmission overrides it, as the extension says.
+    /// </summary>
+    public float DiffuseTransmission;
+    /// <summary>The diffuse transmission's color (its color factor; 1, 1, 1 without one).</summary>
+    public Vector3 DiffuseTransmissionColor = Vector3.One;
+    /// <summary>The diffuse transmission's map: its alpha channel times <see cref="DiffuseTransmission"/>.</summary>
+    public GltfTextureSlot DiffuseTransmissionTexture = GltfTextureSlot.None;
+    /// <summary>A height map (Vitomir's own: <c>extras.height</c>'s index; 1 the highest), drawn with parallax occlusion.</summary>
     public GltfTextureSlot HeightTexture = GltfTextureSlot.None;
-    /// <summary>The metres the height map's full range spans (<c>extras.height.scale</c>; 0: none).</summary>
+    /// <summary>The meters the height map's full range spans (<c>extras.height.scale</c>; 0: none).</summary>
     public float HeightScale;
-    /// <summary>Leaves, grass and ivy (ours: <c>extras.foliage</c>): lit through, swayed by the wind.</summary>
+    /// <summary>Leaves, grass and ivy (Vitomir's own: <c>extras.foliage</c>): lit through, swayed by the wind.</summary>
     public bool Foliage;
     /// <summary>How much of the sun's light comes through the leaf, 0..1.</summary>
     public float Translucency;
-    /// <summary>How much the wind sways it, 0..1, times each vertex's sway weight (its colour's alpha, which then does not cut).</summary>
+    /// <summary>How much the wind sways it, 0..1, times each vertex's sway weight (its color's alpha, which then does not cut).</summary>
     public float Wind;
-    /// <summary>How the maps tile (ours: <c>extras.tiling</c>); null for a plain repeat.</summary>
+    /// <summary>How the maps tile (Vitomir's own: <c>extras.tiling</c>); null for a plain repeat.</summary>
     public GltfTiling? Tiling;
-    /// <summary>The material a decal lies on (ours: <c>extras.decal.on</c>), whose tiling it takes for the maps it borrows from it; null for anything else.</summary>
+    /// <summary>The material a decal lies on (Vitomir's own: <c>extras.decal.on</c>), whose tiling it takes for the maps it borrows from it; null for anything else.</summary>
     public string? DecalOn;
+
+    /// <summary>
+    /// Whether the surface is seen through: blended by its alpha (<c>BLEND</c>) or transmissive. Such a surface is drawn
+    /// after the opaque ones, farthest first, against their depth and writing none; it casts no shadow, and the light
+    /// probes are baked through it.
+    /// </summary>
+    public bool SeenThrough => AlphaMode == GltfAlphaMode.Blend || Transmission > 0f;
 
     /// <summary>The material glTF prescribes when a primitive names none: white, fully metallic factor 1 and rough.</summary>
     public static GltfMaterial Default() => new() { Name = "(default)" };
 }
 
 /// <summary>
-/// **Ours: how a material's maps tile** (<c>extras.tiling</c>):
+/// Vitomir's own: how a material's maps tile (<c>extras.tiling</c>):
 /// <c>hex</c> lays hexagonal cells over the texture coordinate set <paramref name="TexCoord"/>, each cell showing
 /// the maps read through that set at a random offset and, with <paramref name="Rotate"/>, a random rotation;
-/// <paramref name="Scale"/> is the distance between neighbouring cells' centres as a fraction of the tile.
+/// <paramref name="Scale"/> is the distance between neighboring cells' centers as a fraction of the tile.
 /// <see cref="Weights"/> is, for a decal, the height map of the surface under it, whose stones the blend follows.
 /// </summary>
 internal sealed record GltfTiling(string Mode, bool Rotate, float Scale, int TexCoord = 0)
@@ -103,12 +130,12 @@ internal sealed class GltfImage
     public int Width, Height;
     public byte[]? Rgba;
     /// <summary>
-    /// Ours: the image's PNG bytes, read from the file again at each call, when the reader was told to
+    /// Vitomir's own: the image's PNG bytes, read from the file again at each call, when the reader was told to
     /// leave images undecoded (<see cref="GltfReadOptions.DeferImages"/>; the cook, which needs one image at a
     /// time, not a town's two gigabytes of pixels at once). <see cref="Rgba"/> is then null.
     /// </summary>
     public Func<byte[]>? Encoded;
-    /// <summary>The mean of its colour in linear light, once something has worked it out (ours; the probe bake's albedo).</summary>
+    /// <summary>The mean of its color in linear light, once something has worked it out (Vitomir's own; the probe bake's albedo).</summary>
     public System.Numerics.Vector3? Mean;
     /// <summary>Whether it has pixels: decoded, or to be decoded when wanted.</summary>
     public bool Present => Rgba is not null || Encoded is not null;
@@ -118,7 +145,7 @@ internal sealed class GltfImage
 
 /// <summary>
 /// A triangle list in world space, with its material. The node transforms and the change from glTF's
-/// axes and metres to the engine's are already applied to every vertex.
+/// axes and meters to the engine's are already applied to every vertex.
 /// </summary>
 internal sealed class GltfPrimitive
 {
@@ -134,7 +161,7 @@ internal enum GltfLightType { Directional, Point, Spot }
 
 /// <summary>
 /// A <c>KHR_lights_punctual</c> light placed by its node: position in engine units, the direction it
-/// shines in (engine axes, unit length), colour, intensity as the file gives it (candela for point and
+/// shines in (engine axes, unit length), color, intensity as the file gives it (candela for point and
 /// spot lights, lux for directional ones), range in engine units (0: none given, unlimited), and a
 /// spot's inner and outer cone angles in radians.
 /// </summary>

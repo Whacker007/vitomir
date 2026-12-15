@@ -19,6 +19,7 @@ using Vitomir.Engine.Vfs;
 using Vitomir.Engine.World;
 using Vitomir.Classic;
 using Vitomir.Platform.Modules;
+using Vitomir.Platform.Net;
 
 namespace Vitomir;
 
@@ -26,13 +27,13 @@ public sealed unsafe class NetPlay : IDisposable
 {
     /// <summary>
     /// A session the front end made (the lobby's host or join) and handed to the game run it starts —
-    /// the one thing that outlives a run, because the connections must (ours).
+    /// the one thing that outlives a run, because the connections must (Vitomir's own).
     /// </summary>
     public static NetPlay? Carried { get; set; }
 
     /// <summary>
     /// Whether this run plays a network game — which puts the host's saves in the network family
-    /// (`MP<n>`, 1.1's `SaveGames\MP<n>` while a session is up).
+    /// (<c>MP&lt;n&gt;</c>, 1.1's <c>SaveGames\MP&lt;n&gt;</c> while a session is up).
     /// </summary>
     public static bool Active { get; private set; }
 
@@ -73,9 +74,9 @@ public sealed unsafe class NetPlay : IDisposable
     /// <summary>Whom an advancement opened now walks, when it is the host's walk: slot 0's character and then each player's; else null (the party's).</summary>
     public IReadOnlyList<WorldThing>? WalkParty(WorldThing asked) =>
         walking && Server is { } server && ReferenceEquals(asked, server.Slots[0]?.Avatar) ? server.Texts.WalkList() : null;
-    /// <summary>`--st [boxes]`: take the Storyteller's seat at once with these panes up, for a headless still (ours).</summary>
+    /// <summary>`--st [boxes]`: take the Storyteller's seat at once with these panes up, for a headless still (Vitomir's own).</summary>
     public string? StoryShot { get; set; }
-    /// <summary>A line to say as soon as the game is joined (`--net-say`, for a headless test; ours).</summary>
+    /// <summary>A line to say as soon as the game is joined (`--net-say`, for a headless test; Vitomir's own).</summary>
     public string? SayOnJoin { get; set; }
     /// <summary>Why the session could not start, in the string table's words.</summary>
     public string? Failed { get; private set; }
@@ -193,7 +194,7 @@ public sealed unsafe class NetPlay : IDisposable
             Template = Arg("--player-template") ?? "MP_Christof_DA",
         };
         // A character kept under that name comes as it was left — its sheet, disciplines and pack
-        // (ours: the front end's character select is 1.1's only way in); `--player-template` still
+        // (Vitomir's own: the front end's character select is 1.1's only way in); `--player-template` still
         // picks the model.
         if (new Crypt(InputTape.CryptRead(CryptFolder, me.Name)).All().FirstOrDefault(c => c.Name.Equals(me.Name, StringComparison.OrdinalIgnoreCase)) is { } kept)   // a tape's
         {
@@ -213,9 +214,9 @@ public sealed unsafe class NetPlay : IDisposable
                     return new NetPlay { Me = me, Settings = new GameSettings(), Failed = why };
                 settings = Engine.Net.NetSaves.Settings(settings, saved, start);
             }
-            int port = int.TryParse(Arg("--host"), out var p) ? p : int.TryParse(Arg("--port"), out var p2) ? p2 : NetPeer.DefaultPort;
-            NetPeer hostPeer;
-            try { hostPeer = new NetPeer(port); }
+            int port = int.TryParse(Arg("--host"), out var p) ? p : int.TryParse(Arg("--port"), out var p2) ? p2 : NetLimits.DefaultPort;
+            INetPeer hostPeer;
+            try { hostPeer = NetTape.Peer(port); }
             catch (PortTakenException taken)
             {
                 // One plain line, in the log as on the console, and the run ends (2) instead of throwing.
@@ -226,14 +227,14 @@ public sealed unsafe class NetPlay : IDisposable
             Console.WriteLine($"net: this host: {server.Identity}");
             server.Log += Console.WriteLine;
             server.Start();
-            if (!args.Contains("--no-upnp")) _ = Connectors.Current.Offer(server.Peer.Port, Console.WriteLine);   // the router asked (the connector seam)
+            if (!args.Contains("--no-upnp")) _ = NetTape.Network.Connector.Offer(server.Peer.Port, Console.WriteLine);   // the router asked (the connector seam)
             Console.WriteLine($"net: hosting \"{settings.Name}\" on UDP {server.Peer.Port} — {settings.Chronicle} at {settings.Level}");
             return new NetPlay { Me = me, Settings = settings, Server = server };
         }
-        Vitomir.Platform.Presentation.StreamerMode.Hide(Arg("--join"));   // the host's name as given is hidden on a stream, as an address is
-        var address = Connectors.Current.Find(Arg("--join") ?? "");
+        Vitomir.Engine.Ui.Streamer.Hide(Arg("--join"));   // the host's name as given is hidden on a stream, as an address is
+        var address = NetTape.Network.Connector.Find(Arg("--join") ?? "");
         if (address is null) return new NetPlay { Me = me, Settings = new GameSettings(), Failed = "--join wants host[:port]" };
-        var client = new GameClient(new NetPeer(0), address, me, Arg("--password") ?? "") { Find = strings.Find, Identity = NetIdentity.Of(files) };
+        var client = new GameClient(NetTape.Peer(), address, me, Arg("--password") ?? "") { Find = strings.Find, Identity = NetIdentity.Of(files) };
         Console.WriteLine($"net: this machine: {client.Identity}");
         client.Log += Console.WriteLine;
         Console.WriteLine($"net: {me.Name} ({me.Template}) joining {address}");
@@ -422,7 +423,7 @@ public sealed unsafe class NetPlay : IDisposable
     /// <summary>
     /// This machine's character written back to its file as it now stands — stats, experience,
     /// disciplines and pack (as 1.1 does, after every advancement and when the player leaves).
-    /// **Not built** of the leave's first steps: the revive, clearing the effects
+    /// <b>Not built</b> of the leave's first steps: the revive, clearing the effects
     /// and putting the hand's item away.
     /// </summary>
     public void Keep(string why)
@@ -480,7 +481,7 @@ public sealed unsafe class NetPlay : IDisposable
             switch (e.Kind)
             {
                 case LoopInputKind.KeyDown:
-                    // Ctrl+V and Ctrl+C, ours and always on (Engine.Ui.TypedLine).
+                    // Ctrl+V and Ctrl+C, Vitomir's and always on (Engine.Ui.TypedLine).
                     if (ClipboardKeys.Is(e, LoopKey.V)) Typing = TypedLine.Paste(Typing, ClipboardKeys.Clip(), NetChat.MaxLength);
                     else if (ClipboardKeys.Is(e, LoopKey.C)) ClipboardKeys.Copy(TypedLine.Copied(Typing, TypedLine.Newest(session?.Messages)));
                     else if (e.Key is LoopKey.Return or LoopKey.KeypadEnter) { Send(Typing); StopTyping(host); }
@@ -489,8 +490,7 @@ public sealed unsafe class NetPlay : IDisposable
                     return true;
                 case LoopInputKind.KeyUp:
                     return true;
-                case LoopInputKind.Text when openedByKey is { } key
-                                                           && e.Text is ";" or ":" or "/" && key.Length > 0:
+                case LoopInputKind.Text when openedByKey is not null && openerTypes && e.Text.Length == 1:
                     openedByKey = null;                      // ours: the opening key's own character is not typed twice
                     return true;
                 case LoopInputKind.Text:
@@ -508,14 +508,19 @@ public sealed unsafe class NetPlay : IDisposable
             Engine.Audio.Noise.Ui(place, ChatKeys.Sound);                            // interface sound 0
             StartTyping(host, opening);
             openedByKey = opening;
+            openerTypes = e.Key is >= 32 and < 127;                                  // a printable key's own text follows it
             return true;
         }
-        // The host's \ and. (Engine.Net.SeatKeys): the sound, then the seat's.
+        // The host's \ and ., and in the seat its A, O, V, L, S and P (Engine.Net.SeatKeys): the sound, then the seat's.
         if (e.Kind == LoopInputKind.KeyDown && !e.Repeat && Story is { } seat
-            && SeatKeys.Read(Server is not null, Busy?.Invoke() != true) && SeatKeyOf(e) is var sk and not SeatKey.None)
+            && SeatKeys.Read(Server is not null, Busy?.Invoke() != true) && SeatKeyOf(e) is var sk and not SeatKey.None
+            && SeatKeys.Sounds(sk, seat.On))
         {
             Engine.Audio.Noise.Ui(place, SeatKeys.Sound);                            // interface sound 0
             seat.Key(sk);
+            // The seat's six are the seat's alone: 1.1's stance keys (A among them) are not read in a network game, so the
+            // press goes no further (Vitomir's own, the same end: Vitomir's stance keys are not gated on the network).
+            if (SeatKeys.SeatOnly(sk)) return true;
         }
         if (e.Kind == LoopInputKind.ButtonDown && e.Code == LoopButton.Left && pass?.Edit is { } edit)
         {
@@ -525,19 +530,27 @@ public sealed unsafe class NetPlay : IDisposable
         return false;
     }
 
-    /// <summary>Which of 1.1's chat keys a press is (DirectInput's scan codes, so SDL's physical keys).</summary>
-    static ChatKey ChatKeyOf(in LoopInput e) =>
-        ChatKeys.Of(enter: e.Code == LoopScancode.Return,
-                    semicolon: e.Code == LoopScancode.Semicolon,
-                    slash: e.Code == LoopScancode.Slash,
-                    shift: (e.Mods & LoopMods.Shift) != 0);
+    /// <summary>
+    /// Which of the chat's keys a press is: the command the binding layer named it (<c>KeyInput.Command</c>:
+    /// <c>KeyCommand.Chat</c>, <c>KeyCommand.ChatEmote</c>, <c>KeyCommand.ChatWhisper</c>, on 1.1's Enter, Shift + ; and / unless
+    /// moved).
+    /// </summary>
+    static ChatKey ChatKeyOf(in LoopInput e) => e.Kind == LoopInputKind.KeyDown ? ChatKeys.Of(KeyInput.Command) : ChatKey.None;
 
-    /// <summary>Which of the host's keys a press is (`DIK_BACKSLASH`, `DIK_PERIOD` — SDL's physical keys).</summary>
-    static SeatKey SeatKeyOf(in LoopInput e) =>
-        SeatKeys.Of(backslash: e.Code == LoopScancode.Backslash, period: e.Code == LoopScancode.Period);
+    /// <summary>
+    /// Which of the host's keys a press is: the command it was named (<c>KeyCommand.StorySeat</c>, <c>KeyCommand.StoryHome</c>,
+    /// and in the seat <c>KeyCommand.StoryActors</c>, <c>KeyCommand.StoryObjects</c>, <c>KeyCommand.StoryControls</c>,
+    /// <c>KeyCommand.StoryLocations</c>, <c>KeyCommand.StoryScenes</c>, <c>KeyCommand.StoryPossess</c>).
+    /// </summary>
+    static SeatKey SeatKeyOf(in LoopInput e) => e.Kind == LoopInputKind.KeyDown ? SeatKeys.Of(KeyInput.Command) : SeatKey.None;
 
-    /// <summary>What a key opened the line with, until the next key: its own character, should it still come as text, is dropped (ours).</summary>
+    /// <summary>
+    /// What a key opened the line with, until the next key: its own character, should it still come as text, is dropped (Vitomir's own) —
+    /// whatever the character, since a chat key moved to a letter types that letter (<see cref="openerTypes"/>).
+    /// </summary>
     string? openedByKey;
+    /// <summary>Whether the key that opened the line types a character of its own (Enter types none): the one character that comes next is that.</summary>
+    bool openerTypes;
 
     void StartTyping(IClassicHost host, string opening = "")
     {
@@ -557,7 +570,7 @@ public sealed unsafe class NetPlay : IDisposable
         if (line.Length == 0) return;
         if (line[0] == '*') { session?.Messages.Add($"console: {line[1..]} (the console is not built)"); return; }
         if (Story?.Command(line) is { } answer) { Console.WriteLine(answer); session?.Messages.Add(answer.Trim()); return; }
-        // The tester's log bundle (item 6, ours): /bundle on the chat line, a host's or a player's; the line says where it is.
+        // The tester's log bundle (Vitomir's own): /bundle on the chat line, a host's or a player's; the line says where it is.
         if (line.Trim().Equals("/bundle", StringComparison.OrdinalIgnoreCase))
         {
             string made = Engine.Net.LogBundle.MakeHere(Server?.Identity ?? Client?.Identity);
@@ -573,7 +586,7 @@ public sealed unsafe class NetPlay : IDisposable
     // ---- the multiplayer escape menu (`escapeMenuMP`) --------------------------------------------
 
     /// <summary>
-    /// Its five buttons (`NetEscape`): Resume, Options (the Options screen, not paused), Quit (leaves the game), Save — greyed on a
+    /// Its five buttons (`NetEscape`): Resume, Options (the Options screen, not paused), Quit (leaves the game), Save — grayed on a
     /// player's machine, the host's to use — and Revive, for the dead (1.1's message 0x49).
     /// </summary>
     bool EscapeClick(MenuPane pane, Formats.NuiElement button) =>
@@ -586,7 +599,7 @@ public sealed unsafe class NetPlay : IDisposable
         return true;
     }
 
-    /// <summary>The greys the escape menu shows: Save on a player's machine, Revive unless dead.</summary>
+    /// <summary>The grays the escape menu shows: Save on a player's machine, Revive unless dead.</summary>
     public void EscapeShown(WorldThing? me)
     {
         if (menus is null) return;

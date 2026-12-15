@@ -14,7 +14,7 @@ namespace Vitomir.Engine.Tests;
 /// discipline ladder that can be checked without a discipline layer.
 ///
 /// The chooser is the half that is real, so it is the half worth testing hardest: it works off the
-/// **effects** an item carries rather than the item's type, which means a test has to build items
+/// <b>effects</b> an item carries rather than the item's type, which means a test has to build items
 /// the way the game's own templates do.
 /// </summary>
 public class CastingTests
@@ -104,7 +104,7 @@ public class CastingTests
     }
 
     /// <summary>
-    /// The chooser asks what an effect's **kind and stat** are and never what its sign is, so
+    /// The chooser asks what an effect's <b>kind and stat</b> are and never what its sign is, so
     /// `ef_decreaseblood` — an item that drains you — is as good a candidate as `ef_increaseblood`
     /// when a character decides it is short of blood. The original's, and pinned here so nobody
     /// "fixes" it by accident.
@@ -141,7 +141,7 @@ public class CastingTests
     /// <summary>
     /// A quick-slot item is entered in the candidate list five times instead of once, for a
     /// player-type character only. With one of each in the pack, the quick one wins five draws in
-    /// six — and because the winner is picked by the **clock** rather than by a random number, the
+    /// six — and because the winner is picked by the <b>clock</b> rather than by a random number, the
     /// six draws are exactly reproducible.
     /// </summary>
     [Fact]
@@ -258,7 +258,7 @@ public class CastingTests
 
     /// <summary>
     /// A weapon or a scroll is "used" by going to the hand: no charge, no effects — but only a
-    /// **thrown** weapon: a sword is wearable, and a wearable item that is not
+    /// <b>thrown</b> weapon: a sword is wearable, and a wearable item that is not
     /// thrown is never used at all, silently (`RpgGapTests` has the rest).
     /// </summary>
     [Fact]
@@ -302,7 +302,7 @@ public class CastingTests
     }
 
     /// <summary>
-    /// An item's restrictions bind a **player-type** character only (the use test returns true
+    /// An item's restrictions bind a <b>player-type</b> character only (the use test returns true
     /// immediately for anything else), so a guard can use what a party member cannot.
     /// </summary>
     [Fact]
@@ -368,7 +368,7 @@ public class CastingTests
     }
 
     /// <summary>
-    /// The discipline chooser asks `game.ndd` for a **category**, and the category is that file's own
+    /// The discipline chooser asks `game.ndd` for a <b>category</b>, and the category is that file's own
     /// `type` column — so which discipline answers a rung is data, not code. Three disciplines, three
     /// rungs, one each.
     /// </summary>
@@ -393,7 +393,7 @@ public class CastingTests
     }
 
     /// <summary>
-    /// The damage rung asks for **10 and means "anything above 9"**, and the table's header reserves
+    /// The damage rung asks for <b>10 and means "anything above 9"</b>, and the table's header reserves
     /// 7, 8 and 9 — so the band is exactly DAMAGE, MIND and FRENZY. The consequence is worth having
     /// a test for: a character whose only offensive power is Mesmerize will have it cast at it by the
     /// *damage* rung, and a buff rung will not touch it.
@@ -501,7 +501,7 @@ public class CastingTests
     }
 
     /// <summary>
-    /// `maxDist` is the AI's reach, and it is checked against the **target** rather than against
+    /// `maxDist` is the AI's reach, and it is checked against the <b>target</b> rather than against
     /// anything the caster is doing — so Fireball (1000) drops out of the pool at 1500 away while
     /// Celerity (9999, cast on yourself) never does.
     /// </summary>
@@ -529,7 +529,7 @@ public class CastingTests
     /// <summary>
     /// The manual's *"the Disciplines you place in the Quick Use Slots are more likely to be used by
     /// the AI than any other powers"*, as the number it actually is: a quick-slot discipline goes
-    /// into the pool **five times**, for a player-type character only, and the winner comes off the
+    /// into the pool <b>five times</b>, for a player-type character only, and the winner comes off the
     /// clock — so six consecutive milliseconds take each entry exactly once.
     /// </summary>
     [Fact]
@@ -584,7 +584,7 @@ public class CastingTests
     }
 
     /// <summary>
-    /// The item rungs live **inside** the discipline ladder, which is the gate worth pinning: the
+    /// The item rungs live <b>inside</b> the discipline ladder, which is the gate worth pinning: the
     /// ladder returns before it looks at anything when a character has neither a discipline nor an
     /// inventory, so a character with vials and no disciplines never drinks one. The engine's own
     /// discipline-list test, and it means teaching a companion one useless power turns its item use on.

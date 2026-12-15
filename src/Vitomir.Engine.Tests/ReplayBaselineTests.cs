@@ -9,8 +9,8 @@ using Vitomir.Engine.Vfs;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The recorded runs, replayed and checked** (the replay harness before any
-/// restructuring or threading; ours; <c>--replay</c> and <c>--replay-check</c></i>).
+/// <b>The recorded runs, replayed and checked</b> (the replay harness before any
+/// restructuring or threading; Vitomir's own; <c>--replay</c> and <c>--replay-check</c>).
 /// <c>Replays/</c> holds sixteen short runs recorded with <c>vitomir --record</c>, each a tape of inputs and
 /// names only and the digest of the simulation at every frame the
 /// recording took (<see cref="SimDigest"/>). Each is replayed with <c>--replay-check</c>, which stops at the
@@ -24,7 +24,7 @@ namespace Vitomir.Engine.Tests;
 /// game; about eight minutes on a machine with no graphics card): <c>VITOMIR_NO_REPLAYS=1</c> leaves them out
 /// of a quick run, never a final one.
 /// <para>
-/// **What each run is for**, so that a system's change shows in a run made to exercise it (each one's launch
+/// <b>What each run is for</b>, so that a system's change shows in a run made to exercise it (each one's launch
 /// and what was seen in it):
 /// </para>
 /// <list type="bullet">
@@ -46,7 +46,7 @@ namespace Vitomir.Engine.Tests;
 /// <item><c>chantry-disciplines</c>: the Tremere chantry's scripted entrance (a line and the cutscene camera),
 /// then Fortitude, a Fireball, Fire Storm and Shape of the Beast cast by the player with the blood spent,
 /// the wolf's bites, and the Tremere's own Fireballs, Feed and Ignore the Searing Flame.</item>
-/// <item><c>arc3-hammer-fixes</c>: **not a faithful run** — six Fixes on. The hoppers again: a run on the driving
+/// <item><c>arc3-hammer-fixes</c>: <b>not a faithful run</b> — six Fixes on. The hoppers again: a run on the driving
 /// keys into a wall (<c>bodycollision</c> keeps the body off it), the Berserker war hammer taken off and put
 /// on by <c>quickequip</c>, Fortitude, and the hammer's blows: with <c>berserker</c> its frenzy takes hold,
 /// where 1.1's script throws, until Christof frenzies and takes no more clicks.</item>
@@ -66,9 +66,16 @@ namespace Vitomir.Engine.Tests;
 /// pulled out.</item>
 /// <item><c>blastwall-grenade</c>: the <c>blastwall</c> scenario: a grenade thrown at the soldier in sight, the
 /// one behind the wall unhurt.</item>
-/// <item><c>gunrange-fixes</c>: **not a faithful run** — six Fixes on. A held soldier at the very edge of a
+/// <item><c>gunrange-fixes</c>: <b>not a faithful run</b> — six Fixes on. A held soldier at the very edge of a
 /// pistol's reach: with <c>gunreach</c> the shots land, with <c>wakeonhit</c> he is let go and comes, and with
 /// <c>shapetorch</c> Christof takes the wolf's shape with a torch in his hand and bites him.</item>
+/// <item><c>title-new-game</c>: the title screen and the main menu as 1.1 has them (1.1's pictured words, its stretch): Single
+/// Player, New Game. The record of 1.1's own menus.</item>
+/// <item><c>menu-walk</c>: the menus as Vitomir has them (2.0: its lettering, the 16:9 stretch at 1280x720), recorded by the platform's
+/// program, kept beside <c>title-new-game</c> rather than in its place (Q376: the old run the record of how 1.1's menus
+/// worked, this one of Vitomir's, rebased with a note whenever the menus change on purpose): the main menu's Options, the Keys page and
+/// Cancel, the Fixes page and Cancel, Display, Advanced Options and Advanced Graphical Settings (its Anisotropic Filtering list opened
+/// by the keys, 4x chosen, OK), Display's Cancel, Done.</item>
 /// </list>
 /// </summary>
 public class ReplayBaselineTests
@@ -76,7 +83,7 @@ public class ReplayBaselineTests
     static readonly string Here = AppContext.BaseDirectory;
 
     /// <summary>
-    /// **The program a tape is played by**: the platform's, <c>vitomir-platform --game classic --developer</c>, built
+    /// The program a tape is played by: the platform's, <c>vitomir-platform --game classic --developer</c>, built
     /// beside this test project's build (<c>src/Vitomir.Platform.Host/bin/&lt;config&gt;/&lt;tfm&gt;/</c>, its modules laid out beside it).
     /// Earlier, the tapes were played by <c>vitomir.exe</c>; the program and its tools answer the tapes through the same frame.
     /// </summary>
@@ -212,27 +219,13 @@ public class ReplayBaselineTests
         File.ReadLines(digest).Take(4).Select(l => l.Split("recorded on ")).FirstOrDefault(p => p.Length == 2)?[1].Trim();
 
     internal static string Checked(string output) =>
-        string.Join('\n', output.Split('\n').Where(l => l.StartsWith("replay", StringComparison.Ordinal)));
+        string.Join('\n', output.Split('\n').Where(l => l.StartsWith("replay", StringComparison.Ordinal) || l.StartsWith("world-check", StringComparison.Ordinal)));
 
-    [Theory]
-    [InlineData("mon1-opening.tape")]
-    [InlineData("arc3-fight.tape")]
-    [InlineData("new-game.tape")]
-    [InlineData("net-host.tape")]
-    [InlineData("net-player.tape")]
-    [InlineData("vienna-party.tape")]
-    [InlineData("london-guns.tape")]
-    [InlineData("newyork-warehouse.tape")]
-    [InlineData("chantry-disciplines.tape")]
-    [InlineData("arc3-hammer-fixes.tape")]
-    [InlineData("monastery-bow.tape")]
-    [InlineData("club-feed.tape")]
-    [InlineData("smithy-shop-travel.tape")]
-    [InlineData("convent-morning.tape")]
-    [InlineData("inn-inventory.tape")]
-    [InlineData("gunrange-fixes.tape")]
-    [InlineData("title-new-game.tape")]          // begun at the title screen, as a player's are
-    public void A_recorded_run_replays_to_the_same_simulation_every_frame(string name)
+    /// <summary>
+    /// A recorded run replays to the same simulation every frame: the check each tape's own class makes
+    /// (<see cref="BaselineTape"/>). One class each, so the tapes replay side by side rather than one after another.
+    /// </summary>
+    internal static void Replays(string name)
     {
         var (app, game) = Needs();
         var tape = Copy(name);
@@ -242,6 +235,8 @@ public class ReplayBaselineTests
             {
                 var (code, output) = Run(app, game, "--replay-check", tape);
                 Assert.True(code == 0 && output.Contains("replay-check: the same"), Checked(output));
+                // Every frame of a game (PlatformWorld); a walk through the menus alone has no world to check (menu-walk).
+                if (!MenusOnly(tape)) Assert.Contains("world-check: every thing an entity at each of", output);
                 return;
             }
             // Another platform's digest: the replay against itself. Twice replayed, the same every frame.
@@ -249,6 +244,9 @@ public class ReplayBaselineTests
             // were made would be minutes of the test run for nothing.
             var (c1, o1) = Run(app, game, "--replay", tape, "--replay-fast", "--mute", "--no-log-file");
             Assert.True(c1 == 0, Checked(o1));
+            // Every thing of every loaded place an entity of the game's platform world, every frame (PlatformWorld); none on a walk
+            // through the menus alone.
+            if (!MenusOnly(tape)) Assert.Contains("world-check: every thing an entity at each of", o1);
             File.Move(tape + ".replay.digest", tape + ".first.digest");
             var (c2, o2) = Run(app, game, "--replay", tape, "--replay-fast", "--mute", "--no-log-file");
             Assert.True(c2 == 0, Checked(o2));
@@ -259,6 +257,11 @@ public class ReplayBaselineTests
         }
         finally { Directory.Delete(Path.GetDirectoryName(tape)!, recursive: true); }
     }
+
+    /// <summary>Returns whether no game ran on a tape: its recorded digest has the menus' steps alone (the <c>m</c> lines), no frame of a game.</summary>
+    static bool MenusOnly(string tape) =>
+        File.ReadLines(tape + ".digest").All(l => l.Length == 0 || l.StartsWith('#') || l.StartsWith("vitomir-digest", StringComparison.Ordinal)
+                                                 || l.StartsWith("m ", StringComparison.Ordinal));
 
     /// <summary>
     /// This machine's digest of the untouched run, where the tape's was recorded on another platform — or the
@@ -325,7 +328,7 @@ public class ReplayBaselineTests
     }
 
     /// <summary>
-    /// **A recording begun at the title screen**, as a player's are, replayed the way <c>--replay-folder</c>
+    /// A recording begun at the title screen, as a player's are, replayed the way <c>--replay-folder</c>
     /// replays it: not watched, in a small window at a slot of its own, the opening films and the new game's film
     /// skipped (they played when it was made: `title-new-game` was recorded with stand-in films in the install). In
     /// Once the window's switches were left in the replay's launch, read as a start, and every such replay skipped the
@@ -351,7 +354,7 @@ public class ReplayBaselineTests
     }
 
     /// <summary>
-    /// **A tape of the menus only says so** (ours). A run that sat at the title screen and quit: its
+    /// A tape of the menus only says so (Vitomir's own). A run that sat at the title screen and quit: its
     /// check said "the same — 0 frames agreed", which reads as a check that found nothing wrong rather than one that
     /// had nothing to compare. Recorded here at the title screen (<c>--menu</c>), the films skipped, for forty frames, with the
     /// settings kept in the tape's own folder (<c>VITOMIR_USERDATA</c>) so the player's are never written.
@@ -381,10 +384,10 @@ public class ReplayBaselineTests
     }
 
     /// <summary>
-    /// **A walk through the menus is checked step by step** (ours, <c>MenuTrail</c>): until then a tape of the
+    /// A walk through the menus is checked step by step (Vitomir's own, <c>MenuTrail</c>): until then a tape of the
     /// menus alone compared nothing; now its digest keeps each step (a screen shown or put away, a button clicked) and
     /// the check compares them, and the next batches move 1.1's menus' buttons about. Recorded here at 640 x 480, in
-    /// our lettering: the Options screen, the Fixes page and back, the Gameplay screen and back, done. Then the
+    /// Vitomir's lettering: the Options screen, the Fixes page and back, the Gameplay screen and back, done. Then the
     /// recording's digest is changed to say the Controls button was clicked where the Gameplay one was, and the check
     /// finds it at that step.
     /// </summary>

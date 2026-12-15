@@ -15,8 +15,8 @@ namespace Vitomir.Render.Tests;
 ///
 /// The bug this file exists for is worth recording in full, because it is the mirror image of the
 /// usual one. A zero-byte GPU buffer is illegal — D3D12 answers <c>0x80070057</c> and the Vulkan
-/// spec forbids it — but SwiftShader, which is the device these tests run on in the cloud, hands
-/// one back without complaint. So the cloud run was green and the same two tests threw on the first
+/// spec forbids it — but SwiftShader, which is the device these tests ran on under Linux, hands
+/// one back without complaint. So the Linux run was green and the same two tests threw on the first
 /// machine with a real driver. The platform difference did not invent a false failure; it *hid* a
 /// real one. Hence these, which assert the contract rather than the picture, and so hold on any
 /// device: an empty span yields no buffer, and a renderer with no buffer draws nothing quietly.

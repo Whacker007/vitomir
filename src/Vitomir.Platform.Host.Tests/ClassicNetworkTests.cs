@@ -8,7 +8,7 @@ using Vitomir.Platform.Assets;
 namespace Vitomir.Platform.Host.Tests;
 
 /// <summary>
-/// **The network game under the platform's program** (running it on one laptop):
+/// The network game under the platform's program (running it on one laptop):
 /// real processes talking over loopback, each with a temporary
 /// <c>VITOMIR_USERDATA</c> and each ending by itself (<c>--settle</c>, <c>--frames</c> or the host's console's <c>/quit</c>), so a run
 /// on a Windows PC ends whatever the desktop's size (the windows are given <c>--size</c> and nothing clicks by place). They need the
@@ -72,7 +72,7 @@ public sealed class ClassicNetworkTests
         /// <summary>Everything it has said so far, one line a line.</summary>
         public string Output { get { lock (lines) return string.Join('\n', lines); } }
 
-        /// <summary>Whether it has said a line holding <paramref name="text"/>.</summary>
+        /// <summary>Returns whether it has said a line holding <paramref name="text"/>.</summary>
         public bool Said(string text) { lock (lines) return lines.Any(l => l.Contains(text, StringComparison.Ordinal)); }
 
         /// <summary>Waits up to <paramref name="seconds"/> for a line holding <paramref name="text"/>; false when it did not come (or the process ended first).</summary>
@@ -118,8 +118,8 @@ public sealed class ClassicNetworkTests
         ["--join", $"127.0.0.1:{port}", "--name", name, "--player-template", "MP_Erik", "--size", "640x360", "--frames", $"{frames}"];
 
     /// <summary>
-    /// **A headless host and a windowed player, both through <c>vitomir-platform --game classic --developer</c>, and the host moving
-    /// her.** Proves: the headless host (<c>--headless-server</c>) is the program's run a frame at a time on a host that opens no
+    /// A headless host and a windowed player, both through <c>vitomir-platform --game classic --developer</c>, and the host moving
+    /// her. Proves: the headless host (<c>--headless-server</c>) is the program's run a frame at a time on a host that opens no
     /// window, its console read between frames (<c>/jump</c>, <c>/players</c>, <c>/quit</c> end it by itself); the player joins, is let
     /// in and plays in the platform's window; the host's <c>/jump</c> sends her alone to another place of the chronicle and her
     /// machine follows — her run ends and the next loads the new place with the session carried (the frame's <c>Restart</c>), the
@@ -174,7 +174,7 @@ public sealed class ClassicNetworkTests
     }
 
     /// <summary>
-    /// **A join compares the rules modules' interface bindings**: a host and a player with the same module's files, its vault button
+    /// A join compares the rules modules' interface bindings: a host and a player with the same module's files, its vault button
     /// bound to the vault at the host and to the advancement screen at the player, refused, naming the module; the same bindings at
     /// both, let in.
     /// </summary>
@@ -215,7 +215,7 @@ public sealed class ClassicNetworkTests
     }
 
     /// <summary>
-    /// **A windowed player walks by the keys against a headless host**, both through the platform's program: the join, the
+    /// A windowed player walks by the keys against a headless host, both through the platform's program: the join, the
     /// welcome (her character's clothes, <c>wears nothing</c>), the game, his keyboard walk predicted on his machine and borne out by
     /// the host's snapshots, and the leaving, each process ending by itself. (Earlier this ran each way between the platform and
     /// the old program, proving the wire the same under both; the old program is retired.)
@@ -249,7 +249,7 @@ public sealed class ClassicNetworkTests
     }
 
     /// <summary>
-    /// **The Storyteller looks into a place with a player in it** (<c>--moderated</c>):
+    /// The Storyteller looks into a place with a player in it (<c>--moderated</c>):
     /// a playing host in the platform's window (<c>--host</c>) and a player (the bot, <c>--net-bot</c>, on the platform's windowless
     /// host) in the inn. The host's chat line — opened with 1.1's Enter after the intro's OK, in a window of a given size — sends the
     /// player alone to Temesvar (<c>/jump</c>; her machine follows, loading it) and carries a townsman there as the Storyteller
@@ -292,7 +292,7 @@ public sealed class ClassicNetworkTests
     }
 
     /// <summary>
-    /// **The Storyteller's carried body is in hand in its new place**, through
+    /// The Storyteller's carried body is in hand in its new place, through
     /// the platform's program: a moderated playing host in a window of a given size carries the inn's drunk to Temesvar (<c>/carry</c> on the
     /// chat line: target, Possess, Jump to Location). Proves what earlier builds did not do: the body is still possessed there (no
     /// "not in hand"), a click on the street walks it there (the walk's line, whose order puts the ring), the keys' push drives it
@@ -336,7 +336,7 @@ public sealed class ClassicNetworkTests
                             $"the still at {x},{y} looks like the street {side} pixels beside it: {string.Join(',', body)} against {string.Join(',', Patch(still!, w, x + side, y))}");
             // The drive moved the body, and the camera with it: the world's rows of the last two stills are not the same picture.
             // The bar is 0.5 a channel: the same 90 frames with no drive differ by about 0.08 (the street's own flicker and passers-by),
-            // a drive by about 5 in the cloud and about 2 on a Windows PC (the game steps by wall time, so a faster PC drives less
+            // a drive by about 5 on a slow Linux run and about 2 on a Windows PC (the game steps by wall time, so a faster PC drives less
             // far in 90 frames; 2.0 failed there at 1.94).
             var before = Vitomir.Platform.Render.Png.Read(b, out _, out _)!;
             var after = Vitomir.Platform.Render.Png.Read(c, out _, out _)!;
@@ -348,7 +348,7 @@ public sealed class ClassicNetworkTests
     }
 
     /// <summary>
-    /// **A dedicated host's switches are a player's, and the password is written nowhere**. The
+    /// <b>A dedicated host's switches are a player's, and the password is written nowhere</b>. The
     /// dedicated host — <c>--headless-server</c>, <c>--port</c>, <c>--no-upnp</c>, <c>--mp-chronicle</c>, <c>--moderated</c>,
     /// <c>--no-auto-st</c>, <c>--game-name</c>, <c>--password</c>, <c>--max-players</c> — starts under the platform's program
     /// <b>without</b> <c>--developer</c>; a player (behind <c>--developer</c>: its
@@ -411,7 +411,7 @@ public sealed class ClassicNetworkTests
                                    .Select(Text));
 
     /// <summary>
-    /// **A host whose port another program holds** (a second host while the first still ran died with an unhandled
+    /// A host whose port another program holds (a second host while the first still ran died with an unhandled
     /// <c>SocketException (10013)</c>): a dedicated host and a playing one, through the platform's program, say so in one plain line — the port,
     /// that another program holds it, <c>--port</c> — on the console and in the game's log, and end by themselves with 2.
     /// </summary>

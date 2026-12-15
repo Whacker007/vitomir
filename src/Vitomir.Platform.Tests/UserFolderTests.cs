@@ -6,10 +6,10 @@ using Vitomir.Platform.Setup;
 namespace Vitomir.Platform.Tests;
 
 /// <summary>
-/// **The user folder**: <c>vitomir.ini</c>'s forms (none, empty, an empty <c>user</c>, a whole path, a relative one inside the Vitomir
+/// The user folder: <c>vitomir.ini</c>'s forms (none, empty, an empty <c>user</c>, a whole path, a relative one inside the Vitomir
 /// folder, environment variables, quotes, every bad line), the precedence (<c>VITOMIR_USERDATA</c>, then the ini, then the usual place),
 /// the top of the Vitomir folder from <c>bin</c>; the readiness check's every item failing and passing; the first start's choices; the
-/// in-use lock; and the move (done and checked, the old folder kept or removed, cancelled, failed in the middle and carried on, each
+/// in-use lock; and the move (done and checked, the old folder kept or removed, canceled, failed in the middle and carried on, each
 /// refusal).
 /// </summary>
 public sealed class UserFolderTests : IDisposable
@@ -292,7 +292,7 @@ public sealed class UserFolderTests : IDisposable
         var marker = new ImportedMarker { Manifest = "vtmr-1.1-data", ManifestVersion = 1, Store = "GOG", Files = 3133, Bytes = 1_258_199_186 };
         var damaged = Readiness.GameFiles(new ImportedState("x", marker, ["Levels.nob: missing"], []), null);
         Assert.Equal(ReadyState.Failed, damaged.State);
-        Assert.Equal("Some imported files are missing or changed: on Setup, select Import again.", damaged.Line);
+        Assert.Equal("Some imported files are missing or changed - on the Setup page, click 'Import'.", damaged.Line);
         var ready = Readiness.GameFiles(new ImportedState("x", marker, [], []), null);
         Assert.Equal(ReadyState.Ready, ready.State);
         Assert.Equal("Imported from your GOG copy.", ready.Line);
@@ -538,7 +538,7 @@ public sealed class UserFolderTests : IDisposable
         var before = Tree(user);
         string to = Path.Combine(root, "D", "Vitomir-data");
         var machine = new Room(long.MaxValue / 2);
-        // Cancelled at the second file.
+        // Canceled at the second file.
         using var stop = new CancellationTokenSource();
         int seen = 0;
         var plan = UserFolderMove.Plan(UserFolderChoice.Resolve(Place()), to, Places(), machine, out _)!;

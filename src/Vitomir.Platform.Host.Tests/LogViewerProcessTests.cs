@@ -8,7 +8,7 @@ using Vitomir.Platform.Render.Windowing;
 namespace Vitomir.Platform.Host.Tests;
 
 /// <summary>
-/// **The log window's viewer is the platform's program, started with <c>--log-viewer</c>, and touches nothing**
+/// The log window's viewer is the platform's program, started with <c>--log-viewer</c>, and touches nothing
 /// (<c>Windowing/LogViewer.cs</c>): the program, run as the game runs its viewer (<c>--log-viewer &lt;pipe&gt; --title "..."</c>)
 /// against a pipe this test holds, writes the pipe's lines, ends at the game's close record at once, or at the pipe's end says
 /// the game has ended; and its user folder (<c>VITOMIR_USERDATA</c>) and working folder stay empty: no log, no archive, no

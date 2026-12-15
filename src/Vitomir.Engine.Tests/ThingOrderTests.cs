@@ -6,7 +6,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **1.1's order of things in a frame**. A thing enters its
+/// 1.1's order of things in a frame. A thing enters its
 /// world at the head of the world's list, the world's tick walks the list
 /// from the head, and each thing's whole tick runs before the next is read —
 /// so the newest thing acts first, and nothing of an older thing's tick happens before a newer
@@ -89,7 +89,7 @@ public class ThingOrderTests
     }
 
     /// <summary>
-    /// **One thing's whole tick before the next's.** Two spinning physics things: when the newer
+    /// One thing's whole tick before the next's. Two spinning physics things: when the newer
     /// one's tick reaches its proximity test it has turned and the older one has not — the older
     /// one's move is part of its own tick, which has not begun. Stage by stage, both would have
     /// turned before either's test.
@@ -119,7 +119,7 @@ public class ThingOrderTests
     }
 
     /// <summary>
-    /// **A thing made during the walk first ticks on the next frame**: it goes in at the head,
+    /// A thing made during the walk first ticks on the next frame: it goes in at the head,
     /// which the walk has passed (the walk reads each next before the tick). On the next frame it
     /// is the newest, and ticks first.
     /// </summary>

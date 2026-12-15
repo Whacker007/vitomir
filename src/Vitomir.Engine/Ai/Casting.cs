@@ -45,7 +45,7 @@ public enum AiReach
 
 /// <summary>
 /// The eight cooldown slots a mind carries for the rungs above. Heal is
-/// **one** slot for both the cast and the item, so drinking a salve also stops the spell — that is
+/// <b>one</b> slot for both the cast and the item, so drinking a salve also stops the spell — that is
 /// the engine's, not a simplification.
 /// </summary>
 public enum AiTimer { Heal = 0, Blood, Buff, Damage, Feed, Hide, Summon, Sense }
@@ -70,7 +70,7 @@ public sealed partial class Minds
     /// <summary>
     /// The chooser's category is `game.ndd`'s own <c>type</c> column, and the file's header names
     /// every number — so the rungs are HEAL, BUFF, SUMMON, HIDE, SENSE, FEED and DAMAGE rather than
-    /// "specials". One is not a plain match: **damage asks for 10 and means "anything above 9"**,
+    /// "specials". One is not a plain match: <b>damage asks for 10 and means "anything above 9"</b>,
     /// which takes in <see cref="DisciplineType.Mind"/> and <see cref="DisciplineType.Frenzy"/> as
     /// well. So the AI's damage rung will happily cast Mesmerize.
     /// </summary>
@@ -89,8 +89,8 @@ public sealed partial class Minds
     /// is what it is fighting, or null. Called from both combat decisions — a party member's
     /// and an enemy's — and a rung that answers ends the turn.
     ///
-    /// The gates first: the master cast flag (a second's pause), **a frenzied mind never walks the
-    /// ladder** (its mode handler feeds instead), no disciplines at all, every rung on cooldown, or
+    /// The gates first: the master cast flag (a second's pause), <b>a frenzied mind never walks the
+    /// ladder</b> (its mode handler feeds instead), no disciplines at all, every rung on cooldown, or
     /// busy, dead or held. Then, with H = hurt (`lowhealth`), VH = badly hurt (`verylowhealth`),
     /// LB = short of blood, D = <see cref="Mind.Danger"/> and S = how long since it took its target:
     /// <list type="number">
@@ -99,12 +99,12 @@ public sealed partial class Minds
     /// <item>D&gt;1 and VH: a healing item, a healing cast; D&gt;2 and VH: a hide.</item>
     /// <item>Then only when D&gt;3 or not short of blood: D&gt;2 and S&lt;2 s — a buff; D&gt;3 and
     /// S&lt;8 s — a hide; D&gt;4 and S&lt;5 s — a summoning.</item>
-    /// <item>With a target: D&lt;2 and LB — feed. A **vampire** then rolls: short of blood, 15% (30%
+    /// <item>With a target: D&lt;2 and LB — feed. A <b>vampire</b> then rolls: short of blood, 15% (30%
     /// for a party member); and whatever its blood, 5% (10% for a party member).</item>
     /// <item>D&gt;1: damage.</item>
     /// </list>
     ///
-    /// **LB is the character's own blood**, never the leader's: every one of the ladder's calls to
+    /// <b>LB is the character's own blood</b>, never the leader's: every one of the ladder's calls to
     /// the test is made on the asking mind each time,
     /// and so it reads the mind's own actor. And the fourth line makes the
     /// feed rung behave the other way round from what its name suggests: a character short of blood
@@ -169,13 +169,13 @@ public sealed partial class Minds
     }
 
     /// <summary>
-    /// Whether a character is a `THING_TYPE_PLAYER` (`thing+4 == 7`), the test the ladder makes
+    /// Returns whether a character is a `THING_TYPE_PLAYER` (`thing+4 == 7`), the test the ladder makes
     /// wherever a party rule differs from an enemy's. Read off the character, where the build
     /// mirrors the thing's type (<see cref="Actor.IsPlayerThing"/>).
     /// </summary>
     static bool PlayerType(WorldThing who) => who.Actor?.IsPlayerThing == true;
 
-    /// <summary>Whether a main flag bars this character, by whether it is a player-type thing.</summary>
+    /// <summary>Returns whether a main flag bars this character, by whether it is a player-type thing.</summary>
     bool Barred(WorldThing who, uint enemyBit, uint partyBit) =>
         (MainFlags & (PlayerType(who) ? partyBit : enemyBit)) != 0;
 
@@ -206,9 +206,9 @@ public sealed partial class Minds
     // ---- the rungs --------------------------------------------------------------------------
 
     /// <summary>
-    /// A cast rung's common end: the cast order at the chosen discipline, **Space held** so an AI
+    /// A cast rung's common end: the cast order at the chosen discipline, <b>Space held</b> so an AI
     /// never walks into range, and on "taken" the rung's cooldown and its event to everybody within
-    /// 500. A refusal arms nothing — but the order has already cancelled what the character was
+    /// 500. A refusal arms nothing — but the order has already canceled what the character was
     /// doing and stopped its walk (the cast order's first lines).
     /// </summary>
     AiChoice Order(Mind mind, AiReach reach, Discipline chosen, WorldThing? target, AiTimer timer, int until, int e)
@@ -429,7 +429,7 @@ public sealed partial class Minds
 
     /// <summary>
     /// The item chooser. Two categories, and both are decided by the item's
-    /// **effects** rather than by its type:
+    /// <b>effects</b> rather than by its type:
     ///
     /// <list type="bullet">
     /// <item><b>1</b> — anything carrying a <c>HealInstant</c> or <c>HealOverTime</c> effect.</item>
@@ -460,7 +460,7 @@ public sealed partial class Minds
         return pool.Count == 0 ? null : pool[Now % pool.Count];
     }
 
-    /// <summary>Whether any of an item's effects puts it in the category.</summary>
+    /// <summary>Returns whether any of an item's effects puts it in the category.</summary>
     bool InCategory(Actor me, Item item, int category)
     {
         int want = me.Type == ActorType.Human ? (int)ActorStat.Mana : (int)ActorStat.Blood;

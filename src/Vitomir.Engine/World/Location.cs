@@ -40,7 +40,7 @@ public sealed partial class Location
     public float StartYaw { get; set; }
 
     /// <summary>
-    /// Which **entrance** this place was opened at, or −1 when nobody asked for one. An entrance is
+    /// Which <b>entrance</b> this place was opened at, or −1 when nobody asked for one. An entrance is
     /// a *group* of player starts: the scene file stamps every start with a group number
     /// (`NsdStart.Group`), a chronicle exit names one (`NscExit.Entrance`), and arriving through
     /// that exit puts the party on that group's starts. See <see cref="Arrivals"/>.
@@ -48,7 +48,7 @@ public sealed partial class Location
     public int Entrance { get; set; } = -1;
 
     /// <summary>
-    /// The starts of <see cref="Entrance"/>, in file order — **one per party slot**, four of them
+    /// The starts of <see cref="Entrance"/>, in file order — <b>one per party slot</b>, four of them
     /// in 499 of the game's 500 resolvable exits. The leader takes the first. Falls back to a
     /// single start when the entrance names a group the level does not have, which ten of the
     /// game's exits do.
@@ -85,13 +85,13 @@ public sealed partial class Location
     /// <summary>
     /// The Fixes this place's shape changes read, when not the run's (<see cref="World.Fixes.Current"/>).
     /// Null in the game; a test sets it, so the shipped scripts' own path reads a switch without the
-    /// test installing the process-wide register (ours).
+    /// test installing the process-wide register (Vitomir's own).
     /// </summary>
     public Fixes? Fixes { get; set; }
 
     /// <summary>
     /// The quality-of-life switches this place's code reads, when not the run's (<see cref="World.Qol.Current"/>). Null in
-    /// the game; a test sets it, as it sets <see cref="Fixes"/> (ours).
+    /// the game; a test sets it, as it sets <see cref="Fixes"/> (Vitomir's own).
     /// </summary>
     public Qol? Qol { get; set; }
 
@@ -116,7 +116,7 @@ public sealed partial class Location
     public LightStyles Styles { get; init; } = new();
     /// <summary>
     /// Every thing here, as the engine and the scripts see it at run time — the scene's own, then
-    /// whatever has been spawned since. It **grows**: the engine keeps things in a GUID hashtable
+    /// whatever has been spawned since. It <b>grows</b>: the engine keeps things in a GUID hashtable
     /// rather than an array precisely so a script can make one mid-scene, and
     /// a removed thing leaves it.
     /// </summary>
@@ -129,7 +129,22 @@ public sealed partial class Location
     /// </summary>
     public int NextGuid { get => Guids.Next; private set => Guids.Next = value; }
 
-    readonly Dictionary<int, WorldThing> byGuid = [];
+    readonly GuidTable byGuid;
+
+    public Location() => byGuid = new GuidTable(this);
+
+    /// <summary>The place's GUID table: every thing it holds by GUID, in the world or carried (<see cref="PlatformWorld"/>).</summary>
+    public IEnumerable<KeyValuePair<int, WorldThing>> GuidEntries => byGuid;
+
+    /// <summary>
+    /// The place is let go (its chronicle's campaign threw it away): its things leave the game's platform world, while its
+    /// lookups still answer for scripts finishing with it.
+    /// </summary>
+    public void LetGoOfThings()
+    {
+        byGuid.Detach();
+        Guids.Platform.LetGo(this);                         // its scene's cutscene holds let go (PlatformWorld.Mirror; ours)
+    }
     /// <summary>The motion sets and animations this place's characters play from.</summary>
     public MotionSets? Motions { get; init; }
     /// <summary>The ground a person can stand on here, and how the pieces of it join up.</summary>
@@ -139,7 +154,7 @@ public sealed partial class Location
     /// <summary>The things here that have a body — the barrels, carts and people you bump into.</summary>
     public Bodies? Props { get; init; }
     /// <summary>
-    /// This frame's decision on what is drawn see-through for being in the camera's way (ours, presentation only): made once
+    /// This frame's decision on what is drawn see-through for being in the camera's way (Vitomir's own, presentation only): made once
     /// a frame (<see cref="WorldFrame.Frame"/>), read by the picture and by the pointer. Empty with see-through off.
     /// </summary>
     public SeeThrough SeeThrough { get; } = new();
@@ -160,8 +175,8 @@ public sealed partial class Location
     /// the place has no walk map, or the thing is not something that walks.
     ///
     /// The engine needs no such bookkeeping because a walker is part of a thing there
-    /// (<see cref="WorldThing.Walker"/> has the detail). This is the join that gets our shape back
-    /// to that behaviour.
+    /// (<see cref="WorldThing.Walker"/> has the detail). This is the join that gets Vitomir's shape back
+    /// to that behavior.
     /// </summary>
     public Player? WalkerFor(WorldThing thing)
     {
@@ -246,10 +261,10 @@ public sealed partial class Location
     public Rpg.DisciplineDefinitions? Powers { get; internal set; }
 
     /// <summary>
-    /// **Whether the inventory pane is on screen**, which the engine asks before it decides where
+    /// Whether the inventory pane is on screen, which the engine asks before it decides where
     /// a pick-up goes: the pick-up sends it to the cursor rather than the pack when the pane is up
     /// (shown and in front) or when alt is held. The base game's
-    /// behaviour is this condition read from the other side: without
+    /// behavior is this condition read from the other side: without
     /// the inventory window open, an item picked up goes to the inventory by itself.
     ///
     /// A hook rather than a field because the world cannot see the interface, and the engine's own
@@ -278,7 +293,7 @@ public sealed partial class Location
 
     /// <summary>
     /// The other script seam the use order reaches: `killed(thingGuid, killerGuid, captureId)`,
-    /// which is what **opening a container** calls (`Rpg.Container.Open`). Same shape as
+    /// which is what <b>opening a container</b> calls (`Rpg.Container.Open`). Same shape as
     /// <see cref="Clicked"/> and the same two loops behind it — the thing's own scripts and then
     /// everything that has captured it.
     /// </summary>
@@ -330,7 +345,7 @@ public sealed partial class Location
         byGuid.GetValueOrDefault(guid) ?? (deleting is { } d && d.Guid == guid ? d : null);   // one being deleted, while its scripts hear of it
 
     /// <summary>
-    /// **The thing list as it was when the walk began, in the order of entry** — what the frame's
+    /// The thing list as it was when the walk began, in the order of entry — what the frame's
     /// walk iterates, reversed (<see cref="ListOrder"/>).
     ///
     /// Anything that ticks can make or unmake a thing: an effect that kills somebody spawns their
@@ -345,7 +360,7 @@ public sealed partial class Location
     /// was already deferring its removals into lists of their own, each solving the same hazard
     /// once, locally, without naming it. This is it named.
     ///
-    /// **The engine has the same problem and two answers to it**: its things are a linked list,
+    /// <b>The engine has the same problem and two answers to it</b>: its things are a linked list,
     /// which tolerates a node leaving mid-walk, and a script that wants a thing gone safely sets
     /// `THING_FLAG_REMOVE`, whose own comment in `Codex.java` is *"Remove object at start of next
     /// frame (for safe removals)"*. A snapshot is the same guarantee reached differently, and it
@@ -355,10 +370,10 @@ public sealed partial class Location
     public WorldThing[] Snapshot => [.. things];
 
     /// <summary>
-    /// **The things the mesh was built from, in the order it was built from them** — which is not
+    /// The things the mesh was built from, in the order it was built from them — which is not
     /// the same list as <see cref="Things"/> and must never be confused with it.
     ///
-    /// A drawn batch names its thing by **position** (`DrawBatch.Thing`), because that is what the
+    /// A drawn batch names its thing by <b>position</b> (`DrawBatch.Thing`), because that is what the
     /// mesh builder had to hand. <see cref="Things"/> is the live membership of the place and it
     /// shrinks: anything removed or picked up comes out of it, and every index after that one
     /// shifts by a place. Pointing the renderer at the live list therefore draws things at other
@@ -366,7 +381,7 @@ public sealed partial class Location
     /// could be destroyed at run time, and that picking items up off the floor would have made an
     /// everyday one.
     ///
-    /// **It is appended to and never reordered**, which is what keeps those indices meaning what
+    /// <b>It is appended to and never reordered</b>, which is what keeps those indices meaning what
     /// they meant. A thing that enters the world after the place has loaded is added to the end and
     /// given geometry there (<see cref="Show"/>); a thing that leaves stays in it, holding its
     /// place, and simply stops being drawn. The objects in it are the same objects, so a thing that
@@ -381,14 +396,14 @@ public sealed partial class Location
     /// Gives a thing that has just come into the world its geometry, if it has none yet.
     ///
     /// The engine needs no such step, and it is worth being plain about why we do. Its level
-    /// geometry is baked per sector at load but its **things are not baked at all**:
+    /// geometry is baked per sector at load but its <b>things are not baked at all</b>:
     /// each one is submitted on its own, every frame, by walking the live linked list at
     /// the sector's own list, which has no type test and no cached copy. So the entire
     /// render-side registration of a thing made at run time is the single pointer store that links
     /// it into that list, and it draws on the very next frame. This tree trades that for
     /// one vertex buffer per place, and <see cref="SceneMesh.AddThing"/> is the bill.
     ///
-    /// Called from <see cref="Enter"/>, which is our version of the world's enter — so the two engines register a new
+    /// Called from <see cref="Enter"/>, which is Vitomir's version of the world's enter — so the two engines register a new
     /// thing for drawing at the same moment, for the same reason.
     /// </summary>
     void Show(WorldThing thing)
@@ -406,7 +421,7 @@ public sealed partial class Location
     /// name it cannot load, answering false; a thing with no render model at all is refused too.
     /// The motion set is the thing's, not the model's, so what it was playing carries on.
     ///
-    /// Ours has one mesh per place, so the swap retires the old geometry — its slot in
+    /// Vitomir's has one mesh per place, so the swap retires the old geometry — its slot in
     /// <see cref="Drawn"/> is handed to a thing that is never in the world, which is exactly how a
     /// removed thing's batches stop drawing — and appends the new model's, as a thing made at run
     /// time is appended. The Convent's morning is the use everybody sees: Christof gets out of bed
@@ -435,7 +450,7 @@ public sealed partial class Location
 
     /// <summary>
     /// A script tag as the class it names: the tag's handler cuts the name's extension before it looks
-    /// the class up, which cuts it at its **last** dot — so the four templates that name
+    /// the class up, which cuts it at its <b>last</b> dot — so the four templates that name
     /// `Door.class`, `Exit0.class`, `Exit1.class` and `Test.class` get `Door`, `Exit0`, `Exit1` and
     /// `Test`. (It also means to strip a leading path at the last backslash, but only moves its own
     /// pointer past it, so a path would survive; no shipped name has one.)
@@ -518,7 +533,7 @@ public sealed partial class Location
     /// thing, which was taken out of this world when the party left, goes back in on the first of
     /// them facing the way it faces — and everything else is as it was left.
     /// <para>
-    /// **Except who is steered**. The steered character and the party's
+    /// Except who is steered. The steered character and the party's
     /// selected member are the engine's, not the level's (<c>SetSteered</c> sets one global,
     /// and <c>party+4</c> is the party's), so a journey never leaves them behind. Vitomir keeps both
     /// on the place's <see cref="Minds"/>, and a place kept loaded still named whoever was steered
@@ -559,7 +574,7 @@ public sealed partial class Location
     /// things, cannot reach it; leave it null and nothing changes.
     /// </summary>
     /// <param name="entrance">
-    /// Which **entrance** to put the player at, or −1 for "the first start in the file", which is
+    /// Which <b>entrance</b> to put the player at, or −1 for "the first start in the file", which is
     /// what every caller wanted before travel existed. See <see cref="Entrances"/>.
     /// </param>
     /// <param name="guids">The game's GUID counter (<see cref="ThingGuids"/>); a new one when null.</param>
@@ -576,9 +591,9 @@ public sealed partial class Location
         var mesh = new SceneMesh();
         mesh.AddLevel(level, materials);
 
-        var world = Levels.Cells.CellScene.World(level, files, name, ReadScene(files, name));   // a cooked cell level's starts, or the 1.1 scene it carries (ours)
+        var world = ReadScene(files, name);
         var chapter = string.IsNullOrEmpty(scene) || scene.Equals(name, StringComparison.OrdinalIgnoreCase)
-            ? null : Levels.Cells.CellScene.Chapter(level, files, scene, ReadScene(files, scene));
+            ? null : ReadScene(files, scene);
         // Whichever scene the game would call current: its settings are the ones in force.
         var current = chapter ?? world;
 
@@ -609,7 +624,7 @@ public sealed partial class Location
             }
             worldThings = BuildThings([.. placed], templates);
             sceneGuids = NumberThings(worldThings, playerAt, guids, files, templates, PlaceKey(name, scene));   // the game's counter (LocationGuids.cs)
-            // The level and the styles are what a thing with no baked colours is lit from.
+            // The level and the styles are what a thing with no baked colors is lit from.
             mesh.Level = level;
             mesh.Styles = styles;
             if (things) mesh.AddThings(worldThings, files, materials, motions);
@@ -664,7 +679,7 @@ public sealed partial class Location
             SceneFile = chapter is null ? (world is null ? "" : name) : scene!,
             Materials = materials, Mesh = mesh, Templates = templates, Files = files,
             Sky = skyModel, SkyWindow = skyModel is not null ? new SkyWindow(level) : null, SkyLoaded = sky,
-            Fog = FogSettings.FromScene(current), StartPosition = position, StartYaw = yaw,
+            Fog = SceneFog.Of(current), StartPosition = position, StartYaw = yaw,
             Entrance = entrance, Arrivals = arriving, AllStarts = starts,
             FarPlane = current?.ZClip ?? 0f, Styles = styles, Motions = motions,
             Walk = walk, Solid = solid, Props = props, Paths = paths, Player = thePlayer, Guids = guids,
@@ -719,10 +734,13 @@ public sealed partial class Location
         if (t.Scene.Model is { } brush) { (t.BoxMin, t.BoxMax) = (brush.BoundsMin, brush.BoundsMax); return; }
         if (t.Model.Length == 0) return;
         if (!bounds.TryGetValue(t.Model, out var b))
-            bounds[t.Model] = b = files.TryRead("3d/models/" + t.Model, out var data)
-                                   ? NodModel.ReadBounds(data, t.Model) : null;
+            bounds[t.Model] = b = !files.TryRead("3d/models/" + t.Model, out var data) ? null
+                                : Vitomir.Engine.Scene.GlbModels.IsGlb(data) ? Bounds(Vitomir.Engine.Scene.GlbModels.Thing(data, t.Model, files))     // a module's glTF item (ours)
+                                : NodModel.ReadBounds(data, t.Model);
         if (b is { } box) (t.BoxMin, t.BoxMax) = (box.Min, box.Max);
     }
+
+    static (Vector3, Vector3) Bounds(NodModel m) => (m.BoundsMin, m.BoundsMax);
 
     /// <summary>One scene file, or null when the install has not got it.</summary>
     static NsdScene? ReadScene(GameFiles files, string name) =>
@@ -804,7 +822,7 @@ public sealed partial class Location
         };
         // The physics tags, applied the way the engine applies them: its setter tests
         // the move type before it looks at the tag at all, and answers 0 for anything that is not a
-        // physics thing. So these are read here, after MoveType, rather than in the initialiser —
+        // physics thing. So these are read here, after MoveType, rather than in the initializer —
         // and a template that sets a gravity on a door really does have it thrown away.
         if (thing.MoveType == WorldThing.MovePhysics)
         {

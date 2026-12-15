@@ -6,7 +6,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Who touches a proximity trigger** (<see cref="Proximity"/>) — found by
+/// Who touches a proximity trigger (<see cref="Proximity"/>) — found by
 /// A comparison with 1.1. 1.1 asks with the template's `PROXRADIUS` (tag 234), for the
 /// characters only (the type mask 0xffffff7e), never the trigger itself, and
 /// hands them out nearest first. Vitomir had asked with the body's radius, for every

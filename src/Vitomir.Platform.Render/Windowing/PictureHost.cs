@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The picture's rectangle in borderless full screen (ours; the rules are
+// The picture's rectangle in borderless full screen (Vitomir's own; the rules are
 // `Platform.Windowing.Picture`). This file is the part that asks SDL, and it is the one place the loops go through
 // for the three things that must agree about where the picture is:
 //   * the window's size and every pointer coordinate — the picture's, so that everything the game lays
@@ -17,7 +17,7 @@ using static SDL.SDL3;
 namespace Vitomir.Platform.Render.Windowing;
 
 /// <summary>
-/// The picture, where the loops meet SDL (ours):
+/// The picture, where the loops meet SDL (Vitomir's own):
 /// <list type="bullet">
 /// <item><see cref="Size"/> in place of <c>SDL_GetWindowSize</c>, <see cref="Poll"/> in place of
 /// <c>SDL_PollEvent</c>, <see cref="MouseState"/> in place of <c>SDL_GetMouseState</c> and
@@ -42,7 +42,7 @@ public static unsafe class PictureHost
     static SDL_Window* Window => FullScreenHost.Window;
 
     /// <summary>
-    /// **A replay's picture, drawn at its recording's size and shown smaller** (ours):
+    /// A replay's picture, drawn at its recording's size and shown smaller (Vitomir's own):
     /// the size the game is to believe its window has — the recording's, which every click and pick is placed by —
     /// while the window itself is small and out of the way. Everything the game reads goes through
     /// <see cref="Size"/> and a resize's numbers, so it sees this size; the frame is drawn into a target this size
@@ -88,7 +88,7 @@ public static unsafe class PictureHost
     public const uint HarnessMouse = 0x48524E53;
 
     /// <summary>
-    /// **Only the harness has the pointer** (ours): set for a run a harness drives (<c>--ui-click</c>, <c>--ui-type</c>), whose
+    /// Only the harness has the pointer (Vitomir's own): set for a run a harness drives (<c>--ui-click</c>, <c>--ui-type</c>), whose
     /// pointer is the harness's alone. The system's own pointer events — the real mouse moving over the window, its buttons
     /// and wheel, the pointer leaving the window — are not heard then: a test's run sharing the desktop with others had the
     /// real pointer move off and leave the window between a harness press and its release, and the click was lost.
@@ -99,7 +99,7 @@ public static unsafe class PictureHost
     static (float X, float Y)? warpedTo;
 
     /// <summary>
-    /// Whether an event is the system's pointer and not heard in a harness's run (<see cref="HarnessPointer"/>): not the
+    /// Returns whether an event is the system's pointer and not heard in a harness's run (<see cref="HarnessPointer"/>): not the
     /// harness's own, and not the motion that the game's own warp of the pointer makes.
     /// </summary>
     static bool Unheard(in SDL_Event e)
@@ -114,7 +114,7 @@ public static unsafe class PictureHost
         return true;
     }
 
-    /// <summary>Whether an event is the system's pointer, not the harness's (<see cref="HarnessPointer"/>).</summary>
+    /// <summary>Returns whether an event is the system's pointer, not the harness's (<see cref="HarnessPointer"/>).</summary>
     public static bool SystemPointer(in SDL_Event e) => e.Type switch
     {
         SDL_EventType.SDL_EVENT_MOUSE_MOTION => e.motion.which != (SDL_MouseID)HarnessMouse,
@@ -228,7 +228,7 @@ public static unsafe class PictureHost
     /// <summary>
     /// Once a frame: the pointer is kept inside the picture while there are bars and the window has
     /// the keyboard (its input focus), and let go otherwise — the focus lost (Alt+Tab), the mode left,
-    /// no bars. Asked of SDL only when that changes, and said in the log.
+    /// no bars. Asked of SDL only when that changes, and logged.
     /// </summary>
     public static void Frame()
     {
@@ -283,7 +283,7 @@ public static unsafe class PictureHost
         var whole = new PictureRect(0, 0, (int)sw, (int)sh);
         if (Shrunk is { } shrunk)
         {
-            // A shrunk replay's: the picture its recording's size, copied to the window fitted and centred.
+            // A shrunk replay's: the picture its recording's size, copied to the window fitted and centered.
             double s = Math.Min(sw / (double)shrunk.Width, sh / (double)shrunk.Height);
             int fw = Math.Max(1, (int)Math.Round(shrunk.Width * s)), fh = Math.Max(1, (int)Math.Round(shrunk.Height * s));
             var fitted = new PictureRect(((int)sw - fw) / 2, ((int)sh - fh) / 2, fw, fh);
@@ -339,7 +339,7 @@ public static unsafe class PictureHost
         SDL_BlitGPUTexture(cmd, &blit);
     }
 
-    /// <summary>A download as RGBA: red and blue exchanged when the GPU's colour is BGRA (as the controller's <c>Screenshots.Rgba</c>).</summary>
+    /// <summary>A download as RGBA: red and blue exchanged when the GPU's color is BGRA (as the controller's <c>Screenshots.Rgba</c>).</summary>
     static byte[] Rgba(byte[] pixels, bool bgra)
     {
         if (!bgra) return pixels;
@@ -348,7 +348,7 @@ public static unsafe class PictureHost
     }
 
     /// <summary>
-    /// The picture as last drawn, RGBA at its own size (ours, a frame dump's: <c>--frame-dump</c> in a window's loop), read
+    /// The picture as last drawn, RGBA at its own size (Vitomir's own, a frame dump's: <c>--frame-dump</c> in a window's loop), read
     /// back from the frame the screen got, so nothing of the game is drawn again for it. Null when no frame has gone through
     /// the picture's target: a dump sets <see cref="KeepWhole"/> so that every frame does.
     /// </summary>

@@ -36,7 +36,7 @@ public class FeedingTests
     }
 
     /// <summary>
-    /// **Full blood refuses a bystander, and only a bystander** (target `NEUTRAL` or
+    /// Full blood refuses a bystander, and only a bystander (target `NEUTRAL` or
     /// `TALKTO`, and the feeder's pool not above its blood). A play-test, against a video of
     /// 1.1, where any of the vampires can feed on anyone however full their blood is: the Lady was
     /// in `OLDT_7_7`, where she is an ordinary `civ05younglady` — no bystander flag at all, so the rule
@@ -82,7 +82,7 @@ public class FeedingTests
     }
 
     /// <summary>
-    /// **A feeder given an order lets go first** (every order cancels before it takes over:
+    /// A feeder given an order lets go first (every order cancels before it takes over:
     /// the attack order for an attack). In play a Cappadocian feeding on Wilhem was struck by
     /// Christof and let go, but Wilhem just played the standing animation with the bow instead
     /// of the recovery from being fed on. The attack order had taken her over with her
@@ -112,7 +112,7 @@ public class FeedingTests
     }
 
     /// <summary>
-    /// **A feeder killed at the neck lets go at once** (GitHub #10): the kill's cancel finds it still feeding (the death effects touch
+    /// A feeder killed at the neck lets go at once (GitHub #10): the kill's cancel finds it still feeding (the death effects touch
     /// no action, as in 1.1), so its victim is let go there and then and plays its release, busy for the release's length, which
     /// keeps playing. Vitomir cleared the dead feeder's action before the cancel, so the victim's own tick let it go half a second
     /// later with its release stopped: the steered character stood still, unable to act, for the release's length.

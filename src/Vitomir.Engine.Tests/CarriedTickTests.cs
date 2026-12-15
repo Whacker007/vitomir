@@ -7,7 +7,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A character's carried things' own ticks** (`World/CarriedTick.cs`). 1.1's character tick
+/// A character's carried things' own ticks (`World/CarriedTick.cs`). 1.1's character tick
 /// walks everything the character owns and then the item on the pointer, after its effects and its
 /// action, and runs the generic thing tick on each. Of that tick only the first
 /// step (the expiry, and the deletion of a thing destroyed) acts on a thing out of the world, and

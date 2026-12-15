@@ -7,13 +7,13 @@ using Vitomir.Platform.Modules;
 namespace Vitomir.Platform.PlayerModules;
 
 /// <summary>
-/// The versions of another module a player module accepts: at least <see cref="Least"/>, of its major (the platform's rule,
-/// <see cref="ModuleVersion.Satisfies"/>), or, when <see cref="Most"/> is given (<c>"1.2.0 - 1.4.9"</c>), from one to the other
+/// The versions of another module that a player module accepts: at least <see cref="Least"/>, within its major version (the platform's
+/// rule, <see cref="ModuleVersion.Satisfies"/>), or, when <see cref="Most"/> is given (<c>"1.2.0 - 1.4.9"</c>), from one to the other
 /// inclusive.
 /// </summary>
 public sealed record VersionRange(ModuleVersion Least, ModuleVersion? Most)
 {
-    /// <summary>Reads <c>"1.2.0"</c> or <c>"1.2.0 - 1.4.9"</c>; null when it is neither.</summary>
+    /// <summary>Reads <c>"1.2.0"</c> or <c>"1.2.0 - 1.4.9"</c>; returns null when it is neither.</summary>
     public static VersionRange? Parse(string? text)
     {
         if (text is null) return null;
@@ -24,7 +24,7 @@ public sealed record VersionRange(ModuleVersion Least, ModuleVersion? Most)
         return null;
     }
 
-    /// <summary>Whether <paramref name="version"/> is in the range.</summary>
+    /// <summary>Returns whether <paramref name="version"/> is in the range.</summary>
     public bool Accepts(ModuleVersion version) =>
         Most is { } most ? version.CompareTo(Least) >= 0 && version.CompareTo(most) <= 0 : version.Satisfies(Least);
 
@@ -34,15 +34,16 @@ public sealed record VersionRange(ModuleVersion Least, ModuleVersion? Most)
     public override string ToString() => Most is { } most ? $"{Least} - {most}" : Least.ToString();
 }
 
-/// <summary>A module a player module needs, and the versions of it it accepts.</summary>
+/// <summary>A module that a player module needs, and the versions of it that it accepts.</summary>
 public sealed record PlayerDependency(string Id, VersionRange Versions);
 
 /// <summary>
-/// **A player module's manifest**, <c>module.json</c> in its folder: who it is, which game it is for, what it needs, what it must
-/// load after, what it cannot be played with, which modules' models its textures were made for, and which of its files fit another
-/// module's. The platform's manifest shape (<see cref="ModuleManifest"/>) without code: no <c>platform</c>, <c>assembly</c>, <c>type</c>,
-/// <c>overrides</c> or <c>switches</c>, since a player module carries data only and replaces whole files of 1.1's by their paths.
-/// Read strictly, as the platform's is: a missing or mistyped field, a field given twice and a field it does not know are each named once.
+/// A player module's manifest, <c>module.json</c> in its folder: who it is, which game it is for, what it needs, what it must load
+/// after, what it can't be played with, which modules' models its textures were made for, and which of its files fit another module's.
+/// It has the platform's manifest shape (<see cref="ModuleManifest"/>) without its code fields: no <c>platform</c>, <c>assembly</c>,
+/// <c>type</c>, <c>overrides</c> or <c>switches</c>, since a player module carries data and replaces whole files of 1.1's by their
+/// paths. It is read strictly, as the platform's is: a missing or mistyped field, a field given twice, and a field it doesn't know are
+/// each named once.
 /// <code>
 /// {
 ///   "id": "sharper-prague",
@@ -64,12 +65,13 @@ public sealed record PlayerDependency(string Id, VersionRange Versions);
 ///   "chronicle": "aor_sp"
 /// }
 /// </code>
-/// <para><b>Code (1.2.0, the module SDK).</b> <c>code</c> names the module's assembly (under its <c>bin/</c>), the type in it that
-/// implements <c>Vitomir.Classic.Sdk.IClassicMod</c>, and the SDK version it was built for. <c>provides</c> declares the interface
-/// actions its code registers, so a binding to one can be checked, and its rules weighed, without running anything.</para>
-/// <para><b>Its own saves and story.</b> <c>saves</c> names a saves folder of its own, beside the player's <c>Saves</c> (a modded game's
-/// saves never mixed with the base game's: <see cref="SavesProblem"/> bounds the name); <c>chronicle</c> the chronicle a new game
-/// starts (<see cref="ChronicleProblem"/>; the module or the game must have it, which the checks see).</para>
+/// <para><b>Code (since 1.2.0, the module SDK).</b> <c>code</c> names the module's assembly (under its <c>bin/</c>), the type in it
+/// that implements <c>Vitomir.Classic.Sdk.IClassicMod</c>, and the SDK version it was built for. <c>provides</c> declares the interface
+/// actions its code registers, so that a binding to one can be checked, and its effect on the rules weighed, without running
+/// anything.</para>
+/// <para><b>Its own saves and story.</b> <c>saves</c> names a saves folder of its own, next to the player's <c>Saves</c> (so a modded
+/// game's saves are never mixed with the base game's; <see cref="SavesProblem"/> limits the name), and <c>chronicle</c> names the
+/// chronicle a new game starts (<see cref="ChronicleProblem"/>; the module or the game must have it, which the checks verify).</para>
 /// </summary>
 public sealed record PlayerModuleManifest
 {
@@ -81,7 +83,7 @@ public sealed record PlayerModuleManifest
         ["id", "name", "version", "author", "description", "game", "kind", "dependencies", "loadAfter", "incompatible", "madeFor", "fits", "actions",
          "code", "provides", "saves", "chronicle"];
 
-    /// <summary>The only game player modules are for in release 1.</summary>
+    /// <summary>The only game player modules can be made for at present.</summary>
     public const string ClassicGame = "classic";
 
     /// <summary>The ids no player module may take: 1.1's own source and the platform's modules.</summary>
@@ -101,34 +103,34 @@ public sealed record PlayerModuleManifest
 
     public IReadOnlyList<PlayerDependency> Dependencies { get; init; } = [];
 
-    /// <summary>Modules it loads after when they are on, without needing them.</summary>
+    /// <summary>The modules it loads after when they are enabled, without needing them.</summary>
     public IReadOnlyList<string> LoadAfter { get; init; } = [];
 
-    /// <summary>Modules it cannot be played with.</summary>
+    /// <summary>The modules it can't be played with.</summary>
     public IReadOnlyList<string> Incompatible { get; init; } = [];
 
     /// <summary>
-    /// The bases its textures were made for: <c>oneone</c> (1.1's models) or other modules' ids. Null when not said: then a module that
-    /// ships no model using a texture it replaces is taken to have made it for 1.1's models (<see cref="PlayerModuleChecks"/>).
+    /// The bases its textures were made for: <c>oneone</c> (1.1's models) or other modules' ids. Null when not given: a module that ships no
+    /// model using a texture it replaces is then taken to have made it for 1.1's models (<see cref="PlayerModuleChecks"/>).
     /// </summary>
     public IReadOnlyList<string>? MadeFor { get; init; }
 
-    /// <summary>Files of its own the author says fit another module's models: by module, the 1.1 paths, or every file (<c>"*"</c>: null).</summary>
+    /// <summary>The files of its own that the author says fit another module's models: by module, the 1.1 paths, or every file (<c>"*"</c>: null).</summary>
     public IReadOnlyDictionary<string, IReadOnlyList<string>?> Fits { get; init; } = new Dictionary<string, IReadOnlyList<string>?>();
 
     /// <summary>
-    /// Its interface elements bound to Vitomir's own actions (<see cref="InterfaceActions"/>): an element's name in its layouts to an
-    /// action's name, as written. The checker refuses an action not on the list and says which bindings 1.1's own elements keep.
+    /// Its interface elements bound to Vitomir's own actions (<see cref="InterfaceActions"/>): an element's name in its layouts mapped to an
+    /// action's name, as written. The checker refuses an action that isn't on the list, and says which bindings 1.1's own elements keep.
     /// </summary>
     public IReadOnlyDictionary<string, string> Actions { get; init; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>The module's code (the module SDK), or null for a module of data only.</summary>
+    /// <summary>The module's code (the module SDK), or null for a data-only module.</summary>
     public ModuleCode? Code { get; init; }
 
-    /// <summary>The interface actions its code registers, by name (declared, so they are checked without running it).</summary>
+    /// <summary>The interface actions its code registers, by name (declared, so that they can be checked without running it).</summary>
     public IReadOnlyDictionary<string, InterfaceAction> Provides { get; init; } = new Dictionary<string, InterfaceAction>(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>The saves folder of its own (beside the player's <c>Saves</c>), as written; null to keep its saves with the base game's.</summary>
+    /// <summary>Its own saves folder (next to the player's <c>Saves</c>), as written; null to keep its saves with the base game's.</summary>
     public string? Saves { get; init; }
 
     /// <summary>The chronicle a new game starts (<c>aor_sp</c>, its <c>chronicles\aor_sp.nsc</c>), as written; null for the game's own.</summary>
@@ -142,9 +144,10 @@ public sealed record PlayerModuleManifest
         ["CON", "PRN", "AUX", "NUL", .. Enumerable.Range(1, 9).Select(n => "COM" + n), .. Enumerable.Range(1, 9).Select(n => "LPT" + n)];
 
     /// <summary>
-    /// What is wrong with a saves folder's name, or null: 1 to 32 characters; letters, digits, <c>_</c> and <c>-</c>, starting with a
-    /// letter; none of Windows' reserved names (<c>CON</c>, <c>NUL</c>, <c>COM1</c> …), nor the base game's own (<c>Saves</c>,
-    /// <c>SaveGames</c>), without regard to case. (That no two of a game's modules name the same folder is the import's and the checks'.)
+    /// Returns what is wrong with a saves folder's name, or null: it must be 1 to 32 characters of letters, digits, <c>_</c> and <c>-</c>,
+    /// starting with a letter, and none of Windows' reserved names (<c>CON</c>, <c>NUL</c>, <c>COM1</c> …) nor the base game's own
+    /// (<c>Saves</c>, <c>SaveGames</c>), ignoring case. (That no two of a game's modules name the same folder is checked by the import and
+    /// the checks.)
     /// </summary>
     public static string? SavesProblem(string? name)
     {
@@ -158,8 +161,8 @@ public sealed record PlayerModuleManifest
     }
 
     /// <summary>
-    /// What is wrong with a chronicle's name, or null: its file's name without <c>.nsc</c> (<c>aor_sp</c>), 1 to 32 letters, digits,
-    /// <c>_</c> and <c>-</c>, starting with a letter.
+    /// Returns what is wrong with a chronicle's name, or null: its file's name without <c>.nsc</c> (<c>aor_sp</c>), 1 to 32 letters,
+    /// digits, <c>_</c> and <c>-</c>, starting with a letter.
     /// </summary>
     public static string? ChronicleProblem(string? name)
     {
@@ -172,11 +175,11 @@ public sealed record PlayerModuleManifest
     /// <summary>The path of its chronicle's file among 1.1's (<c>chronicles/aor_sp.nsc</c>), or null when it names none.</summary>
     public string? ChroniclePath => Chronicle is { } c ? $"chronicles/{c}.nsc" : null;
 
-    /// <summary>Whether the author says <paramref name="path"/> fits <paramref name="module"/>'s models.</summary>
+    /// <summary>Returns whether the author says <paramref name="path"/> fits <paramref name="module"/>'s models.</summary>
     public bool FitsWith(string module, string path) =>
         Fits.TryGetValue(module, out var files) && (files is null || files.Any(f => string.Equals(f, path, StringComparison.OrdinalIgnoreCase)));
 
-    /// <summary>Reads <c>module.json</c> in <paramref name="folder"/>; null (and the problems added) when it is missing or not a good manifest.</summary>
+    /// <summary>Reads <c>module.json</c> in <paramref name="folder"/>; returns null (and adds the problems) when it is missing or isn't a valid manifest.</summary>
     public static PlayerModuleManifest? Read(string folder, List<string> problems)
     {
         string path = Path.Combine(folder, FileName);
@@ -342,11 +345,11 @@ public sealed record PlayerModuleManifest
         return ids;
     }
 
-    /// <summary>What is wrong with a player module's id, or null: the platform's module id rule, and none of the <see cref="Reserved"/> ids.</summary>
+    /// <summary>Returns what is wrong with a player module's id, or null: the platform's module id rule applies, and it may be none of the <see cref="Reserved"/> ids.</summary>
     public static string? IdProblem(string id) =>
         AssetId.ModuleProblem(id) ?? (Reserved.Contains(id) ? $"'{id}' is taken (1.1's own files and the platform's modules)" : null);
 
-    /// <summary>The manifest as JSON, in the field order of <see cref="Fields"/> (what an import writes for a bare pack).</summary>
+    /// <summary>Returns the manifest as JSON, in the field order of <see cref="Fields"/> (what an import writes for a bare pack).</summary>
     public string ToJson()
     {
         using var stream = new MemoryStream();
@@ -424,35 +427,4 @@ public sealed record PlayerModuleManifest
     }
 
     public override string ToString() => $"{Id} {Version}";
-}
-
-/// <summary>
-/// **A player module's code** (1.2.0, the module SDK): its assembly's path in the module (under <c>bin/</c>), the type in it that
-/// implements <c>Vitomir.Classic.Sdk.IClassicMod</c>, and the SDK version it was built for.
-/// </summary>
-public sealed record ModuleCode(string Assembly, string Type, ModuleVersion Sdk)
-{
-    /// <summary>The folder a module's code is in: everything a module's code needs is under it.</summary>
-    public const string Folder = "bin";
-
-    /// <summary>What is wrong with an assembly's path, or null: a <c>.dll</c> under <c>bin/</c>, relative, no <c>..</c>, letters, digits and <c>._-/</c>.</summary>
-    public static string? AssemblyProblem(string? path)
-    {
-        if (path is not { Length: > 0 }) return "the path of the module's assembly, such as \"bin/MyMod.dll\"";
-        string p = path.Replace('\\', '/');
-        if (!p.StartsWith(Folder + "/", StringComparison.OrdinalIgnoreCase) || !p.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
-            return $"'{path}' must be a .dll in the module's {Folder}/ folder, such as \"bin/MyMod.dll\"";
-        if (p.Length > 120 || p.Split('/').Any(part => part is "" or "." or "..") || p.Any(c => !(char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-' or '/')))
-            return $"'{path}' must be a plain path: up to 120 characters, letters, digits, '.', '_', '-' and '/', no '..'";
-        return null;
-    }
-
-    /// <summary>What is wrong with a type's name, or null: a full .NET type name of letters, digits, <c>_</c> and dots.</summary>
-    public static string? TypeProblem(string? type)
-    {
-        if (type is not { Length: > 0 }) return "the full name of the type that implements IClassicMod, such as \"MyMod.Mod\"";
-        if (type.Length > 200 || type.Split('.').Any(part => part.Length == 0 || char.IsAsciiDigit(part[0]) || part.Any(c => !(char.IsAsciiLetterOrDigit(c) || c == '_'))))
-            return $"'{type}' is not a type's full name (namespaces and the type, separated by dots)";
-        return null;
-    }
 }

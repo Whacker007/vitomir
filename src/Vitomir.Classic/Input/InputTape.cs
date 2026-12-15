@@ -9,11 +9,12 @@ using Vitomir.Engine.Net;
 using Vitomir.Engine.Ui;
 using Vitomir.Engine.World;
 using Vitomir.Platform.Modules;
+using Vitomir.Platform.Net;
 
 namespace Vitomir;
 
 /// <summary>
-/// **The replay harness** (ours — 1.1 has nothing like it;
+/// The replay harness (Vitomir's own — 1.1 has nothing like it;
 /// <c>--record</c>, <c>--replay</c> and <c>--replay-check</c>). Everything the window's loop reads from
 /// outside itself comes through here: the launch (<see cref="Launch"/>, <see cref="Settings"/>), each event
 /// (<see cref="Poll"/>), the mouse, the modifiers and the keyboard polled (<see cref="Buttons"/>, <see cref="Mods"/>,
@@ -29,7 +30,7 @@ namespace Vitomir;
 /// and a check compares it with the recorded one frame by frame and stops at the first frame and field that
 /// differ. With neither flag every call is the host's own.
 ///
-/// **The save folder is the tape's too** (<see cref="SaveFolder"/>, <see cref="TapeSaves"/>): a recording keeps
+/// <b>The save folder is the tape's too</b> (<see cref="SaveFolder"/>, <see cref="TapeSaves"/>): a recording keeps
 /// the folder it began with beside the tape, and a replay reads and writes a scratch copy of it, so a
 /// recording that loads a slot, or saves and loads its own save, replays whatever the player's folder holds
 /// by then.
@@ -91,10 +92,10 @@ static class InputTape
     /// </summary>
     public static bool Unwatched => checker is not null || (fast && mode == Mode.Replay);
 
-    /// <summary><c>--replay-full</c>: a replay nobody watches shown at its own size all the same (ours).</summary>
+    /// <summary><c>--replay-full</c>: a replay nobody watches shown at its own size all the same (Vitomir's own).</summary>
     public static bool Full { get; private set; }
 
-    /// <summary><c>--replay-slot N</c>: where on the screen a replay's small window stands (ours, <c>--replay-folder</c> gives each check one).</summary>
+    /// <summary><c>--replay-slot N</c>: where on the screen a replay's small window stands (Vitomir's own, <c>--replay-folder</c> gives each check one).</summary>
     public static int Slot { get; private set; }
     static bool fast;
 
@@ -113,7 +114,7 @@ static class InputTape
         ModuleSaves = SavesOf(args);
         // The tape's own flags, taken off before the launch is put together (a launch of settings alone is the front end).
         if (Array.IndexOf(args, "--replay-fast") >= 0) { fast = true; args = [.. args.Where(a => a != "--replay-fast")]; }
-        // And the window's (ours): `--replay-full` and `--replay-slot N`. Left in the launch they read as
+        // And the window's (Vitomir's own): `--replay-full` and `--replay-slot N`. Left in the launch they read as
         // a start, so a replay of a play begun at the title screen skipped it and left its tape at frame 0 — every one
         // of a play-test's recordings under `--replay-folder`, which gives each check a slot.
         if (Array.IndexOf(args, "--replay-full") >= 0) { Full = true; args = [.. args.Where(a => a != "--replay-full")]; }
@@ -223,7 +224,7 @@ static class InputTape
     /// <summary>
     /// The player modules a replay's own command line names are where they are on this machine (the platform names the ones
     /// turned on in its own folder): when it names any, they stand for the recording's, whose folders are the recording
-    /// machine's, and the recording's are taken out of <paramref name="launch"/>; answers the folders taken out. Both were kept,
+    /// machine's, and the recording's are taken out of <paramref name="launch"/>; returns the folders taken out. Both were kept,
     /// and a tape recorded on Windows with Age of Redemption on stopped on Linux at its first frame, the Windows folder
     /// "not an imported player module"; on the machine that made it the same module was opened twice.
     /// </summary>
@@ -285,14 +286,14 @@ static class InputTape
         {
             writer!.Write("fixes", [.. fixes.All.Select(f => $"{f.Name}={(f.On ? 1 : 0)}")]);
             writer.Write("qol", [.. qol.All.Select(q => $"{q.Name}={(q.On ? 1 : 0)}")]);
-            // The rules in force (ours, the rules files' numbers): their hash, and each key that differs from 1.1's with its value.
+            // The rules in force (Vitomir's own, the rules files' numbers): their hash, and each key that differs from 1.1's with its value.
             writer.Write("rules", Vitomir.Engine.Rules.RulesFile.TapeFields(Vitomir.Engine.Rules.GameRules.Current));
             var faithful = new KeyBindings().Values().ToDictionary(p => p.Key, p => p.Value);
             writer.Write("keys", [.. KeyBindings.Current.Values().Where(p => faithful.GetValueOrDefault(p.Key) != p.Value)
                                                                   .Select(p => $"{p.Key}={ReplayTape.Escape(p.Value)}")]);
             writer.Write("options", [.. optionProps.Select(p => $"{p.Name}={Convert.ToString(p.GetValue(options), CultureInfo.InvariantCulture)}")]);
-            // How the interface's sheet lay on the picture (ours, wide, fit or stretch): a click is placed by it.
-            // And whose lettering 1.1's menus wore (ours): the Options screen's rows are not where 1.1 has them.
+            // How the interface's sheet lay on the picture (Vitomir's own, wide, fit or stretch): a click is placed by it.
+            // And whose lettering 1.1's menus wore (Vitomir's own): the Options screen's rows are not where 1.1 has them.
             // The 16:9 stretch says `sheet=16x9` after it (UiLayout.TapeFields): the earlier builds' `wide` was
             // 1.1's stretch on a picture narrower than 16:9, and theirs is the word alone. And `panes=centred`:
             // The earlier build's panes rode the bottom-seated sheet on such a picture, and its tapes say `sheet=16x9` and no more.
@@ -310,7 +311,7 @@ static class InputTape
                 if (Vitomir.Engine.Net.OwnWalk.DrivesEnabled) fields.Add("drives");
                 writer.Write("netpredict", [.. fields]);
             }
-            // How far up the game camera turned and whether it was smoothed on steps (ours, CameraChoices): the eye, so where a
+            // How far up the game camera turned and whether it was smoothed on steps (Vitomir's own, CameraChoices): the eye, so where a
             // click lands on the world.
             writer.Write("camera", Vitomir.Engine.World.CameraChoices.TapeFields());
         }
@@ -414,12 +415,12 @@ static class InputTape
     {
         string? saves = null;
         for (int i = 0; i + 1 < args.Count; i++)
-            if (args[i] == "--player-module" && Vitomir.Platform.PlayerModules.PlayerModuleManifest.Read(args[i + 1], []) is { Saves: { } s }) saves = s;
+            if (args[i] == "--player-module" && Vitomir.Engine.PlatformDoor.PlayerModules?.Open(args[i + 1]) is { Saves: { } s }) saves = s;
         return saves;
     }
 
     /// <summary>
-    /// **Where the save folder is** — the one answer every reader and writer of it asks for (the slots the load
+    /// Where the save folder is — the one answer every reader and writer of it asks for (the slots the load
     /// and save screens list, a load from them, the quick save and load, the autosave, a network game's saves,
     /// a bare name given to <c>--load</c> or <c>--save</c>, <c>--list-saves</c>). The player's
     /// (<see cref="PlayersSaves"/>), except in a replay of a tape that carries its saves (its <c>saves</c>
@@ -444,7 +445,7 @@ static class InputTape
     }
 
     /// <summary>
-    /// Whether the window's loop is a player's (it waits behind an inactive window): the recorded answer in a
+    /// Returns whether the window's loop is a player's (it waits behind an inactive window): the recorded answer in a
     /// replay, whose own launch has lost the harness's flags. With it the window's size, which the loop reads
     /// from SDL wherever it wants it (the picks among them): a replay's window is made the recorded size.
     /// </summary>
@@ -615,7 +616,7 @@ static class InputTape
     }
 
     /// <summary>
-    /// Whether the frame drew — and so stepped the world, which steps inside the draw — for a frame SDL
+    /// Returns whether the frame drew — and so stepped the world, which steps inside the draw — for a frame SDL
     /// gave no picture to (a minimised window): written when it did not; a replay leaves out a frame its
     /// recording could not draw, and says so when it cannot draw one its recording did.
     /// </summary>
@@ -735,9 +736,11 @@ static class InputTape
     /// The end of a stepped frame: the simulation's digest written (a recording, a replay) or compared with the
     /// recorded one (a check), which stops the run at the first frame that differs.
     /// </summary>
-    public static void FrameEnd(Location? place, long clockMs, Func<string?>? scripts = null)
+    public static void FrameEnd(Location? place, long clockMs, Func<string?>? scripts = null,
+                                Func<Vitomir.Engine.World.PlatformWorld.Report>? world = null)
     {
         if (place is null || stopped || mode == Mode.Off && ownDigest is null && ownChecker is null) return;
+        if (mode == Mode.Replay && world is not null && !CheckWorld(world())) return;
         var d = SimDigest.Take(place, frame, clockMs, scripts?.Invoke());
         digest?.Write(d);
         ownDigest?.Write(d);
@@ -759,7 +762,7 @@ static class InputTape
     }
 
     /// <summary>
-    /// A step through the menus (ours, <c>FrontEnd.Trail</c>, <see cref="MenuTrail"/>): kept in the digest by a
+    /// A step through the menus (Vitomir's own, <c>FrontEnd.Trail</c>, <see cref="MenuTrail"/>): kept in the digest by a
     /// recording or a replay, compared with the recording's by a check, which stops at the first that differs.
     /// </summary>
     public static void Menu(string what)
@@ -801,17 +804,43 @@ static class InputTape
 
     static string Steps(MenuTrail? trail) => trail is null ? "" : $", and {trail.Agreed} steps through the menus";
 
+    // The replay's world check (Vitomir's own, CheckWorld): frames checked, and the most the check met in one.
+    static long worldFrames;
+    static int worldThings, worldPlaces, worldShared;
+
+    /// <summary>
+    /// Every thing an entity, every frame of a replay (Vitomir's own): the game's platform world against its places' GUID tables
+    /// (<see cref="Vitomir.Engine.World.PlatformWorld.Check"/>). A frame where they disagree ends the replay as a divergence does,
+    /// naming the first problems; the replay's end says how many frames agreed.
+    /// </summary>
+    static bool CheckWorld(Vitomir.Engine.World.PlatformWorld.Report report)
+    {
+        worldFrames++;
+        worldThings = Math.Max(worldThings, report.Things);
+        worldPlaces = Math.Max(worldPlaces, report.Places);
+        worldShared = Math.Max(worldShared, report.Shared);
+        if (report.Agrees) return true;
+        Console.WriteLine($"world-check: DIVERGED at frame {frame}: {string.Join("; ", report.Problems.Take(5))}"
+                          + (report.Problems.Count > 5 ? $"; and {report.Problems.Count - 5} more" : ""));
+        exitCode = 1;
+        stopped = true;
+        return false;
+    }
+
     static bool finished;
     static void Finish()
     {
         if (finished || mode != Mode.Replay) return;
         finished = true;
+        if (worldFrames > 0 && exitCode == 0)
+            Console.WriteLine($"world-check: every thing an entity at each of {worldFrames} frames (at most {worldThings} things in "
+                              + $"{worldPlaces} places, {worldShared} GUIDs held by more than one)");
         if (checker is { } c && c.First is null && trail?.First is null)
         {
             if (!reader!.Done) { Console.WriteLine($"replay-check: DIVERGED — the run ended {reader.Position} lines into the tape, before its end"); exitCode = 1; }
             else if (c.RecordedLeft) { Console.WriteLine($"replay-check: DIVERGED — the recording's digest has frames after the replay's last ({frame})"); exitCode = 1; }
             else if (trail is { First: null, Missing: { } missing }) { Console.WriteLine($"replay-check: DIVERGED — the recording took a step through the menus the replay did not: {missing}"); exitCode = 1; }
-            // **A tape of the menus only** (ours): no game ran, so the digest had no frames to compare. Now
+            // **A tape of the menus only** (Vitomir's own): no game ran, so the digest had no frames to compare. Now
             // its steps through the menus are (MenuTrail); a digest before then has none to compare either.
             else if (c.Agreed == 0) Console.WriteLine($"replay-check: the same — {MenusOnly(trail)}");
             else Console.WriteLine($"replay-check: the same — {c.Agreed} frames agreed{Steps(trail)}");

@@ -72,7 +72,7 @@ public class DustTests
     }
 
     /// <summary>
-    /// **A dusted body stays a `TARGET DEAD` target for thirty seconds**: the dust zeroes
+    /// A dusted body stays a `TARGET DEAD` target for thirty seconds: the dust zeroes
     /// the fade clock inside the death effects, and the kill sets it again after them —
     /// so the invisible body keeps its death time, which is what a `TARGET DEAD` discipline asks.
     /// When the clock comes round the fade it starts is from nothing to nothing, and the body is not
@@ -109,12 +109,8 @@ public class DustTests
         using var files = Install.Open();
         var (place, motions, victim) = Monastery(files);
         int before = place.Things.Count;
-        Gore.NoBlood = true;
-        try
-        {
+        using (Gore.Own(true))
             Damage.Kill(victim, killer: null, HitKind.Melee, DamageType.Lethal, nowMs: 1_000, motions: motions, rng: new Rng(1));
-        }
-        finally { Gore.NoBlood = false; }
 
         // The dust declines, and the death effects go on as for anybody: an ordinary
         // corpse, with its fade clock, and no skeleton.

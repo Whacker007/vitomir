@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Ours: the developer's swing trail drawn (where the blade goes against where the crosshair points).
+// Vitomir's own: the developer's swing trail drawn (where the blade goes against where the crosshair points).
 using System.Numerics;
 using SDL;
 using Vitomir.Platform.Presentation;
@@ -18,7 +18,7 @@ internal sealed unsafe class SwingTrailPass : IDisposable
     readonly ReachPass lines;
     readonly List<ReachPass.Vertex> vertices = [];
 
-    /// <summary>The colours by <see cref="SwingTrailKind"/>, by its number (alpha before the fade).</summary>
+    /// <summary>The colors by <see cref="SwingTrailKind"/>, by its number (alpha before the fade).</summary>
     internal static readonly Vector4[] Colours =
     [
         new(0.20f, 0.95f, 1.00f, 0.95f),   // the tip's path

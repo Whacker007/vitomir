@@ -8,14 +8,14 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Net;
 
 /// <summary>
-/// **The thing flag `NO NET SYNCH`** (the SDK's `noteditordata.txt`). 1.1's host tests it
-/// before every message that tells the players' machines of a thing — **made** (message 3: the
-/// test skips the whole message), **walking** (message 9), **removed**
-/// (message 0x10) and the newcomer's **catch-up** —
+/// The thing flag `NO NET SYNCH` (the SDK's `noteditordata.txt`). 1.1's host tests it
+/// before every message that tells the players' machines of a thing — <b>made</b> (message 3: the
+/// test skips the whole message), <b>walking</b> (message 9), <b>removed</b>
+/// (message 0x10) and the newcomer's <b>catch-up</b> —
 /// so a thing so flagged lives on the host alone.
 /// <para>
-/// **The Storyteller's ghost** is one: the `Storyteller` template (`Global.not`, `storyteller.nod` — a head
-/// 96 units tall, `STHead2`'s grey bald face, idling on `storytellerHEAD.nms`) carries `SAVE NEVER`,
+/// The Storyteller's ghost is one: the `Storyteller` template (`Global.not`, `storyteller.nod` — a head
+/// 96 units tall, `STHead2`'s gray bald face, idling on `storytellerHEAD.nms`) carries `SAVE NEVER`,
 /// `NO NET SYNCH` and `DISABLE COLLIDE` (0x301). On the host 1.1 draws it as any character: its render flags
 /// are `DROP SHADOW | FULL SHADOW` (0xc, no `DON'T RENDER`), no writer of the render flags touches
 /// it, its stealth is zeroed as a thing is made and no template tag sets it, so the
@@ -28,7 +28,7 @@ namespace Vitomir.Engine.Net;
 public static class NetSynch
 {
     /// <summary>
-    /// Whether the host keeps <paramref name="thing"/> to itself: flagged `NO NET SYNCH` and either a character
+    /// Returns whether the host keeps <paramref name="thing"/> to itself: flagged `NO NET SYNCH` and either a character
     /// (type 0 or 7) — of the shipped templates only the Storyteller's — or a thing every player's machine
     /// makes for itself (<see cref="MadeHere.Own"/>): a blow's blood and sparks and loose chunk, a death's, a gib
     /// kill's sixteen chunks, a severed head and its neck's blood — which each machine now makes from the host's

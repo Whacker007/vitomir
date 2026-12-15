@@ -15,7 +15,7 @@
 //     the transform the first half wants.
 //
 // Three shipped scripts fire one: `RegionProjectileAtThing`, `TrapRegionProjectile`,
-// `TrapRegionProjectile2`. None of them ever calls `SetProjectileFlags`, so a projectile's behaviour
+// `TrapRegionProjectile2`. None of them ever calls `SetProjectileFlags`, so a projectile's behavior
 // comes entirely from its template.
 using System.Numerics;
 using Vitomir.Engine.Ai;
@@ -29,22 +29,22 @@ public static class Projectiles
 {
     /// <summary>
     /// `simCombat::FireProjectile` — the launch proper, once something has decided where
-    /// and which way. Answers the new projectile, or null.
+    /// and which way. Returns the new projectile, or null.
     ///
     /// Two of its four lines are worth having:
     /// <list type="bullet">
-    /// <item>**a template that is not `TYPE PROJECTILE` is made, unmade on the spot, and the fire
-    /// fails.** The engine does not check the template first; it builds the thing, tests
-    /// the type is not 4, and calls the thing's own **destructor** — not the ordinary
+    /// <item><b>a template that is not `TYPE PROJECTILE` is made, unmade on the spot, and the fire
+    /// fails.</b> The engine does not check the template first; it builds the thing, tests
+    /// the type is not 4, and calls the thing's own <b>destructor</b> — not the ordinary
     /// `Destroy`, so there is no `DROPITEM` and no removal flag to wait for. Asking for a barrel
     /// here leaves nothing behind and answers 0, rather than putting a barrel in the air;</item>
-    /// <item>**the owner is written unconditionally**, from the caller's argument rather
+    /// <item><b>the owner is written unconditionally</b>, from the caller's argument rather
     /// than from the reference thing — which is how a trap's projectile can be attributed to whoever
     /// sprang it rather than to the trap.</item>
     /// </list>
     ///
     /// The reference thing supplies only the world and the scene to make the thing in; it does
-    /// **not** supply the transform.
+    /// <b>not</b> supply the transform.
     /// </summary>
     public static WorldThing? Fire(Location place, WorldThing reference, string template,
                                    Vector3 position, Vector3 orientation, int ownerGuid,
@@ -73,10 +73,10 @@ public static class Projectiles
     static readonly Rng Fallback = new(1);
 
     /// <summary>
-    /// `gameProjectile::OnSurfaceContact` — what a **flying** projectile does when it
+    /// `gameProjectile::OnSurfaceContact` — what a <b>flying</b> projectile does when it
     /// meets a wall, and the answer is usually nothing special. The override tests
-    /// <see cref="Flag.ExplodeOnWall"/>; if it is clear it **delegates to
-    /// <see cref="World.Physics.Contact"/>**, the ordinary bounce every physics thing
+    /// <see cref="Flag.ExplodeOnWall"/>; if it is clear it <b>delegates to
+    /// <see cref="World.Physics.Contact"/></b>, the ordinary bounce every physics thing
     /// gets. That delegation is the whole reason a gib chunk behaves normally despite being a
     /// projectile: every gib template has `PROJECT_FLAGS 0`.
     ///
@@ -86,7 +86,7 @@ public static class Projectiles
     /// going to the explosion's own mark instead. Every bullet names one (`BulletMark1`), the flame
     /// thrower, the flaming gib and the severed heads (`DCLBloodSpatter3`).
     ///
-    /// Answers true when the contact blocks the move, as the generic response does.
+    /// Returns true when the contact blocks the move, as the generic response does.
     /// </summary>
     /// <param name="surfaceSound">The struck material's `sound` number, or −1 when not known.</param>
     /// <param name="at">Where it met the surface (the collision record's point, `+8`); the shot's own position when not given.</param>
@@ -107,8 +107,8 @@ public static class Projectiles
 
     /// <summary>
     /// What the tick does to a projectile whose `TIMER` has run out (in the generic thing
-    /// tick's expiry branch): if <see cref="Flag.ExplodeOnTimer"/> is set it **detonates** rather
-    /// than simply vanishing. **Seventeen templates set it** — every fireball, firestorm and plague
+    /// tick's expiry branch): if <see cref="Flag.ExplodeOnTimer"/> is set it <b>detonates</b> rather
+    /// than simply vanishing. <b>Seventeen templates set it</b> — every fireball, firestorm and plague
     /// wind, the five grenades, the molotov, the napalm, the holy water, St George's oil and the
     /// rocket — which is how a thrown grenade goes off in the air when it has not hit anything. Not
     /// one arrow, bolt or bullet does.
@@ -130,7 +130,7 @@ public static class Projectiles
     /// shot comes from and where it goes.
     ///
     /// <b>The muzzle</b> is the firer's own position, raised by <see cref="MidHeight"/> of its body,
-    /// plus the caller's <paramref name="offset"/> **rotated into the firer's frame** — so a script
+    /// plus the caller's <paramref name="offset"/> <b>rotated into the firer's frame</b> — so a script
     /// gives an offset in body space (forward, left, up) and does not have to know which way the
     /// character is facing.
     ///
@@ -139,12 +139,12 @@ public static class Projectiles
     /// ends of the line.
     ///
     /// <b>Half of *what*</b> is the detail that would be easy to get wrong: it is half the
-    /// **height** for a cylinder (`COLLIDETYPE 2`, which is 1,766 of the 2,619 shipped templates and
-    /// every character) and half the **radius** for anything else. A sphere or a box is therefore
+    /// <b>height</b> for a cylinder (`COLLIDETYPE 2`, which is 1,766 of the 2,619 shipped templates and
+    /// every character) and half the <b>radius</b> for anything else. A sphere or a box is therefore
     /// aimed at rather lower than its middle, and a thing with no body at all is aimed at its
     /// origin, because both fields are zero.
     ///
-    /// Answers null when either end is missing, when the template is not in the table, or when the
+    /// Returns null when either end is missing, when the template is not in the table, or when the
     /// two ends are in the same place (there is no direction to fire in).
     /// </summary>
     public static WorldThing? FireAt(Location place, WorldThing firer, WorldThing target,
@@ -177,10 +177,10 @@ public static class Projectiles
     // ---- a weapon's shot -----------------------------------------------------------
 
     /// <summary>
-    /// **A ranged weapon's `Fire` or `Strike` tag** — which the tag
+    /// A ranged weapon's `Fire` or `Strike` tag — which the tag
     /// handler calls in place of the melee roll when the attack is
     /// <see cref="WeaponFlag.Ranged"/>, and its last act `FireWeapon`. Earlier, Vitomir
-    /// settled a bow's attack with the sword's roll at the tag; in 1.1 the tag **looses an arrow**,
+    /// settled a bow's attack with the sword's roll at the tag; in 1.1 the tag <b>looses an arrow</b>,
     /// and whatever the arrow meets is what it hits. In order:
     /// <list type="number">
     /// <item><b>the muzzle</b> (<see cref="WeaponMuzzle"/>), taken before anything turns;</item>
@@ -196,13 +196,13 @@ public static class Projectiles
     /// (the bow's twang is the <b>weapon's</b> sound, not the arrow's), its muzzle flash
     /// (below), and one shot's ammunition spent (<see cref="Weapon.Spend"/>).</item>
     /// </list>
-    /// Answers the projectile, or null when nothing was launched.
+    /// Returns the projectile, or null when nothing was launched.
     ///
     /// The muzzle flash is the attack's <c>WEAPON_MUZZLEFLASH</c> — only firearms name one, and it
     /// is an explosion — made at the muzzle with the shooter's orientation
     /// (<see cref="Explosions.ExplosionSystem.MuzzleFlash"/>).
     ///
-    /// And last, whether or not anything flew: **the arrow goes from the bow**
+    /// And last, whether or not anything flew: <b>the arrow goes from the bow</b>
     /// (hides <see cref="NamedShapes.Arrow"/> on the weapon's sub-model, slot 1), to come back when
     /// the next draw's <c>Project</c> tag nocks another (<see cref="Nock"/>).
     /// </summary>
@@ -216,7 +216,7 @@ public static class Projectiles
     }
 
     /// <summary>
-    /// **The `Project` keyframe tag (8) nocks an arrow** — the tag dispatcher's case 8, for an actor or a
+    /// The `Project` keyframe tag (8) nocks an arrow — the tag dispatcher's case 8, for an actor or a
     /// player only, which shows <see cref="NamedShapes.Arrow"/> on the weapon's
     /// sub-model (slot 1) if there is one. Nothing is checked about the weapon: the tag is in the
     /// bow-draw animations, and a model without the shape simply does not answer to the name.
@@ -251,7 +251,7 @@ public static class Projectiles
     }
 
     /// <summary>
-    /// Where a weapon's shot leaves its holder: the weapon's
+    /// Returns where a weapon's shot leaves its holder: the weapon's
     /// <see cref="Weapon.FirePosition"/> carried out by the holder's <see cref="MuzzleTag"/> bone as
     /// it is posed now, and then by the holder's own matrix. A holder with no model
     /// fires from its origin. A motion set that does not name the tag gives the engine a bone index
@@ -271,7 +271,7 @@ public static class Projectiles
     public const int MuzzleTag = 0x1a;
 
     /// <summary>
-    /// **How far off the line a shot goes**. One roll decides whether it is off
+    /// How far off the line a shot goes. One roll decides whether it is off
     /// at all, and by how much:
     /// <code>
     ///   spread = 100 - (rand01 x 100 + accuracy + Dexterity)
@@ -279,11 +279,11 @@ public static class Projectiles
     ///       yaw   = (rand01 x 30 - 15) x spread / 100      // degrees
     ///       pitch = (rand01 x 30 - 15) x spread / 100
     /// </code>
-    /// and the aim is turned by that pitch and yaw **in its own frame** (the rotation
+    /// and the aim is turned by that pitch and yaw <b>in its own frame</b> (the rotation
     /// multiplied on the aim's left). So a steady hand — Dexterity plus the attack's
     /// <c>WEAPON_ACCURACY</c> at 100 or more — never scatters at all, and anyone else scatters on a
     /// bad roll by up to 15 degrees either way times how bad it was. This is where a ranged
-    /// attack's miss comes from in 1.1: there is **no to-hit roll** when an arrow arrives
+    /// attack's miss comes from in 1.1: there is <b>no to-hit roll</b> when an arrow arrives
     /// (<see cref="Hurt"/>) — an arrow that reaches somebody hits them.
     /// </summary>
     public static Vector3 Scatter(Vector3 forward, float accuracy, float dexterity, Rng rng)
@@ -292,8 +292,8 @@ public static class Projectiles
         float spread = s[0] - (rng.Unit() * s[0] + accuracy + dexterity);
         if (!(spread > 0f)) return forward;
         spread *= s[1];
-        float yaw = (rng.Unit() * s[2] - s[3]) * spread;           // local_3c[2], drawn first
-        float pitch = (rng.Unit() * s[2] - s[3]) * spread;         // local_3c[0]
+        float yaw = (rng.Unit() * s[2] - s[3]) * spread;           // drawn first
+        float pitch = (rng.Unit() * s[2] - s[3]) * spread;
         const float d2r = MathF.PI / 180f;
         var aim = Transform(Facing(forward));
         var turned = Matrix4x4.CreateRotationX(pitch * d2r) * Matrix4x4.CreateRotationZ(yaw * d2r) * aim;
@@ -313,8 +313,8 @@ public static class Projectiles
     /// <summary>
     /// The tag handler's gate before either path: an attack that takes
     /// ammunition and has none left tries to reload from the holder's pack, and if that
-    /// fails the weapon says <c>outofammo</c> on the holder and **nothing is fired or swung**.
-    /// Answers whether the attack may go on. Only a party member ever runs dry — the spend is
+    /// fails the weapon says <c>outofammo</c> on the holder and <b>nothing is fired or swung</b>.
+    /// Returns whether the attack may go on. Only a party member ever runs dry — the spend is
     /// player-only (<see cref="Weapon.Spend"/>) — so an enemy archer never reaches the noise.
     /// </summary>
     public static bool Loaded(WorldThing holder, Weapon weapon)
@@ -336,16 +336,16 @@ public static class Projectiles
     /// moment (second flag word bit 4) gives the hand back to the one it replaced
     /// (<see cref="WeaponOverride.Cancel"/>) — and the charge is still taken
     /// from the weapon that was thrown, which the engine read before the hand went back.
-    /// A swapped-in weapon has no item here, so nothing is spent for it. <b>Ours</b>: the item
+    /// A swapped-in weapon has no item here, so nothing is spent for it. <b>Vitomir's own</b>: the item
     /// destroyed while still in the hand leaves it for the holder's own weapon, as taking a weapon
     /// off does; what the engine's destructor does to the hand is not read.
     ///
-    /// <para>**A weapon thrown off the pointer** (an Alt-click on the ground, or any attack click
+    /// <para>A weapon thrown off the pointer (an Alt-click on the ground, or any attack click
     /// on a thing, with a grenade on the pointer swaps it in) is spent the same
     /// way: the use is called on the weapon thing itself, wherever it is, and the pointer's item is
     /// kept outside the inventory list (<see cref="Ground.Hand"/>) — so it is looked for there too.
     /// A stack stays on the pointer with one fewer; the last one, destroyed, leaves the pointer empty
-    /// (<b>ours</b>, as above: the destructor's part is not read).</para>
+    /// (<b>Vitomir's own</b>, as above: the destructor's part is not read).</para>
     /// </summary>
     public static void Thrown(WorldThing holder, Weapon weapon)
     {
@@ -392,9 +392,9 @@ public static class Projectiles
     }
 
     /// <summary>
-    /// **The hitscan**, which is how every firearm in the game works — the 17 templates
+    /// The hitscan, which is how every firearm in the game works — the 17 templates
     /// carrying <see cref="Flag.InstantFire"/> never fly at all. The launch calls this in the frame
-    /// the trigger is pulled, and **the projectile does not survive it**: every path out of this
+    /// the trigger is pulled, and <b>the projectile does not survive it</b>: every path out of this
     /// function destroys the thing.
     ///
     /// The engine casts a ray from the projectile's position along its own forward axis, out to its
@@ -402,19 +402,19 @@ public static class Projectiles
     /// projectile itself excluded. Then it walks the results in order and, for each one:
     ///
     /// <list type="bullet">
-    /// <item><b>a thing</b> — skip it if it is the projectile's own **owner** (by GUID).
+    /// <item><b>a thing</b> — skip it if it is the projectile's own <b>owner</b> (by GUID).
     /// An <see cref="ThingType.Actor"/> or <see cref="ThingType.Player"/> goes to
-    /// <see cref="OnThingContact"/>, and the shot **carries on to the next result** unless that
+    /// <see cref="OnThingContact"/>, and the shot <b>carries on to the next result</b> unless that
     /// returned true. A <see cref="ThingType.Container"/> is damaged and the shot stops. Everything
-    /// else — items, weapons, armour, regions, other projectiles — is passed straight through. The
+    /// else — items, weapons, armor, regions, other projectiles — is passed straight through. The
     /// container takes the shot's raw damage on its health and nothing else;</item>
-    /// <item><b>a surface</b> — the shot ends there. The projectile is **moved to the hit point**
+    /// <item><b>a surface</b> — the shot ends there. The projectile is <b>moved to the hit point</b>
     /// first (it computes `position + t x forward` and calls `SetPosition`), so the
     /// wall-mark and the decal land where the bullet struck rather than where it was fired;</item>
     /// <item><b>nothing left</b> — the shot is destroyed having hit nobody.</item>
     /// </list>
     ///
-    /// Answers what it hit, or null for a clean miss. Either way the projectile is gone.
+    /// Returns what it hit, or null for a clean miss. Either way the projectile is gone.
     /// </summary>
     public static WorldThing? Hitscan(WorldThing shot, Rng rng, int nowMs = 0, Anim.MotionSets? motions = null,
                                       Action<Struck>? landed = null)
@@ -482,12 +482,12 @@ public static class Projectiles
 
     /// <summary>
     /// `gameProjectile::OnThingContact` — what a projectile does to what it met. Answers
-    /// **true when the hit counted**, which is what tells a hitscan to stop and a flying projectile
+    /// <b>true when the hit counted</b>, which is what tells a hitscan to stop and a flying projectile
     /// that it is finished.
     ///
     /// Three refusals come first, and the second is the memorable one:
     /// <list type="bullet">
-    /// <item>an actor or player carrying `THING_AF_DEAD` — **you cannot shoot a corpse**, the shot
+    /// <item>an actor or player carrying `THING_AF_DEAD` — <b>you cannot shoot a corpse</b>, the shot
     /// goes through it;</item>
     /// <item>the projectile's own owner, by GUID;</item>
     /// <item>a thing type above 8, which cannot happen in shipped data.</item>
@@ -497,10 +497,10 @@ public static class Projectiles
     ///
     /// | type | |
     /// |---|---|
-    /// | 0 `ACTOR`, 7 `PLAYER` | <see cref="Hurt"/>, and it detonates **only if** that says the blow counted |
+    /// | 0 `ACTOR`, 7 `PLAYER` | <see cref="Hurt"/>, and it detonates <b>only if</b> that says the blow counted |
     /// | 2 `PROP` | detonate, no damage at all |
     /// | 8 `CONTAINER` | damage it with the raw <see cref="WorldThing.ProjectileDamage"/> (no dice), play a foley, then detonate |
-    /// | 1, 3, 4, 5, 6 | pass through — item, region, another projectile, weapon, armour |
+    /// | 1, 3, 4, 5, 6 | pass through — item, region, another projectile, weapon, armor |
     /// </summary>
     public static bool OnThingContact(WorldThing shot, WorldThing victim, Rng rng,
                                       int nowMs = 0, Anim.MotionSets? motions = null,
@@ -535,7 +535,7 @@ public static class Projectiles
 
     /// <summary>
     /// The three lines every detonation shares: spawn the
-    /// <see cref="WorldThing.ExplosionTemplate"/> **if the matching flag is set**, hand the new
+    /// <see cref="WorldThing.ExplosionTemplate"/> <b>if the matching flag is set</b>, hand the new
     /// explosion the projectile's own owner so the kill is still attributed, and remove the
     /// projectile.
     ///
@@ -548,7 +548,7 @@ public static class Projectiles
     public static void Detonate(WorldThing shot, uint flag, Action? last = null)
     {
         if (shot.Place is not { } place) return;
-        // On a player's machine the burst is the host's, which comes as a thing made (ours).
+        // On a player's machine the burst is the host's, which comes as a thing made (Vitomir's own).
         if (shot.ExplosionTemplate.Length > 0 && (shot.ProjectileFlags & flag) != 0
             && Net.NetOrders.Mode(place) != Net.NetMode.Client
             && place.Place(shot.ExplosionTemplate, shot.Position, shot.Orientation, shot.Sector)
@@ -559,8 +559,8 @@ public static class Projectiles
     }
 
     /// <summary>
-    /// Hurting a character with a shot. Answers whether the blow counted — and in 1.1
-    /// **it always does**, but for one refusal: every path out of the function ends in the shot
+    /// Hurting a character with a shot. Returns whether the blow counted — and in 1.1
+    /// <b>it always does</b>, but for one refusal: every path out of the function ends in the shot
     /// being removed and a 1, except a party member's shot at another party member. (Vitomir said
     /// "counted if it did harm" until then, which let a soaked arrow fly on through its target.)
     ///
@@ -627,7 +627,7 @@ public static class Projectiles
     }
 
     /// <summary>
-    /// **The accuracy roll** — attack against defence, answered as a whole number:
+    /// The accuracy roll — attack against defence, answered as a whole number:
     /// <code>
     ///   attack  = rand01 x Dexterity + effect kind 11    (a character firing)
     ///           = rand01 x 50                            (anything else, or nobody)
@@ -669,7 +669,7 @@ public static class Projectiles
     /// <summary>
     /// The dice pool: `floor(value / 10)` rolls of 1 to 10, plus `rand01 x` whatever is
     /// left over. The engine's arithmetic order is kept — each die is `rand01 x 9 + 1` (9 is
-    /// **9**, not 10, and the +1 is why the range starts at 1) and the remainder is added last.
+    /// <b>9</b>, not 10, and the +1 is why the range starts at 1) and the remainder is added last.
     /// </summary>
     public static float Roll(int damage, Rng rng)
     {
@@ -694,7 +694,7 @@ public static class Projectiles
     public static WorldThing? Owner(WorldThing shot) =>
         shot.SpawnedBy != 0 ? shot.Place?.Thing(shot.SpawnedBy) : null;
 
-    /// <summary>Where a shot leaves a thing: <see cref="MidHeight"/> up, plus a body-space offset.</summary>
+    /// <summary>Returns where a shot leaves a thing: <see cref="MidHeight"/> up, plus a body-space offset.</summary>
     public static Vector3 Muzzle(WorldThing firer, Vector3 offset) =>
         firer.Position + new Vector3(0f, 0f, MidHeight(firer))
                        + Vector3.TransformNormal(offset, firer.Rotation);
@@ -712,11 +712,11 @@ public static class Projectiles
 
     /// <summary>
     /// The orientation that points a thing's forward axis along a direction — the engine turns the
-    /// normalised direction into a matrix and sets its translation to the muzzle,
+    /// normalized direction into a matrix and sets its translation to the muzzle,
     /// then hands that matrix to the launch.
     ///
-    /// **Ours in shape, theirs in effect.** Vitomir keeps three angles rather than a matrix, so this
-    /// builds the angles that produce the same forward axis. **Forward is +Y**: that is what makes
+    /// <b>Vitomir's in shape, theirs in effect.</b> Vitomir keeps three angles rather than a matrix, so this
+    /// builds the angles that produce the same forward axis. <b>Forward is +Y</b>: that is what makes
     /// every projectile template's `PHYSICS_VELOCITY 0, s, 0` mean "s units a second that way", and
     /// it is the same axis the walker and the camera treat as forward.
     ///

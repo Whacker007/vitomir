@@ -4,23 +4,23 @@ using Vitomir.Platform.Assets;
 
 namespace Vitomir.Platform.Modules;
 
-/// <summary>The modules were refused (fail closed): every problem the checker found, named.</summary>
+/// <summary>The modules were refused (failing closed): every problem the checker found, by name.</summary>
 public sealed class ModuleCheckException(IReadOnlyList<string> problems)
     : Exception($"the modules were refused: {string.Join("; ", problems)}")
 {
     public IReadOnlyList<string> Problems { get; } = problems;
 }
 
-/// <summary>What the checker found: every problem of the game (none when it may load), the problems of modules it does not load, the modules found, the game's load order and its registry.</summary>
+/// <summary>What the checker found: every problem of the game (none when it may load), the problems of modules it doesn't load, the modules found, and the game's load order and registry.</summary>
 public sealed record ModuleCheck
 {
-    /// <summary>Every problem of the game and the modules it loads, each once, in the order found: any refuses the game.</summary>
+    /// <summary>Every problem of the game and the modules it loads, each once, in the order found; any one of them refuses the game.</summary>
     public required IReadOnlyList<string> Problems { get; init; }
 
     /// <summary>
-    /// Problems of modules the game does not load (and of folders that are no good module): they do not refuse
-    /// the game, the loader logs them, and <c>--check-modules</c> fails on them. When the game lists a module
-    /// that is not there, these join <see cref="Problems"/> (one of them may be why).
+    /// Problems of modules the game doesn't load (and of folders that aren't valid modules): they don't refuse the game, the loader logs
+    /// them, and <c>--check-modules</c> fails on them. When the game lists a module that isn't there, these join <see cref="Problems"/>
+    /// (one of them may be the reason).
     /// </summary>
     public IReadOnlyList<string> Elsewhere { get; init; } = [];
 
@@ -35,28 +35,27 @@ public sealed record ModuleCheck
 
     public bool Ok => Problems.Count == 0;
 
-    /// <summary>Whether the game and every module found are without a problem (what <c>--check-modules</c> asks).</summary>
+    /// <summary>Whether the game and every module found have no problems (what <c>--check-modules</c> checks).</summary>
     public bool AllWell => Problems.Count == 0 && Elsewhere.Count == 0;
 }
 
 /// <summary>
-/// The checker (ours): run by the loader at every start and
-/// on its own (<c>vitomir-platform --check-modules</c>). It proves, failing closed and naming every problem: each
-/// manifest is valid; every id is well formed; no module id is claimed by two folders and no asset id by two
-/// files; each module's dependencies are present and their versions accepted; each module was built for a
-/// compatible platform API (<see cref="PlatformApi"/>); a content module depends on no rules module; there is no
-/// dependency cycle; and for the game, that it lists every module it loads, that every override is declared,
-/// overrides an id that a module it depends on has, and that two modules overriding one id are ordered by their
-/// dependencies (else both are named). The game's order is its list's, moved only where a dependency must load
-/// first (stable). A problem of a module the game does not load is named apart (<see cref="ModuleCheck.Elsewhere"/>)
-/// and does not refuse the game.
+/// The module checker (Vitomir's own), run by the loader at every start and on its own (<c>vitomir-platform --check-modules</c>). It
+/// proves, failing closed and naming every problem, that: each manifest is valid; every id is well formed; no module id is claimed by
+/// two folders, and no asset id by two files; each module's dependencies are present and their versions accepted; each module was built
+/// for a compatible platform API (<see cref="PlatformApi"/>); a content module depends on no rules module; there is no dependency cycle;
+/// and a code module uses no other module's code without depending on it (<see cref="ModuleCode"/>, since 2.0). For the game, it proves
+/// that the game lists every module it loads, that every override is declared and overrides an id that a module it depends on has, and
+/// that two modules overriding one id are ordered by their dependencies (otherwise both are named). The game's order is its list's,
+/// changed only where a dependency must load first (a stable sort). A problem of a module the game doesn't load is reported separately
+/// (<see cref="ModuleCheck.Elsewhere"/>) and doesn't refuse the game.
 /// </summary>
 public static class ModuleChecker
 {
     /// <summary>
-    /// The modules in <paramref name="modulesFolders"/> (each a folder of module folders, in the order given;
-    /// within one, its subfolders in ordinal order): every folder with a manifest, every folder without one and
-    /// every module id two folders claim named.
+    /// Finds the modules in <paramref name="modulesFolders"/> (each a folder of module folders, in the order given; within one, its
+    /// subfolders in ordinal order): every folder with a manifest. Every folder without one, and every module id two folders claim, is
+    /// named.
     /// </summary>
     public static IReadOnlyList<ModuleManifest> Find(IEnumerable<string> modulesFolders, List<string> problems)
     {
@@ -98,6 +97,12 @@ public static class ModuleChecker
         return found;
     }
 
+    /// <summary>
+    /// The namespace of the program's own assets (its screens, such as <c>platform:screens/pause</c>), which no module has: any module may
+    /// override one without depending on anything, and the program says whether it exists (<c>ScreenService.Check</c>).
+    /// </summary>
+    public const string PlatformNamespace = "platform";
+
     /// <summary>Checks the modules in <paramref name="modulesFolders"/> and the game; see the class.</summary>
     public static ModuleCheck Check(IEnumerable<string> modulesFolders, GameList game, GameInstall? oneOne = null)
     {
@@ -107,18 +112,20 @@ public static class ModuleChecker
         var check = Check(found, game, oneOne, tagged);
         if (game.Modules.Any(id => !found.Any(m => m.Id == id)))
         {
-            // Name where the program looked, once, after the modules it did not find, and every problem elsewhere (one may be why).
+            // Names where the program looked, once, after the modules it didn't find, along with every problem elsewhere (one may be the reason).
             var where = string.Join(", ", roots.Select(Path.GetFullPath));
             return check with { Problems = Unique([.. check.Problems, $"(the modules were looked for in {where})", .. check.Elsewhere]), Elsewhere = [] };
         }
         return check;
     }
 
-    /// <summary>Checks <paramref name="found"/> (every module available) and the game made of some of them.</summary>
-    public static ModuleCheck Check(IReadOnlyList<ModuleManifest> found, GameList game, GameInstall? oneOne = null) =>
-        Check(found, game, oneOne, []);
+    /// <summary>Checks <paramref name="found"/> (every module available) and the game made from some of them.</summary>
+    /// <param name="program">The assemblies next to the program, by name (<see cref="ModuleCode.Program"/> unless a test supplies its own).</param>
+    public static ModuleCheck Check(IReadOnlyList<ModuleManifest> found, GameList game, GameInstall? oneOne = null, IReadOnlySet<string>? program = null) =>
+        Check(found, game, oneOne, [], program);
 
-    static ModuleCheck Check(IReadOnlyList<ModuleManifest> found, GameList game, GameInstall? oneOne, List<(string? Module, string Problem)> before)
+    static ModuleCheck Check(IReadOnlyList<ModuleManifest> found, GameList game, GameInstall? oneOne, List<(string? Module, string Problem)> before,
+                             IReadOnlySet<string>? program = null)
     {
         var problems = new List<string>();
         var elsewhere = new List<string>();
@@ -128,7 +135,7 @@ public static class ModuleChecker
         var byId = new Dictionary<string, ModuleManifest>(StringComparer.Ordinal);
         foreach (var m in found) byId.TryAdd(m.Id, m);
 
-        // Every module found, on its own: its files, the platform it was built for, what it needs.
+        // Every module found, on its own: its files, the platform it was built for, and what it needs.
         var files = new Dictionary<string, ModuleFiles>(StringComparer.Ordinal);
         foreach (var m in found)
         {
@@ -148,7 +155,7 @@ public static class ModuleChecker
         foreach (var (members, cycle) in Cycles(found, byId))
             (members.Any(InGame) ? problems : elsewhere).Add($"a dependency cycle: {cycle}");
 
-        // The game: every module it lists, every module they need listed, in order.
+        // The game: every module it lists, and every module they need, listed in order.
         var listed = new List<ModuleManifest>();
         foreach (var id in game.Modules)
         {
@@ -161,13 +168,21 @@ public static class ModuleChecker
                     problems.Add($"game {game.Id} loads module {m.Id}, which needs module {d.Id}, and the game does not list it{(byId.TryGetValue(d.Id, out var there) ? $" (it is in {there.Folder})" : "")}");
         var order = Order(listed);
 
-        // The game's overrides: each of an id a module it depends on has; two overriders ordered by their dependencies.
+        // The game's overrides: each one of an id that a module it depends on has, and two overriding modules ordered by their dependencies.
         var closure = Closure(found, byId);
+
+        // Another module's code used without depending on it is refused by name, with what to do. A module's own assemblies and the
+        // program's may be used by anyone; another module's are its code, and a module that relies on them must say so. [Q310]
+        foreach (var (user, owner, assembly) in ModuleCode.Borrowed(found, program))
+            if (owner.Id != user.Id && !closure[user.Id].Contains(owner.Id))
+                (InGame(user.Id) ? problems : elsewhere).Add($"module {user.Id} uses {assembly}, module {owner.Id}'s own code, and does not depend on "
+                    + $"module {owner.Id}: list {owner.Id} among the dependencies in its {ModuleManifest.FileName}, or use only the platform's API");
         var overriders = new SortedDictionary<AssetId, List<string>>();
         foreach (var m in order)
             foreach (var id in files[m.Id].Overrides.Keys)
             {
-                if (!closure[m.Id].Contains(id.Module))
+                if (id.Module == PlatformNamespace) { }   // the program's own assets: every module may override one; whether it exists is the program's to say
+                else if (!closure[m.Id].Contains(id.Module))
                     problems.Add($"module {m.Id} overrides {id}, but does not depend on module {id.Module}");
                 else if (files.TryGetValue(id.Module, out var owner) && !owner.Own.ContainsKey(id))
                     problems.Add($"module {m.Id} overrides {id}, which module {id.Module} does not have");
@@ -188,9 +203,9 @@ public static class ModuleChecker
     }
 
     /// <summary>
-    /// The load order of <paramref name="listed"/> (the game's order): each time, the first module in the game's
-    /// order whose dependencies among the listed have all been placed. Stable; a cycle leaves the rest unplaced
-    /// (the checker names the cycle).
+    /// Returns the load order of <paramref name="listed"/> (the game's order): each time, the first module in the game's order whose
+    /// dependencies among the listed modules have all been placed. It is stable; a cycle leaves the rest unplaced (the checker names the
+    /// cycle).
     /// </summary>
     public static IReadOnlyList<ModuleManifest> Order(IReadOnlyList<ModuleManifest> listed)
     {
@@ -209,7 +224,7 @@ public static class ModuleChecker
         return placed;
     }
 
-    /// <summary>Each dependency cycle among <paramref name="found"/>, once, written <c>a → b → a</c> from the earliest module found in it.</summary>
+    /// <summary>Returns each dependency cycle among <paramref name="found"/>, once, written <c>a → b → a</c> from the earliest module found in it.</summary>
     static List<(List<string> Members, string Text)> Cycles(IReadOnlyList<ModuleManifest> found, Dictionary<string, ModuleManifest> byId)
     {
         var cycles = new List<(List<string>, string)>();
@@ -226,7 +241,7 @@ public static class ModuleChecker
                 if (state.GetValueOrDefault(d.Id) == 1)
                 {
                     var loop = path.Skip(path.IndexOf(d.Id)).ToList();
-                    // Written from its member found first, so the same cycle reads the same however it was reached.
+                    // Written starting from its member found first, so the same cycle reads the same however it was reached.
                     int start = loop.Select(x => found.ToList().FindIndex(m => m.Id == x)).Select((index, at) => (index, at)).Min().at;
                     var turned = loop.Skip(start).Concat(loop.Take(start)).ToList();
                     var text = string.Join(" → ", turned.Append(turned[0]));
@@ -241,7 +256,7 @@ public static class ModuleChecker
         return cycles;
     }
 
-    /// <summary>Every module's dependencies and theirs (not itself), for the modules found.</summary>
+    /// <summary>Returns every module's dependencies, and theirs (not the module itself), for the modules found.</summary>
     static Dictionary<string, HashSet<string>> Closure(IReadOnlyList<ModuleManifest> found, Dictionary<string, ModuleManifest> byId)
     {
         var closure = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);

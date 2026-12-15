@@ -7,8 +7,8 @@ using System.Text;
 namespace Vitomir.Engine.Diagnostics;
 
 /// <summary>
-/// **What the frame allocates, and what the garbage collector made of it**
-/// (ours). 1.1 has nothing like it. A frame log of a 234-second
+/// What the frame allocates, and what the garbage collector made of it
+/// (Vitomir's own). 1.1 has nothing like it. A frame log of a 234-second
 /// walk through the new Old Town showed a full (generation 2) collection in 132 of its seconds with the
 /// managed heap small: the mark of large arrays made every frame. This is the instrument that found them,
 /// kept so that the next one is found the same way.

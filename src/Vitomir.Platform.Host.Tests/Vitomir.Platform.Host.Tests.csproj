@@ -18,7 +18,6 @@
     <ProjectReference Include="..\Vitomir.Platform.Host\Vitomir.Platform.Host.csproj" />
     <!-- The launcher's working half (its location check, its Setup page through SetupService, Play with a fake game). -->
     <ProjectReference Include="..\Vitomir.Launcher\Vitomir.Launcher.csproj" />
-    <ProjectReference Include="..\Vitomir.Modules.Enhanced\Vitomir.Modules.Enhanced.csproj" ReferenceOutputAssembly="false" Private="false" LayOutAsModule="true" />
     <ProjectReference Include="..\Vitomir.Modules.Classic\Vitomir.Modules.Classic.csproj" ReferenceOutputAssembly="false" Private="false" LayOutAsModule="true" />
     <None Include="..\Vitomir.Platform.Host\Games\*.json" Link="Games\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- Tapes recorded on an earlier build (no accel or arrows note), which must replay digest for digest. -->

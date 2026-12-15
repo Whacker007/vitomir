@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// What a load finds between the switches a save was played with and the ones in force (ours).
+// What a load finds between the switches a save was played with and the ones in force (Vitomir's own).
 namespace Vitomir.Engine.Features;
 
 /// <summary>
@@ -23,7 +23,7 @@ public sealed partial class FeatureRegistry
     /// <summary>
     /// The differences between a save's record and the features <paramref name="on"/>: one item for every
     /// feature that counts (<see cref="Feature.Counts"/>) and is on in one and off in the other, in the registry's
-    /// order, then one for every name in the save this build does not know. **Empty when the save does not say** —
+    /// order, then one for every name in the save this build does not know. <b>Empty when the save does not say</b> —
     /// one written before saves recorded their switches has no <paramref name="profile"/> and no
     /// <paramref name="rules"/>. A name the save holds that this build knows and does not count — a
     /// quality-of-life switch, which older saves named — is passed over: it is the player's own

@@ -9,7 +9,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A full-screen menu inside a game is centred on black, like the front end** (*"I prefer b
+/// A full-screen menu inside a game is centered on black, like the front end (*"I prefer b
 /// actually."*). On a picture narrower than 16:9 the 16:9 stretch's sheet is shorter than the picture: it stands on the
 /// picture's bottom edge wherever the world shows, and in the middle while a screen that is the whole sheet is up — the
 /// Options screen and its pages, the save and load screens, the map (<see cref="FrontEnd.WholeSheet"/>,
@@ -145,7 +145,7 @@ public class WideSeatTests
         Assert.True(menus.WholeSheet);
         Assert.Equal(SheetSeat.Centre, game.Seat);                             // said on the frame the screen is first drawn
 
-        // The frame after: the Gameplay button where the centred picture shows it. Through the bottom-seated map the same
+        // The frame after: the Gameplay button where the centered picture shows it. Through the bottom-seated map the same
         // pixel is another point of the sheet, 80 units up on a 4:3 picture — some other button, or none.
         var gameplayAt = game.PixelOf(options, "opgameplaybutton");
         if (shorter)
@@ -160,7 +160,7 @@ public class WideSeatTests
         Assert.True(gameplay.WholeSheet);
         Assert.Equal(SheetSeat.Centre, game.Seat);
 
-        // A box ticked and OK, both on the centred sheet: kept.
+        // A box ticked and OK, both on the centered sheet: kept.
         gameplay.Check(AlwaysRunOption.Box, true);
         game.Click(gameplay, "opgpOKButton");
         Assert.True(game.Settings.AlwaysRun);
@@ -186,7 +186,7 @@ public class WideSeatTests
             Assert.False(bar.Covers(above.X, above.Y));
             int rows = (int)MathF.Round(h * UiLayout.WorldShare(StatusBar.WorldShare, w, h, UiLayoutMode.Wide, game.Seat));
             Assert.True(Pick.OnWorld(row, h, rows));
-            // While the screen was up the same pixel was in the black band above the centred sheet: no control's.
+            // While the screen was up the same pixel was in the black band above the centered sheet: no control's.
             var band = StatusBar.FromWindow(w / 2, (int)centre.Y / 2, w, h, UiLayoutMode.Wide, SheetSeat.Centre);
             Assert.True(band.Y >= UiAssets.Height);
             Assert.Null(options.ControlAt(band.X, band.Y));
@@ -204,7 +204,7 @@ public class WideSeatTests
         var escape = menus.Pane(FrontEnd.EscapeFile);
 
         // Save, on the escape menu: asked for on that frame, the screen opened after the frame's picture (the menus'
-        // request), so that picture is still the bottom-seated one and the next frame's is the first centred one.
+        // request), so that picture is still the bottom-seated one and the next frame's is the first centered one.
         game.Click(escape, "emsavebutton");
         var save = menus.Pane(FrontEnd.SaveFile);
         Assert.True(menus.IsUp(save));
@@ -213,7 +213,7 @@ public class WideSeatTests
         Assert.True(menus.WholeSheet);
         Assert.Equal(SheetSeat.Centre, game.Seat);
 
-        // Its Save button on the centred sheet: the name box over it, the screen still the whole sheet behind the box.
+        // Its Save button on the centered sheet: the name box over it, the screen still the whole sheet behind the box.
         game.Click(save, "spSaveSaveButton");
         var box = menus.Pane(FrontEnd.InputBoxFile);
         Assert.True(menus.IsUp(box));
@@ -221,7 +221,7 @@ public class WideSeatTests
         Assert.True(menus.WholeSheet);
         Assert.Equal(SheetSeat.Centre, game.Seat);
 
-        // The name field, clicked where the centred picture shows it, is the field under the pointer; a name typed, Enter.
+        // The name field, clicked where the centered picture shows it, is the field under the pointer; a name typed, Enter.
         var field = box.Nui.Elements.First(e => e.Type == "edit");
         var (fx, fy) = box.At(field);
         game.Frame(game.Pixel(fx + field.Size[0] / 2f, fy + field.Size[1] / 2f));
@@ -265,7 +265,7 @@ public class WideSeatTests
         game.Frame();
         Assert.False(menus.Up);
 
-        // Our own pages off the Options screen (the key bindings, the Fixes) are made on a whole-sheet backdrop too.
+        // Vitomir's own pages off the Options screen (the key bindings, the Fixes) are made on a whole-sheet backdrop too.
         game.Options.Open();
         game.Options.Keys.Open();
         game.Frame();
@@ -280,10 +280,10 @@ public class WideSeatTests
 }
 
 /// <summary>
-/// **The same through the program**: a game recorded in the 16:9 stretch on a 4:3 and a 16:10 picture, its
+/// The same through the program: a game recorded in the 16:9 stretch on a 4:3 and a 16:10 picture, its
 /// clicks given as window pixels where each picture shows the control — the escape menu's buttons on the bottom-seated
-/// sheet, the Options and save screens' on the centred one **on the first frame whose events follow the centred
-/// picture**, and the world above the bar again on the first frame after the screen has gone. A click mapped with the
+/// sheet, the Options and save screens' on the centered one <b>on the first frame whose events follow the centered
+/// picture</b>, and the world above the bar again on the first frame after the screen has gone. A click mapped with the
 /// other seat lands 80 units of the sheet away (on 4:3) and none of these steps would happen. The recording then replays
 /// the same. Replays: <c>VITOMIR_NO_REPLAYS=1</c> leaves them out.
 /// </summary>
@@ -325,7 +325,7 @@ public class WideSeatRunTests
             string world = $"{w * 547 / 1000},{h * 390 / 1000}", worldAgain = $"{w * 527 / 1000},{h * 586 / 1000}";
 
             // A click's press goes in on its step's frame and its release on the next (ScriptedInput). So after a click
-            // that opens a whole-sheet screen, `wait:1` is the frame the release opens it on and the first centred picture,
+            // that opens a whole-sheet screen, `wait:1` is the frame the release opens it on and the first centered picture,
             // and the next step's press is the first event made on that picture. Save is opened by the menus' request
             // after its frame's picture: one frame later.
             string steps = string.Join(';', "wait:20", "key:Escape", "wait:3", optionsOnEscape, "wait:1", gameplayOnOptions, "wait:3",
@@ -358,7 +358,7 @@ public class WideSeatRunTests
                 Assert.True(found >= 0, $"no \"{step}\" after step {from} of: {string.Join(" | ", walked)}\n(the run's recording and its digest are kept in {dir})\n{output}");
                 from = found + 1;
             }
-            // The name typed on the centred screen was the save's, and the world took a click after each screen had gone.
+            // The name typed on the centered screen was the save's, and the world took a click after each screen had gone.
             Assert.Contains("Night one", output);
             Assert.True(File.Exists(Path.Combine(ReplayBaselineTests.SavesOf(env["VITOMIR_USERDATA"]), "SP1.vsave")), output);   // the game's own folder under the platform
             Assert.True(output.Split('\n').Count(l => l.Contains("click: walking to", StringComparison.Ordinal)

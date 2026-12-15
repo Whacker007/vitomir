@@ -9,13 +9,13 @@ namespace Vitomir.Engine.Ai;
 public sealed partial class Minds
 {
     /// <summary>
-    /// **The follow, and whether it leaves room for the nurse**. The party
+    /// The follow, and whether it leaves room for the nurse. The party
     /// think's chain reaches <see cref="Nurse"/> when
     /// <list type="bullet">
-    /// <item>the member is **out of formation** — `InParty` (the formation bit and the
+    /// <item>the member is <b>out of formation</b> — `InParty` (the formation bit and the
     /// party slot together) is false, and the chain goes straight past the follow to the nurse; or</item>
-    /// <item>it is in formation, **not busy** (the busy time — both of Vitomir's halves of
-    /// it), **not dead**, **not restrained** — and **the follow did nothing**
+    /// <item>it is in formation, <b>not busy</b> (the busy time — both of Vitomir's halves of
+    /// it), <b>not dead</b>, <b>not restrained</b> — and <b>the follow did nothing</b>
     /// the follow returned 0, because the member was near enough to stand, or every slot
     /// round the leader was taken).</item>
     /// </list>
@@ -30,7 +30,7 @@ public sealed partial class Minds
     ///
     /// The one followed is the party's selected member — during a possession the caster
     /// standing still, not the body the player is walking about in. With nobody selected (the engine
-    /// asserts there) the member neither follows nor nurses (ours).
+    /// asserts there) the member neither follows nor nurses (Vitomir's own).
     ///
     /// True when the chain stops here.
     /// </summary>

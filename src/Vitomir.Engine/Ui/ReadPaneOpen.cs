@@ -10,7 +10,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Ui;
 
 /// <summary>
-/// **A document that opens puts the game camera back, whatever the camera was doing** (the pane's
+/// A document that opens puts the game camera back, whatever the camera was doing (the pane's
 /// open → the close of every modal → the camera's return).
 ///
 /// <para>The pane's open refuses first — one already up, or no
@@ -25,7 +25,7 @@ namespace Vitomir.Engine.Ui;
 /// leaves only the first-person look), <b>a document opened under a script's camera path or a
 /// cutscene ends them</b>: the camera is back behind the steered character, and a path that was
 /// playing never reaches its end — its <c>pathended</c> is never told (the return swaps the camera's
-/// think for the game camera's). That is 1.1's behaviour and Vitomir's, faithful. A
+/// think for the game camera's). That is 1.1's behavior and Vitomir's, faithful. A
 /// refused open touches nothing.</para>
 /// </summary>
 public static class ReadPaneOpen
@@ -34,7 +34,7 @@ public static class ReadPaneOpen
     /// The close of every modal as the read pane's open reaches it (past its refusals): the game camera
     /// back from any mode, then the game's modal panes shut (<paramref name="closePanes"/>
     /// — the shop and the vault are Vitomir's; the map, the escape menu and the save screen pause the
-    /// game, so no script opens a document under them). Answers whether the camera changed mode.
+    /// game, so no script opens a document under them). Returns whether the camera changed mode.
     /// </summary>
     public static bool Accepted(WorldCamera? camera, WorldThing? steered, Action? closePanes, FrontEnd? menus = null)
     {
@@ -45,7 +45,7 @@ public static class ReadPaneOpen
     }
 
     /// <summary>
-    /// **Reading pauses a single-player game** (the pane open's last act): with no network game
+    /// Reading pauses a single-player game (the pane open's last act): with no network game
     ///  the game pause (<see cref="FrontEnd.Paused"/>)
     /// is set as the pane goes up, so nothing in the world moves while a book is open; the pane's two
     /// closes — its OK button and its key hook — clear it again, in single
@@ -81,7 +81,7 @@ public static class ReadPaneOpen
     /// </summary>
     public const string OkButton = "readOKbutton";
 
-    /// <summary>Whether a point in the interface's 640 × 480 (the pane's own space) is on <see cref="OkButton"/>.</summary>
+    /// <summary>Returns whether a point in the interface's 640 × 480 (the pane's own space) is on <see cref="OkButton"/>.</summary>
     public static bool OkAt(NuiPane pane, int x, int y)
     {
         int px = pane.Pos.Length > 1 ? pane.Pos[0] : 0, py = pane.Pos.Length > 1 ? pane.Pos[1] : 0;

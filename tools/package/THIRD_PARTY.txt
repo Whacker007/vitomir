@@ -2,9 +2,9 @@ Third-party components in this package
 ======================================
 
 Vitomir itself is under the Vitomir Licence 1.0 (LICENSE.txt). The programs
-in bin\ also carry these components, each under its own licence. Each
-one's licence in full, its copyright lines and where its source is are in the
-licences\ folder, in the file named on the right.
+in bin\ also carry these components, each under its own license. Each
+one's license in full, its copyright lines and where its source is are in the
+licenses\ folder, in the file named on the right.
 
   .NET runtime and libraries         MIT. The runtime the programs run   dotnet.txt
     (Microsoft; with the             on, so no .NET install is needed.
@@ -22,12 +22,9 @@ licences\ folder, in the file named on the right.
   ECJ 4.6.1 (Eclipse Compiler        EPL-1.0. Compiles scripts at load   ECJ.txt
     for Java)                        time.
   NLayer                             MIT. Decodes the game's MP3 sound.  NLayer.txt
-  DotRecast (Core, Recast, Detour)   zlib. Navigation meshes.            DotRecast.txt
-  BCnEncoder.Net                     MIT (or the Unlicense). Texture     BCnEncoder.NET.txt
-                                     compression.
-  CommunityToolkit.HighPerformance   MIT.                                CommunityToolkit.HighPerformance.txt
+  DotRecast (Core, Detour)           zlib. Navigation meshes.            DotRecast.txt
   SharpCompress 1.0.0                MIT (its RAR code: the unRAR        SharpCompress.txt
-                                     licence). Reads a mod's zip made
+                                     license). Reads a mod's zip made
                                      with LZMA, BZip2 or PPMd, once, as
                                      it is added.
 

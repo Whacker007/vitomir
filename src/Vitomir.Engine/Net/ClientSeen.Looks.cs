@@ -12,7 +12,7 @@ public sealed partial class ClientSeen
     /// <summary>
     /// This machine's own no-gore setting (1.1's detail option bit 2), which decides what it makes of the host's
     /// blood and gore: null is the process's own <see cref="Gore.NoBlood"/>, which on a real player's machine it
-    /// is. **Ours**, for one process playing several machines (the tests): each machine's is set here, and put in
+    /// is. <b>Vitomir's own</b>, for one process playing several machines (the tests): each machine's is set here, and put in
     /// <see cref="Gore.NoBlood"/> while this machine makes its things.
     /// </summary>
     public bool? NoBlood { get; set; }
@@ -42,9 +42,7 @@ public sealed partial class ClientSeen
         if (victim is not { Actor: { } actor } || !victim.InWorld) return;
         if (!b.Killed && b.Amount <= 0f) return;                                     // a blow's test; a death's message has no such test
         int now = Place.Milliseconds;
-        bool was = Gore.NoBlood;
-        if (NoBlood is { } own) Gore.NoBlood = own;
-        try
+        using (Gore.Own(NoBlood))
         {
             int before = Place.NextGuid;
             if (!b.Killed)
@@ -62,13 +60,12 @@ public sealed partial class ClientSeen
             }
             Tell(before);
         }
-        finally { Gore.NoBlood = was; }
     }
 
     /// <summary>
     /// The host's gib kill (message 0x1f with the action 0x1b, on a player's machine): the
     /// sixteen chunks this machine throws itself — `gib_&lt;class&gt;_0` … `_7`, each twice, off a random bone
-    /// (<see cref="Gore.Spray"/> with no tag) — or **none under this machine's own no-gore setting**,
+    /// (<see cref="Gore.Spray"/> with no tag) — or <b>none under this machine's own no-gore setting</b>,
     /// whatever the host's; and the body taken out — here as the host's removal takes a thing out
     /// (<see cref="WorldMirror.Removed"/>), which then finds it gone. Its scatter is this machine's own, so the
     /// chunks lie differently on every machine, as in 1.1.
@@ -76,9 +73,7 @@ public sealed partial class ClientSeen
     void Gibbed(int guid)
     {
         if (mirror!.Find(guid) is not { Actor: { } actor } body || !body.InWorld) return;
-        bool was = Gore.NoBlood;
-        if (NoBlood is { } own) Gore.NoBlood = own;
-        try
+        using (Gore.Own(NoBlood))
         {
             int before = Place.NextGuid;
             if (!Gore.NoBlood)
@@ -87,7 +82,6 @@ public sealed partial class ClientSeen
                         Gore.Spray(body, Damage.GibTemplate(actor.GibClass, piece), Gore.NoTag, dice);
             Tell(before);
         }
-        finally { Gore.NoBlood = was; }
         mirror.Removed(guid);
         Log?.Invoke($"net: thing {guid} gibbed here");
     }
@@ -102,15 +96,12 @@ public sealed partial class ClientSeen
     {
         if (mirror!.Find(guid) is not { Actor: not null } victim) return;
         var attacker = attackerGuid != 0 ? mirror.Find(attackerGuid) : null;
-        bool was = Gore.NoBlood;
-        if (NoBlood is { } own) Gore.NoBlood = own;
-        try
+        using (Gore.Own(NoBlood))
         {
             int before = Place.NextGuid;
             Beheading.Behead(victim, attacker, dice, Place.Milliseconds, told: true);
             Tell(before);
         }
-        finally { Gore.NoBlood = was; }
     }
 
     /// <summary>

@@ -6,22 +6,22 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Driving gets over the steps a click walk gets over** — in play, driving
+/// Driving gets over the steps a click walk gets over — in play, driving
 /// had numerous troubles over some short steps and other areas, and click-to-move was
 /// needed to get past them. Found in that play's tape (the keys held, and
 /// where Christof was): the stops were at the lips of steps and a ledge, in the Silver
-/// Mines, the university and the Old Town. Three causes, all in driving, which is ours:
+/// Mines, the university and the Old Town. Three causes, all in driving, which is Vitomir's own:
 ///
 /// <list type="bullet">
-/// <item>**A riser's gap.** Where two linked treads do not meet — the riser between them slopes
+/// <item><b>A riser's gap.</b> Where two linked treads do not meet — the riser between them slopes
 /// (steeper than the walk map keeps) or the lower tread is set back — the keyboard's step, which lands
 /// only on ground, stopped at the gap's edge. A click walk crosses it, because 1.1's walker keeps the
 /// surface it had over no ground (<see cref="WalkMap.Stride"/>). Driving now does too, to
 /// linked ground straight ahead within <see cref="WalkMap.DriveGap"/> (<c>WalkMap.Drive.cs</c>).</item>
-/// <item>**The `bodycollision` Fix**, which was on (the tape's <c>fixes</c> line). Its body was
+/// <item><b>The `bodycollision` Fix</b>, which was on (the tape's <c>fixes</c> line). Its body was
 /// measured from the feet, so its knee was inside every step it came to; now each point of it stands
 /// on the ground under it and only its leading half counts (<see cref="DriveBody"/>).</item>
-/// <item>**The axis slide on a slanting edge.** Pressed along a ledge whose edge is a few degrees off
+/// <item><b>The axis slide on a slanting edge.</b> Pressed along a ledge whose edge is a few degrees off
 /// an axis, both one-axis tries leave the ground; the drive now runs along the edge itself, as the
 /// route a click would take does.</item>
 /// </list>
@@ -90,7 +90,7 @@ public class DrivingStepsTests
     }
 
     /// <summary>
-    /// **A wall still stops a drive.** The Old Town flight, pushed for a second into the corner of the
+    /// A wall still stops a drive. The Old Town flight, pushed for a second into the corner of the
     /// building beside it (at head height 28 units off, north-east): the driver slides along what
     /// it can and ends on its own ground, clear of the wall, no nearer the corner than the wall lets it.
     /// </summary>
@@ -111,7 +111,7 @@ public class DrivingStepsTests
     }
 
     /// <summary>
-    /// **Pressed along a slanting edge, a drive runs along it** as a click walk's route does: the
+    /// Pressed along a slanting edge, a drive runs along it as a click walk's route does: the
     /// mines' ledge above the lower gallery, whose edge lies five degrees off east. Christof stopped
     /// dead there pushing east-north-east (the axis slide leaves the ground both ways) and was clicked
     /// on; the route's first leg runs along that edge.
@@ -131,7 +131,7 @@ public class DrivingStepsTests
     }
 
     /// <summary>
-    /// **A drop the level does not link is not walked off**, gap or no gap: the same spot in the mines,
+    /// A drop the level does not link is not walked off, gap or no gap: the same spot in the mines,
     /// a ledge 14 over ground twelve units on that is not linked to it. Driving stays on the ledge; a
     /// click on the ground below walks round by the linked way down, not over the lip.
     /// </summary>
@@ -184,7 +184,7 @@ public class DrivingStepsTests
     }
 
     /// <summary>
-    /// **With the `bodycollision` Fix, a step is climbed and descended.** The body measured from the
+    /// With the `bodycollision` Fix, a step is climbed and descended. The body measured from the
     /// feet (<see cref="Collision.Fits"/>, the Fix until now) is refused at each of these lips from the
     /// play; standing each point on the ground under it and counting the half ahead
     /// (<see cref="DriveBody"/>) gets over every one.
@@ -217,7 +217,7 @@ public class DrivingStepsTests
     }
 
     /// <summary>
-    /// **With the Fix, a corner at the shoulder still stops the drive** — what the Fix is for. On the
+    /// With the Fix, a corner at the shoulder still stops the drive — what the Fix is for. On the
     /// Old Town flight, going up, a corner of the building 28 units off the leading shoulder at head
     /// height, which the drive without the Fix goes past.
     /// </summary>

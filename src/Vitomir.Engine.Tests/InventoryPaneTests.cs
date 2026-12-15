@@ -36,7 +36,7 @@ public class InventoryPaneTests
     static InventoryPane Pane(Actor? subject = null) =>
         new(NuiPane.Parse(Nui, "inventoryPane.nui")) { Subject = subject };
 
-    /// <summary>`RPG_ICONSIZE_*`: 0 and anything unlisted are 1x1; **5 is 2x3**, 4 is 2x2.</summary>
+    /// <summary>`RPG_ICONSIZE_*`: 0 and anything unlisted are 1x1; <b>5 is 2x3</b>, 4 is 2x2.</summary>
     static Item Thing(string name, int slot, int iconSize = 0, int x = 0, int y = 0) =>
         new() { Name = name, IconSize = iconSize, Location = slot, Cell = (x, y) };
 
@@ -94,7 +94,7 @@ public class InventoryPaneTests
     }
 
     /// <summary>
-    /// **An item fits a slot when its icon fits the grid**, which is the rule the whole pane runs
+    /// An item fits a slot when its icon fits the grid, which is the rule the whole pane runs
     /// on: the broadsword is `RPG_ICONSIZE_2x3` and `invRightWeapon` is 2 x 3, a ring is 1 x 1 and
     /// `invRightHand` is 1 x 1 — and the same rule is why the belt takes only 1 x 1 items.
     /// </summary>
@@ -201,7 +201,7 @@ public class InventoryPaneTests
     }
 
     /// <summary>
-    /// A worn slot draws its item centred: half of what the 54 x 96 hand is bigger than
+    /// A worn slot draws its item centered: half of what the 54 x 96 hand is bigger than
     /// the icon, each way, in whole pixels. A 2 x 3 item fills it exactly, as before.
     /// </summary>
     [Theory]
@@ -251,7 +251,7 @@ public class InventoryPaneTests
     };
 
     /// <summary>
-    /// **A two-handed item is in both grids of its pair**: gloves worn on one
+    /// A two-handed item is in both grids of its pair: gloves worn on one
     /// arm are drawn, described and clicked on the other arm too — play showed one glove on Wilhem
     /// before. A bracelet, which has no <c>0x8000</c>, stays on its own arm.
     /// </summary>
@@ -298,7 +298,7 @@ public class InventoryPaneTests
     }
 
     /// <summary>
-    /// **The hover picture** (for a weargrid and for a pack icon): what is under the
+    /// The hover picture (for a weargrid and for a pack icon): what is under the
     /// pointer draws its red-outlined `_R`, and a pair's two halves outline together whichever of
     /// them the pointer is on. Nothing is outlined with the pointer elsewhere or off the pane.
     /// </summary>

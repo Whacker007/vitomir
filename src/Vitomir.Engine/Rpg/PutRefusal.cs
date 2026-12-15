@@ -7,17 +7,17 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Rpg;
 
 /// <summary>
-/// **The put-down's refusal**. The walked put-down (<see cref="Actions.Put"/>,
+/// The put-down's refusal. The walked put-down (<see cref="Actions.Put"/>,
 /// ACTION_DROP) asks at the point, not before, whether the thing it is carrying over is still an
-/// item (type 1, 5 or 6) **owned or held by the carrier**. When
+/// item (type 1, 5 or 6) <b>owned or held by the carrier</b>. When
 /// it is not — a script took it, it was used up, another pane moved it — the arrival shows the
-/// **refusal cursor** with its noise (the cursor object's own: `cursorNegative` for a
+/// <b>refusal cursor</b> with its noise (the cursor object's own: `cursorNegative` for a
 /// quarter second and sound 5, <see cref="Ui.CursorState.Refuse"/>) and cancels the order,
 /// unforced. Vitomir stopped in silence, and stopped at once rather than at the point.
 /// </summary>
 public static class PutRefusal
 {
-    /// <summary>Whether <paramref name="target"/> is an item this carrier owns or holds.</summary>
+    /// <summary>Returns whether <paramref name="target"/> is an item this carrier owns or holds.</summary>
     public static bool Mine(WorldThing carrier, WorldThing? target) =>
         target is { Item: not null } && ReferenceEquals(target.Owner ?? target.Holder, carrier);
 

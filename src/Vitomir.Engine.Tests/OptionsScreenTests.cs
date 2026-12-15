@@ -150,7 +150,7 @@ public class OptionsScreenTests
     }
 
     /// <summary>
-    /// **Ours:** the Display screen's device list is the four window modes. It opens
+    /// Vitomir's own: the Display screen's device list is the four window modes. It opens
     /// on the one in use with that mode's video modes beside it; a press on another row lists that
     /// row's modes; OK makes the row and the mode picked the window's at once and asks for no
     /// restart; OK with nothing changed asks for nothing.
@@ -306,8 +306,8 @@ public class OptionsScreenTests
     }
 
     /// <summary>
-    /// Every switch of the two registers a player sets is on the page, scrolled to where it is drawn; **the repairs are
-    /// not** (<i>"let's just remove the 'always applied repairs' section. People can read about
+    /// Every switch of the two registers a player sets is on the page, scrolled to where it is drawn; <b>the repairs are
+    /// not</b> (<i>"let's just remove the 'always applied repairs' section. People can read about
     /// those in the notes, they can't be changed anyway"</i>).
     /// </summary>
     [Fact]

@@ -7,7 +7,7 @@ using Vitomir.Platform.PlayerModules;
 namespace Vitomir.Platform.Tests;
 
 /// <summary>
-/// **Installers read without running them** (2026-12-02, Q157): a cabinet (MSZIP, its blocks' window carried over) and a Windows
+/// Installers read without running them (Q157): a cabinet (MSZIP, its blocks' window carried over) and a Windows
 /// Installer package (its compound file, its string pool and tables, its embedded cabinet, its shortcut's <c>-user</c>). Both made
 /// for these tests with the free tools (gcab; wixl, msitools'): nothing of any game's in them.
 /// </summary>

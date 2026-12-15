@@ -2,13 +2,13 @@
   <!-- 1.1's frame controller, the Classic module's library:
        the front end, the game run and its parts, the film screen, the run's start and the process's loop of runs,
        the binding layer and the tape, the network game and the Storyteller, the console and the harness that needs a live
-       session. Moved out of the old program word for word; it asks its host through the platform's IClassicHost
-       (Vitomir.Platform.Render.Classic) and names no SDL type (ControllerBoundaryTests keeps it so, with the lists of what
-       it may still use of the old renderer's glue and of the platform's renderer).
+       session. Moved out of the old program word for word; it asks its host through its own IClassicHost, made of the
+       services door's services (DoorHost), and names no SDL type (ControllerBoundaryTests keeps it so). Since 2.0 it
+       reaches the platform through its API alone: what it asks of the platform's own it asks at the services door.
 
        As the module never draws, it draws nothing either: it says what each frame is (the Classic
        snapshot, the interface's draw lists, the screen's effects, the developer overlay's quads) and hands it to the host's
-       renderer (IClassicRenderer, the platform renderer's), holding no GPU object; it references the old renderer's glue
+       renderer (the API's 1.1 look, IClassicLook, since 2.0), holding no GPU object; it references the old renderer's glue
        (Vitomir.Render) no more, so that no longer ships in the module's bin\. It stays a library of its own beside the
        module's assembly (the IModule and the headless loop) until the loops are folded into the platform's pushed frame.
        vitomir-tools references it and is its SDL host for the tools. -->
@@ -21,9 +21,9 @@
     <!-- The module SDK (1.2.0): the player modules' code is built against it, and Mods\ModHost implements it. -->
     <ProjectReference Include="..\Vitomir.Classic.Sdk\Vitomir.Classic.Sdk.csproj" />
     <ProjectReference Include="..\Vitomir.Scripting\Vitomir.Scripting.csproj" />
-    <!-- The platform's renderer: the host contract and what the controller hands the host's renderer (the old glue,
-         Vitomir.Render). -->
-    <ProjectReference Include="..\Vitomir.Platform.Render\Vitomir.Platform.Render.csproj" />
+    <!-- The platform's API (the host's services, the 1.1 look's data and its service) and the formats (a still's file). -->
+    <ProjectReference Include="..\Vitomir.Platform.Api\Vitomir.Platform.Api.csproj" />
+    <ProjectReference Include="..\Vitomir.Formats\Vitomir.Formats.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- vitomir-tools: the tools, the SDL host and the process's body, which reach the controller's internals. -->
@@ -33,11 +33,7 @@
     <InternalsVisibleTo Include="Vitomir.Modules.Classic.Tests" />
   </ItemGroup>
   <ItemGroup>
-    <!-- The Classic snapshot's data types: the platform's. -->
+    <!-- The Classic snapshot's data types and the 1.1 look: the platform API's. -->
     <Using Include="Vitomir.Platform.Presentation.Classic" />
-    <!-- The platform renderer's picture and a still's file (GpuPicture, Png). -->
-    <Using Include="Vitomir.Platform.Render" />
-    <!-- The host contract (IClassicHost and its asks) and the host's renderer it hands each frame to. -->
-    <Using Include="Vitomir.Platform.Render.Classic" />
   </ItemGroup>
 </Project>

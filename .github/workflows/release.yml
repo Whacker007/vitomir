@@ -31,12 +31,12 @@ jobs:
       - name: Package
         shell: pwsh
         run: tools\package.ps1
-      - name: The module SDK's download, checked, and its checksum
+      - name: The SDK's download (Platform and Classic), checked, and its checksum
         shell: pwsh
         run: |
           dotnet run tools\sdk\sdk.cs -- --out out\sdk --check
           if ($LASTEXITCODE -ne 0) { throw "tools\sdk\sdk.cs failed ($LASTEXITCODE)" }
-          $zip = Get-Item out\sdk\Vitomir-Classic-SDK-*.zip
+          $zip = Get-Item out\sdk\Vitomir-SDK-*.zip
           $sha = (Get-FileHash $zip.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
           [IO.File]::AppendAllText("out\package\SHA256SUMS.txt", "$sha  $($zip.Name)`n")
       - name: The notes, from the Changes page

@@ -8,25 +8,25 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Net;
 
 /// <summary>
-/// **The handler's switch**. The handler first drops a
+/// The handler's switch. The handler first drops a
 /// message whose type byte is not the thing's own; here a message of another kind than the thing is
 /// (<see cref="Kind"/>) is dropped the same way.
 /// </summary>
 public static class SeenNumbers
 {
-    /// <summary>What <paramref name="t"/> is, in <see cref="ThingFlags"/>' kinds — which part of the message it takes.</summary>
+    /// <summary>Returns what <paramref name="t"/> is, in <see cref="ThingFlags"/>' kinds — which part of the message it takes.</summary>
     public static byte Kind(WorldThing t) => ThingFlags.Of(t).Kind;
 
     /// <summary>
     /// The typed part, onto this machine's copy:
     /// <list type="bullet">
     /// <item>a character: its teams, and — but on this player's own character, whose
-    /// sheet and purse carry them (ours) — its actor flags and second flags (a conversation's bits kept), its aura,
+    /// sheet and purse carry them (Vitomir's own) — its actor flags and second flags (a conversation's bits kept), its aura,
     /// blood, mana and frenzy set through the clamped setter (as from the network: stat 6,
     /// 0x11, 8) and its money. 1.1's money setter on a player's machine hands a party character's money to the
     /// party's purse instead, which a network game never reads (it reads the character's own), so the purse is
     /// the character's own here;</item>
-    /// <item>an item or armour: its count and item flags;</item>
+    /// <item>an item or armor: its count and item flags;</item>
     /// <item>a weapon: the two attack records' loads and its item flags;</item>
     /// <item>a container: its state word.</item>
     /// </list>

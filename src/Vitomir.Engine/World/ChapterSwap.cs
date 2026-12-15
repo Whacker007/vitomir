@@ -48,7 +48,7 @@ public sealed partial class Location
     public Action<ChapterSwap>? ChapterSwapped { get; set; }
 
     /// <summary>
-    /// The new chapter's things whose scripts have not been made yet (ours). 1.1 makes a thing's
+    /// The new chapter's things whose scripts have not been made yet (Vitomir's own). 1.1 makes a thing's
     /// script as the thing is loaded and tells it `created` as it is
     /// finalized, whatever place the party is in. Vitomir's natives act on the place
     /// the party is in, so a place swapped while the party is elsewhere — or while it is being read
@@ -58,19 +58,19 @@ public sealed partial class Location
     public List<WorldThing> AwaitingScripts { get; } = [];
 
     /// <summary>
-    /// **The chapter swap**: this place's chapter scene is replaced by
+    /// The chapter swap: this place's chapter scene is replaced by
     /// <paramref name="scene"/> in the live world. In order:
     /// <list type="number">
     /// <item>A scene file that is not there changes nothing (the file test answers 0).</item>
     /// <item>Each sector's region list is cut back to the level scene's regions, and every thing in
-    /// the sector loses the bits past them — **silently**: nobody hears `exited`.</item>
+    /// the sector loses the bits past them — <b>silently</b>: nobody hears `exited`.</item>
     /// <item>The chapter scene is torn down: each of its things still in its table is
-    /// destroyed **with no debris** and deleted, which frees its script, the script's
+    /// destroyed <b>with no debris</b> and deleted, which frees its script, the script's
     /// timers and its captures. A thing picked up has left the table
     /// and stays in its pack; one already destroyed is gone already. Its placed sounds
     /// are taken off their sectors and stopped.</item>
     /// <item>The new chapter scene is loaded into the same world: its extra template
-    /// files, its things in file order **numbered from the game's running counter** (the
+    /// files, its things in file order <b>numbered from the game's running counter</b> (the
     /// read-back flag is down even on a read-back), its sounds,
     /// its conversation starts when it has any, its settings and sky; then its things
     /// are finalized.</item>
@@ -79,7 +79,7 @@ public sealed partial class Location
     /// new chapter's: those go out when a scene next starts. Null when nothing was swapped.
     /// </summary>
     /// <param name="scene">The new chapter scene's name, with or without its <c>.nsd</c>. The level's own
-    /// name, or empty, leaves the place with no chapter scene (ours, as <see cref="Load"/> reads it;
+    /// name, or empty, leaves the place with no chapter scene (Vitomir's own, as <see cref="Load"/> reads it;
     /// no shipped script names a level scene).</param>
     public ChapterSwap? SwapChapter(string scene)
     {
@@ -90,7 +90,6 @@ public sealed partial class Location
         // The file test (name, 8) — a file that is not there changes nothing. One that is there but
         // will not load fails only after the old chapter is gone (the scene load answers 0).
         var (there, next) = none ? (true, null) : ReadChapter(files, name);
-        next = Levels.Cells.CellScene.Chapter(Level, files, name, next);   // a cell level that carries a 1.1 scene: placed on its ground (ours)
         if (!there) return null;
         bool failed = !none && next is null;
         if (none && ChapterScene is null) return null;                             // nothing to swap (ours)
@@ -115,7 +114,7 @@ public sealed partial class Location
         }
 
         // The things after the scene's own — the player's, which the loader appends — move past the
-        // new chapter's, so a scene index still names one scene's thing (ours; 1.1 makes the player
+        // new chapter's, so a scene index still names one scene's thing (Vitomir's own; 1.1 makes the player
         // apart from any scene). And an old chapter's thing that outlives its chapter — one
         // picked up, which had left the table — is no scene's thing any more: it is named
         // as a thing made in the place, as a save names a drop (Save.ThingIds).
@@ -163,7 +162,7 @@ public sealed partial class Location
             if (Effects is not null) CharacterSheets.Give(this);                      // their sheets, the place being awake
             Regions?.Lay(arrived, Level.Sectors.Length);
             // The scene's numbers now run on to the new chapter's last, as a rebuild's did (the level's
-            // first kept; ours — 1.1's own field is not written again). What the network tells a
+            // first kept; Vitomir's own — 1.1's own field is not written again). What the network tells a
             // joining machine; a copy numbered in one run from there does not match the gap (not built).
             SceneGuids = (SceneGuids.First, Guids.Peek);
             if (next.ConversationStarts.Length > 0) ConversationStarts = next.ConversationStarts;   // only when it has some
@@ -174,7 +173,7 @@ public sealed partial class Location
         Scene = next ?? WorldScene;
         SceneFile = next is not null ? name : WorldScene is null ? "" : Name;
         // The settings in force are the chapter scene's (the world draw reads them).
-        Fog = FogSettings.FromScene(Scene);
+        Fog = SceneFog.Of(Scene);
         FarPlane = Scene?.ZClip ?? 0f;
         if (SkyLoaded)                                                             // The unload lets the old sky go; the new scene's
         {
@@ -211,7 +210,7 @@ public sealed partial class Location
     public const string InvalidScene = "__INVALID__";
 
     /// <summary>
-    /// Whether the place was loaded with its sky (<see cref="Load"/>'s <c>sky</c>; ours — a viewer or
+    /// Whether the place was loaded with its sky (<see cref="Load"/>'s <c>sky</c>; Vitomir's own — a viewer or
     /// a test may load without one). A swap takes the new chapter's sky only then, and takes it
     /// whether or not the old chapter had one (the unload lets the old go, the scene load reads the new).
     /// </summary>
@@ -223,7 +222,7 @@ public sealed partial class Location
     /// version of 7 or less, or a list that runs short. Vitomir's reader refuses
     /// anything but version 8 and anything that runs past its end (<see cref="NsdScene.Read"/>); a
     /// file that fails part-way in 1.1, after its things are made, is treated as failing at its
-    /// header (ours — no shipped scene fails).
+    /// header (Vitomir's own — no shipped scene fails).
     /// </summary>
     static (bool There, NsdScene? Scene) ReadChapter(GameFiles files, string name)
     {
@@ -248,7 +247,7 @@ public sealed partial class Location
         foreach (var d in who.Disciplines.All) Rpg.DisciplineBook.Discard(thing, d);
     }
 
-    /// <summary>Whether a thing is one of the chapter scene's own, by its scene index.</summary>
+    /// <summary>Returns whether a thing is one of the chapter scene's own, by its scene index.</summary>
     static bool InChapter(WorldThing t, int worldCount, int chapterCount) =>
         t.Index >= worldCount && t.Index < worldCount + chapterCount;
 
@@ -266,7 +265,7 @@ public sealed partial class Regions
     /// The chapter swap's cut: in each sector, the regions of the level scene
     /// are counted — each region's index against the world's count; they come first, being laid first — the
     /// count becomes the sector's, the slots past it are emptied, and every thing in the sector
-    /// loses the bits past it **without a word**: no `exited` for a region that has gone.
+    /// loses the bits past it <b>without a word</b>: no `exited` for a region that has gone.
     /// </summary>
     internal void CutBack(Location place, int worldCount)
     {
@@ -309,7 +308,7 @@ public sealed partial class Regions
 public sealed partial class Campaign
 {
     /// <summary>
-    /// **The end of the frame's chapter swap** (before the main sequence takes
+    /// The end of the frame's chapter swap (before the main sequence takes
     /// its request): each location a <c>ChangeScene</c> or an advance has marked, and that is loaded,
     /// has its chapter scene swapped in place (<see cref="Location.SwapChapter"/>) for the one its name
     /// says now — whatever scene the place has, as the swap is called on the mark alone: a change from

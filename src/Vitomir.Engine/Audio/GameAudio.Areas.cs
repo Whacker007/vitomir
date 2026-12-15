@@ -2,7 +2,7 @@
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 namespace Vitomir.Engine.Audio;
 
-// **Ours: the sound of an area of a cell level**. In 1.1 a room
+// **Vitomir's own: the sound of an area of a cell level**. In 1.1 a room
 // like the smithy is a level of its own, and its music, ambient loop and room type start when the level's
 // scene does (the music's level then its play, the ambient's
 // play then its level, then the room type) — after the level change has stopped every
@@ -10,7 +10,7 @@ namespace Vitomir.Engine.Audio;
 // streams are changed over a short crossfade instead. Nothing here runs for a 1.1 level.
 public sealed partial class GameAudio
 {
-    /// <summary>How long an area's music and ambient take to change over, seconds (ours).</summary>
+    /// <summary>How long an area's music and ambient take to change over, seconds (Vitomir's own).</summary>
     public const float AreaCrossfade = 1.5f;
 
     /// <summary>
@@ -34,7 +34,7 @@ public sealed partial class GameAudio
     public bool Crossfading => fadeAt >= 0f;
 
     /// <summary>
-    /// Changes the music and the ambient over <paramref name="seconds"/> (ours). A track asked for that is
+    /// Changes the music and the ambient over <paramref name="seconds"/> (Vitomir's own). A track asked for that is
     /// already playing goes on playing and only takes the new level; a null one leaves what is playing
     /// alone — 1.1's rule for a scene that names none (the last level's music goes on) —
     /// unless <paramref name="stopMissing"/>, which fades it out: the way back to an outside that had none. The

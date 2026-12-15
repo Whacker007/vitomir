@@ -7,7 +7,7 @@ using Vitomir.Engine.Diagnostics;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **`--frame-dump-log`: a line per dumped picture** (ours). The web site's clips draw their overlay from it, so what is
+/// `--frame-dump-log`: a line per dumped picture (Vitomir's own). The web site's clips draw their overlay from it, so what is
 /// pinned is that a line reads back as the frame it describes: every field under its own name, numbers the same on any
 /// machine's locale, the camera's wrapped angles made signed, and a file of one line per picture.
 /// </summary>
@@ -60,7 +60,7 @@ public class FrameDumpLogTests
         using var doc = JsonDocument.Parse(FrameDumpLog.Defaults());
         var commands = doc.RootElement.GetProperty("commands").EnumerateArray().ToDictionary(c => c.GetProperty("command").GetString()!);
         Assert.Equal(Vitomir.Engine.Ui.KeyBindings.All.Length, commands.Count);
-        // The swivel lock is ours, Ctrl with the middle button; driving's forward is W; turning left is the keypad's 4.
+        // The swivel lock is Vitomir's own, Ctrl with the middle button; driving's forward is W; turning left is the keypad's 4.
         var lockChord = commands["SwivelLock"].GetProperty("defaults")[0];
         Assert.Equal(2, lockChord.GetProperty("button").GetInt32());
         Assert.True(lockChord.GetProperty("ctrl").GetBoolean());

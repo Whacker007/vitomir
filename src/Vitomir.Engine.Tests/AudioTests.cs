@@ -387,7 +387,7 @@ public class AudioTests
     }
 
     /// <summary>
-    /// The ambient is started at the level already set — **0.25** before any scene has set one —
+    /// The ambient is started at the level already set — <b>0.25</b> before any scene has set one —
     /// and the scene's own level is applied afterwards, under that ceiling. So the first ambient
     /// of a session can never be louder than a quarter, whatever its scene asks for.
     /// </summary>

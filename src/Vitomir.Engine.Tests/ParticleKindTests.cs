@@ -284,7 +284,7 @@ public class ParticleKindTests
     /// <summary>
     /// A shock ring: laid at the thing a unit up, at full life, when due; then it loses a tenth of
     /// its life in a tenth of a second, moves 15 along its own Z (velocity 150), grows by 30
-    /// (growthrate 300) and is drawn as a square that size, coloured nine tenths of the way.
+    /// (growthrate 300) and is drawn as a square that size, colored nine tenths of the way.
     /// </summary>
     [Fact]
     public void A_shock_ring_rises_grows_and_fades()
@@ -358,9 +358,9 @@ public class ParticleKindTests
     }
 
     /// <summary>
-    /// A magic mote circles a rising centre: born where the thing is,
+    /// A magic mote circles a rising center: born where the thing is,
     /// 10 out at a random angle, turning 90° a second, widening 20 a second, rising 10 a second, and
-    /// drawn from its end size and colour towards its start ones by its life.
+    /// drawn from its end size and color towards its start ones by its life.
     /// </summary>
     [Fact]
     public void A_magic_mote_circles_a_rising_centre()
@@ -390,7 +390,7 @@ public class ParticleKindTests
     /// <summary>
     /// A ring's band: eight spokes round its circle, each joined to the next at the bottom
     /// and at a height from 200 towards 20 by its life; the texture twice round; the bottom edge in
-    /// the start and end colours, the top in <c>startcolormax</c> and <c>endcolor</c>. And the ring
+    /// the start and end colors, the top in <c>startcolormax</c> and <c>endcolor</c>. And the ring
     /// kind never finishes (its finished test answers 1).
     /// </summary>
     [Fact]
@@ -535,7 +535,7 @@ public class ParticleKindTests
     /// A liquid: with a cohesion of 1 its clumps go exactly along the
     /// thing's Y axis; with a group cohesion of 1 every clump sheds when its turn comes; the turns
     /// go round the clumps, and a clump of three is thrown afresh when empty. Drawn in its start
-    /// colour, unfaded.
+    /// color, unfaded.
     /// </summary>
     [Fact]
     public void A_liquid_sheds_its_clumps_in_turn()

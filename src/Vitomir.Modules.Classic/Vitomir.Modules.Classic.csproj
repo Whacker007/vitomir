@@ -1,34 +1,34 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- The Classic module: 1.1, the base game,
-       as a module on the platform. Release 1 is this module (repackage now). Its game keeps its own time
-       (IModule.Loop): the program hands it each frame's wall time and it steps 1.1's simulation as 1.1 does. It references
-       the platform and 1.1's own libraries, Vitomir.Engine and Vitomir.Scripting (kept as they are: the module's
-       libraries). For a while it referenced no SDL and no renderer; now it carries
-       1.1's frame controller as a library of its own (Vitomir.Classic), which draws through the old glue (Vitomir.Render, also
-       in bin\) and the platform's renderer and asks the program's host for its window (IClassicHost): the module's own assembly
-       still names no SDL type (PlatformBoundaryTests), and the controller's library none either (ControllerBoundaryTests).
+       as a module on the platform. Release 1 is this module (repackage now). Its world keeps the frame's time
+       (FrameTime): the program's one loop steps it once a frame, and its one system is 1.1's frame, which steps 1.1's
+       simulation as 1.1 does. It references
+       the platform's API and 1.1's own libraries, Vitomir.Engine and Vitomir.Scripting (kept as they are: the module's
+       libraries), and carries 1.1's frame controller as a library of its own (Vitomir.Classic), which says each frame to the
+       program's 1.1 look and asks the program's host for its window, both at the services door: since 2.0 none of them
+       reaches the platform's implementation (PlatformBoundaryTests), and none names an SDL type (ControllerBoundaryTests).
 
        It is a module folder: module.json and bin\, laid out as Modules\Classic\ beside the
        program by ..\Vitomir.ModuleLayout.targets. Unlike the enhanced module it ships libraries of its own
        (VitomirModuleDependencies): the engine, the scripting, IKVM's runtime and its ikvm\ folder, the converted ecj,
-       NLayer, DotRecast and BCnEncoder all go into bin\, where the loader finds them (ModuleDependencies). -->
+       and NLayer all go into bin\, where the loader finds them (ModuleDependencies). -->
   <PropertyGroup>
     <RootNamespace>Vitomir.Modules.Classic</RootNamespace>
     <VitomirModuleFolder>Classic</VitomirModuleFolder>
     <VitomirModuleDependencies>true</VitomirModuleDependencies>
-    <!-- A library's output holds only its project references; the packages' assemblies (IKVM's, NLayer, DotRecast,
-         BCnEncoder) are copied too, so the output folder is the module's whole closure. -->
+    <!-- A library's output holds only its project references; the packages' assemblies (IKVM's, NLayer) are copied
+         too, so the output folder is the module's whole closure. -->
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
     <!-- IKVM0100: the converted ecj's nine Ant and JDT Core classes (Vitomir.Scripting.csproj says why they are noise). -->
     <NoWarn>$(NoWarn);IKVM0100</NoWarn>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\Vitomir.Platform\Vitomir.Platform.csproj" />
+    <!-- The platform's API: what a module codes against, and all it reaches of the platform. -->
+    <ProjectReference Include="..\Vitomir.Platform.Api\Vitomir.Platform.Api.csproj" />
     <ProjectReference Include="..\Vitomir.Engine\Vitomir.Engine.csproj" />
     <ProjectReference Include="..\Vitomir.Scripting\Vitomir.Scripting.csproj" />
-    <!-- 1.1's frame controller, the module's library (and with it the old glue, Vitomir.Render), played in a
-         window on the platform program's host (the host contract in Vitomir.Platform.Render.Classic; handed to the loop
-         at its start, the program running its frames). It is carried in bin\; the platform's renderer is the program's one copy. -->
+    <!-- 1.1's frame controller, the module's library, played in a window on the platform program's host (its host contract
+         made of the door's services; the program running its frames). It is carried in bin\. -->
     <ProjectReference Include="..\Vitomir.Classic\Vitomir.Classic.csproj" />
   </ItemGroup>
   <ItemGroup>

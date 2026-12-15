@@ -7,9 +7,9 @@ using Vitomir.Platform.Windowing;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Our captions in Title Case, and still in their boxes** (ours): the menus
-/// with proper capitalisation across words for in-menu options, where the Fixes
-/// pages once used lower case. Every caption of ours — a button, a label, a heading, a page's title, a switch's or a
+/// Vitomir's captions in Title Case, and still in their boxes (Vitomir's own): the menus
+/// with proper capitalization across words for in-menu options, where the Fixes
+/// pages once used lower case. Every caption of Vitomir's — a button, a label, a heading, a page's title, a switch's or a
 /// command's name — has each word's first letter a capital, short joining words (and, or, of, the…) excepted after
 /// the first; and the wider words still fit the boxes the pages give them, in the page's own font. 1.1's words are
 /// its own and are not touched (its buttons' words are pictures).
@@ -19,7 +19,7 @@ public class CaptionCaseTests
     static readonly HashSet<string> Small = ["a", "an", "the", "and", "or", "of", "on", "in", "to", "for", "at", "by"];
 
     /// <summary>
-    /// Whether every word of a caption starts with a capital (a joining word after the first may not; a figure or sign
+    /// Returns whether every word of a caption starts with a capital (a joining word after the first may not; a figure or sign
     /// may; a note in brackets is a note, as "(host:port)", and keeps its own case).
     /// </summary>
     static bool TitleCase(string caption)
@@ -55,7 +55,7 @@ public class CaptionCaseTests
     public void Every_switch_has_a_title_of_its_own_in_title_case_and_its_key_is_unchanged()
     {
         var all = GameFeatures.Registry.All.ToList();
-        Assert.Equal(39, all.Count);
+        Assert.Equal(40, all.Count);
         Assert.All(all, f =>
         {
             Assert.NotEqual(f.Name, f.Title);                                  // a title is given, not the key again
@@ -90,9 +90,9 @@ public class CaptionCaseTests
     }
 
     /// <summary>
-    /// **On 1.1's own screens our words are lower case** (<i>"we can change it back to lowercase for the
+    /// On 1.1's own screens our words are lower case (<i>"we can change it back to lowercase for the
     /// original v1.1. menu style, but only for that"</i>): the captions of ours drawn there in 1.1's lettering, the words
-    /// in ours (but a capital that 1.1's own words have, the AI of *coterie AI options*), and our pages' titles.
+    /// in Vitomir's (but a capital that 1.1's own words have, the AI of *coterie AI options*), and Vitomir's pages' titles.
     /// </summary>
     [Fact]
     public void Our_words_on_1_1_s_screens_are_in_lower_case()

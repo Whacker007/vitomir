@@ -12,7 +12,7 @@ namespace Vitomir.Formats.Tests;
 public class NaiTests
 {
     /// <summary>
-    /// **Every default is the engine's constructor** (a value for each
+    /// Every default is the engine's constructor (a value for each
     /// field) — including `verylowhealth` above `lowhealth`, the wrong way round, and the item keys
     /// no file sets.
     /// </summary>
@@ -62,7 +62,7 @@ public class NaiTests
     }
 
     /// <summary>
-    /// **Each key lands in the engine's field** (the reader's 39 keys): a file that
+    /// Each key lands in the engine's field (the reader's 39 keys): a file that
     /// gives every key a value of its own reads back each value in the one property that key feeds,
     /// converted as that case converts it — whole numbers by `atoi`, the flags by `%x`, the rates as
     /// seconds × 1000, `interestNum` truncated but not scaled, the fractions clamped.

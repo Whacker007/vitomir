@@ -10,7 +10,7 @@ using System.Text;
 namespace Vitomir.Platform.Render.Windowing;
 
 /// <summary>
-/// **What goes down the log window's pipe**: UTF-8, one record a line, each ended by <c>\n</c>. A record is a line of the
+/// What goes down the log window's pipe: UTF-8, one record a line, each ended by <c>\n</c>. A record is a line of the
 /// log as it is (<see cref="Encode"/>: no control character but a tab, at most <see cref="Longest"/> characters), or one of the
 /// game's own records, which start with <see cref="Mark"/> (a character no line of the log carries once encoded):
 /// <see cref="Close"/> (the game closed the window: the viewer ends at once, nothing held) and <see cref="Ping"/> (sent when the
@@ -71,7 +71,7 @@ public static class LogWire
 }
 
 /// <summary>
-/// **The log window's feed**: what the game writes to its log window, held in a **bounded queue**
+/// The log window's feed: what the game writes to its log window, held in a <b>bounded queue</b>
 /// (<see cref="Capacity"/> lines) and written to the pipe by a thread of its own, so a viewer that is slow, stuck (a console
 /// window whose text is being selected stops its writes) or gone never stalls the game: a line that finds the queue full is
 /// dropped and counted (<see cref="DroppedLines"/>), and the window is told how many where they were missed
@@ -146,8 +146,8 @@ public sealed class LogFeed : TextWriter
     public override Encoding Encoding => Encoding.UTF8;
 
     /// <summary>
-    /// **One line for the window**, never waiting: queued, or dropped and counted when the queue is full; nothing once the feed is
-    /// over. Answers whether it was queued.
+    /// One line for the window, never waiting: queued, or dropped and counted when the queue is full; nothing once the feed is
+    /// over. Returns whether it was queued.
     /// </summary>
     public bool Add(string line)
     {
@@ -204,9 +204,9 @@ public sealed class LogFeed : TextWriter
     public override void WriteLine() => Write('\n');
 
     /// <summary>
-    /// **The feed finished**: no more lines taken, what is queued written, then the close record when <paramref name="closeWindow"/>
+    /// The feed finished: no more lines taken, what is queued written, then the close record when <paramref name="closeWindow"/>
     /// (the game closed the window) or nothing (the game is ending: the viewer says so), and the pipe closed. Waits at most
-    /// <paramref name="wait"/> for the writer; answers whether it finished in that time (a stuck viewer may hold it: the caller
+    /// <paramref name="wait"/> for the writer; returns whether it finished in that time (a stuck viewer may hold it: the caller
     /// then ends the viewer, or lets the process's end close the pipe).
     /// </summary>
     public bool Finish(bool closeWindow, TimeSpan wait)
@@ -297,9 +297,9 @@ public sealed class LogFeed : TextWriter
 }
 
 /// <summary>
-/// **A game's log window** (<i>"Have the game with it's own log window. It could be like a developer
+/// A game's log window (<i>"Have the game with it's own log window. It could be like a developer
 /// option or toggle. Other games have this"</i>), the game's side: a named pipe of the current user's alone
-/// (<c>\\.\pipe\vitomir-log-&lt;pid&gt;-&lt;n&gt;</c>, <see cref="PipeName"/>), **a viewer started as a process of its own**
+/// (<c>\\.\pipe\vitomir-log-&lt;pid&gt;-&lt;n&gt;</c>, <see cref="PipeName"/>), <b>a viewer started as a process of its own</b>
 /// (the same program with <c>--log-viewer &lt;pipe&gt; --title "&lt;title&gt;"</c>: <see cref="LogViewer"/>), and the game's
 /// lines (<see cref="ConsoleLines"/>: the last 5,000 kept first, then each as it comes) fed to it (<see cref="LogFeed"/>).
 /// Closing the viewer (its X, Ctrl+C, its Windows Terminal tab) ends the viewer alone; the game finds the pipe broken, says
@@ -351,8 +351,8 @@ public sealed class LogWindow
     readonly NamedPipeServerStream server;
 
     /// <summary>
-    /// **A log window opened**: the pipe made, the viewer started by <paramref name="start"/> (given the pipe's name and the title;
-    /// it answers the viewer, or throws), the lines kept written to the feed and the lines to come after them. Answers the window
+    /// A log window opened: the pipe made, the viewer started by <paramref name="start"/> (given the pipe's name and the title;
+    /// it answers the viewer, or throws), the lines kept written to the feed and the lines to come after them. Returns the window
     /// (null when it could not be made) and the line saying what was done. <paramref name="say"/> is given, on the feed's thread,
     /// the lines said when the window closes by itself (<c>log window: closed</c>, and how many lines it missed).
     /// </summary>
@@ -431,7 +431,7 @@ public sealed class LogWindow
     }
 
     /// <summary>
-    /// **The window closed by the game** (<c>logwindow off</c>): the lines stop, what is queued is written, the viewer told to end
+    /// The window closed by the game (<c>logwindow off</c>): the lines stop, what is queued is written, the viewer told to end
     /// (it ends at once, nothing held) and, if it is stuck, ended. Answers <c>log window: closed</c>.
     /// </summary>
     public string Close()
@@ -444,7 +444,7 @@ public sealed class LogWindow
     }
 
     /// <summary>
-    /// **The game is ending** (or crashing): the lines queued written (at most <see cref="DrainWithin"/>) and the pipe closed, so the
+    /// The game is ending (or crashing): the lines queued written (at most <see cref="DrainWithin"/>) and the pipe closed, so the
     /// viewer says the game has ended and waits for a key.
     /// </summary>
     public void GameEnding() => Feed.Finish(closeWindow: false, DrainWithin);

@@ -6,14 +6,14 @@ using System.Numerics;
 namespace Vitomir.Engine.World;
 
 /// <summary>
-/// **Ours, the harness's: what became of a walk that was ordered** (<c>--walk-to</c>, <c>--click</c>).
+/// Vitomir's own, the harness's: what became of a walk that was ordered (<c>--walk-to</c>, <c>--click</c>).
 /// The walker's own account of itself is two bits -- it gave up, or it is still walking -- and a walk
 /// with neither set has covered its last leg. That is not the same as being where it was sent: a leg
 /// is a direction and a length, so a walker that lost the ground on the way and went on
-/// through the air, or along the storey underneath, covers its legs all the same and ends over or
+/// through the air, or along the floor underneath, covers its legs all the same and ends over or
 /// under its goal. Earlier, the report measured only in plan and called that "arrived, 0 short".
 ///
-/// So an ended walk is an arrival only when the walker **stands at its goal**: on the piece of ground
+/// So an ended walk is an arrival only when the walker <b>stands at its goal</b>: on the piece of ground
 /// it was sent to, or within <see cref="AtTheGoal"/> of the destination in space, the destination
 /// taken on that ground (its own height, not the height the order happened to name). Any other ended
 /// walk is <see cref="Kind.OffItsGoal"/>, and the line says how far above or below the goal's ground
@@ -21,7 +21,7 @@ namespace Vitomir.Engine.World;
 /// </summary>
 public static class WalkOutcome
 {
-    /// <summary>How far from its destination, in space, a walker on some other piece of ground still stands at its goal: half a metre (engine units).</summary>
+    /// <summary>How far from its destination, in space, a walker on some other piece of ground still stands at its goal: half a meter (engine units).</summary>
     public const float AtTheGoal = 36f;
 
     /// <summary>What a walk came to.</summary>

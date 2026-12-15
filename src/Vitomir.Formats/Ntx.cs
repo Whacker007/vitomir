@@ -21,7 +21,7 @@
 // </TEXT>
 // ```
 //
-// Every entry names a voice file; every flags field is `0`; every paragraph colour is
+// Every entry names a voice file; every flags field is `0`; every paragraph color is
 // `0xFFFFFFFF`. All three are read anyway rather than assumed away — a mod will use them, and the
 // standing rule is that a measurement of the shipped data is never permission to skip the
 // capability.
@@ -29,7 +29,7 @@ using System.Globalization;
 
 namespace Vitomir.Formats;
 
-/// <summary>One paragraph, with the colour its own `&lt;P&gt;` gives it.</summary>
+/// <summary>One paragraph, with the color its own `&lt;P&gt;` gives it.</summary>
 /// <param name="Text">
 /// The prose, its lines joined with `\n` — kept as hard line breaks, as 1.1 keeps them (the read
 /// pane's text box breaks at each).
@@ -69,7 +69,7 @@ public sealed class NtxFile
     public const string Folder = "strings/";
     public const string Extension = ".ntx";
 
-    /// <summary>The default paragraph colour, which is the only one the shipped files use.</summary>
+    /// <summary>The default paragraph color, which is the only one the shipped files use.</summary>
     public const uint White = 0xFFFFFFFF;
 
     public static string PathFor(string name) =>
@@ -138,7 +138,7 @@ public sealed class NtxFile
                 // splits an item at every `\n` before it wraps (strtok on "\n") —
                 // so a paragraph's own line ends are hard breaks: the verse in prague.ntx and
                 // mp_ctd.ntx is two lines, not one run on. A blank line is no break (the engine skips
-                // a line that starts with white space, and strtok drops an empty piece). **Ours**:
+                // a line that starts with white space, and strtok drops an empty piece). **In Vitomir**:
                 // the `\r` 1.1 leaves on the end of each piece is dropped.
                 if (trimmed.Length > 0) prose.Append(prose.Length > 0 ? "\n" : "").Append(trimmed);
             }

@@ -11,7 +11,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A 1.1 save's places brought across as they were left** (`NswImport`). Every
+/// A 1.1 save's places brought across as they were left (`NswImport`). Every
 /// `location_&lt;n&gt;.nsw` in the install's own `SaveGames` is laid over its place, written as a
 /// Vitomir save and read back — and each place then holds what its file says: every record at its
 /// thing, where the file has it; every placed thing the file no longer has, gone. And the place the
@@ -91,7 +91,7 @@ public class NswImportTests
     }
 
     /// <summary>
-    /// **A monastery save, loaded as the game loads it** — the equivalence check of an
+    /// A monastery save, loaded as the game loads it — the equivalence check of an
     /// import: the place the party is in, built from its level and scene and given the imported
     /// record (<see cref="SaveApply.Place"/>), then held against its own `.nsw`. The two corpses lie
     /// where they fell, dead; the two chests he opened are open; the nine things he killed or took are
@@ -146,7 +146,7 @@ public class NswImportTests
     }
 
     /// <summary>
-    /// **The equivalence check of an import, on the save it was made for**: the
+    /// The equivalence check of an import, on the save it was made for: the
     /// `SP4`, Monastery 1 at 01:28:05, the save an early import brought across without its places. Loaded the way
     /// the game loads a save, the monastery holds what 1.1 left in `location_32.nsw` — its two half
     /// corpses dead and lying in their fall, the two chests he opened open, the nine things the chapter

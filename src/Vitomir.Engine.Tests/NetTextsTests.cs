@@ -6,6 +6,7 @@ using Vitomir.Engine.Ai;
 using Vitomir.Engine.Net;
 using Vitomir.Engine.Rpg;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Tests;
 
@@ -418,7 +419,7 @@ public class NetTextsTests
     }
 
     /// <summary>
-    /// **1.1's own character file, imported and brought to a game**: built here as 1.1 writes one (<c>NpfBytes</c>), made Vitomir's
+    /// 1.1's own character file, imported and brought to a game: built here as 1.1 writes one (<c>NpfBytes</c>), made Vitomir's
     /// (<see cref="OriginalCharacter"/>), kept as a <c>.vplayer</c> and joined: its numbers, its disciplines, its worn sword and the rest of
     /// its pack, its purse and its name are the file's.
     /// </summary>

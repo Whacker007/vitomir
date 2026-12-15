@@ -35,7 +35,7 @@ public static class TextBoxText
     /// <summary>The delimiters a break may follow (space, return, tab, newline).</summary>
     static bool Delimiter(char c) => c is ' ' or '\r' or '\t' or '\n';
 
-    /// <summary>Every line an item becomes, top line first.</summary>
+    /// <summary>Returns every line an item becomes, top line first.</summary>
     public static List<string> Lines(string text, bool wrap, int width, Func<char, int> advance)
     {
         var lines = new List<string>();
@@ -86,8 +86,8 @@ public sealed class MenuList
 {
     /// <summary>One row: its text, the number it carries, its lines, and where it sits in the box.</summary>
     /// <param name="Y">The row's bottom edge, box-local and counting up — negative below the box.</param>
-    /// <param name="Colour">The row's own colour when it is neither chosen nor hovered — white, unless
-    /// the adder gave one (the Storyteller's lists colour the players' rows and the reached scenes,
+    /// <param name="Colour">The row's own color when it is neither chosen nor hovered — white, unless
+    /// the adder gave one (the Storyteller's lists color the players' rows and the reached scenes,
     /// both screens).</param>
     public sealed record Row(string Text, int Data, IReadOnlyList<string> Lines, int Y, int Height, uint Colour = RowColour);
 
@@ -138,9 +138,9 @@ public sealed class MenuList
     }
 
     /// <summary>
-    /// Whether a row is out of the choosing (its flags' bit 0): never hovered, so never
-    /// pressed, and never chosen by its index. It is drawn in its own colour —
-    /// the caller greys it (the Storyteller's reached steps, 0xff949494).
+    /// Returns whether a row is out of the choosing (its flags' bit 0): never hovered, so never
+    /// pressed, and never chosen by its index. It is drawn in its own color —
+    /// the caller grays it (the Storyteller's reached steps, 0xff949494).
     /// </summary>
     public bool Disabled(int index) => disabled.Contains(index);
 
@@ -184,7 +184,7 @@ public sealed class MenuList
     {
         // Streamer mode: an address, the user's folder or a secret in a row is hidden as it is laid out (the lobby's games, its
         // room's talk and status, every list of the menus).
-        var lines = TextBoxText.Lines(Vitomir.Platform.Presentation.StreamerMode.Shown(text), Flags.HasFlag(NuiPane.TextBoxFlags.WordWrap), Width,
+        var lines = TextBoxText.Lines(Streamer.Shown(text), Flags.HasFlag(NuiPane.TextBoxFlags.WordWrap), Width,
                                       c => Font[c].Advance);
         int h = lines.Count * Font.LineHeight;
         int y = rows.Count == 0 ? Height - h : rows[^1].Y - Spacing - h;
@@ -211,7 +211,7 @@ public sealed class MenuList
     /// <summary>A page up (−1) or down (+1): the wheel and a click on the track.</summary>
     public void Page(int direction) => ScrollTo(Scroll + direction * Height);
 
-    /// <summary>Whether a row is on screen at the current scroll (the draw's own test).</summary>
+    /// <summary>Returns whether a row is on screen at the current scroll (the draw's own test).</summary>
     public bool Visible(int index)
     {
         var row = rows[index];
@@ -247,7 +247,7 @@ public sealed class MenuList
     public int CurrentData => Current >= 0 && Current < rows.Count ? rows[Current].Data : -1;
 
     /// <summary>
-    /// Where each line of a row goes, box-local: x from the left (centred when the box says so,
+    /// Where each line of a row goes, box-local: x from the left (centered when the box says so,
     /// `trunc((w − inset − lineWidth) × 0.5)`), y the line's baseline counting up — the top line
     /// highest, because the engine keeps a row's lines newest-first and draws index 0 at the row's
     /// bottom.
@@ -266,8 +266,8 @@ public sealed class MenuList
 
     /// <summary>
     /// The slider's y in the pane: the range is `(last row − a quarter line) .. 0` and
-    /// the value minus the scroll, so the slider sits at the **top** of its track for a list that
-    /// overflows and is at its start, and at the **bottom** for one that fits.
+    /// the value minus the scroll, so the slider sits at the <b>top</b> of its track for a list that
+    /// overflows and is at its start, and at the <b>bottom</b> for one that fits.
     /// </summary>
     public int SliderY(NuiElement bar, NuiElement slider)
     {
@@ -374,7 +374,7 @@ public sealed class MenuEdit
     /// Ctrl+V (the case for character 0x16): the clipboard's text (`CF_TEXT`) up to its first
     /// line break, looking at no more characters than the field's limit; each one that is not a
     /// control character (the C runtime's `iscntrl`, so a `\r` is dropped)
-    /// goes on the end while there is room. **The field's <see cref="Accepts"/> is not asked** —
+    /// goes on the end while there is room. <b>The field's <see cref="Accepts"/> is not asked</b> —
     /// the paste arm never tests it, so letters paste into the digits-only drop-cash box.
     /// </summary>
     public void Paste(string clip)
@@ -415,13 +415,13 @@ public sealed class MenuEdit
     public bool Password { get; set; }
 
     /// <summary>
-    /// An address field (ours): while streamer mode is on (<see cref="Vitomir.Platform.Presentation.StreamerMode"/>) it draws
+    /// An address field (Vitomir's own): while streamer mode is on (<see cref="Streamer"/>) it draws
     /// a dot for each character typed, as a password field draws a star; the text itself is what is typed. The join screen's address box's.
     /// </summary>
     public bool Address { get; set; }
 
     /// <summary>The text as drawn, without the caret: stars for a password, dots for an address while streamer mode is on, else itself.</summary>
-    string Drawn => Address && !Password ? Vitomir.Platform.Presentation.StreamerMode.Dots(Text) : EditMask.Shown(Text, Password);
+    string Drawn => Address && !Password ? Streamer.Dots(Text) : EditMask.Shown(Text, Password);
 
     /// <summary>What is drawn: the text (stars for a password, dots for an address on a stream), and the caret after it while it is on (`%s%c`).</summary>
     public string Shown => CaretOn ? Drawn + Caret : Drawn;
@@ -447,15 +447,15 @@ public readonly record struct MenuImages(IReadOnlyList<string> Images, int Curre
 /// gamma, volume and detail bars (`scrollbar vertical=0 slider=…`). Read out of the scroll bar's
 /// own code for the Options screen:
 ///
-/// - **A continuous bar** (no `quanta=`) holds a value between a minimum and a maximum its owner
+/// - <b>A continuous bar</b> (no `quanta=`) holds a value between a minimum and a maximum its owner
 ///   sets. The slider stands at `(value − min) / (max − min)` of
 ///   the travel, the travel being the bar's width less the slider's (the link in the bar's parse:
 ///   the bar's width less the slider's). Dragging it moves it with the pointer, held to the track, and the
 ///   value is read back as `min + trunc(offset / travel × (max − min))` — truncated — with the
 ///   owner's callback run only when that number changed.
-/// - **A quantized bar** (`quanta=n`) has n + 1 stops, 0 to n, and the slider stands at
-///   `travel / n × stop`. A drag moves it **one stop at a time**, toward whichever
-///   neighbouring stop the pointer is over (the drag's first branch), and calls nobody: the owner
+/// - <b>A quantized bar</b> (`quanta=n`) has n + 1 stops, 0 to n, and the slider stands at
+///   `travel / n × stop`. A drag moves it <b>one stop at a time</b>, toward whichever
+///   neighboring stop the pointer is over (the drag's first branch), and calls nobody: the owner
 ///   reads the stop when it wants it.
 /// - Setting a value holds it to the range and never calls the owner back.
 /// </summary>
@@ -471,7 +471,7 @@ public sealed class MenuBar
     /// <summary>The value, or the stop on a quantized bar.</summary>
     public int Value { get; private set; }
     /// <summary>
-    /// Where a dragged slider stands, from the bar's left edge — **and where it stays once let go**.
+    /// Where a dragged slider stands, from the bar's left edge — <b>and where it stays once let go</b>.
     /// The drag moves the slider itself and reads the value from where it stands; nothing
     /// puts it back until the owner sets a value, which the Options screens do
     /// only as a screen opens. Until then Vitomir drew it from the value again on the release —
@@ -525,7 +525,7 @@ public sealed class MenuBar
 
     /// <summary>
     /// One frame of a drag, the pointer at <paramref name="pointerX"/> from the bar's left
-    /// edge and <paramref name="grab"/> where on the slider it was caught. Answers whether the value
+    /// edge and <paramref name="grab"/> where on the slider it was caught. Returns whether the value
     /// changed — which, for a continuous bar, is when its owner hears of it.
     /// </summary>
     public bool Drag(float pointerX, float grab)
@@ -548,7 +548,7 @@ public sealed class MenuBar
 
 /// <summary>
 /// One pane of the interface with its controls' live state: which buttons are lit, pressed or
-/// greyed, what the text boxes say, the lists and the edit field. The pane's `.nui` is the layout;
+/// grayed, what the text boxes say, the lists and the edit field. The pane's `.nui` is the layout;
 /// this is everything the engine keeps on the controls themselves.
 /// </summary>
 public sealed class MenuPane
@@ -589,12 +589,12 @@ public sealed class MenuPane
         }
     }
 
-    /// <summary>Whether the pane wears our lettering (<see cref="MenuLettering"/>): it has words of ours on it.</summary>
+    /// <summary>Whether the pane wears Vitomir's lettering (<see cref="MenuLettering"/>): it has words of Vitomir's on it.</summary>
     public bool Lettered => Worded.Count > 0 || Nui.Elements.Any(e => e.Type == MenuLettering.WordsType);
 
     HashSet<string>? worded;
 
-    /// <summary>The buttons that have a word of ours on them (<see cref="MenuLettering"/>): drawn by the word, not by a caption.</summary>
+    /// <summary>The buttons that have a word of Vitomir's on them (<see cref="MenuLettering"/>): drawn by the word, not by a caption.</summary>
     public HashSet<string> Worded => worded ??= new HashSet<string>(
         Nui.Elements.Where(e => e.Type == MenuLettering.WordsType && e.Get("button") is not null).Select(e => e.Get("button")!),
         StringComparer.OrdinalIgnoreCase);
@@ -608,7 +608,7 @@ public sealed class MenuPane
     bool? wholeSheet;
 
     /// <summary>
-    /// Whether the pane's own art is **the whole 640 x 480 sheet** (ours): its quads reach all four edges of the
+    /// Whether the pane's own art is <b>the whole 640 x 480 sheet</b> (Vitomir's own): its quads reach all four edges of the
     /// sheet and have at least its area — the twelve tiles of a full-screen backdrop (the Options screen and its pages,
     /// the save and load screens, the maps, the main menu, the multiplayer screens), and never the escape menu's ankh, a
     /// message box or a plaque. Such a pane hides everything behind it, so while one is drawn the sheet is the whole
@@ -621,7 +621,7 @@ public sealed class MenuPane
     bool? againstTop;
 
     /// <summary>
-    /// Whether the pane's art **runs up to the sheet's top edge** without being the whole sheet (ours): the
+    /// Whether the pane's art <b>runs up to the sheet's top edge</b> without being the whole sheet (Vitomir's own): the
     /// escape menus' ankh (<c>escapeMenu</c>, <c>escapeMenuMP</c>: its two upper quads end at 480, the horns
     /// cut there in the art itself) and the console's strip. 1.1's screen ended there, so the cut was its edge.
     /// </summary>
@@ -646,14 +646,14 @@ public sealed class MenuPane
     public Dictionary<string, MenuBar> Bars { get; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>What each image array shows (the map's markers).</summary>
     public Dictionary<string, MenuImages> Images { get; } = new(StringComparer.OrdinalIgnoreCase);
-    /// <summary>Checkboxes that do not move when pressed (ours: the Fixes page's repairs, which have no switch).</summary>
+    /// <summary>Checkboxes that do not move when pressed (Vitomir's own: the Fixes page's repairs, which have no switch).</summary>
     public HashSet<string> Locked { get; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>What each text box says, one item per entry (the message box's body is wrapped when drawn).</summary>
     public Dictionary<string, string> Texts { get; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Controls taken off the pane (the message box's unwanted OK or Cancel).</summary>
     public HashSet<string> Hidden { get; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>
-    /// How far up a control is drawn and hit from where its `.nui` puts it (ours: the Fixes page's rows
+    /// How far up a control is drawn and hit from where its `.nui` puts it (Vitomir's own: the Fixes page's rows
     /// and its scroll bar's slider, which the page moves as it scrolls).
     /// </summary>
     public Dictionary<string, int> Lift { get; } = new(StringComparer.OrdinalIgnoreCase);
@@ -666,11 +666,11 @@ public sealed class MenuPane
 
     /// <summary>
     /// Tab in an edit field (the case for character 9): the keyboard moves round the pane's
-    /// **focus ring** — the edit fields, in the order the file declares them, each of which put
+    /// <b>focus ring</b> — the edit fields, in the order the file declares them, each of which put
     /// itself in the ring when it was made (a circle kept on the pane, linked
     /// both ways), and any control with a nonzero `key` (<see cref="NuiKeys"/>; no
     /// shipped pane has one). Tab takes the next that is not hidden; with a shift key
-    /// down the walk goes **backwards — but it starts from the next field**, so it only
+    /// down the walk goes <b>backwards — but it starts from the next field</b>, so it only
     /// goes back past a hidden one; with the next one shown, Shift+Tab goes forward like Tab (1.1's,
     /// kept). The field left loses its caret. A pane with one field keeps it. Answers
     /// whether the keyboard moved.
@@ -696,7 +696,7 @@ public sealed class MenuPane
     public NuiElement? Element(string name) =>
         Nui.Elements.FirstOrDefault(e => e.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>Whether a point in the 640 x 480 space is on the pane's own art.</summary>
+    /// <summary>Returns whether a point in the 640 x 480 space is on the pane's own art.</summary>
     public bool Covers(float x, float y)
     {
         foreach (var q in Nui.Quads)
@@ -769,7 +769,7 @@ public sealed class MenuPane
         Check(name, GroupOf(name) != 0 || !on);
     }
 
-    /// <summary>Grey a button, or give it back.</summary>
+    /// <summary>Gray a button, or give it back.</summary>
     public void Grey(string name, bool greyed)
     {
         if (!Buttons.ContainsKey(name)) return;

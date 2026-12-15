@@ -10,7 +10,7 @@ namespace Vitomir.Engine.Tests;
 /// <summary>
 /// The interface's own two rollovers: an item icon's — the item's
 /// ordinary rollover, both boxes at once in a grid (mode 2) and the large one 1.5 s later on the
-/// belt (mode 3) — with its name **red** when the character being steered cannot use it;
+/// belt (mode 3) — with its name <b>red</b> when the character being steered cannot use it;
 /// and a party row's, the small box alone with the name and `Health / Blood / Frenzy`, or
 /// `Health / Mana / Faith` for a human, each number truncated.
 /// </summary>

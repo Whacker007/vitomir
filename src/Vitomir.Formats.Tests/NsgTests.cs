@@ -177,12 +177,12 @@ public class NsgTests
     }
 
     /// <summary>
-    /// The party section is a **roster**, not a single character. It asserted one player until
+    /// The party section is a <b>roster</b>, not a single character. It asserted one player until
     /// When a play went far enough to recruit Wilhelm and the collection came back
     /// with two — the third time in one day that a save-corpus invariant turned out to have been
     /// written from the only kind of save anyone had yet made.
     ///
-    /// The engine's own cap is **four** (the character pane asserts `index >= 0 && index < MAX_PARTY`
+    /// The engine's own cap is <b>four</b> (the character pane asserts `index &gt;= 0 &amp;&amp; index &lt; MAX_PARTY`
     /// against 4, and the stance array is four slots), and `CurrentPlayerGuid` names whichever of
     /// them the player is driving — which is the part worth keeping, because it is what decides
     /// whose sheet the character pane shows.
@@ -279,7 +279,7 @@ public class NsgTests
     }
 
     /// <summary>
-    /// **A discipline running when the game saved** leaves its effect script's own words in the file
+    /// A discipline running when the game saved leaves its effect script's own words in the file
     /// — 89 shipped classes declare <c>save</c>, the discipline effects among them — and the reader
     /// steps over them by the class's layout. An autosave has Celerity running on
     /// Christof: `EffectDiscCelerity` saved one word, its trail's GUID, and until then the reader
@@ -412,12 +412,12 @@ public class NsgTests
 
     /// <summary>
     /// The only multi-bit masks the shipped data uses, measured over all 2,619 templates: blood
-    /// item with potion, plain armour with magic armour, plain weapon with magic weapon.
+    /// item with potion, plain armor with magic armor, plain weapon with magic weapon.
     /// </summary>
     static readonly HashSet<uint> SellFlagPairs = [0x0c, 0x30, 0xc0];
 
     /// <summary>
-    /// **A network game's save has no party**: 1.1's writer writes the party only outside a network game, so the
+    /// A network game's save has no party: 1.1's writer writes the party only outside a network game, so the
     /// saves MP0 and MP1 (a GOG copy's, where they are) end on the effect counter; read whole, with <see cref="NsgSave.HasParty"/> false.
     /// </summary>
     [Fact]

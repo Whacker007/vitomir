@@ -6,11 +6,11 @@ using System.Numerics;
 namespace Vitomir.Engine.World;
 
 /// <summary>
-/// **Who a `THING_FLAG_PROXIMITYTRIGGER` thing has been touched by** — the query the proximity test asks, once
+/// Who a `THING_FLAG_PROXIMITYTRIGGER` thing has been touched by — the query the proximity test asks, once
 /// in sixteen frames, for every thing with the flag (the thing tick calls it; the scripts
 /// hear `touched` for each answer, `Scripting/CodexScenes.Callbacks.cs`).
 ///
-/// **The reach is the template's `PROXRADIUS` (tag 234), not the body's radius.**
+/// <b>The reach is the template's `PROXRADIUS` (tag 234), not the body's radius.</b>
 /// The test hands the thing's trigger mask to the query, and the template setter fills it from
 /// the tag, a negative value taken as 0 — "the radius at which an object will trigger a touched
 /// message" (`noteditortags.txt`). The shipped triggers are not small: the placed `proxTrigger`s
@@ -18,7 +18,7 @@ namespace Vitomir.Engine.World;
 /// one) 128 with 6. Earlier, Vitomir asked with the body's radius, so a satchel charge went off
 /// only under someone's feet and an egg sac burst only when walked into (a comparison with 1.1).
 ///
-/// **Only characters touch, and never the trigger itself.** The query is reset and then
+/// <b>Only characters touch, and never the trigger itself.</b> The query is reset and then
 /// given two things the first reading missed: the type mask
 /// <c>0xffffff7e</c>, which leaves only types 0 and 7, the actors
 /// and the players — the clear shot's mask (<see cref="Rpg.ClearShot.TypeMask"/>) — and the trigger
@@ -30,7 +30,7 @@ namespace Vitomir.Engine.World;
 /// 2) as a cylinder of that reach and its own height, anything else as a
 /// sphere of that reach. The flood and each flooded sector's things follow,
 /// through the filter (the type mask, the trigger, `DISABLECOLLIDE`) and the shape pairs
-/// of <see cref="Bodies.Hit"/>. The answers are handed out **nearest first**, the first found among
+/// of <see cref="Bodies.Hit"/>. The answers are handed out <b>nearest first</b>, the first found among
 /// equals.
 /// </summary>
 public static class Proximity

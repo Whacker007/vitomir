@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The shop pane, as state rather than pixels: the shelf's rows and their colours,
+// The shop pane, as state rather than pixels: the shelf's rows and their colors,
 // what is selected, what the value box says, which buttons are live, and where the list is scrolled.
 // `Vitomir.Render.BuySellPass` draws it; the rules are `Rpg.Shops`'.
 using Vitomir.Engine.Rpg;
@@ -9,22 +9,22 @@ using Vitomir.Formats;
 
 namespace Vitomir.Engine.Ui;
 
-/// <summary>One shelf row: <c>"%s (%d)"</c> of the item's name and price, in white or grey.</summary>
+/// <summary>One shelf row: <c>"%s (%d)"</c> of the item's name and price, in white or gray.</summary>
 public readonly record struct ShelfRow(string Text, uint Colour, TreasureRecord Treasure);
 
 /// <summary>
 /// `ui/buySellPane.nui` — the left half of the screen while a shop is open, with the inventory
 /// pane up on the right. The pieces, and what each does, are 1.1's:
 /// <list type="bullet">
-/// <item>**the shelf** (`bsStoreList`) lists every stocked line in file order as <c>name
-/// (price)</c> — white when the purse covers it, grey (148) when it does not. **Stock counts are
-/// never shown.** The current row's text is red and the hovered row's yellow; there is no bar;</item>
-/// <item>**clicking a row** shows the item in the display box, its price in `bsValue` (red when it
-/// cannot be afforded) and lights **Buy** only when it can be;</item>
-/// <item>**clicking one of your own items** — in the pack, on the paperdoll or the belt — selects it
-/// for sale instead of lifting it: its sell price, and **Sell**. An item the shop will not take is
+/// <item><b>the shelf</b> (`bsStoreList`) lists every stocked line in file order as <c>name
+/// (price)</c> — white when the purse covers it, gray (148) when it does not. <b>Stock counts are
+/// never shown.</b> The current row's text is red and the hovered row's yellow; there is no bar;</item>
+/// <item><b>clicking a row</b> shows the item in the display box, its price in `bsValue` (red when it
+/// cannot be afforded) and lights <b>Buy</b> only when it can be;</item>
+/// <item><b>clicking one of your own items</b> — in the pack, on the paperdoll or the belt — selects it
+/// for sale instead of lifting it: its sell price, and <b>Sell</b>. An item the shop will not take is
 /// refused with the negative cursor and sound;</item>
-/// <item>**Done** and **Escape** close it.</item>
+/// <item><b>Done</b> and <b>Escape</b> close it.</item>
 /// </list>
 /// </summary>
 public sealed class BuySellPane(NuiPane pane)
@@ -38,7 +38,7 @@ public sealed class BuySellPane(NuiPane pane)
     public const uint Affordable = 0xFFFFFFFFu, TooDear = 0xFF949494u;
     /// <summary>The value box's price when it cannot be afforded.</summary>
     public const uint ValueTooDear = 0xFFFF0000u;
-    /// <summary>The textlistbox's own colours: current red, hovered yellow.</summary>
+    /// <summary>The textlistbox's own colors: current red, hovered yellow.</summary>
     public const uint CurrentColour = 0xFFFF0000u, HoverColour = 0xFFFFFF00u;
     /// <summary>`itemspacing=1`: the gap between rows, so the pitch is the font's height plus one.</summary>
     public const int ItemSpacing = 1;
@@ -56,7 +56,7 @@ public sealed class BuySellPane(NuiPane pane)
     public const string FontName = "DefaultFont";
 
     /// <summary>
-    /// The rows laid out with the font they are drawn in (ours; earlier, the buy and sell pass wrote it at each draw, the
+    /// The rows laid out with the font they are drawn in (Vitomir's own; earlier, the buy and sell pass wrote it at each draw, the
     /// A comparison with 1.1's section 1.3): <see cref="FontName"/>'s line height, which is what a click on a row hits.
     /// </summary>
     public void Letter(UiAssets assets) => LineHeight = assets.Font(FontName).LineHeight;
@@ -74,8 +74,8 @@ public sealed class BuySellPane(NuiPane pane)
     public IReadOnlyList<ShelfRow> Rows => rows;
 
     /// <summary>
-    /// The list's current row, red. **The pane's own "clear selection" never resets
-    /// it**, so after you click one of your own items the last shelf row you chose stays red.
+    /// The list's current row, red. <b>The pane's own "clear selection" never resets
+    /// it</b>, so after you click one of your own items the last shelf row you chose stays red.
     /// </summary>
     public int Current { get; private set; } = -1;
     /// <summary>The row under the pointer, yellow, or −1.</summary>
@@ -89,10 +89,10 @@ public sealed class BuySellPane(NuiPane pane)
     public WorldThing? SelectedItem { get; private set; }
     /// <summary>What the display box shows: the icon's texture, or null for the pane's own art.</summary>
     public Item? Shown { get; private set; }
-    /// <summary>`bsValue`: the number, and its colour (0 for the box's own).</summary>
+    /// <summary>`bsValue`: the number, and its color (0 for the box's own).</summary>
     public string Value { get; private set; } = "";
     public uint ValueColour { get; private set; }
-    /// <summary>Whether Buy and Sell are live; greyed otherwise (state 3).</summary>
+    /// <summary>Whether Buy and Sell are live; grayed otherwise (state 3).</summary>
     public bool BuyEnabled { get; private set; }
     public bool SellEnabled { get; private set; }
 
@@ -102,7 +102,7 @@ public sealed class BuySellPane(NuiPane pane)
     public NuiElement? Element(string name) =>
         Pane.Elements.FirstOrDefault(e => e.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>Whether a point in the 640x480 space is on the pane's artwork.</summary>
+    /// <summary>Returns whether a point in the 640x480 space is on the pane's artwork.</summary>
     public bool Covers(float x, float y)
     {
         float px = Pane.Pos.Length > 1 ? Pane.Pos[0] : 0, py = Pane.Pos.Length > 1 ? Pane.Pos[1] : 0;
@@ -110,7 +110,7 @@ public sealed class BuySellPane(NuiPane pane)
                                    && y >= py + q.Pos[1] && y <= py + q.Pos[1] + q.Size[1]);
     }
 
-    /// <summary>Whether a point is inside a named element.</summary>
+    /// <summary>Returns whether a point is inside a named element.</summary>
     public bool Over(string name, float x, float y) =>
         Element(name) is { Size.Length: > 1, Pos.Length: > 1 } e
         && x >= e.Pos[0] && x <= e.Pos[0] + e.Size[0] && y >= e.Pos[1] && y <= e.Pos[1] + e.Size[1];
@@ -122,7 +122,7 @@ public sealed class BuySellPane(NuiPane pane)
     /// <summary>
     /// The shelf rebuilt — on opening, after every purchase and sale, and when the trader changes:
     /// the selection cleared, the list cleared (current, hover and scroll with it), one row per
-    /// stocked line in file order, priced for the trader now, and then **row 0 selected**, which
+    /// stocked line in file order, priced for the trader now, and then <b>row 0 selected</b>, which
     /// fires the row's own selection — so on opening the first item is already chosen.
     /// </summary>
     public void Refresh()
@@ -144,8 +144,8 @@ public sealed class BuySellPane(NuiPane pane)
 
     /// <summary>
     /// An item's name as the shelf gives it: its identified description's text when the
-    /// template has one, its plain description's otherwise — and with neither, **"Missing
-    /// description!!!"** (the shelf's own fallback string; a comparison with 1.1 —
+    /// template has one, its plain description's otherwise — and with neither, <b>"Missing
+    /// description!!!"</b> (the shelf's own fallback string; a comparison with 1.1 —
     /// Vitomir showed the template's name).
     /// </summary>
     public string NameOf(TreasureRecord t)
@@ -159,7 +159,7 @@ public sealed class BuySellPane(NuiPane pane)
 
     /// <summary>
     /// The pane's "clear selection", inlined in six places: the selected icon let go, both
-    /// selections and the display box emptied, Buy and Sell greyed, the value box blanked. The
+    /// selections and the display box emptied, Buy and Sell grayed, the value box blanked. The
     /// list's current row is not touched.
     /// </summary>
     public void ClearSelection()
@@ -184,7 +184,7 @@ public sealed class BuySellPane(NuiPane pane)
     /// </summary>
     public int RowY(int row) => BoxHeight - LineHeight - row * Pitch;
 
-    /// <summary>Whether a row is drawn at all at the current scroll.</summary>
+    /// <summary>Returns whether a row is drawn at all at the current scroll.</summary>
     public bool Visible(int row) => RowY(row) + Scroll < BoxHeight && RowY(row) + Scroll + LineHeight >= 0;
 
     /// <summary>
@@ -205,8 +205,8 @@ public sealed class BuySellPane(NuiPane pane)
 
     /// <summary>
     /// The pane selecting a row itself: it becomes current, its selection runs, and the
-    /// list scrolls to put it at the top — **except that a row below the first page cannot be
-    /// scrolled to**: its offset comes out negative and clamps to 0, so choosing row 23 or later
+    /// list scrolls to put it at the top — <b>except that a row below the first page cannot be
+    /// scrolled to</b>: its offset comes out negative and clamps to 0, so choosing row 23 or later
     /// this way jumps the list back to the top with the red row out of sight.
     /// </summary>
     public void SelectRow(int row)
@@ -219,7 +219,7 @@ public sealed class BuySellPane(NuiPane pane)
     }
 
     /// <summary>
-    /// A click on the list (on the **press**): the hovered row becomes current and its
+    /// A click on the list (on the <b>press</b>): the hovered row becomes current and its
     /// selection runs, even when it was current already. No scrolling.
     /// </summary>
     public void ClickList()
@@ -231,7 +231,7 @@ public sealed class BuySellPane(NuiPane pane)
 
     /// <summary>
     /// The row's selection: the selection cleared, the item into the display box, its
-    /// price into the value box — in red, with Buy left grey, when the purse will not cover it.
+    /// price into the value box — in red, with Buy left gray, when the purse will not cover it.
     /// </summary>
     void Chose(int row)
     {
@@ -248,7 +248,7 @@ public sealed class BuySellPane(NuiPane pane)
 
     /// <summary>
     /// The hover (every frame): the first visible row whose band the pointer is strictly
-    /// inside, the pointer being over the list at all. Answers whether it changed, which is when
+    /// inside, the pointer being over the list at all. Returns whether it changed, which is when
     /// the description boxes are rewritten.
     /// </summary>
     public bool HoverAt(float x, float y)
@@ -284,7 +284,7 @@ public sealed class BuySellPane(NuiPane pane)
     /// <summary>
     /// Where the slider's bottom sits. The bar's range runs from the last row's bottom
     /// less two up to 0, and its value is minus the scroll, so an overflowing list at the top has
-    /// the slider at the **top** of the track — and a list that fits has it at the **bottom**,
+    /// the slider at the <b>top</b> of the track — and a list that fits has it at the <b>bottom</b>,
     /// where it cannot be grabbed. It is a fixed 8x8 and never hidden.
     /// </summary>
     public int SliderY
@@ -323,8 +323,8 @@ public sealed class BuySellPane(NuiPane pane)
     // --- your own items ----------------------------------------------------------------
 
     /// <summary>
-    /// A click on one of the player's item icons while the shop is open — which **selects it for
-    /// sale instead of picking it up**; nothing can be lifted or moved while shopping. False, and
+    /// A click on one of the player's item icons while the shop is open — which <b>selects it for
+    /// sale instead of picking it up</b>; nothing can be lifted or moved while shopping. False, and
     /// the caller shows the negative cursor and plays the refusal, when the shop will not look at
     /// it. Ownership is not tested here; the sale tests it.
     /// </summary>
@@ -342,13 +342,13 @@ public sealed class BuySellPane(NuiPane pane)
     // --- the buttons ------------------------------------------------------------------------------
 
     /// <summary>
-    /// Buy, which does nothing while greyed: the current row's item bought. When the
+    /// Buy, which does nothing while grayed: the current row's item bought. When the
     /// purchase goes through the shelf has been rebuilt (and row 0 chosen) by the time this
-    /// continues, and it then clears the selection and chooses the row it bought from again **if
-    /// that row still holds the same item** — the scrolling quirk of <see cref="SelectRow"/> and all.
-    /// A line that sold out leaves row 0 red, Buy grey and the value box empty.
+    /// continues, and it then clears the selection and chooses the row it bought from again <b>if
+    /// that row still holds the same item</b> — the scrolling quirk of <see cref="SelectRow"/> and all.
+    /// A line that sold out leaves row 0 red, Buy gray and the value box empty.
     ///
-    /// **The list stays where it was** (ours, always on with no switch): 1.1's
+    /// <b>The list stays where it was</b> (Vitomir's own, always on with no switch): 1.1's
     /// rebuild puts the list back at the top, and its re-choice of the row scrolls it to the top of the
     /// box or, below the first page, back to the top of the list; here the row is chosen again without
     /// scrolling and the list keeps the scroll it had.
@@ -369,8 +369,8 @@ public sealed class BuySellPane(NuiPane pane)
     }
 
     /// <summary>
-    /// Sell, which does nothing while greyed: the selected item sold, then the shelf rebuilt
-    /// — keeping the list's scroll (ours, as <see cref="ClickBuy"/>).
+    /// Sell, which does nothing while grayed: the selected item sold, then the shelf rebuilt
+    /// — keeping the list's scroll (Vitomir's own, as <see cref="ClickBuy"/>).
     /// </summary>
     public bool ClickSell(Location place, Shops shops)
     {
@@ -384,7 +384,7 @@ public sealed class BuySellPane(NuiPane pane)
     }
 
     /// <summary>
-    /// **A right click on a shelf row buys it at once** (ours, always on with no switch;
+    /// A right click on a shelf row buys it at once (Vitomir's own, always on with no switch;
     /// 1.1 has no right click on the shop's list): the row is chosen as a left click
     /// chooses it, then bought as Buy buys it — the purse, the pack's room and the stock all as a
     /// purchase asks. Null when there is no such row or the purse will not cover it (the row stays
@@ -399,7 +399,7 @@ public sealed class BuySellPane(NuiPane pane)
     }
 
     /// <summary>
-    /// **A right click on one of the player's items sells it at once** (ours, always on with no
+    /// A right click on one of the player's items sells it at once (Vitomir's own, always on with no
     /// switch): offered as a left click offers it (<see cref="ClickItem"/>, the shop's mask), then sold
     /// as Sell sells it (<see cref="Shops.Sell"/>: whose it is, no-sell items, a worn item kept on by its
     /// script). False when either refuses.
@@ -410,7 +410,7 @@ public sealed class BuySellPane(NuiPane pane)
     // --- the description boxes --------------------------------------------------------------------
 
     /// <summary>
-    /// What the status bar's description boxes say for the hovered row, or
+    /// Returns what the status bar's description boxes say for the hovered row, or
     /// null to fade them out.
     /// </summary>
     public (RolloverLine Name, IReadOnlyList<RolloverLine> Detail)? DescribeHovered() =>
@@ -418,7 +418,7 @@ public sealed class BuySellPane(NuiPane pane)
             ? Rollover.Treasure(rows[Hovered].Treasure, Store?.Trader, Text, Effects) : null;
 
     /// <summary>
-    /// What they say over the display box: the item selected for sale by the ordinary
+    /// Returns what they say over the display box: the item selected for sale by the ordinary
     /// item rollover, or the shelf's; nothing selected leaves them as they were.
     /// </summary>
     public (RolloverLine Name, IReadOnlyList<RolloverLine> Detail)? DescribeShown()
@@ -430,8 +430,8 @@ public sealed class BuySellPane(NuiPane pane)
     }
 
     /// <summary>
-    /// Where the display box draws its icon, box-local and bottom-up: the icon's own
-    /// size, centred, each half truncated.
+    /// Returns where the display box draws its icon, box-local and bottom-up: the icon's own
+    /// size, centered, each half truncated.
     /// </summary>
     public (int X, int Y, int Width, int Height)? IconPlacement()
     {

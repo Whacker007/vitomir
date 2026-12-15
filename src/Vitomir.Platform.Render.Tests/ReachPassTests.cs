@@ -9,7 +9,7 @@ namespace Vitomir.Platform.Render.Tests;
 
 /// <summary>
 /// The reach highlight's drawing that needs no GPU (<c>Overlay/ReachPass.cs</c>): each move in the proving
-/// ground's colour, a lip of two moves dashed in both, each dash a rim and a line turned to the eye, in the
+/// ground's color, a lip of two moves dashed in both, each dash a rim and a line turned to the eye, in the
 /// renderer's units, and as wide at a distance as near in pixels.
 /// </summary>
 public sealed class ReachPassTests

@@ -32,7 +32,7 @@ public sealed partial class Minds
     public const float SidestepFloor = 50f;
 
     /// <summary>
-    /// **A companion or a pet with no clear shot steps aside**, called by
+    /// A companion or a pet with no clear shot steps aside, called by
     /// the party's combat decision and the pet's
     /// when the current attack is ranged, the target is within its reach and a body stands in the
     /// line. It is not the enemy's manoeuvre (<see cref="Manoeuvre"/>), which Vitomir
@@ -44,14 +44,14 @@ public sealed partial class Minds
     /// dropped and the mind goes back to its base mode (the set-target with nothing, then
     /// the home mode). The combat decision has just tested the same things, so this is a
     /// guard rather than a path anybody takes.</item>
-    /// <item>With the heading worked out, a character already **touching** its target —
+    /// <item>With the heading worked out, a character already <b>touching</b> its target —
     /// the distance less both radii below nought — does not move and thinks again
     /// in half a second, without a roll.</item>
-    /// <item>Otherwise it turns the line to the target about the vertical by **40–90°**
+    /// <item>Otherwise it turns the line to the target about the vertical by <b>40–90°</b>
     /// (`rand × 50 + 40`), to the other side when a second roll falls under a half; steps
-    /// `rand × (rand × 30) + 50` along it — **50 to 80 units** — from where it stands; finds the
-    /// ground under that spot; refreshes the **target's** walk surface (on the
-    /// target, no visible effect here); and, with ground, **walks** there with the move order's
+    /// `rand × (rand × 30) + 50` along it — <b>50 to 80 units</b> — from where it stands; finds the
+    /// ground under that spot; refreshes the <b>target's</b> walk surface (on the
+    /// target, no visible effect here); and, with ground, <b>walks</b> there with the move order's
     /// flags `0x20` (a walk, and a spot somebody stands on is refused because `0x100`
     /// is not set) and thinks again in half a second. With no ground it does nothing and thinks
     /// again in a tenth.</item>
@@ -80,8 +80,8 @@ public sealed partial class Minds
         var to = target.Position - mind.Thing.Position;
         float gap = to.Length();
         float reach = gap - target.Radius - mind.Thing.Radius;
-        // Touching (or on top of it, where the line has no direction — ours, the engine would
-        // normalise a zero vector): no step, no roll.
+        // Touching (or on top of it, where the line has no direction — Vitomir's own, the engine would
+        // normalize a zero vector): no step, no roll.
         if (reach < 0f || gap <= 1e-3f) { mind.NextThink = Now + (int)Rules.GameRules.Current.Ai.Sidestep[1]; return; }
         var unit = to / gap;
 
@@ -114,7 +114,7 @@ public sealed partial class Minds
     /// order when it falls back on walking at its target. The engine reads the target's
     /// cached surface, refreshed just before; here that is the node its walker is on, and
     /// for the steered character — whose mind's walker does not move it — or a thing with no walker
-    /// on a node, the node under its feet (<see cref="World.WalkMap.Beneath"/>, ours).
+    /// on a node, the node under its feet (<see cref="World.WalkMap.Beneath"/>, Vitomir's own).
     /// </summary>
     int SurfaceOf(WorldThing thing)
     {

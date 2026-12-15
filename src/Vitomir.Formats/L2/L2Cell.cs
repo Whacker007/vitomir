@@ -6,7 +6,7 @@ using System.Text;
 namespace Vitomir.Formats.L2;
 
 /// <summary>
-/// One chunk of an L2 cell file (ours): a four-letter tag, the chunk's own
+/// One chunk of an L2 cell file (Vitomir's own): a four-letter tag, the chunk's own
 /// version, and its payload. A reader that does not know the tag keeps the chunk as it is, so a
 /// cell read and written back carries every chunk it had, known or not — the format's "inert
 /// extras".
@@ -18,7 +18,7 @@ public sealed record L2Chunk(string Tag, uint Version, byte[] Payload)
 }
 
 /// <summary>
-/// An L2 cell file (ours): the 4-byte magic <c>L2CL</c>, a u32 file version, then chunks to the end
+/// An L2 cell file (Vitomir's own): the 4-byte magic <c>L2CL</c>, a u32 file version, then chunks to the end
 /// of the file, each a 4-byte ASCII tag, a u32 chunk version, a u64 payload length and the payload.
 /// Everything little-endian, nothing padded. The chunks keep their order through a read and a write.
 /// </summary>
@@ -64,7 +64,7 @@ public sealed class L2Cell
 
     /// <summary>
     /// Reads only the chunks <paramref name="want"/> accepts from the cell file at <paramref name="path"/>,
-    /// seeking past the rest (ours, Phase 3): the simulation's streamer takes <c>COLL</c>, <c>NAVM</c>,
+    /// seeking past the rest (Vitomir's own, Phase 3): the simulation's streamer takes <c>COLL</c>, <c>NAVM</c>,
     /// <c>LITE</c> and <c>ANCH</c>, the renderer's <c>MESH</c>, and neither reads the other's bytes.
     /// </summary>
     public static L2Cell ReadFile(string path, Func<string, bool> want)

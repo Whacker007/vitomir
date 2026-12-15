@@ -1,12 +1,12 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 using System.Numerics;
-using Vitomir.Render.Modern;
+using Vitomir.Platform.Render.Modern;
 
 namespace Vitomir.Render.Tests;
 
 /// <summary>
-/// The morning look and its clouds on the CPU (ours; <see cref="ModernLooks"/>, <see cref="ModernClouds"/>,
+/// The morning look and its clouds on the CPU (Vitomir's own; <see cref="ModernLooks"/>, <see cref="ModernClouds"/>,
 /// <see cref="CellLooks"/>): the look's values and its sun at 10:00 on day 135 over Prague, the morning
 /// as a cell level's default, the cover's threshold, and the clouds' shadow — the CPU twin of what
 /// ModernClouds.hlsli draws — being 1 under clear sky, less under a cloud, and drifting with the wind

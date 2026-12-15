@@ -7,11 +7,11 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Particles;
 
 /// <summary>
-/// **Sparks** (kind 7: <c>sparks</c>, <c>blueSparks</c>, <c>firespray</c>, <c>moltenSpray</c>,
-/// <c>bloodspray</c>). The emitter fires **bursts**: every <c>minbirthrate</c> to
+/// Sparks (kind 7: <c>sparks</c>, <c>blueSparks</c>, <c>firespray</c>, <c>moltenSpray</c>,
+/// <c>bloodspray</c>). The emitter fires <b>bursts</b>: every <c>minbirthrate</c> to
 /// <c>maxbirthrate</c> milliseconds, 1 to <c>count + 1</c> sparks at once from the same point, each
 /// flung at <c>velocity</c> plus a random direction scaled by up to <c>velocityvar</c>, falling by
-/// <c>gravity</c>, with no drag and no turbulence. A spark keeps its colour — one draw between
+/// <c>gravity</c>, with no drag and no turbulence. A spark keeps its color — one draw between
 /// <c>startcolormin</c> and <c>startcolormax</c> — and its size (<c>minstartsize</c> to
 /// <c>maxstartsize</c>) for all of its life and simply stops being drawn when its time
 /// (<c>lifespan</c> ms after its burst) is up: no fade.
@@ -38,7 +38,7 @@ public sealed class SparksEmitter : Emitter
     /// <summary>
     /// The bursts due by now. Per burst: the spawn point (moved back along the thing's
     /// movement, as every kind's is), one <c>rand()</c> for its size; then per spark <c>rand()</c>
-    /// for the size, the spread, the direction and the colour, the spark aged by how late the
+    /// for the size, the spread, the direction and the color, the spark aged by how late the
     /// burst is; then the next burst <c>min + LCG % (max − min)</c> milliseconds on.
     /// </summary>
     void Burst()
@@ -67,7 +67,7 @@ public sealed class SparksEmitter : Emitter
                 NextSlot++;
                 if ((int)(s.MaxParticles * ParticleSystem.Lod) <= NextSlot) NextSlot = 0;
             }
-            // Ours: equal rates divide by zero in 1.1; no shipped block has them.
+            // Vitomir's own: equal rates divide by zero in 1.1; no shipped block has them.
             uint range = s.MaxBirthRate - s.MinBirthRate;
             NextBirth += (range == 0 ? 0 : System.Lcg.Step() % range) + s.MinBirthRate;
             if (range == 0 && s.MinBirthRate == 0) break;
@@ -93,7 +93,7 @@ public sealed class SparksEmitter : Emitter
         return !Dying || alive;
     }
 
-    /// <summary>The draw: every spark still alive, in its own colour and size.</summary>
+    /// <summary>The draw: every spark still alive, in its own color and size.</summary>
     public override void Collect(List<ParticleSprite> into)
     {
         uint now = Now;

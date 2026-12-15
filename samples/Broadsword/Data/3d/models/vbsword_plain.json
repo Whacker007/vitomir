@@ -1,0 +1,6 @@
+{
+  "unitsPerMetre": 72,
+  "scale": 1.33,
+  "ground": "flat",
+  "held": { "like": "broadSword", "ground": "swordBroad.nod", "grip": [0.15, -28, 3.45], "along": [0, 1, 0], "up": [0, 0, 1] }
+}

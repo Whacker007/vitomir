@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The level cook: a glTF scene's triangles made into a cell level package (its collision, its navigation mesh, its
+       cells and their far versions, its textures, the skyline). The developer's tools run it (vitomir-tools cook-l2);
+       the games only read what it writes. It knows nothing of either game: the level format's readers and writers, Recast
+       and Detour, the BC7 encoder. -->
+  <PropertyGroup>
+    <RootNamespace>Vitomir.LevelCook</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Vitomir.Formats\Vitomir.Formats.csproj" />
+    <!-- Recast & Detour in C#, zlib: the navigation meshes the cook bakes. -->
+    <PackageReference Include="DotRecast.Recast" Version="2026.3.1" />
+    <PackageReference Include="DotRecast.Detour" Version="2026.3.1" />
+    <!-- BC7 for the cooked textures, MIT. -->
+    <PackageReference Include="BCnEncoder.Net" Version="2.3.0" />
+  </ItemGroup>
+</Project>

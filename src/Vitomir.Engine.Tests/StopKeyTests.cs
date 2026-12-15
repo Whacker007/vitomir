@@ -8,7 +8,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Space stops the character you steer**,
+/// Space stops the character you steer,
 /// found by a comparison with 1.1: the game camera's key handler calls it on every Space press, in a
 /// conversation or not, and it cancels the order unforced (0) and stops the walk
 /// whatever the cancel did. Earlier, Vitomir's Space only skipped a line, so a click-walk

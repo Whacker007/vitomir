@@ -1,0 +1,30 @@
+// The tactical game's one conversation (the platform's own conversation file, DialogueFile): the parley the skirmish begins
+// with, between the two tokens of its sighting ("first" and "second", bound by the module's hook tactical:parley). Its replies'
+// effects keep what was answered in the story's state; the bribe is offered only once a token has been caught resting.
+{
+  "conversation": "tactical:parley",
+  "events": [
+    {
+      "name": "challenge",
+      "steps": [
+        { "line": "tactical.parley.halt", "speaker": "first" },
+        { "pause": 300 },
+        { "line": "tactical.parley.who_goes", "speaker": "second", "extra": 200 },
+        { "reply": "tactical.parley.yield", "goto": "yielded" },
+        { "reply": "tactical.parley.fight", "end": 1, "do": [ { "setFlag": "tactical:defiant" } ] },
+        {
+          "reply": "tactical.parley.bribe",
+          "end": 2,
+          "if": [ { "compare": { "number": "tactical:surprises" }, "atLeast": 1 } ],
+          "do": [ { "add": "tactical:bribes" } ]
+        }
+      ]
+    },
+    {
+      "name": "yielded",
+      "steps": [
+        { "line": "tactical.parley.wise", "speaker": "first", "do": [ { "setFlag": "tactical:yielded" } ] }
+      ]
+    }
+  ]
+}

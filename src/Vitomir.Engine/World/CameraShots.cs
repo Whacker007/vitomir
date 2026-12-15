@@ -102,7 +102,7 @@ public sealed partial class WorldCamera
     /// level worked out from how far it is from the eye and the <c>modellod</c> factor
     /// (<c>1 / ((depth − start) × scale + 1)</c>), and with the bit set it is
     /// drawn at level 1 — whole — however far away it is. So a cutscene never shows a model thinned
-    /// out by distance. **Vitomir draws every model whole all the time** (it has no model levels of
+    /// out by distance. <b>Vitomir draws every model whole all the time</b> (it has no model levels of
     /// detail), so the bit changes nothing in its picture; it is kept for what it says.
     /// </summary>
     public bool FullDetail { get; private set; }
@@ -193,7 +193,7 @@ public sealed partial class WorldCamera
     ///
     /// The engine then casts a thin ray from the look-at point out to the eye
     /// (query flags 2, the level's surfaces and nothing else, no radius) and, when it meets a
-    /// surface, **puts the eye on it** — on the wall itself, nothing held back
+    /// surface, <b>puts the eye on it</b> — on the wall itself, nothing held back
     /// (write the hit point over both copies of the eye). Every frame, so a lerp that swings the eye
     /// behind a wall slides along it. <see cref="SightLine"/> asks the world.
     /// </summary>
@@ -219,7 +219,7 @@ public sealed partial class WorldCamera
         // A thin ray from the look-at point out to the eye, against the level's
         // surfaces, from the sector the look-at point is in — found from the first
         // subject's own. The eye goes onto the first surface it meets.
-        // Not under the developer's x-ray (ours, SeeThrough): the frame fades the wall instead.
+        // Not under the developer's x-ray (Vitomir's own, SeeThrough): the frame fades the wall instead.
         if (SeeThrough != SeeThroughMode.XRay && SightLine?.Invoke(cutA, Target, Eye) is { } onWall) Eye = onWall;
         Frame = LookingAt(Eye, Target, Frame);
         // And the frame's angles into the camera's own. Vitomir left the game
@@ -255,7 +255,7 @@ public sealed partial class WorldCamera
             Distance = DistanceTarget = NearDistance;
             Mode = CameraMode.Game;
         }
-        // Nobody to come back to — a harness run started with no player (ours; 1.1 always has one):
+        // Nobody to come back to — a harness run started with no player (Vitomir's own; 1.1 always has one):
         // the free camera, where Escape still opens the menu, rather than a path that has ended and
         // holds the screen for good (a run of `OLDT_7_1` without `--player`).
         else Mode = CameraMode.Free;
@@ -555,9 +555,6 @@ public sealed partial class WorldCamera
     int pathKey;
     Action? pathEnded;
 
-    /// <summary>The path being played, if any.</summary>
-    public NcpCameraPath? PlayingPath => path;
-
     /// <summary>
     /// <c>CodexCamera.PlayPath(client, scriptGuid, name, speed)</c>. Into
     /// cutscene mode first if not already there, then path mode: start at the first keyframe's
@@ -589,7 +586,7 @@ public sealed partial class WorldCamera
     ///
     /// <b>The splines are the file's.</b> The loader reads the 104-byte keyframes
     /// wholesale and nothing recomputes them before playing; only the path editor's insert and
-    /// delete rebuild them. A single-keyframe path's are uninitialised memory, and it
+    /// delete rebuild them. A single-keyframe path's are uninitialized memory, and it
     /// never reads them — its length is 0, so the first frame is already past the end.
     /// </summary>
     void PathUpdate(float seconds)

@@ -1,0 +1,29 @@
+{
+  "title": "@tactical.board",
+  "note": "The tactical test module's board screen: the round and the last sighting, kept by the module; its Rest button is heard and changes nothing; the first token's pack as a grid (an item dragged moves it) or as a list, switched by the button.",
+  "root": {
+    "type": "anchor", "at": "top-left", "margin": 48,
+    "child": {
+      "type": "panel", "id": "plate", "framed": true, "width": 720, "padding": [36, 28],
+      "child": {
+        "type": "column", "gap": 14,
+        "children": [
+          { "type": "text", "id": "title", "text": "@tactical.board", "style": "heading" },
+          { "type": "text", "id": "round", "text": "@tactical.round", "style": "value" },
+          { "type": "text", "id": "sighting", "text": "{sighting}", "style": "body", "wrap": true },
+          { "type": "button", "id": "rest", "text": "@tactical.rest", "action": "rest" },
+          { "type": "row", "gap": 18, "children": [
+            { "type": "text", "id": "packTitle", "text": "@tactical.pack", "style": "heading" },
+            { "type": "text", "id": "load", "text": "{load}", "style": "value" },
+            { "type": "button", "id": "asList", "text": "@tactical.as_list", "action": "view", "visible": "asGrid" },
+            { "type": "button", "id": "asGrid", "text": "@tactical.as_grid", "action": "view", "visible": "asList" } ] },
+          { "type": "grid", "id": "packGrid", "items": "pack", "columns": 6, "rows": 4, "cell": 56, "move": "move", "visible": "asGrid" },
+          { "type": "list", "id": "packList", "items": "pack", "gap": 4, "visible": "asList", "stripes": ["band", "bandAlt"], "template":
+            { "type": "row", "gap": 24, "children": [
+              { "type": "text", "text": "{name}", "style": "body", "width": 320 },
+              { "type": "text", "text": "{cell}", "style": "value" } ] } }
+        ]
+      }
+    }
+  }
+}

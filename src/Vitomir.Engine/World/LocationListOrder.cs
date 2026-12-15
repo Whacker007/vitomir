@@ -6,8 +6,8 @@ namespace Vitomir.Engine.World;
 public sealed partial class Location
 {
     /// <summary>
-    /// **The world's thing list in 1.1's order: newest first.** A thing enters its world through
-    /// The world's add links it in at the **head** of the list (the new thing's next
+    /// The world's thing list in 1.1's order: newest first. A thing enters its world through
+    /// The world's add links it in at the <b>head</b> of the list (the new thing's next
     /// its old head); leaving unlinks it wherever it is. Everything that walks
     /// the list starts at the head and follows `thing+8` — the frame's thing tick, and
     /// `beginscene` and `endscene`. So the level's

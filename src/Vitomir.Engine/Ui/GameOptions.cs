@@ -11,15 +11,15 @@ namespace Vitomir.Engine.Ui;
 /// <summary>
 /// What the Options screen edits, and where it lives between runs.
 ///
-/// **1.1 keeps these in `masquerade.ini`** beside the game and writes them back when it shuts down
-/// (the mixer's too). **Vitomir never writes to the game's folder**,
+/// <b>1.1 keeps these in `masquerade.ini`</b> beside the game and writes them back when it shuts down
+/// (the mixer's too). <b>Vitomir never writes to the game's folder</b>,
 /// so its copy lives in an <c>[options]</c> section of the player's own <c>vitomir.ini</c>, under
-/// the same key names, and it is written the moment the player presses OK rather than at exit (ours).
+/// the same key names, and it is written the moment the player presses OK rather than at exit (Vitomir's own).
 /// Reading goes: the install's `masquerade.ini` first — so a 1.1 player's own choices carry over —
 /// then the <c>vitomir.ini</c> beside the executable, then the player's own, each overriding the
-/// last. Two differences from reading `masquerade.ini` alone, both ours:
+/// last. Two differences from reading `masquerade.ini` alone, both Vitomir's own:
 ///
-/// - **Brightness does not come from `masquerade.ini`.** 1.1's own is 1.4 (`[render] gamma`), and
+/// - <b>Brightness does not come from `masquerade.ini`.</b> 1.1's own is 1.4 (`[render] gamma`), and
 ///   Vitomir's default is 1.0, the frame as drawn, chosen when the presenter was written
 ///   (`Render.Presenter`). A gamma chosen on the Display screen is kept in <c>[options]</c>.
 /// - Values are written plainly (<c>gamma = 1.2</c>), not in the hex-and-checksum form Windows'
@@ -50,8 +50,8 @@ public sealed class GameOptions
     /// <summary>Not in the ini: `-devmode` on the command line, the developer keys.</summary>
     public const uint DevMode = 0x80;
     /// <summary>
-    /// Not in the ini: set with <see cref="NoBlood"/> by a <c>NoBlood</c> **registry** value
-    /// — a locked build. The Gameplay screen **hides** its blood box when it is set
+    /// Not in the ini: set with <see cref="NoBlood"/> by a <c>NoBlood</c> <b>registry</b> value
+    /// — a locked build. The Gameplay screen <b>hides</b> its blood box when it is set
     /// (the screen hides the control), so the player cannot turn it off.
     /// </summary>
     public const uint BloodLocked = 0x100;
@@ -80,14 +80,14 @@ public sealed class GameOptions
     public uint Ai { get; set; }
 
     /// <summary>
-    /// **Always run** (ours): driving runs without the run key, and the run key held
+    /// Always run (Vitomir's own): driving runs without the run key, and the run key held
     /// walks instead (<see cref="AlwaysRunOption"/>). The Gameplay screen's third box; off by
     /// default; <c>alwaysRun</c> in <c>[options]</c>. 1.1 has no such setting — it has no driving.
     /// </summary>
     public bool AlwaysRun { get; set; }
 
     /// <summary>
-    /// **Confirm quick load** (ours): the quick load asks OK or Cancel in
+    /// Confirm quick load (Vitomir's own): the quick load asks OK or Cancel in
     /// the message box before it loads (<see cref="QuickLoadConfirm"/>). The Gameplay screen's fourth box;
     /// off by default, so the quick load asks nothing; <c>confirmQuickLoad</c> in <c>[options]</c>.
     /// </summary>
@@ -140,7 +140,7 @@ public sealed class GameOptions
     /// <summary>
     /// The party AI flags with the AI word folded in: the two
     /// quick-slot filters are set when the boxes are, and the four "no party casting" bits are set
-    /// when the boxes are **clear** — the boxes say what the party may do, the flags what it may not.
+    /// when the boxes are <b>clear</b> — the boxes say what the party may do, the flags what it may not.
     /// Every other bit is kept.
     /// </summary>
     public uint FoldInto(uint aiFlags)
@@ -170,7 +170,7 @@ public sealed class GameOptions
     /// <summary>
     /// Reads the chain: the game's `masquerade.ini` (its `[gameOptions]`, `[mixer]` and `[render]`
     /// sections, the way the game reads them), then each <c>vitomir.ini</c>'s
-    /// <c>[options]</c>. **No side effect**; <see cref="Configure"/> installs.
+    /// <c>[options]</c>. <b>No side effect</b>; <see cref="Configure"/> installs.
     /// </summary>
     public static GameOptions Parse(string? gameDir, string? installedDir = null, string? userPath = null)
     {
@@ -191,14 +191,14 @@ public sealed class GameOptions
             if (ini["render.curDetailLevel"] is { } dl && int.TryParse(dl, out int detail)) options.DetailLevel = Math.Clamp(detail, 0, 4);
             options.RenderCustom = DetailPresets.Custom(ini);
         }
-        var installed = Path.Combine(installedDir ?? Diag.InstalledFolder, Diag.FileName);
-        options.Apply(IniFile.Read(installed));
+        var installed = Diag.InstalledSettings(installedDir);
+        if (installed is not null) options.Apply(IniFile.Read(installed));
         var user = userPath ?? Diag.UserSettingsPath;
         if (!string.Equals(user, installed, StringComparison.OrdinalIgnoreCase)) options.Apply(IniFile.Read(user));
         return options;
     }
 
-    /// <summary>Reads the chain and installs it as <see cref="Current"/>. **Only the program calls this.**</summary>
+    /// <summary>Reads the chain and installs it as <see cref="Current"/>. <b>Only the program calls this.</b></summary>
     public static GameOptions Configure(string? gameDir, string? installedDir = null) =>
         Current = Parse(gameDir, installedDir);
 

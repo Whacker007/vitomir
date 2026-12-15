@@ -1,13 +1,13 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Modern/CellSkylineDraws.cs at b4185ef, reworked for the platform.
+// Adapted from the earlier build's modern renderer (its CellSkylineDraws.cs), reworked for the platform; the only copy since 2.0 (the tools draw with it too).
 using System.Numerics;
 using Vitomir.Formats.L2;
 
 namespace Vitomir.Platform.Render.Modern;
 
 /// <summary>
-/// **Ours: the skyline's tier**. A cell level's skyline
+/// Vitomir's own: the skyline's tier. A cell level's skyline
 /// (<see cref="L2Skyline"/>) is the city round the level, made for distance; <see cref="CellStreamScene"/>
 /// keeps every part of it loaded from the level's opening and draws it every frame, whatever the view
 /// distance — the view distance governs the level's own far versions, and a castle 1.5 km off must not
@@ -15,14 +15,14 @@ namespace Vitomir.Platform.Render.Modern;
 /// frustum leaves out, part by part and draw by draw. The sun's shadow cascades take a skyline draw only
 /// when its box comes within <see cref="ModernStreamSettings.SkylineShadowMetres"/> of the camera, in view
 /// or not (<see cref="Casters"/>), which the near tiles' sizes keep to the parts beside the level
-/// (<see cref="Vitomir.Engine.Levels.Cells.CellSkyline"/>); the shadows' reach is the level's own box.
+/// (the cook's <c>CellSkyline</c>); the shadows' reach is the level's own box.
 /// A part with two versions is drawn as its far one, simpler and of fewer draws, once its box is
-/// <see cref="L2Skyline.FarFrom"/> metres or more from the camera (<see cref="Version"/>).
+/// <see cref="L2Skyline.FarFrom"/> meters or more from the camera (<see cref="Version"/>).
 /// </summary>
 internal static class CellSkylineDraws
 {
     /// <summary>
-    /// Which version of a skyline part to draw: its far one (1) when it has two
+    /// Returns which version of a skyline part to draw: its far one (1) when it has two
     /// (<paramref name="versions"/>) and its box (<paramref name="min"/>, <paramref name="max"/>) is at least
     /// <paramref name="farFrom"/> from <paramref name="camera"/> (all in the same units; 0: never far),
     /// else its near one (0).
@@ -32,7 +32,7 @@ internal static class CellSkylineDraws
 
     /// <summary>
     /// A skyline part's draws for a frame, in engine units: each whose box (<paramref name="scale"/> × the
-    /// part's metres) <paramref name="planes"/> can see, at any distance. The part's buffers start at
+    /// part's meters) <paramref name="planes"/> can see, at any distance. The part's buffers start at
     /// <paramref name="firstIndex"/> and <paramref name="baseVertex"/> in the shared ones. Returns the
     /// triangles added. <paramref name="seen"/>, when given, hears of each draw added with its box (a
     /// texture streamer's request).
@@ -96,6 +96,8 @@ internal static class CellSkylineDraws
             m.NormalTexture = Move(m.NormalTexture);
             m.OcclusionTexture = Move(m.OcclusionTexture);
             m.EmissiveTexture = Move(m.EmissiveTexture);
+            m.TransmissionTexture = Move(m.TransmissionTexture);
+            m.DiffuseTransmissionTexture = Move(m.DiffuseTransmissionTexture);
             into.Materials.Add(m);
         }
         return first;

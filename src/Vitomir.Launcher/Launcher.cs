@@ -1,83 +1,96 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The launcher's working half: its pages' data and its actions, knowing no SDL (LauncherWindow.cs draws it).
+// The launcher's logic: its pages' data and its actions, with no SDL (LauncherWindow.cs draws it).
 using System.Globalization;
 using System.Runtime.InteropServices;
 using Vitomir.Platform.Host;
 using Vitomir.Platform.Interface;
 using Vitomir.Platform.Modules;
 using Vitomir.Platform.PlayerModules;
+using Vitomir.Platform.Reports;
 using Vitomir.Platform.Setup;
 
 namespace Vitomir.Launcher;
 
-/// <summary>How the launcher was started: a developer's switches, the game's extra words, its folders.</summary>
+/// <summary>How the launcher was started: a developer's switches, the extra words for the game, and its folders.</summary>
 public sealed record LauncherOptions
 {
-    /// <summary><c>--developer</c>: the game started with it too, and a developer's <c>--manifest</c> and <c>--location</c> taken.</summary>
+    /// <summary><c>--developer</c>: the game is started with it too, and a developer's <c>--manifest</c> and <c>--location</c> are accepted.</summary>
     public bool Developer { get; init; }
-    /// <summary>The words after <c>--</c> on its command line, given to the game after <c>--game classic</c> (a developer's: a still's switches).</summary>
+    /// <summary>The words after <c>--</c> on its command line, passed to the game after <c>--game classic</c> (for a developer: a still's switches).</summary>
     public IReadOnlyList<string> GameArgs { get; init; } = [];
     /// <summary>The platform's user data (<c>%LOCALAPPDATA%\Vitomir</c>, or <c>VITOMIR_USERDATA</c>).</summary>
     public string UserData { get; init; } = Platform.Host.UserData.Folder;
-    /// <summary>The folder the launcher runs from (checked at its start; the game's program is looked for beside it).</summary>
+    /// <summary>The folder the launcher runs from (checked when it starts; the game's program is looked for beside it).</summary>
     public string ProgramFolder { get; init; } = AppContext.BaseDirectory;
     /// <summary>The game's program (<c>vitomir-platform.exe</c> beside the launcher).</summary>
     public string GameProgram { get; init; } = SetupCommand.ProgramPath();
-    /// <summary>A developer's install named by <c>VTMR_GAME_DIR</c> (the start's rule: played from when nothing is imported), or null.</summary>
+    /// <summary>A developer's install named by <c>VTMR_GAME_DIR</c> (played from when nothing is imported, as the game's start does), or null.</summary>
     public Func<string?> GameDir { get; init; } = () => Environment.GetEnvironmentVariable("VTMR_GAME_DIR");
     /// <summary>The folder the modules are found in (the program's <c>Modules\</c>).</summary>
     public string ModulesFolder { get; init; } = ModuleLoader.ProgramModules;
     /// <summary>The folder of the games' lists (the program's <c>Games\</c>).</summary>
     public string GamesFolder { get; init; } = ModuleLoader.ProgramGames;
     /// <summary>
-    /// The user folder's choice (<see cref="UserFolderChoice"/>: <c>VITOMIR_USERDATA</c>, <c>vitomir.ini</c>, the usual place), or null: then
-    /// <see cref="UserData"/> as given (a test's), taken as <c>VITOMIR_USERDATA</c>'s would be.
+    /// How the user folder was chosen (<see cref="UserFolderChoice"/>: <c>VITOMIR_USERDATA</c>, <c>vitomir.ini</c>, or the default location),
+    /// or null to use <see cref="UserData"/> as given (a test's), treated as <c>VITOMIR_USERDATA</c> would be.
     /// </summary>
     public UserFolderChoice? Folder { get; init; }
-    /// <summary>The machine's places the user folder is checked against (Program Files, synced folders, the drives, the write test).</summary>
+    /// <summary>The places on this computer the user folder is checked against (Program Files, synced folders, the drives, the write test).</summary>
     public FolderPlaces Places { get; init; } = FolderPlaces.ThisMachine();
-    /// <summary>The machine (the free room on a drive, for a move).</summary>
+    /// <summary>The computer (the free space on a drive, for a move).</summary>
     public ISetupMachine Machine { get; init; } = ThisMachine.Instance;
-    /// <summary>The Setup page for another user folder (the launcher's own makes its save importer for that folder), or null: the same page's, its importer kept.</summary>
+    /// <summary>Makes the Setup page for another user folder (the launcher's own makes its save importer for that folder), or null to keep the same page and its importer.</summary>
     public Func<string, SetupPage>? NewSetup { get; init; }
 
-    /// <summary>The Films page over a user folder (a test's, with stand-in tools; else the machine's).</summary>
+    /// <summary>Makes the Movies page for a user folder (a test's, with stand-in tools; otherwise this computer's).</summary>
     public Func<string, FilmsPage>? NewFilms { get; init; }
-    /// <summary>The Desktop and Start menu shortcuts' hand (Windows': the shell's ShellLink), or null: no Shortcuts section (a test gives a fake).</summary>
+    /// <summary>What makes the Desktop and Start Menu shortcuts (on Windows, the shell's ShellLink), or null for no Shortcuts section (a test gives a fake).</summary>
     public IShortcutWriter? ShortcutWriter { get; init; } = Shortcuts.ThisMachine();
-    /// <summary>Told the new user folder once it is the one in use (the launcher's log goes there), or null.</summary>
+    /// <summary>Called with the new user folder once it is in use (the launcher's log goes there), or null.</summary>
     public Action<string>? LogTo { get; init; }
+    /// <summary>The folder <b>Copy Package to Desktop</b> copies a bug report package to (Windows' desktop, or a test's own folder).</summary>
+    public string Desktop { get; init; } = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+    /// <summary>The computer as a bug report describes it (this one's; a test gives fixed facts).</summary>
+    public Func<MachineFacts> Facts { get; init; } = MachineFacts.ThisMachine;
+    /// <summary>What a bug report removes from its texts (this computer's user and name; a test gives its own).</summary>
+    public Func<Redaction> Redaction { get; init; } = () => Platform.Reports.Redaction.ThisMachine();
 }
 
 /// <summary>
-/// A notice over the pages: a title, its lines, up to three buttons. <see cref="Default"/> is the button Enter works (it has the focus
-/// when the notice comes up), <see cref="Cancel"/> the one Escape works (the last when not given).
+/// A notice over the pages: a title, its lines and up to three buttons. <see cref="Default"/> is the button Enter activates (it has
+/// the focus when the notice appears), and <see cref="Cancel"/> the one Escape activates (the last button when not given).
 /// </summary>
 public sealed record Notice(string Kind, string Title, IReadOnlyList<PageLine> Lines, IReadOnlyList<(string Label, Action Do)> Buttons, int Default = 0, int? Cancel = null)
 {
-    /// <summary>The button Escape works.</summary>
+    /// <summary>The button Escape activates.</summary>
     public int CancelAt => Cancel ?? Buttons.Count - 1;
+
+    /// <summary>Lines in a box of their own under <see cref="Lines"/>, scrolling when there are more than it shows (a list of files), or none.</summary>
+    public IReadOnlyList<PageLine> Scrolled { get; init; } = [];
+
+    /// <summary>Lines under <see cref="Scrolled"/>, or none.</summary>
+    public IReadOnlyList<PageLine> After { get; init; } = [];
 }
 
-/// <summary>A module the launcher found, as its Modules page says it.</summary>
+/// <summary>A module the launcher found, as its Modules page describes it.</summary>
 public sealed record ModuleRow(string Id, string Name, string Version, string What, string Status, bool Warn);
 
-/// <summary>What the window's picker is asked for: a folder or a file, for whom, and where it starts.</summary>
+/// <summary>What the window's picker is asked for: a folder or a file, for which page, and where it starts.</summary>
 public enum PickFor { SetupFolder, ModuleFolder, ModuleFile, UserFolderExisting, MoveTarget }
 
 /// <summary>
-/// **The launcher**, its working half: the pages (<see cref="Pages"/>: Play, Setup, Modules, Folders,
-/// About) as data of the launcher's screen (<c>Screens/launcher.json</c>, <see cref="Fill"/>), the screen's actions answered
-/// (<see cref="Handle"/>), the running steps' ends and the game's taken (<see cref="Poll"/>). It knows nothing of SDL: the window
-/// (<see cref="LauncherWindow"/>) or a still's steps (<see cref="LauncherSteps"/>) drive it, and the tests drive it with fakes.
+/// The launcher's logic: the pages (<see cref="Pages"/>: Play, Setup, Modules, Movies, Folders, About) as the data of the
+/// launcher's screen (<c>Screens/launcher.json</c>, <see cref="Fill"/>), the handling of the screen's actions (<see cref="Handle"/>),
+/// and the ends of running steps and of the game (<see cref="Poll"/>). It knows nothing of SDL: the window
+/// (<see cref="LauncherWindow"/>) or a still's scripted steps (<see cref="LauncherSteps"/>) drive it, and the tests drive it with fakes.
 /// </summary>
 public sealed partial class Launcher
 {
     /// <summary>The pages, in the order the left side lists them.</summary>
     public static readonly string[] Pages = ["play", "setup", "modules", "films", "folders", "about"];
 
-    /// <summary>The one module a player plays in release 1.</summary>
+    /// <summary>The one game a player plays from the launcher: the Classic game.</summary>
     public const string Game = "classic";
 
     LauncherOptions options;
@@ -88,16 +101,21 @@ public sealed partial class Launcher
     IReadOnlyList<LocationProblem> location = [];
     string? editWas;
     bool canPlay;
-    /// <summary>The Play page's checklist opened by **Details** while all is ready (D2: all well is one line).</summary>
+    /// <summary>Whether the Play page's checklist is opened by <b>Details</b> while everything is ready (all well is one line otherwise). [D2]</summary>
     bool readyDetails;
-    /// <summary>The details of Setup's result (a check's, an import's, a verification's) shown (D1).</summary>
+    /// <summary>Whether the details of Setup's result (a check's, an import's, a verification's) are shown. [D1]</summary>
     bool setupDetails;
-    /// <summary>The details of the Modules page's result (an add's refused files) shown (D1).</summary>
+    /// <summary>Whether the details of the Modules page's result (an add's refused files) are shown. [D1]</summary>
     bool moduleDetails;
-    /// <summary>The Folders page's vitomir.ini shown (D1: shown by itself when it has a problem).</summary>
+    /// <summary>Whether the Folders page's vitomir.ini is shown (it shows by itself when it has a problem). [D1]</summary>
     bool ufDetails;
     int ends;
     string playFrom = "", playWhy = "", playResult = "", openWhy = "", aboutResult = "";
+    /// <summary>The result of the Folders page's last search for old files, in words.</summary>
+    IReadOnlyList<PageLine> oldFilesResult = [];
+    /// <summary>Why the Vitomir folder can't be searched for old files (it has no lists of files), read once, since the lists don't change while the launcher runs.</summary>
+    string? oldFilesWhy;
+    bool oldFilesWhyRead;
     string? clipboard;
     ReadyItem folderItem = Readiness.Modules(null), filesItem = Readiness.Modules(null), programItem = Readiness.Modules(null);
 
@@ -110,7 +128,7 @@ public sealed partial class Launcher
         Setup = setup;
         TextBox.Register();
         ReadyMark.Register();
-        // The launcher's words in its kit's faces and colours (Vitomir Text, Wedge, Knife), at the theme's sizes.
+        // The launcher's words in its kit's faces and colors (Vitomir Text, Wedge, Knife), at the theme's sizes.
         var loader = new ScreenLoader(say) { Styles = CourtKit.Court.Styles };
         using var s = typeof(Launcher).Assembly.GetManifestResourceStream("Launcher/launcher.json")
                       ?? throw new InvalidOperationException("the launcher's screen (Launcher/launcher.json) is not in vitomir-launcher");
@@ -124,25 +142,25 @@ public sealed partial class Launcher
         Films = NewFilms(options.UserData);
         Settings = LauncherSettings.Read(options.UserData);
         UserFolder = new UserFolderPage(options.Folder ?? UserFolderChoice.Resolve(new UserFolderPlace(options.UserData, options.ProgramFolder, "")),
-                                        options.Places, options.Machine, PlatformVersion.Text, say);
+                                        options.Places, options.Machine, PlatformVersion.Record, say);
     }
 
     /// <summary>The user folder: where it is, the first start's choices, the move.</summary>
     public UserFolderPage UserFolder { get; }
 
-    // ---- the Setup page's shortcuts ----------------------------------------------------------------------------------------
+    // ---- the Setup page's shortcuts --------------------------------------------------------------------------------------------
 
-    /// <summary>The Desktop and Start menu shortcuts of this Vitomir folder, or null where there are none to make (not Windows).</summary>
+    /// <summary>The Desktop and Start Menu Shortcuts of this Vitomir folder, or null where there are none to make (not Windows).</summary>
     public Shortcuts? Shortcuts => shortcuts ??= options.ShortcutWriter is { } w ? new Shortcuts(w, TopFolder) : null;
     Shortcuts? shortcuts;
 
     /// <summary>Each place's shortcut as last found on disk (at the start, and after each switch or Update).</summary>
     readonly Dictionary<ShortcutPlace, ShortcutStatus> shortcutFound = [];
 
-    /// <summary>What the last switch or Update did.</summary>
+    /// <summary>What the last switch or Update did, in words.</summary>
     string shortcutLine = "";
 
-    /// <summary>The shortcuts looked at on disk again.</summary>
+    /// <summary>Looks at the shortcuts on disk again.</summary>
     void LookAtShortcuts()
     {
         if (Shortcuts is not { } s) return;
@@ -153,7 +171,7 @@ public sealed partial class Launcher
         }
     }
 
-    /// <summary>A switch turned (its flag written: on or off) or a row's Update: done at once, and what is on disk read back.</summary>
+    /// <summary>Handles a switch turned (its flag written, on or off) or a row's Update: does it at once, then reads back what is on disk.</summary>
     void Shortcut(string word, bool? on)
     {
         if (Shortcuts is not { } s || Shortcuts.Parse(word) is not { } place) return;
@@ -184,8 +202,8 @@ public sealed partial class Launcher
     public string UserData => options.UserData;
 
     /// <summary>
-    /// **The launcher moved onto another user folder** (a first start's choice made, a move done): the Setup page, the Modules page and the
-    /// launcher's settings made again over it, its log moved there (<see cref="LauncherOptions.LogTo"/>), and everything looked at again.
+    /// Moves the launcher onto another user folder (after a first start's choice or a move): makes the Setup page, the Modules page and
+    /// the launcher's settings again for it, moves its log there (<see cref="LauncherOptions.LogTo"/>), and checks everything again.
     /// </summary>
     void Rebind(string folder)
     {
@@ -209,8 +227,8 @@ public sealed partial class Launcher
     public LauncherSettings Settings { get; private set; }
 
     /// <summary>
-    /// The base game's files the modules' checks read, as the game's start takes them: the imported data when it is ready, else a
-    /// developer's <c>VTMR_GAME_DIR</c> install; or null.
+    /// Returns the base game's files that the modules' checks read, as the game's start finds them: the imported data when it is
+    /// ready, or else a developer's <c>VTMR_GAME_DIR</c> install, or null.
     /// </summary>
     string? BaseFolder()
     {
@@ -222,10 +240,10 @@ public sealed partial class Launcher
     /// <summary>The launcher's screen.</summary>
     public Screen Screen { get; }
 
-    /// <summary>Its data (<see cref="Fill"/> writes it).</summary>
+    /// <summary>Its data (written by <see cref="Fill"/>).</summary>
     public ScreenData Data { get; } = new();
 
-    /// <summary>What the screen's file got wrong (nothing, the tests hold).</summary>
+    /// <summary>The problems in the screen's file (none, as the tests check).</summary>
     public IReadOnlyList<string> Problems { get; }
 
     /// <summary>The Setup page.</summary>
@@ -237,10 +255,10 @@ public sealed partial class Launcher
     /// <summary>The Modules page: the player's modules and the problems list.</summary>
     public ModulesPage Modules { get; private set; }
 
-    /// <summary>The page shown.</summary>
+    /// <summary>The page shown now.</summary>
     public string Page { get; private set; } = "play";
 
-    /// <summary>The notice up, or null (its default button takes the focus).</summary>
+    /// <summary>The notice shown now, or null (its default button takes the focus).</summary>
     public Notice? Notice
     {
         get => notice;
@@ -252,18 +270,18 @@ public sealed partial class Launcher
     }
     Notice? notice;
 
-    /// <summary>The game while it runs (the launcher is hidden), or null.</summary>
+    /// <summary>The game while it runs (the launcher is hidden then), or null.</summary>
     public IRunningGame? Running { get; private set; }
 
     /// <summary>The last game's exit code, or null.</summary>
     public int? LastExit { get; private set; }
 
-    /// <summary>Whether Quit was asked.</summary>
+    /// <summary>Whether Quit was chosen.</summary>
     public bool QuitAsked { get; private set; }
 
     /// <summary>
-    /// What the window's picker is asked for (a folder for the Setup page, a folder or a zip or <c>.nob</c> for the Modules page; the window
-    /// shows Windows' dialog and answers <see cref="Picked"/>), or null; taken once.
+    /// Returns what the window's picker is asked for (a folder for the Setup page; a folder, a zip or a <c>.nob</c> for the Modules page),
+    /// or null; the request is returned once. The window shows Windows' dialog and answers with <see cref="Picked"/>.
     /// </summary>
     public PickFor? TakePick()
     {
@@ -275,8 +293,8 @@ public sealed partial class Launcher
     PickFor? pick, picking;
 
     /// <summary>
-    /// The piece to give the keyboard's focus to once the screen is laid out (the page's own tab when a page is chosen, the notice's first
-    /// button when one comes up), taken once; null when none is asked for.
+    /// Returns the piece to give the keyboard focus to once the screen is laid out (the page's own tab when a page is chosen, or the
+    /// notice's first button when one appears), once; null when none is asked for.
     /// </summary>
     public string? TakeFocus()
     {
@@ -293,8 +311,8 @@ public sealed partial class Launcher
     public bool CanPlay => canPlay;
 
     /// <summary>
-    /// **The readiness check as the Play page lists it** (<see cref="Readiness"/>): the user folder, the game's files, the modules on, Vitomir's
-    /// own files and FFmpeg; each waits while one before it that it needs is not ready.
+    /// The readiness check as the Play page lists it (<see cref="Readiness"/>): the user folder, the game's files, the enabled modules,
+    /// Vitomir's own files and FFmpeg. Each item waits while an earlier one it needs isn't ready.
     /// </summary>
     public ReadinessReport Ready
     {
@@ -307,11 +325,11 @@ public sealed partial class Launcher
         }
     }
 
-    /// <summary>Why the user folder holds back what would write in it (Setup's steps, a module added, the settings), or null when it is ready.</summary>
+    /// <summary>Why the user folder holds back anything that would write to it (Setup's steps, adding a module, the settings), or null when it is ready.</summary>
     string? FolderBlock => !folderItem.Stops ? null
         : folderItem.Fix == "choices" ? "Choose your user folder first, on the Play page." : "Fix your user folder first, on the Folders page.";
 
-    /// <summary>Why Move… cannot be selected now, or null.</summary>
+    /// <summary>Why Move… can't be selected now, or null.</summary>
     string? MoveBlock =>
         UserFolder.Moving ? "Unavailable while the user folder is being moved."
         : Running is not null ? "Unavailable while the game is running: close it first."
@@ -322,13 +340,13 @@ public sealed partial class Launcher
         : UserFolder.Choice.Problem is not null ? "Choose your user folder again first (below)."
         : null;
 
-    /// <summary>The check of the folder the launcher runs from (<see cref="Start"/>).</summary>
+    /// <summary>The results of checking the folder the launcher runs from (<see cref="Start"/>).</summary>
     public IReadOnlyList<LocationProblem> LocationProblems => location;
 
     /// <summary>
-    /// **The launcher's start**: the check of the folder it runs from (a notice when anything is wrong, with what to do), the Setup
-    /// page's first look, whether the game can be played, and the first page: **Setup when nothing is imported** (nor a developer's
-    /// <c>VTMR_GAME_DIR</c> set), else Play.
+    /// Starts the launcher: checks the folder it runs from (with a notice saying what to do when anything is wrong), takes the Setup
+    /// page's first look, works out whether the game can be played, and shows the first page: <b>Setup when nothing is imported</b>
+    /// (and no developer's <c>VTMR_GAME_DIR</c> is set), or else Play.
     /// </summary>
     public void Start(IReadOnlyList<LocationProblem> problems)
     {
@@ -344,13 +362,13 @@ public sealed partial class Launcher
         if (problems.Count > 0)
             Notice = new("location", "Vitomir should not run from this folder",
                 [.. Location.Words(problems).Select(w => new PageLine(w, w != Location.Advice))],
-                [("Quit", () => QuitAsked = true), ("Continue anyway", () => Notice = null)], Default: 0, Cancel: 1);
+                [("Quit", () => QuitAsked = true), ("Continue Anyway", () => Notice = null)], Default: 0, Cancel: 1);
     }
 
     /// <summary>
-    /// **Whether the game can be played**, and the words for it: the start's own rule (<see cref="SetupCommand.Resolve"/> without a
-    /// developer's <c>--oneone</c>): the imported data when it is ready, else a developer's <c>VTMR_GAME_DIR</c>
-    /// (<see cref="LauncherOptions.GameDir"/>) when it names an install, else not, with why.
+    /// Works out whether the game can be played, and the words for it, by the game start's own rule (<see cref="SetupCommand.Resolve"/>
+    /// without a developer's <c>--oneone</c>): the imported data when it is ready, or else a developer's <c>VTMR_GAME_DIR</c>
+    /// (<see cref="LauncherOptions.GameDir"/>) when it names an install, or else not, with the reason.
     /// </summary>
     public void Recheck()
     {
@@ -362,11 +380,11 @@ public sealed partial class Launcher
         filesItem = folderItem.Stops ? Readiness.GameFiles(options.UserData, options.Developer, null, userFolderReady: false) : Readiness.GameFiles(state, options.GameDir());
         bool filesReady = state.Ready || dev is not null;
         canPlay = filesReady && !folderItem.Stops && !programItem.Stops;
-        // The imported game files go without saying (the Setup page says them); a developer's other source or manifest is said.
+        // The imported game files need no mention (the Setup page shows them); a developer's other source or manifest is mentioned.
         if (state.Ready) playFrom = string.Join(" ", state.Notes.Where(n => n.Length > 0).Select(n => char.ToUpperInvariant(n[0]) + SetupWords.Plain(n[1..]) + "."));
         else if (dev is not null) playFrom = $"It plays from {Path.GetFullPath(dev)}, VTMR_GAME_DIR's (a developer's: nothing is imported).";
         else playFrom = "";
-        // Play's reason names the item only; its row in the checklist says what to do (H2).
+        // Play's reason names the item only; its row in the checklist says what to do. [H2]
         playWhy = canPlay ? ""
             : folderItem.Stops ? NotReady(folderItem.Name)
             : programItem.Stops ? NotReady(programItem.Name)
@@ -375,11 +393,10 @@ public sealed partial class Launcher
 
     static string N(int n) => n.ToString("N0", CultureInfo.InvariantCulture);
 
-    /// <summary>Play's reason: the checklist's item named, pointing at its row (<c>Not ready: your user folder (below).</c>).</summary>
-    static string NotReady(string item) =>
-        $"Not ready: {(item.StartsWith("The ", StringComparison.Ordinal) || item.StartsWith("Your ", StringComparison.Ordinal) ? char.ToLowerInvariant(item[0]) + item[1..] : item)} (below).";
+    /// <summary>Returns Play's reason: the checklist item named as its row shows it, pointing at the row (<c>Not ready: Your User Folder (below).</c>).</summary>
+    static string NotReady(string item) => $"Not ready: {item} (below).";
 
-    /// <summary>The Play page's one line for the modules' problems (the list is on Modules): <c>2 warnings in your modules.</c></summary>
+    /// <summary>Returns the Play page's one line for the modules' problems (the list is on Modules): <c>2 warnings in your modules.</c></summary>
     static string ModulesNote(ModuleStart start)
     {
         int errors = start.Errors.Count(), warnings = start.Warnings.Count();
@@ -388,16 +405,16 @@ public sealed partial class Launcher
             + " in your modules.";
     }
 
-    /// <summary>How the user folder was chosen, in one short line (F1, F11): the usual place, portable, named by the ini or the variable.</summary>
+    /// <summary>Returns how the user folder was chosen, in one short line: the default location, portable, or named by the ini or the variable. [F1, F11]</summary>
     static string HowShort(UserFolderChoice choice) => choice.Source switch
     {
         UserFolderSource.Variable => $"Named by {UserFolderPlace.VariableName} (a developer's).",
         UserFolderSource.Ini when choice.Portable => "Portable: inside the Vitomir folder.",
         UserFolderSource.Ini => $"Named by {VitomirIni.FileName}.",
-        _ => "The usual place.",
+        _ => "The default location.",
     };
 
-    /// <summary>The Classic game's one name, wherever the launcher names it (Whacker007, Q1, 2026-11-17).</summary>
+    /// <summary>The Classic game's one name, wherever the launcher names it. [Q1]</summary>
     public const string GameName = "Vampire: The Masquerade \u2013 Redemption";
 
     /// <summary>The quiet line under the game's name where it is the thing played (the Play page, its row on Modules).</summary>
@@ -406,36 +423,36 @@ public sealed partial class Launcher
     /// <summary>Where Vitomir's source and its updates are (About's link, opened in the browser).</summary>
     public const string SourceUrl = "https://github.com/Whacker007/vitomir";
 
-    /// <summary>About's Licence, first: who owns Vitomir and its licence (the README and the zip's README say the same).</summary>
+    /// <summary>About's License text, first: who owns Vitomir, and its license (the README and the zip's README say the same).</summary>
     public const string Licence = "The Vitomir platform and all of its original content are copyright \u00a9 2026 Whacker007, under the "
                                 + "Vitomir Licence (LICENSE.txt in the Vitomir folder): free to play, change and share for any noncommercial "
                                 + "purpose, never to be sold, and published only from its official page above. The fonts and third-party "
-                                + "components below have their own licences.";
+                                + "components below have their own licenses.";
 
-    /// <summary>About's Licence, then: the original game it needs, which the player must own and install.</summary>
+    /// <summary>About's License text, next: the original game Vitomir needs, which the player must own and install.</summary>
     public const string LicenceGame = "Vitomir needs the original game's assets from " + GameName + ", and comes with none of them. You are "
                                     + "responsible for owning and installing a legitimate copy of the original game (GOG or Steam, version 1.1) "
                                     + "for Vitomir to read. Nothing of the original game may ever be shared with Vitomir or anything "
                                     + "made from it.";
 
-    /// <summary>About's Licence, last: whose the game's names and properties are (not this project's).</summary>
+    /// <summary>About's License text, last: who owns the game's names and properties (not this project).</summary>
     public const string LicenceRights = "Vampire: The Masquerade, " + GameName + ", White Wolf, World of Darkness and all related names, "
                                       + "characters and properties are trademarks or copyrights of their respective owners, not of this project. "
                                       + "Vitomir is an unofficial fan project, not affiliated with or endorsed by them; their names are used only "
                                       + "to say which game it runs.";
 
-    /// <summary>The licence of the fonts the launcher and the game draw their words in.</summary>
+    /// <summary>The license of the fonts the launcher and the game draw their words in.</summary>
     public const string FontsLicence = "SIL Open Font License 1.1";
 
-    /// <summary>The file in the Vitomir folder that lists the third-party components and their licences.</summary>
+    /// <summary>The file in the Vitomir folder that lists the third-party components and their licenses.</summary>
     public const string ThirdPartyFile = "THIRD_PARTY.txt";
 
-    /// <summary>The Vitomir folder's top (the folder of <c>vitomir-launcher.exe</c> and <c>vitomir.ini</c>; its programs are in its <c>bin</c>).</summary>
+    /// <summary>The Vitomir folder's top (the folder of <c>vitomir-launcher.exe</c> and <c>vitomir.ini</c>; its programs are in its <c>bin</c> folder).</summary>
     string TopFolder => UserFolderPlace.TopOf(options.ProgramFolder);
 
     /// <summary>
-    /// The words <b>Copy details for a bug report</b> put on the clipboard (the window takes them, <see cref="TakeClipboard"/>), or null;
-    /// taken once.
+    /// Returns the words <b>Copy Details</b> put on the clipboard (the window takes them with <see cref="TakeClipboard"/>), or null;
+    /// they are returned once.
     /// </summary>
     public string? TakeClipboard()
     {
@@ -446,24 +463,25 @@ public sealed partial class Launcher
 
     // ---- the actions ----------------------------------------------------------------------------------------------------------
 
-    /// <summary>An action by name (the scripted steps', and a test's).</summary>
+    /// <summary>Performs an action by name (for scripted steps and tests).</summary>
     public void Act(string name, string argument = "") => Handle(new UiAction(name, argument, Data, null));
 
-    /// <summary>The screen's actions since the last call, answered.</summary>
+    /// <summary>Handles the screen's actions since the last call.</summary>
     public void TakeActions()
     {
         foreach (var a in Screen.TakeActions()) Handle(a);
     }
 
-    /// <summary>**One of the screen's actions**, answered.</summary>
+    /// <summary>Handles one of the screen's actions.</summary>
     public void Handle(UiAction a)
     {
         if (a.Name != "edit" && Editing is not null) EndEdit(commit: false);
-        if (Notice is not null && a.Name is not ("notice" or "escape" or "quit")) return;
+        // While a notice is shown it takes the keys and the mouse: only its own buttons and boxes, Escape and Quit are handled.
+        if (Notice is not null && a.Name is not ("notice" or "escape" or "quit" or "keepold" or "bugsave" or "bugdesktop")) return;
         switch (a.Name)
         {
             case "page" when Pages.Contains(a.Argument):
-                // Each page opens at its top (G3): the pages share one scrolling area.
+                // Each page opens at its top, since the pages share one scrolling area. [G3]
                 if (Page != a.Argument && Screen.Find("pageArea") is Scroll area) area.Offset = 0f;
                 Page = a.Argument;
                 focus = "tab" + char.ToUpperInvariant(Page[0]) + Page[1..];
@@ -510,8 +528,12 @@ public sealed partial class Launcher
                 Setup.ChooseOther();
                 break;
             case "closeonstart":
-                // The checkbox wrote its own "closeOnStart": kept in the launcher's settings (a developer's step names on or off).
+                // The checkbox wrote its own "closeOnStart"; it is kept in the launcher's settings (a developer's step names on or off).
                 SetCloseOnStart(a.Argument switch { "on" => true, "off" => false, _ => a.Scope.Flag("closeOnStart") });
+                break;
+            case "developermode":
+                // The About page's checkbox wrote its own "developerMode"; it is kept in the launcher's settings (a step names on or off).
+                SetDeveloperMode(a.Argument switch { "on" => true, "off" => false, _ => a.Scope.Flag("developerMode") });
                 break;
             case "skipopening":
                 SetSkipOpening(a.Argument switch { "on" => true, "off" => false, _ => a.Scope.Flag("skipOpening") });
@@ -532,11 +554,11 @@ public sealed partial class Launcher
                 pick = PickFor.SetupFolder;
                 break;
             case "moduleon" when a.Argument.Length > 0:
-                // The row's checkbox wrote its own "on": the module follows it.
+                // The row's checkbox wrote its own "on", and the module follows it.
                 Modules.Toggle(a.Argument, a.Scope.Flag("on"));
                 break;
             case "moduletoggle" when Modules.Rows.FirstOrDefault(r => r.Id == a.Argument) is { } toggled:
-                // A developer's step (the stills'): the module's checkbox worked, as a click would.
+                // A developer's step (for the stills): the module's checkbox is clicked, as a player would.
                 Modules.Toggle(toggled.Id, !toggled.On);
                 break;
             case "moduleup":
@@ -546,16 +568,16 @@ public sealed partial class Launcher
                 Modules.Move(a.Argument, 1);
                 break;
             case "moduleopen" when Modules.Rows.Any(r => r.Id == a.Argument):
-                // A row's chevron or name (its mark-less checkbox wrote its own "open"), or a developer's step (turned over): its details
-                // opened or closed under it; several may be open.
+                // A row's chevron or name (its checkbox without a mark wrote its own "open"), or a developer's step (which flips it): opens or
+                // closes the row's details under it. Several may be open.
                 Turn(Modules.Open, a.Argument, a.Source is not null ? a.Scope.Flag("open") : !Modules.Open.Contains(a.Argument));
                 break;
             case "overridesopen":
-                // The Checks' "Which module wins", opened or closed (its mark-less checkbox wrote its own "overridesOpen"), or a developer's step.
+                // Which Module Wins, opened or closed under the checks (its checkbox without a mark wrote its own "overridesOpen"), or a developer's step.
                 Modules.OverridesOpen = a.Source is not null ? a.Scope.Flag("overridesOpen") : a.Argument switch { "on" => true, "off" => false, _ => !Modules.OverridesOpen };
                 break;
             case "overridesall":
-                // Every file and entry more than one source gives, or the clashes alone.
+                // Every file and entry that more than one source gives, or the clashes alone.
                 Modules.OverridesAll = a.Source is not null ? a.Scope.Flag("overridesAll") : a.Argument switch { "on" => true, "off" => false, _ => !Modules.OverridesAll };
                 break;
             case "overridesorder" when a.Argument is "file" or "module":
@@ -563,19 +585,19 @@ public sealed partial class Launcher
                 Modules.OverridesByModule = a.Argument == "module";
                 break;
             case "notusedopen" when Modules.Rows.Any(r => r.Id == a.Argument):
-                // A module's folded line of files not used, opened or closed (as moduleopen).
+                // A module's folded line of unused files, opened or closed (as for moduleopen).
                 Turn(Modules.NotUsedOpen, a.Argument, a.Source is not null ? a.Scope.Flag("notUsedOpen") : !Modules.NotUsedOpen.Contains(a.Argument));
                 break;
             case "modulemove" when a.Argument.Split(' ') is [var from, var to]
                                    && int.TryParse(from, NumberStyles.Integer, CultureInfo.InvariantCulture, out int movedFrom) && int.TryParse(to, NumberStyles.Integer, CultureInfo.InvariantCulture, out int movedTo):
-                // A row dragged and dropped, or moved by Alt+Up or Alt+Down: from its place to the one it was dropped at.
+                // A row dragged and dropped, or moved with Alt+Up or Alt+Down: from its place to the place it was dropped at.
                 Modules.MoveTo(movedFrom, movedTo);
                 break;
             case "moduleverify" when a.Argument.Length > 0:
                 Modules.StartVerify(a.Argument);
                 break;
             case "moduleupdate" when a.Argument.Length > 0 && !Modules.Importing && FolderBlock is null:
-                // A module's Update: added again from where it came from, keeping its place and whether it is on.
+                // A module's Update: added again from where it came from, keeping its place and whether it is enabled.
                 Modules.StartUpdate(a.Argument);
                 break;
             case "moduleremove" when Modules.Rows.FirstOrDefault(r => r.Id == a.Argument) is { } removing:
@@ -585,7 +607,7 @@ public sealed partial class Launcher
                 AskAdd();
                 break;
             case "addfrom" when a.Argument.Length > 0:
-                // A developer's step (the stills'): the pack named, as the picker would answer.
+                // A developer's step (for the stills): the pack is named, as the picker would answer.
                 Modules.StartAdd(a.Argument);
                 break;
             case "canceladd":
@@ -608,7 +630,7 @@ public sealed partial class Launcher
                 break;
             case "pick" when int.TryParse(a.Argument, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n2) && n2 >= 0 && n2 < Setup.Saves.Count:
                 {
-                    // The row's checkbox wrote its own "selected" (the row's item has it): the selection follows it.
+                    // The row's checkbox wrote its own "selected" (the row's item has it), and the selection follows it.
                     string id = Setup.Saves[n2].Id;
                     if (a.Scope.Flag("selected") && Setup.Saves[n2].ImportsAs is not null) Setup.Picked.Add(id); else Setup.Picked.Remove(id);
                     break;
@@ -653,8 +675,11 @@ public sealed partial class Launcher
             case "moveuserfolder" when MoveBlock is null:
                 AskMove();
                 break;
+            case "oldfiles" when OldFilesWhy is null:
+                AskOldFiles();
+                break;
             case "moveto" when MoveBlock is null && a.Argument.Length > 0:
-                // A developer's step (the stills'): the folder as the picker would answer, or portable.
+                // A developer's step (for the stills): the folder, as the picker would answer, or portable.
                 MoveTo(a.Argument);
                 break;
             case "keepold":
@@ -673,9 +698,16 @@ public sealed partial class Launcher
                 aboutResult = shell.OpenFile(Path.Combine(TopFolder, ThirdPartyFile)) is { } noFile ? $"Could not open it: {noFile}." : "";
                 break;
             case "copydetails":
-                clipboard = BugReport();
-                aboutResult = "Copied.";
-                say("launcher: the details for a bug report copied to the clipboard");
+                CopyDetails();
+                break;
+            case "bugreport" when bugMaking is null:
+                AskBugReport();
+                break;
+            case "bugsave":
+                bugSave = a.Argument switch { "on" => true, "off" => false, _ => a.Scope.Flag("bugSave") };
+                break;
+            case "bugdesktop":
+                bugDesktop = a.Argument switch { "on" => true, "off" => false, _ => a.Scope.Flag("bugDesktop") };
                 break;
         }
     }
@@ -686,8 +718,8 @@ public sealed partial class Launcher
     }
 
     /// <summary>
-    /// The picker's answer (or null: none selected): for the Setup page, put in the folder box and used; for the Modules page, the pack
-    /// added.
+    /// Takes the picker's answer (null when nothing was selected): for the Setup page, puts it in the folder box and uses it; for the
+    /// Modules page, adds the pack.
     /// </summary>
     public void Picked(string? path)
     {
@@ -705,21 +737,20 @@ public sealed partial class Launcher
     }
 
     /// <summary>
-    /// **Add a module…**: a notice asking where the pack is (a folder, or a file: a zip, a <c>.nob</c> or an installer the import reads
-    /// without running it), each answer the window's picker; the
-    /// import itself runs on the Modules page (<see cref="ModulesPage.StartAdd"/>).
+    /// Add Module…: shows a notice asking where the pack is (a folder, or a file: a zip, a <c>.nob</c> or an installer the import reads
+    /// without running it); each answer opens the window's picker. The import itself runs on the Modules page (<see cref="ModulesPage.StartAdd"/>).
     /// </summary>
     void AskAdd()
     {
         if (Modules.Importing || FolderBlock is not null) return;
-        Notice = new("add", "Add a module",
+        Notice = new("add", "Add Module",
             [new("Add it from the folder you unpacked it into, or from its file: a zip, a .nob or its installer (.msi, .cab or .exe).")],
             [("Folder…", () => { Notice = null; pick = PickFor.ModuleFolder; }),
-             ("A file…", () => { Notice = null; pick = PickFor.ModuleFile; }),
+             ("File…", () => { Notice = null; pick = PickFor.ModuleFile; }),
              ("Cancel", () => Notice = null)], Default: 0, Cancel: 2);
     }
 
-    /// <summary>**Remove module…**: asked first, naming what goes (the module's imported copy, in the user folder) and what stays (the original pack).</summary>
+    /// <summary>Remove Module…: asks first, naming what is removed (the module's imported copy, in the user folder) and what stays (the original pack).</summary>
     void AskRemove(ModuleView row)
     {
         if (Modules.Importing) return;
@@ -736,9 +767,9 @@ public sealed partial class Launcher
     }
 
     /// <summary>
-    /// **Replace X?**: a pack added whose module id is in the list already, from another folder or file: replacing it takes this pack's files
-    /// and keeps the module's place in the load order and whether it is on. **Replace**, or **Cancel** (the default: the old copy's files
-    /// go, and its own folder may be gone), which changes nothing.
+    /// Replace X?: asked when an added pack's module id is already in the list, from another folder or file. Replacing takes this pack's
+    /// files and keeps the module's place in the load order and whether it is enabled. <b>Replace</b>, or <b>Cancel</b> (the default),
+    /// which changes nothing; with Replace, the old copy's files are removed, and its own folder may be gone.
     /// </summary>
     void AskReplaceModule(ReplaceQuestion q)
     {
@@ -751,8 +782,8 @@ public sealed partial class Launcher
     }
 
     /// <summary>
-    /// **Add X?**: a pack that carries code (1.2.0, the module SDK). Code runs with the player's rights, so it is taken only when they say
-    /// so: **Add**, or **Cancel** (the default), which changes nothing.
+    /// Add X?: asked for a pack that carries code (since 1.2.0, the module SDK). Code runs with the player's rights, so it is accepted
+    /// only when the player agrees: <b>Add</b>, or <b>Cancel</b> (the default), which changes nothing.
     /// </summary>
     void AskCodeModule(CodeQuestion q)
     {
@@ -763,10 +794,10 @@ public sealed partial class Launcher
              ("Cancel", () => { Notice = null; Modules.ForgetCode(); })], Default: 1, Cancel: 1);
     }
 
-    /// <summary>Why a first start's choices cannot be made now (a move runs), or null.</summary>
+    /// <summary>Why a first start's choices can't be made now (a move is running), or null.</summary>
     string? FolderChoiceBlock => UserFolder.Moving ? "Unavailable while the user folder is being moved." : Setup.Busy ? "Unavailable while Setup " + BusyWords(Setup.BusyWith) + "." : null;
 
-    /// <summary>A first start's choice answered: when it made a user folder, the launcher moves onto it.</summary>
+    /// <summary>Handles the answer to a first start's choice: when it made a user folder, the launcher moves onto it.</summary>
     void Chosen(UserFolderAnswer answer)
     {
         if (answer.Done && answer.Folder is { } folder) Rebind(folder);
@@ -774,21 +805,21 @@ public sealed partial class Launcher
     }
 
     /// <summary>
-    /// **Move…**: a notice saying what a move does and asking where to: **Choose a folder…** (Windows' folder dialog), **Make portable**
-    /// (<c>UserData</c> inside the Vitomir folder), **Cancel**.
+    /// Move…: shows a notice saying what a move does and asking where to: <b>Choose Folder…</b> (Windows' folder dialog), <b>Make Portable</b>
+    /// (<c>UserData</c> inside the Vitomir folder), or <b>Cancel</b>.
     /// </summary>
     void AskMove()
     {
-        // What a refusal would say is said when it happens (F7); Keep the old folder is chosen here, where the move is (F2, Q5).
+        // A refusal's reason is shown when it happens; Keep Old Folder After Move is offered here, where the move is. [F7, F2, Q5]
         Notice = new("move", "Move your user folder",
             [new("Your user folder is copied to the folder you choose, checked, then used."),
              new("Choose an empty or new folder.")],
-            [("Choose a folder\u2026", () => { Notice = null; pick = PickFor.MoveTarget; }),
-             ("Make portable", () => { Notice = null; MoveTo("portable"); }),
+            [("Choose Folder\u2026", () => { Notice = null; pick = PickFor.MoveTarget; }),
+             ("Make Portable", () => { Notice = null; MoveTo("portable"); }),
              ("Cancel", () => Notice = null)], Default: 0, Cancel: 2);
     }
 
-    /// <summary>The move to <paramref name="target"/> (a folder, or <c>portable</c>) checked; refused with why in a notice, a synced folder asked about first, else started.</summary>
+    /// <summary>Checks a move to <paramref name="target"/> (a folder, or <c>portable</c>): refuses it with the reason in a notice, asks first about a synced folder, or else starts it.</summary>
     void MoveTo(string target)
     {
         if (MoveBlock is { } blocked) { playResult = blocked; return; }
@@ -801,7 +832,7 @@ public sealed partial class Launcher
         {
             Notice = new("movewarn", "Move it into a synced folder?",
                 [.. plan.Warnings.Select(w => new PageLine(char.ToUpperInvariant(w[0]) + w[1..] + ".", Caution: true))],
-                [("Move anyway", () => { Notice = null; StartMove(plan); }), ("Cancel", () => Notice = null)], Default: 1, Cancel: 1);
+                [("Move Anyway", () => { Notice = null; StartMove(plan); }), ("Cancel", () => Notice = null)], Default: 1, Cancel: 1);
             return;
         }
         StartMove(plan);
@@ -813,26 +844,86 @@ public sealed partial class Launcher
         UserFolder.StartMove(plan, folder => options.LogTo?.Invoke(folder));
     }
 
+    /// <summary>Null when the Vitomir folder can be searched for old files, or else the reason it can't (a build that isn't a release's package).</summary>
+    string? OldFilesWhy
+    {
+        get
+        {
+            if (!oldFilesWhyRead) { oldFilesWhy = OldProgramFiles.Why(options.ProgramFolder); oldFilesWhyRead = true; }
+            return oldFilesWhy;
+        }
+    }
+
+    /// <summary>
+    /// Remove Old Program Files…: finds the files earlier releases left in the Vitomir folder (<see cref="OldProgramFiles.Find"/>). When
+    /// there are none, or a list can't be read, it says so under the button; otherwise it shows a notice naming them, with <b>Remove</b>
+    /// and <b>Cancel</b> (Enter and Escape cancel).
+    /// </summary>
+    void AskOldFiles()
+    {
+        var plan = OldProgramFiles.Find(options.ProgramFolder, UserFolder.Choice.Folder, out string? refused);
+        if (plan is null)
+        {
+            say($"folders page: old files: not looked for: {refused}");
+            oldFilesResult = [new($"Nothing was removed: {refused}.", true)];
+            return;
+        }
+        say($"folders page: old files: {plan.Files.Count} found ({SetupWords.Size(plan.Bytes)}) by the lists of {string.Join(", ", plan.Releases)}"
+            + string.Concat(plan.Files.Select(f => $"; {f.Path} ({string.Join(", ", f.Releases)})")));
+        if (plan.Files.Count == 0)
+        {
+            oldFilesResult = [new("No unused program files from previous Vitomir versions were found.")];
+            return;
+        }
+        // Every file listed in a box that scrolls.
+        bool one = plan.Files.Count == 1;
+        Notice = new("oldfiles", one ? "Remove 1 old file?" : $"Remove {plan.Files.Count} old files?",
+            [new(one
+                ? $"This file ({SetupWords.Size(plan.Bytes)}) in the Vitomir program folders is no longer used by the current version and can be safely removed:"
+                : $"These {plan.Files.Count} files ({SetupWords.Size(plan.Bytes)}) in the Vitomir program folders are no longer used by the current version and can be safely removed:")],
+            [("Remove", () => { Notice = null; RemoveOldFiles(plan); }), ("Cancel", () => Notice = null)], Default: 1, Cancel: 1)
+        {
+            Scrolled = [.. plan.Files.Select(f => new PageLine(f.Path.Replace('/', '\\')))],
+            After = [new(one ? "It will be deleted and not moved to the Recycle Bin. All other unrecognized files remain untouched."
+                             : "These will be deleted and not moved to the Recycle Bin. All other unrecognized files remain untouched.", Caution: true)],
+        };
+    }
+
+    void RemoveOldFiles(OldProgramFilesPlan plan)
+    {
+        var report = OldProgramFiles.Remove(plan, line => say("folders page: old files: " + line));
+        say($"folders page: old files: {report.Line}");
+        oldFilesResult = [new(report.Line), .. report.Kept.Take(4).Select(k => new PageLine($"Could not remove {k.Path.Replace('/', '\\')}: {k.Why.TrimEnd('.')}.", true))];
+    }
+
+    /// <summary>The About page's checkbox: starts the game in developer mode (<c>--developer</c>) or not, kept in the launcher's settings.</summary>
+    void SetDeveloperMode(bool on)
+    {
+        Settings = Settings with { DeveloperMode = on };
+        aboutResult = Settings.Write(options.UserData) is { } why ? $"Could not save the setting: {SetupWords.Plain(why)}." : "";
+        say($"launcher: Developer mode: {(on ? "on" : "off")}");
+    }
+
     /// <summary>The Play page's checkbox: the launcher closes when the game starts (on) or hides and comes back (off), kept in its settings.</summary>
     void SetCloseOnStart(bool on)
     {
         if (FolderBlock is { } blocked) { playResult = blocked; return; }
         Settings = Settings with { CloseOnStart = on };
         if (Settings.Write(options.UserData) is { } why) playResult = $"The setting could not be saved: {SetupWords.Plain(why)}.";
-        say($"launcher: Close the launcher when the game starts: {(on ? "on" : "off")}");
+        say($"launcher: Close Launcher When Game Starts: {(on ? "on" : "off")}");
     }
 
     /// <summary>
-    /// The game's own settings file (the Classic module's <c>vitomir.ini</c> in the user folder), where the
-    /// Play page's "Skip the opening films" is kept: the same <c>[qol] skipopening</c> the game reads and a
-    /// player may write by hand, so the launcher keeps no copy of its own.
+    /// The game's own settings file (the Classic module's <c>vitomir.ini</c> in the user folder), where the Play page's Skip Opening
+    /// Movies is kept: the same <c>[qol] skipopening</c> setting the game reads and a player may write by hand, so the launcher keeps
+    /// no copy of its own.
     /// </summary>
     public string GameSettingsPath => Path.Combine(options.UserData, "Modules", Game, "vitomir.ini");
 
     /// <summary>
-    /// Whether the game's settings have the opening films skipped (<c>[qol] skipopening</c>): read once and kept (the screen is filled
-    /// every frame, and a read of the disk each time slowed the launcher), read again when the Play page is opened (the game or a
-    /// player's hand may have changed it).
+    /// Whether the game's settings skip the opening movies (<c>[qol] skipopening</c>). It is read once and kept, since the screen is
+    /// filled every frame and reading the disk each time slowed the launcher; it is read again when the Play page is opened, since
+    /// the game or the player may have changed it.
     /// </summary>
     public bool SkipOpening
     {
@@ -847,7 +938,7 @@ public sealed partial class Launcher
 
     bool? skipOpening;
 
-    /// <summary>The Play page's "Skip the opening films": one line of the game's settings changed in place, every other line kept.</summary>
+    /// <summary>Sets the Play page's Skip Opening Movies: changes one line of the game's settings in place, keeping every other line.</summary>
     void SetSkipOpening(bool on)
     {
         if (FolderBlock is { } blocked) { playResult = blocked; return; }
@@ -866,10 +957,10 @@ public sealed partial class Launcher
             playResult = $"The setting could not be saved: {SetupWords.Plain(e.Message)}.";
         }
         skipOpening = null;
-        say($"launcher: Skip the opening movies: {(on ? "on" : "off")}");
+        say($"launcher: Skip Opening Movies: {(on ? "on" : "off")}");
     }
 
-    /// <summary>**Play anyway with these**: the warnings of the combination on accepted (asked again when anything changes), then Play.</summary>
+    /// <summary>Play Anyway: accepts the warnings of this combination of modules (asked again when anything changes), then plays.</summary>
     void PlayAnyway()
     {
         if (Modules.Accept() is { } why)
@@ -883,27 +974,27 @@ public sealed partial class Launcher
 
     // ---- the game's frames ------------------------------------------------------------------------------------------------------
 
-    /// <summary>The frame limit's box (its Other choice), as the screen names it.</summary>
+    /// <summary>The id of the frame limit's box (for its Other choice) on the screen.</summary>
     public const string FrameLimitBox = "frameLimitText";
 
     /// <summary>
-    /// The game's window settings (the platform's <c>Games\&lt;game&gt;\window.json</c> in the user folder), where the Play page's
-    /// VSync and frame limit are kept (FrameKeys): the same keys the game reads as it starts and a player may write by hand.
+    /// The game's window settings (the platform's <c>Games\&lt;game&gt;\window.json</c> in the user folder), where the Play page's VSync
+    /// and frame limit are kept (FrameKeys): the same keys the game reads as it starts, which a player may also write by hand.
     /// </summary>
     public string WindowSettingsPath => Vitomir.Platform.Windowing.GameWindowSettings.PathFor(options.UserData, Game);
 
     Vitomir.Platform.Windowing.WindowKeys? windowKeys;
 
-    /// <summary>The window's keys, read once and kept (read again when the Play page is opened, as <see cref="SkipOpening"/>).</summary>
+    /// <summary>The window's keys, read once and kept (and read again when the Play page is opened, as for <see cref="SkipOpening"/>).</summary>
     Vitomir.Platform.Windowing.WindowKeys WindowKeysNow => windowKeys ??= new Vitomir.Platform.Windowing.GameWindowSettings(WindowSettingsPath).Read();
 
     /// <summary>Whether the game waits for the screen's refresh (the window's <c>vsync</c>; on unless set off).</summary>
     public bool VSync => Vitomir.Platform.Windowing.FrameKeys.VSyncOn(WindowKeysNow);
 
-    /// <summary>The game's frame limit, frames a second (the window's <c>framelimit</c>; 0 for none).</summary>
+    /// <summary>The game's frame limit, in frames per second (the window's <c>framelimit</c>; 0 for none).</summary>
     public int FrameLimit => Vitomir.Platform.Windowing.FrameKeys.Limit(WindowKeysNow);
 
-    // The Other choice's box: what is typed (digits only), and whether Other is chosen while a number is typed in it.
+    // The Other choice's box: what has been typed (digits only), and whether Other is chosen while a number is typed in it.
     string frameLimitText = "";
     bool frameOther;
 
@@ -921,7 +1012,7 @@ public sealed partial class Launcher
         d.Set("frameNote", FrameNote(VSync, limit));
     }
 
-    /// <summary>The line under the frame settings: what they come to, and when they take effect.</summary>
+    /// <summary>Returns the line under the frame settings: what they add up to, and when they take effect.</summary>
     public static string FrameNote(bool vsync, int limit) => (vsync, limit) switch
     {
         (true, 0) => "The game draws a picture for each refresh of your screen. Changes take effect the next time the game starts.",
@@ -930,7 +1021,7 @@ public sealed partial class Launcher
         _ => $"The game draws at most {limit} pictures a second, without waiting for your screen; pictures may tear. Changes take effect the next time the game starts.",
     };
 
-    /// <summary>The window's keys given, written in place (every other key kept), and read again.</summary>
+    /// <summary>Writes the given window keys in place (keeping every other key), then reads the keys again.</summary>
     void WriteWindowKeys(string what, params KeyValuePair<string, string>[] values)
     {
         if (FolderBlock is { } blocked) { playResult = blocked; return; }
@@ -951,7 +1042,7 @@ public sealed partial class Launcher
         WriteWindowKeys(limit == 0 ? "frame limit: none" : $"frame limit: {limit} a second",
             new KeyValuePair<string, string>(Vitomir.Platform.Windowing.FrameKeys.FrameLimit, limit.ToString(CultureInfo.InvariantCulture)));
 
-    /// <summary>A frame-limit radio: an offered limit (written at once), or <c>other</c> (the box's number, when it holds one).</summary>
+    /// <summary>Handles a frame-limit radio: an offered limit (written at once), or <c>other</c> (the box's number, when it holds one).</summary>
     void ChooseFrameLimit(string choice)
     {
         if (choice == "other") { frameOther = true; UseFrameLimitText(); return; }
@@ -960,7 +1051,7 @@ public sealed partial class Launcher
         SetFrameLimit(Vitomir.Platform.Windowing.FrameKeys.Parse(limit.ToString(CultureInfo.InvariantCulture)));
     }
 
-    /// <summary>Digits typed into the frame limit's box (anything else is passed over; four at most), which chooses Other.</summary>
+    /// <summary>Handles digits typed into the frame limit's box (anything else is ignored; four at most), which chooses Other.</summary>
     void TypeFrameLimit(string text)
     {
         foreach (char c in text)
@@ -968,7 +1059,7 @@ public sealed partial class Launcher
         frameOther = true;
     }
 
-    /// <summary>The box's number written as the limit (Enter, or Other chosen): none when it is empty or 0, at most 1,000.</summary>
+    /// <summary>Writes the box's number as the limit (on Enter, or when Other is chosen): none when it is empty or 0, and at most 1,000.</summary>
     void UseFrameLimitText()
     {
         if (frameLimitText.Length == 0) return;
@@ -988,7 +1079,7 @@ public sealed partial class Launcher
         editWas = Setup.Path;
     }
 
-    /// <summary>Text typed into the box being typed in (which selects the Another folder radio, or the frame limit's Other).</summary>
+    /// <summary>Types text into the box being edited (which selects the Another Folder radio, or the frame limit's Other).</summary>
     public void Type(string text)
     {
         if (Editing == FrameLimitBox) { TypeFrameLimit(text); return; }
@@ -996,7 +1087,7 @@ public sealed partial class Launcher
         Setup.Typed(Setup.Path + text.Replace("\r", "", StringComparison.Ordinal).Replace("\n", "", StringComparison.Ordinal));
     }
 
-    /// <summary>Backspace in the box (a word at a time with <paramref name="word"/>).</summary>
+    /// <summary>Handles Backspace in the box (a word at a time with <paramref name="word"/>).</summary>
     public void Backspace(bool word = false)
     {
         if (Editing == FrameLimitBox) { frameLimitText = word || frameLimitText.Length == 0 ? "" : frameLimitText[..^1]; return; }
@@ -1006,7 +1097,7 @@ public sealed partial class Launcher
         Setup.Typed(cut < 0 ? "" : Setup.Path[..(cut + 1)]);
     }
 
-    /// <summary>The box's typing ended: Enter (<paramref name="commit"/>: its action, the folder used), else Escape (put back as it was) or elsewhere (kept).</summary>
+    /// <summary>Ends typing in the box: Enter (<paramref name="commit"/>) runs its action and uses the folder; Escape puts it back as it was; anything else keeps it.</summary>
     public void EndEdit(bool commit, bool putBack = false)
     {
         if (Editing is null) return;
@@ -1026,15 +1117,22 @@ public sealed partial class Launcher
 
     // ---- the game ---------------------------------------------------------------------------------------------------------------
 
-    /// <summary>The game's command line: <c>--game classic</c>, <c>--developer</c> with the launcher's, then the words after its <c>--</c>.</summary>
-    public IReadOnlyList<string> GameArgs => ["--game", Game, .. options.Developer ? ["--developer"] : Array.Empty<string>(), .. options.GameArgs];
+    /// <summary>
+    /// The game's command line: <c>--game classic</c>; with the launcher's <c>--developer</c> or with developer mode on (the About page's
+    /// setting), <c>--developer</c> and <c>--devmode</c>, the Classic game's form of 1.1's <c>-devmode</c> (GitHub #12: a Storyteller's
+    /// Alt + Right Click moves the controlled or possessed character out of the seat, and Ctrl+P enters the free camera, as with 1.1's
+    /// <c>-devmode</c>); then the words after its <c>--</c>.
+    /// </summary>
+    public IReadOnlyList<string> GameArgs =>
+        ["--game", Game, .. options.Developer || Settings.DeveloperMode ? ["--developer", "--devmode"] : Array.Empty<string>(), .. options.GameArgs];
 
     /// <summary>
-    /// **Play**: the game started as a process of its own (<see cref="ProcessGame"/>: <c>vitomir-platform --game classic</c>, a window
-    /// or full screen as its own settings say), its lines kept in <c>&lt;user data&gt;\Logs\game-&lt;when&gt;.log</c>; the launcher hides
-    /// while it runs (<see cref="Running"/>) and comes back when it ends (<see cref="Poll"/>), or, with **Close the launcher when the game
-    /// starts** on (<see cref="LauncherSettings.CloseOnStart"/>), it starts the game on its own and quits. Nothing when it cannot be played:
-    /// the modules' check runs before the start, so modules with errors or warnings not accepted refuse Play either way.
+    /// Play: starts the game as a process of its own (<see cref="ProcessGame"/>: <c>vitomir-platform --game classic</c>, in a window or
+    /// full screen as its own settings say), with its output kept in <c>&lt;user data&gt;\Logs\game-&lt;when&gt;.log</c>. The launcher
+    /// hides while the game runs (<see cref="Running"/>) and comes back when it ends (<see cref="Poll"/>); with <b>Close Launcher When
+    /// Game Starts</b> on (<see cref="LauncherSettings.CloseOnStart"/>), it starts the game on its own and quits. Does nothing when the
+    /// game can't be played: the modules' check runs before the start, so modules with errors, or with warnings not accepted, stop
+    /// Play either way.
     /// </summary>
     public void Play()
     {
@@ -1050,7 +1148,7 @@ public sealed partial class Launcher
             playResult = "";
             if (closing)
             {
-                say($"launcher: started {options.GameProgram} {string.Join(' ', start.Args)} (process {game.Id}) on its own, and closes (Close the launcher when the game starts is on; the game keeps its own log)");
+                say($"launcher: started {options.GameProgram} {string.Join(' ', start.Args)} (process {game.Id}) on its own, and closes (Close Launcher When Game Starts is on; the game keeps its own log)");
                 QuitAsked = true;
                 return;
             }
@@ -1066,14 +1164,14 @@ public sealed partial class Launcher
         }
     }
 
-    /// <summary>**The steps' and the game's ends taken** (once a frame on the launcher's thread). Answers whether anything changed.</summary>
+    /// <summary>Takes the ends of the steps and of the game (once a frame, on the launcher's thread). Returns whether anything changed.</summary>
     public bool Poll()
     {
         bool changed = Setup.Poll();
         if (Setup.Ends != ends)
         {
-            // A step ended (taken here, or by a scripted step's wait): whether the game can be played now, and a save to ask about; the
-            // modules checked again over the base game's files as they are now.
+            // A step ended (taken here, or by a scripted step's wait): work out whether the game can be played now and whether there is a
+            // save to ask about, and check the modules again against the base game's files as they are now.
             ends = Setup.Ends;
             Recheck();
             Modules.Recheck();
@@ -1081,9 +1179,10 @@ public sealed partial class Launcher
         }
         changed |= Modules.Poll();
         changed |= Films.Poll();
+        changed |= PollBugReport();
         if (UserFolder.Poll() is { } moved)
         {
-            // A move's end: done, the launcher moves onto the new folder (its log already there); else the old one stays in use.
+            // A move's end: when it is done, the launcher moves onto the new folder (its log is already there); otherwise the old folder stays in use.
             if (moved.Done && moved.Folder is { } folder) Rebind(folder);
             else Recheck();
             changed = true;
@@ -1113,9 +1212,9 @@ public sealed partial class Launcher
     }
 
     /// <summary>
-    /// **The replace notice**: the saves (or characters) selected whose slot or name is taken already, listed, and the question; Replace
-    /// (the default: each one there kept as <c>.previous</c>), Keep the existing ones (those not imported, the rest done), or Cancel
-    /// (nothing written for them, still selected).
+    /// Shows the replace notice: the selected saves (or characters) whose slot or name is already taken, listed, and the question:
+    /// Replace (the default: each existing one is kept as <c>.previous</c>), Keep Existing (those aren't imported, and the rest are),
+    /// or Cancel (nothing is written for them, and they stay selected).
     /// </summary>
     void AskReplace()
     {
@@ -1123,7 +1222,7 @@ public sealed partial class Launcher
         bool characters = asked.All(a => a.Item.Kind == OriginalKind.Character), saves = asked.All(a => a.Item.Kind != OriginalKind.Character);
         bool one = asked.Count == 1;
         string what = saves ? (one ? "save" : "saves") : characters ? (one ? "character" : "characters") : (one ? "file" : "files");
-        // Each one named plainly (not in the warning red: nothing went wrong), no folder path (N1).
+        // Each one is named plainly (not in the warning red, since nothing went wrong), with no folder path. [N1]
         var lines = new List<PageLine>();
         lines.AddRange(asked.Select(a => new PageLine($"{a.Item.Id} \"{SetupWords.Plain(a.Item.Description)}\"")));
         lines.Add(new(one ? $"This {what} is already imported. Replace it? The one there now is kept as a backup (.previous)."
@@ -1132,7 +1231,7 @@ public sealed partial class Launcher
             : characters ? (one ? "Replace the existing character?" : "Replace the existing characters?") : (one ? "Replace the existing file?" : "Replace the existing files?");
         Notice = new("replace", title, lines,
             [("Replace", () => { Notice = null; Setup.Replace(true); }),
-             (one ? "Keep the existing one" : "Keep the existing ones", () => { Notice = null; Setup.Replace(false); }),
+             (one ? "Keep Existing" : "Keep Existing", () => { Notice = null; Setup.Replace(false); }),
              ("Cancel", () => { Notice = null; Setup.CancelReplace(); })], Default: 0, Cancel: 2);
     }
 
@@ -1144,23 +1243,23 @@ public sealed partial class Launcher
         say($"launcher: the game ended at {when}, exit code {code}; its lines in {game.LogPath}");
         if (code == 0)
         {
-            // An end as expected says nothing more (E2): the launcher back is the news.
+            // A normal end needs no message: the launcher coming back is the news. [E2]
             playResult = "";
             return;
         }
-        // No exit code on the page (E1): it is in the log.
+        // No exit code on the page: it is in the log. [E1]
         playResult = $"The game ended with an error at {when}.";
         if (code is 7 or 8)
         {
-            // The start refused the modules on: their problems listed again (the start's own check) instead of the general notice.
+            // The start refused the enabled modules: their problems are listed again (the start's own check) instead of the general notice.
             playResult = code == 7 ? $"The game did not start at {when}: the enabled modules have errors." : $"The game did not start at {when}: the modules' warnings are not accepted.";
             Modules.Refresh();
             Notice = new("modules", code == 7 ? "The enabled modules have errors" : "The modules' warnings are not accepted",
-                [new(code == 7 ? "Fix them, or turn those modules off." : "Accept them with Play anyway, or change the modules.")],
+                [new(code == 7 ? "Fix them, or turn those modules off." : "Accept them with Play Anyway, or change the modules.")],
                 [("Go to Modules", () => { Notice = null; Page = "modules"; focus = "tabModules"; }), ("Close", () => Notice = null)], Default: 0, Cancel: 1);
             return;
         }
-        // What it said last, with Open log (its exit code and the log's path are in launcher.log: E1).
+        // What the game said last, with Open Log (its exit code and the log's path are in launcher.log). [E1]
         string meaning = code switch
         {
             2 => "Its command line or its modules were refused.",
@@ -1178,10 +1277,10 @@ public sealed partial class Launcher
         else lines.Add(new("It wrote nothing before it ended: see its log."));
         string logs = Path.Combine(options.UserData, "Logs");
         Notice = new("ended", "The game ended with an error", lines,
-            [("Open log", () => Opened(shell.OpenFile(game.LogPath))), ("Open logs folder", () => Opened(shell.OpenFolder(logs))), ("Close", () => Notice = null)], Default: 0, Cancel: 2);
+            [("Open Log", () => Opened(shell.OpenFile(game.LogPath))), ("Open Logs Folder", () => Opened(shell.OpenFolder(logs))), ("Close", () => Notice = null)], Default: 0, Cancel: 2);
     }
 
-    /// <summary>What opening a log or a folder from a notice answered: said in the notice when it could not.</summary>
+    /// <summary>Handles the answer to opening a log or a folder from a notice: says so in the notice when it couldn't be opened.</summary>
     void Opened(string? why)
     {
         openWhy = why ?? "";
@@ -1191,25 +1290,26 @@ public sealed partial class Launcher
 
     // ---- the pages' data --------------------------------------------------------------------------------------------------------
 
-    /// <summary>The folders the Folders page opens: key, what it is, the folder, a note.</summary>
+    /// <summary>Returns the folders the Folders page opens: key, what it is, the folder, and a note.</summary>
     public IReadOnlyList<(string Key, string Label, string Path, string Note)> Folders() => folderItem.Stops
-        // A user folder not set (a first start, a bad ini): none of its folders is named, only Vitomir's own. The user folder itself is
-        // the panel's, with its own Open (F5: said once).
+        // With no user folder set (a first start, a bad ini), none of its folders is named, only Vitomir's own. The user folder itself is
+        // shown in its panel, with its own Open (mentioned once). [F5]
         ? [.. AllFolders().Where(f => f.Key == "program")]
         : [.. AllFolders().Where(f => f.Key != "user")];
 
     IReadOnlyList<(string Key, string Label, string Path, string Note)> AllFolders() =>
     [
-        ("user", "Your user folder", options.UserData, "Settings, logs, saves and the original game's files (imported)."),
-        ("logs", "The logs", Path.Combine(options.UserData, "Logs"), "launcher.log and each game's log."),
-        Modules.SavesOn is { Manifest.Saves: { } own } keeper
-            ? ("saves", "Your saves", Path.Combine(Setup.Service.ClassicFolder, own), $"{keeper.Manifest.Name}'s own, while it is on. SP0 is the autosave.")
-            : ("saves", "Your saves", Setup.Service.SavesFolder, "SP0 is the autosave."),
-        ("imported", "The original game's files (imported)", Setup.Service.DataFolder, "Setup's copy of them, from your copy of the game."),
-        ("program", "Vitomir's own folder", TopFolder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar), "vitomir-launcher.exe, vitomir.ini when there is one, and its programs in bin."),
+        ("user", "Your User Folder", options.UserData, "Settings, logs, saves and the original game's files (imported)."),
+        ("logs", "Logs", Path.Combine(options.UserData, "Logs"), "launcher.log and each game's log."),
+        Modules.SavesOn is { Manifest.Saves: not null } keeper
+            ? ("saves", "Your Saves", SavesFolderNow, $"{keeper.Manifest.Name}'s own, while it is on. SP0 is the autosave.")
+            : ("saves", "Your Saves", SavesFolderNow, "SP0 is the autosave."),
+        ("bugreports", "Bug Reports", BugReportPackage.FolderIn(options.UserData), "Bug report packages from About's Make Bug Report, the ten most recent."),
+        ("imported", "Original Game Files (Imported)", Setup.Service.DataFolder, "Setup's copy of them, from your copy of the game."),
+        ("program", "Vitomir Program Folder", TopFolder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar), "vitomir-launcher.exe, vitomir.ini when there is one, and its programs in bin."),
     ];
 
-    /// <summary>**The screen's data** from the launcher's state (each frame; a list is made again only when what it shows changed).</summary>
+    /// <summary>Fills the screen's data from the launcher's state (every frame; a list is rebuilt only when what it shows has changed).</summary>
     public void Fill()
     {
         var d = Data;
@@ -1234,7 +1334,7 @@ public sealed partial class Launcher
         d.Set("whereLine", location.Count > 0 ? "This folder is not one Vitomir works from: see About." : "");
         d.Set(TextBox.Editing, Editing ?? "");
 
-        // Play: the button always there, disabled with its reason when the game cannot start now.
+        // Play: the button is always there, disabled with its reason when the game can't start now.
         var s = Setup;
         bool busy = s.Busy;
         string? modulesBlock = Modules.PlayBlocked();
@@ -1246,7 +1346,7 @@ public sealed partial class Launcher
         d.Set("canPlay", playNow);
         d.Set("toSetup", !canPlay && !folderItem.Stops && !programItem.Stops);
         d.Set("playFrom", canPlay ? playFrom : "");
-        // The modules' problems: a one-line note with Go to Modules (the list is on Modules only), Play anyway beside Play (Q2).
+        // The modules' problems: a one-line note with Go to Modules (the list is on Modules only), and Play Anyway beside Play. [Q2]
         bool modulesNote = canPlay && problems && modulesBlock is not null && !Modules.Importing && !Modules.Checking;
         d.Set("playWhy", playNow ? "" : canPlay && UserFolder.Moving ? "Unavailable while the user folder is being moved." : canPlay && busy ? "Unavailable while Setup " + BusyWords(s.BusyWith) + "."
             : canPlay && Running is not null ? "Unavailable while the game is running." : canPlay ? modulesNote ? "" : modulesBlock ?? "" : playWhy);
@@ -1286,7 +1386,7 @@ public sealed partial class Launcher
                      .Set("rowFill", selected ? "chosen" : "band").Set("rowEdge", selected ? "chosenEdge" : "none");
             }
         });
-        // An empty list, not an error (Y1, L5); gone once a folder of the player's own is used.
+        // An empty list, not an error; it goes away once a folder of the player's own is used. [Y1, L5]
         d.Set("installsNone", s.Installs.Count == 0 && !(s.Other && s.Chosen is not null) ? "No GOG or Steam copy found: type its folder below." : "");
         d.Set("path", s.Path);
         d.Set("pathHint", "The folder that holds Resource.nob.");
@@ -1294,22 +1394,22 @@ public sealed partial class Launcher
         d.Set("copyWhy", busyWhy);
         string? folderBlock = FolderBlock;
         d.Set("canStart", s.Chosen is not null && !busy && folderBlock is null);
-        d.Set("startWhy", busy ? busyWhy : folderBlock is not null ? folderBlock : s.Chosen is null ? (s.Other && s.Path.Trim().Length > 0 ? "Select Use this folder first (step 1)." : "Select a copy of the game first (step 1).") : "");
+        d.Set("startWhy", busy ? busyWhy : folderBlock is not null ? folderBlock : s.Chosen is null ? (s.Other && s.Path.Trim().Length > 0 ? "Click 'Use This Folder' first (step 1)." : "Select a copy of the game first (step 1).") : "");
         bool imported = s.HasImport;
-        // Verify files is offered once something is imported (Q3: a command that cannot apply is hidden); while a step runs, its reason
-        // is said once, under the first row of buttons (G9).
+        // Verify Files is offered once something is imported (a command that can't apply is hidden). While a step runs, its reason
+        // is shown once, under the first row of buttons. [Q3, G9]
         d.Set("imported", imported);
         d.Set("canVerify", imported && !busy);
         d.Set("verifyWhy", "");
         d.Set("canRepair", s.CanRepair && !busy);
         d.Set("repairWhy", "");
         d.Set("offerRepair", s.CanRepair);
-        d.Set("importWord", s.Imported(options.Developer) ? "Import again" : "Import");
+        d.Set("importWord", s.Imported(options.Developer) ? "Import Again" : "Import");
         d.Set("busy", busy);
         d.Set("canCancel", busy && s.BusyWith is "check" or "import" or "verify" or "repair");
         var progress = s.Progress;
         d.Set("progress", progress?.Share ?? 0f);
-        // A short -ing phrase and how far (E4).
+        // A short -ing phrase and how far along it is. [E4]
         d.Set("progressText", !busy ? "" : s.BusyWith switch
         {
             "check" => "Checking\u2026",
@@ -1323,7 +1423,7 @@ public sealed partial class Launcher
         Lines("result", s.Result, setupDetails);
         bool resultDetails = s.Result.Any(l => l.Detail);
         d.Set("resultHasDetails", resultDetails);
-        d.Set("resultDetailsWord", setupDetails ? "Hide details" : "Details");
+        d.Set("resultDetailsWord", setupDetails ? "Hide Details" : "Details");
         Rows("saves", string.Join("|", s.Saves.Select(i => i.Id + ":" + s.Picked.Contains(i.Id) + ":" + s.Into(i))) + "#" + busy, add =>
         {
             for (int i = 0; i < s.Saves.Count; i++)
@@ -1349,22 +1449,22 @@ public sealed partial class Launcher
         d.Set("canClear", !busy && !none);
         d.Set("canImportSaves", !busy && !none && folderBlock is null);
         string selectAllWhy = busy ? busyWhy : all ? "All the saves that can be imported are selected." : "";
-        // No reason line right after an import that worked (E2): the result says what happened.
+        // No reason line right after an import that worked: the result says what happened. [E2]
         string selectFirst = busy ? busyWhy : none && !s.SaveResult.Any(l => !l.Warn) ? "Select the saves to import first." : "";
         d.Set("selectAllWhy", selectAllWhy);
         d.Set("clearWhy", selectFirst);
         d.Set("importSavesWhy", selectFirst.Length == 0 && folderBlock is not null ? folderBlock : selectFirst);
-        // The buttons' reasons, under them; none while there is nothing to select (the buttons are not shown then).
+        // The buttons' reasons, under them; none while there is nothing to select (the buttons aren't shown then).
         d.Set("savesWhy", importables == 0 ? "" : string.Join(" ", new[] { selectAllWhy, d.Text("importSavesWhy") }.Where(w => w.Length > 0).Distinct()));
         Lines("saveResult", s.SaveResult);
         d.Set("noFFmpeg", s.FFmpeg is null);
         d.Set("ffmpegWhy", s.FFmpeg is null ? busyWhy : "");
-        // Its path and version are on About (A3).
+        // Its path and version are on About. [A3]
         d.Set("ffmpegLine", s.FFmpeg is not null ? "FFmpeg found: the movies will play." : "FFmpeg is not found: the movies will be skipped.");
         d.Set("ffmpegNote", (s.FFmpegNote.Length > 0 ? s.FFmpegNote + " " : "") + "Any FFmpeg on your PATH works too.");
         FillShortcuts();
 
-        // Modules: the Classic game first and fixed, the player's below in load order, the details of one, the problems list.
+        // Modules: the Classic game first and fixed, the player's modules below in load order, the details of one, and the problems list.
         FillModules(busy);
         FillFilms();
 
@@ -1381,6 +1481,9 @@ public sealed partial class Launcher
         });
         FillUserFolder();
         d.Set("openWhy", openWhy);
+        d.Set("canOldFiles", OldFilesWhy is null);
+        d.Set("oldFilesWhy", OldFilesWhy is { } noLists ? char.ToUpperInvariant(noLists[0]) + noLists[1..] + "." : "");
+        Lines("oldFilesResult", oldFilesResult);
 
         // About
         var about = About();
@@ -1395,15 +1498,20 @@ public sealed partial class Launcher
         d.Set("fontsLicence", FontsLicence);
         d.Set("thirdPartyFile", ThirdPartyFile);
         d.Set("aboutResult", aboutResult);
+        d.Set("developerMode", Settings.DeveloperMode);
         d.Set("aboutResultWarn", aboutResult.StartsWith("Could not", StringComparison.Ordinal));
         d.Set("aboutResultPlain", aboutResult.Length > 0 && !aboutResult.StartsWith("Could not", StringComparison.Ordinal));
 
         // The notice
         d.Set("notice", Notice is not null);
         d.Set("noticeKeepOld", Notice is { Kind: "move" });
+        FillBugReport(d);
         d.Set("noNotice", Notice is null);
         d.Set("noticeTitle", Notice?.Title ?? "");
         Lines("noticeLines", Notice?.Lines ?? []);
+        d.Set("noticeScrolledShown", Notice is { Scrolled.Count: > 0 });
+        Lines("noticeScrolled", Notice?.Scrolled ?? []);
+        Lines("noticeAfter", Notice?.After ?? []);
         for (int i = 0; i < 3; i++)
         {
             string key = "notice" + (char)('A' + i);
@@ -1414,22 +1522,22 @@ public sealed partial class Launcher
     }
 
     /// <summary>
-    /// **The Play page's checklist**: each item of <see cref="Ready"/> a row (its mark, ✓ ✗ ! or …, drawn: the fonts have no such letters;
-    /// its name; its line in the style of its weight; a button to the page that fixes it while it is not ready), and under the user folder's
-    /// row, on a first start, its three choices (Use the usual place, Use an existing one…, Make portable; the last two disabled, saying
-    /// why, when the Vitomir folder cannot be written).
+    /// Fills the Play page's checklist: a row for each item of <see cref="Ready"/> (its mark, ✓ ✗ ! or …, drawn, since the fonts have no
+    /// such characters; its name; its line in the style of its weight; and a button to the page that fixes it while it isn't ready).
+    /// Under the user folder's row, on a first start, come its three choices (Use Default Location, Use Existing Folder… and Make
+    /// Portable, the last two disabled with the reason when the Vitomir folder can't be written).
     /// </summary>
     void FillReady(bool modulesNote = false)
     {
         var d = Data;
         var report = Ready;
-        // D2: all ready folds to one line, Details opens it; a failing or warning item opens it by itself.
+        // When everything is ready the checklist folds to one line, and Details opens it; a failing or warning item opens it by itself. [D2]
         bool allWell = report.Ready && report.Items.All(i => i.State == ReadyState.Ready);
         d.Set("readyMark", report.Ready ? allWell ? "ready" : "warning" : "failed");
-        d.Set("readyTitle", report.Ready ? "Ready to play" : "Not ready yet");
+        d.Set("readyTitle", report.Ready ? "Ready to Play" : "Not Ready Yet");
         d.Set("readyFolds", allWell);
         d.Set("readyOpen", !allWell || readyDetails);
-        d.Set("readyDetailsWord", readyDetails ? "Hide details" : "Details");
+        d.Set("readyDetailsWord", readyDetails ? "Hide Details" : "Details");
         Rows("ready", string.Join("|", report.Items.Select(i => $"{i.Key}:{i.State}:{i.Line}")) + "#" + modulesNote, add =>
         {
             foreach (var item in report.Items)
@@ -1448,13 +1556,13 @@ public sealed partial class Launcher
         FillChoices();
     }
 
-    /// <summary>The first start's three choices' data (the Play page's, and the Folders page's when the user folder has a problem).</summary>
+    /// <summary>Fills the data for a first start's three choices (on the Play page, and on the Folders page when the user folder has a problem).</summary>
     void FillChoices()
     {
         var d = Data;
         var place = UserFolder.Choice.Place;
         string? block = FolderChoiceBlock, iniWhy = UserFolder.IniWhy;
-        // An older Vitomir's folder in the usual place is never taken (nor deleted): Use the usual place waits until it is renamed or deleted.
+        // An older Vitomir's folder in the default location is never taken over (nor deleted): Use Default Location waits until it is renamed or deleted.
         string? usualBlock = block ?? (UserFolder.Choice.OlderVitomir ? UserFolderChoice.OlderVitomirWords + "." : null);
         d.Set("canUseUsual", usualBlock is null);
         d.Set("useUsualWhy", usualBlock ?? "");
@@ -1466,14 +1574,14 @@ public sealed partial class Launcher
         d.Set("choiceUsualNote", $"{place.Usual} (recommended).");
         d.Set("choiceExistingNote", "One from another copy of Vitomir, or one you moved.");
         d.Set("choicePortableNote", $"{place.Portable}: everything stays in the Vitomir folder (for a USB drive or another PC).");
-        // A choice that worked shows in the checklist's row; only one that failed is said here (H2, E2).
+        // A choice that worked shows in the checklist's row; only a choice that failed is shown here. [H2, E2]
         Lines("folderResult", [.. UserFolder.Result.Where(l => l.Warn)]);
     }
 
     /// <summary>
-    /// **The Folders page's user folder**: where it is and how it was chosen, <c>vitomir.ini</c>'s place and what it says, its problem or
-    /// warning, **Move…** (disabled, saying why, while it cannot be) with **Keep the old folder**, the move's progress and **Cancel**, and the
-    /// choices again when the user folder has a problem.
+    /// Fills the Folders page's user folder: where it is and how it was chosen, <c>vitomir.ini</c>'s location and what it says, its
+    /// problem or warning, <b>Move…</b> (disabled with the reason while it can't be used) with <b>Keep Old Folder After Move</b>, the
+    /// move's progress and <b>Cancel</b>, and the choices again when the user folder has a problem.
     /// </summary>
     void FillUserFolder()
     {
@@ -1484,10 +1592,10 @@ public sealed partial class Launcher
         d.Set("ufPath", set ? u.Choice.Folder : "Not set");
         d.Set("ufThere", set && Directory.Exists(u.Choice.Folder));
         d.Set("ufHow", set ? HowShort(u.Choice) : "");
-        // vitomir.ini's text: shown by itself when it has a problem (its bad line in red), else behind Details (D1).
+        // vitomir.ini's text is shown by itself when it has a problem (its bad line in red), and otherwise behind Details. [D1]
         bool iniProblem = u.Choice.Problems.Count > 0 || u.Choice.Ini.Problems.Count > 0;
         d.Set("ufHasDetails", !iniProblem);
-        d.Set("ufDetailsWord", ufDetails ? "Hide details" : "Details");
+        d.Set("ufDetailsWord", ufDetails ? "Hide Details" : "Details");
         Lines("ufIni", iniProblem || ufDetails ? u.IniLines() : []);
         d.Set("ufProblem", item.State is ReadyState.Failed ? item.Line : "");
         d.Set("ufWarning", item.State is ReadyState.Warning ? item.Line : "");
@@ -1506,7 +1614,7 @@ public sealed partial class Launcher
         Lines("moveResult", u.Result);
     }
 
-    /// <summary>The Modules page's data: its buttons and their reasons, the import's progress, the rows, the details, the problems list.</summary>
+    /// <summary>Fills the Modules page's data: its buttons and their reasons, the import's progress, the rows, the details, and the problems list.</summary>
     void FillModules(bool setupBusy)
     {
         var d = Data;
@@ -1518,7 +1626,7 @@ public sealed partial class Launcher
         d.Set("canAddModule", !importing && FolderBlock is null);
         d.Set("addWhy", importing ? importingWhy : FolderBlock ?? "");
         int players = rows.Count;
-        // Offered with two modules or more (Q3: a command that cannot apply is hidden).
+        // Offered with two or more modules (a command that can't apply is hidden). [Q3]
         d.Set("offerSort", players >= 2);
         d.Set("canSort", !importing && players >= 2);
         string sortWhy = importing && players >= 2 ? importingWhy : "";
@@ -1530,19 +1638,19 @@ public sealed partial class Launcher
         d.Set("moduleProgressText", !importing ? "" : $"Importing {m.AddingName}\u2026" + (progress is { } at ? $" {(int)(at.Share * 100)}%" : ""));
         Lines("moduleResult", m.Result, moduleDetails);
         d.Set("moduleResultHasDetails", m.Result.Any(l => l.Detail));
-        d.Set("moduleResultDetailsWord", moduleDetails ? "Hide details" : "Details");
+        d.Set("moduleResultDetailsWord", moduleDetails ? "Hide Details" : "Details");
 
         var classic = ProgramModules.FirstOrDefault(r => r.Id == Game);
         d.Set("classicOn", true);
         d.Set("classicToggle", false);
-        // The game's one name and its line (Q1); no version on its row (About has Vitomir's).
+        // The game's one name and its line; no version on its row (About has Vitomir's). [Q1]
         d.Set("classicName", GameName);
         d.Set("classicWhy", "Always on, always first.");
         d.Set("classicLine", "Always on, always first.");
 
         // The list in columns (a checkbox, the handle and the arrows, the name with what it needs under it, the version, the kinds as tags,
-        // the chevron), in load order; each row's details open under it, one or several, all closed at first. A dependency missing or
-        // off is said in the row, in the warning colour, with the problem's own line in the checks.
+        // the chevron), in load order. Each row's details open under it, one or several, all closed at first. A dependency that is missing
+        // or disabled is mentioned in the row, in the warning color, with the problem's own line in the checks.
         var current = m.Checking ? null : m.Start;
         var names = rows.ToDictionary(r => r.Id, r => r.Module?.Manifest.Name ?? r.Id, StringComparer.Ordinal);
         string verifying = m.Verifying ?? "";
@@ -1565,7 +1673,7 @@ public sealed partial class Launcher
                 var dependency = current?.Problems.FirstOrDefault(p => p.Module == r.Id && p.Kind == "dependency");
                 string needs = man is null || man.Dependencies.Count == 0 ? ""
                     : "needs " + string.Join(", ", man.Dependencies.Select(dep => names.GetValueOrDefault(dep.Id, dep.Id)));
-                // A dependency's problem is said once, in the checks (H2): the row's red line shows it.
+                // A dependency's problem is described once, in the checks; the row's red line points to it. [H2]
                 string warn = r.Broken is { } why ? $"Not usable: {why}." : "";
                 string verifyWhy = importing ? importingWhy : verifyingWhy.Length > 0 ? verifyingWhy : r.Module is null ? "It was not fully imported: remove it, or add it again." : "";
                 string removeWhy = importing ? importingWhy : verifyingWhy;
@@ -1604,9 +1712,9 @@ public sealed partial class Launcher
                     foreach (var l in vr.Lines) Line(item.Add("verify"), l);
             }
         });
-        d.Set("modulesNone", rows.Count == 0 ? "No modules yet. Select Add a module\u2026 to add a texture pack or a mod." : "");
+        d.Set("modulesNone", rows.Count == 0 ? "No modules yet. Click 'Add Module\u2026' to add a texture pack or a mod." : "");
 
-        // The problems list: errors first, then warnings, then notes; live, the start's own check after every change.
+        // The problems list: errors first, then warnings, then notes; live, with the start's own check after every change.
         var start = m.Start;
         var problems = checking || start is null ? [] : start.Problems.OrderBy(p => p.Level).ToList();
         int errors = problems.Count(p => p.Level == ProblemLevel.Error), warnings = problems.Count(p => p.Level == ProblemLevel.Warning);
@@ -1627,8 +1735,8 @@ public sealed partial class Launcher
                      .Set("error", p.Level == ProblemLevel.Error).Set("warning", p.Level == ProblemLevel.Warning).Set("note", p.Level == ProblemLevel.Note);
             }
         });
-        // Which module wins (Q164, as MechWarrior 5: Mercenaries' mod loader shows it): closed at first, under the checks; each module's
-        // count, then the clashes, or every file and entry more than one source gives.
+        // Which Module Wins (Q164, like the mod loader of MechWarrior 5: Mercenaries): closed at first, under the checks; each module's
+        // count, then the clashes, or every file and entry that more than one source gives.
         var report = checking ? null : m.Overrides;
         d.Set("hasOverrides", report is not null && report.Lines.Count > 0);
         d.Set("overridesOpen", m.OverridesOpen).Set("overridesChevron", m.OverridesOpen ? "open" : "closed")
@@ -1646,10 +1754,10 @@ public sealed partial class Launcher
         d.Set("acceptNote", "Asked again when the modules change.");
     }
 
-    /// <summary>The reasons the arrows of the list's ends are disabled (said in a line under the list).</summary>
+    /// <summary>The reasons the arrows at the list's ends are disabled (shown in a line under the list).</summary>
     const string FirstWhy = "The first module cannot move up.", LastWhy = "The last module cannot move down.", OnlyWhy = "The only module cannot move up or down.";
 
-    /// <summary>What a running step is doing, in words after "Unavailable while Setup …".</summary>
+    /// <summary>Returns what a running step is doing, in the words that follow "Unavailable while Setup …".</summary>
     static string BusyWords(string busy) => busy switch
     {
         "check" => "checks the files",
@@ -1662,9 +1770,9 @@ public sealed partial class Launcher
     };
 
     /// <summary>
-    /// The About page's list: the version, what is wrong with the folder it runs from (its check), a developer's switches. The folders are
-    /// on Folders (the game's program on Play's checklist); the source, the licences and **Copy details for a bug report**
-    /// (<see cref="BugReport"/>) follow the list on the page.
+    /// Returns the About page's list: the version, anything wrong with the folder the launcher runs from (its check), and a developer's
+    /// switches. The folders are on Folders (the game's program on Play's checklist); the source, the licenses and <b>Make Bug
+    /// Report…</b> (<see cref="BugReport"/>) follow the list on the page.
     /// </summary>
     public IReadOnlyList<(string Label, string Value, bool Warn)> About()
     {
@@ -1672,44 +1780,6 @@ public sealed partial class Launcher
         foreach (var w in Location.Words(location)) list.Add(("", w, true));
         if (options.Developer) list.Add(("Developer", "--developer: the game is started with it too" + (options.GameArgs.Count > 0 ? $", and with {string.Join(' ', options.GameArgs)}" : ""), true));
         return list;
-    }
-
-    /// <summary>
-    /// **The details for a bug report** (About's <b>Copy details for a bug report</b>): Vitomir's version, the system, .NET, where it runs
-    /// from, the user folder and how it was chosen, <c>vitomir.ini</c>'s state, and FFmpeg's, one per line. A report is posted in
-    /// public, so the player's own Windows folder (which holds their user name) is written <c>%USERPROFILE%</c> throughout
-    /// (<see cref="WithoutTheUser"/>).
-    /// </summary>
-    public string BugReport() => WithoutTheUser(Details(), Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
-
-    /// <summary>
-    /// <paramref name="text"/> with every path in the player's own Windows folder (<paramref name="profile"/>, any case) written
-    /// from <c>%USERPROFILE%</c>, so no user name is in it; a folder whose name merely begins the same (Anna's and Annabel's)
-    /// is left alone.
-    /// </summary>
-    internal static string WithoutTheUser(string text, string? profile)
-    {
-        string root = (profile ?? "").TrimEnd('\\', '/');
-        if (root.Length < 3) return text;                                     // none, or a drive's root
-        // Not followed by more of a folder's name: a separator, a space, the line's end or punctuation.
-        return System.Text.RegularExpressions.Regex.Replace(text, System.Text.RegularExpressions.Regex.Escape(root) + @"(?![\w.-])",
-            "%USERPROFILE%", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-    }
-
-    string Details()
-    {
-        var lines = new List<string>
-        {
-            $"Vitomir: {PlatformVersion.Text}",
-            $"System: {RuntimeInformation.OSDescription.Trim()}",
-            $".NET: {RuntimeInformation.FrameworkDescription} ({RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant()})",
-            $"Runs from: {options.ProgramFolder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)}",
-            $"User folder: {(UserFolder.Choice.Problem is { } bad ? $"not set: {bad}" : $"{options.UserData} ({UserFolder.Choice.How})")}",
-        };
-        lines.AddRange(UserFolder.IniLines().Select(l => (l.Warn ? "  ! " : "  ") + l.Text.Trim()));
-        lines.Add($"FFmpeg: {(Setup.FFmpeg is { } ff ? $"{ff.FFmpeg} ({SetupWords.Plain(ff.Version)})" : "not found")}");
-        foreach (var w in Location.Words(location)) lines.Add("Its folder: " + w);
-        return string.Join(Environment.NewLine, lines) + Environment.NewLine;
     }
 
     void Rows(string list, string signature, Action<Func<ScreenData>> fill)
@@ -1720,19 +1790,19 @@ public sealed partial class Launcher
         fill(() => Data.Add(list));
     }
 
-    /// <summary>A list of lines; a line of the details (<see cref="PageLine.Detail"/>) shown only while they are open (D1).</summary>
+    /// <summary>Fills a list of lines; a line of the details (<see cref="PageLine.Detail"/>) is shown only while they are open. [D1]</summary>
     void Lines(string list, IReadOnlyList<PageLine> lines, bool details = false) =>
         Rows(list, string.Join("\n", lines.Select(l => (l.Warn ? "!" : " ") + (l.Detail ? "d" : " ") + (l.Caution ? "c" : " ") + l.Text)) + "#" + details, add =>
         {
             foreach (var l in lines.Where(l => !l.Detail || details)) Line(add(), l);
         });
 
-    /// <summary>One line's data as <see cref="Lines"/> sets it (a row's own list of lines: a module's details).</summary>
+    /// <summary>Sets one line's data as <see cref="Lines"/> does (for a row's own list of lines: a module's details).</summary>
     static void Line(ScreenData item, PageLine l) =>
         item.Set("line", l.Text).Set("plain", !l.Warn && !l.Detail && !l.Caution).Set("warn", l.Warn && !l.Detail).Set("detail", l.Detail)
             .Set("caution", l.Caution && !l.Warn && !l.Detail);
 
-    /// <summary>The Classic game's module in <paramref name="folder"/> (a folder with its <c>module.json</c>), as the Modules page says it; no other.</summary>
+    /// <summary>Returns the Classic game's module in <paramref name="folder"/> (a folder with its <c>module.json</c>), as the Modules page describes it, and no other.</summary>
     public static IReadOnlyList<ModuleRow> FindModules(string folder)
     {
         var rows = new List<ModuleRow>();
@@ -1746,8 +1816,8 @@ public sealed partial class Launcher
                     rows.Add(new(Path.GetFileName(dir), Path.GetFileName(dir), "", "", "Its module.json cannot be read: " + string.Join("; ", problems.Take(2)), true));
                 continue;
             }
-            // The launcher lists the Classic game and the player's modules only: another module beside the program (a developer's
-            // build has more) is not the player's to play from here, and is not named.
+            // The launcher lists only the Classic game and the player's modules: any other module beside the program (a developer's build has
+            // more) isn't the player's to play from here, and isn't named.
             if (m.Id != Game) continue;
             rows.Add(new(m.Id, m.Name, $"{m.Version} ({m.Kind.ToString().ToLowerInvariant()})", FirstSentence(m.Description), "The game this release plays: Play starts it.", false));
         }

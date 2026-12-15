@@ -27,7 +27,7 @@ public interface ISceneScripts
     /// simulation: <see cref="BeginThings"/>, then each thing of the world's list, newest first,
     /// moved and touched. <see cref="Simulation"/> calls the parts from each thing's own tick
     /// instead. The default does nothing — an implementation with only <see cref="Step"/> does all
-    /// of it in <see cref="StepTimers"/> (ours).
+    /// of it in <see cref="StepTimers"/> (Vitomir's own).
     /// </summary>
     void StepThings(float seconds) { }
 
@@ -52,7 +52,7 @@ public interface ISceneScripts
 
     /// <summary>
     /// The script timers that have come due, which the world tick runs after the things,
-    /// the camera and the ramps. The default runs the whole <see cref="Step"/> (ours).
+    /// the camera and the ramps. The default runs the whole <see cref="Step"/> (Vitomir's own).
     /// </summary>
     void StepTimers(float seconds) => Step(seconds);
 
@@ -92,6 +92,15 @@ public interface IScriptObjects
     /// <summary>A new object of the class, owned by <paramref name="owner"/>, or null when there is no such class.</summary>
     object? Make(string className, WorldThing owner);
 
+    /// <summary>
+    /// A Classic trigger of this place's, handed over by the game's own handler (<see cref="PlatformWorld.Raise"/>): the
+    /// scripts are told as the trigger's kind says (<see cref="ClassicTriggers"/>), with <paramref name="with"/> when the game
+    /// raised it (what they need that is no thing, as a blow's weapon; none when another module raised it). The answer:
+    /// whether a script heard it (a click, a death), or whether none refused (an item picked up, used or taken off). A trigger
+    /// about the place itself has no <paramref name="subject"/>.
+    /// </summary>
+    bool Heard(Vitomir.Platform.Core.Trigger trigger, WorldThing? subject, WorldThing? other, object? with) => true;
+
     /// <summary>Lets one go, when its effect is reaped or its discipline forgotten.</summary>
     void Free(object script);
 
@@ -102,15 +111,15 @@ public interface IScriptObjects
     void EffectEnded(object script, WorldThing actor, Rpg.Effect effect, int reason);
 
     /// <summary>
-    /// `cancast(level, casterGuid, targetGuid, x, y, z, bIsPos)` — class slot 44. **A
-    /// class that does not declare it answers true.**
+    /// `cancast(level, casterGuid, targetGuid, x, y, z, bIsPos)` — class slot 44. <b>A
+    /// class that does not declare it answers true.</b>
     /// </summary>
     bool CanCast(object script, int level, WorldThing caster, WorldThing? target, System.Numerics.Vector3? at);
 
     /// <summary>
-    /// **The same <c>cancast</c> asked on a player's machine, to judge by** (<see cref="Net.OwnCast"/>): its answer when the
+    /// The same <c>cancast</c> asked on a player's machine, to judge by (<see cref="Net.OwnCast"/>): its answer when the
     /// script read only what that machine has as the host has it, saying nothing to anybody (a refusal's <c>DisplayNoCast</c> line
-    /// is the host's to send); **null** when it read anything else (a pet count, another's blood, an item's flags, the chronicle's
+    /// is the host's to send); <b>null</b> when it read anything else (a pet count, another's blood, an item's flags, the chronicle's
     /// places …), failed, or this layer cannot tell — and then the cast's start is not guessed. A layer that does not say answers null.
     /// </summary>
     bool? Judge(object script, int level, WorldThing caster, WorldThing? target, System.Numerics.Vector3? at) => null;
@@ -132,7 +141,7 @@ public interface IScriptObjects
     /// <summary>`actorstill(actorGuid, captureId)`, when a script holds a character still.</summary>
     void Stilled(WorldThing actor);
 
-    /// <summary>`actorunstill(actorGuid, captureId)`, when that hold is cancelled.</summary>
+    /// <summary>`actorunstill(actorGuid, captureId)`, when that hold is canceled.</summary>
     void Unstill(WorldThing actor);
 
     /// <summary>

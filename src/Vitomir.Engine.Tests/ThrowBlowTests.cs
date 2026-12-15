@@ -9,7 +9,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The resolve's branch on the action** (a comparison with 1.1's gaps 5 and 6). A
+/// The resolve's branch on the action (a comparison with 1.1's gaps 5 and 6). A
 /// swing (5) is rolled; a throw (18, the special move) goes straight to its damage — no reach test, no
 /// roll, so it always lands — and its critical test reads a margin nothing on that path wrote, which
 /// Vitomir takes as never critical; any other action resolves nothing, noise included.

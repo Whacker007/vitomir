@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Which of SDL's GPU drivers the game opens (ours; nothing of 1.1's, which is Direct3D 7
+// Which of SDL's GPU drivers the game opens (Vitomir's own; nothing of 1.1's, which is Direct3D 7
 // through rlDirect.dll). The rules are here, so they can be tested without a device; the part that asks
 // SDL is `Open`, below them.
 using SDL;
@@ -8,7 +8,7 @@ using SDL;
 namespace Vitomir.Platform.Render;
 
 /// <summary>
-/// **The order of GPU drivers to try (ours).** On Windows the levels build opens Vulkan first and SDL's
+/// The order of GPU drivers to try (Vitomir's own). On Windows the levels build opens Vulkan first and SDL's
 /// own choice (Direct3D 12) only when no Vulkan device can be made; elsewhere SDL chooses. <c>--gpu
 /// &lt;name&gt;</c> names one driver and nothing else is tried.
 /// <para>Why Vulkan: SDL's Direct3D 12 driver (3.5.0 at a8591d9)

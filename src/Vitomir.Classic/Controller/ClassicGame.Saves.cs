@@ -46,6 +46,7 @@ unsafe sealed partial class ClassicGame
                 foreach (var (id, block) in mods.Saving()) game.Modules[id] = block;
             // What the player typed, when they typed something.
             if (!string.IsNullOrEmpty(description)) game.Header.Description = description;
+            if (DeveloperMode) game.Header.Developer = true;        // a save made with the developer's cheats at hand is marked (Q337)
             if (plain) SaveArchive.WritePlain(game, path);
             else SaveArchive.Write(game, path);
             Console.WriteLine($"save: {game.Header.Description} -> {path} ({game.World.Count} places, " +
@@ -56,7 +57,7 @@ unsafe sealed partial class ClassicGame
         }
         catch (Exception e)
         {
-            // **Said on the screen, not only in the console** (ours): a player who thinks
+            // **Said on the screen, not only in the console** (Vitomir's own): a player who thinks
             // the game saved when it did not is a play-through at risk. Nothing of the slot is
             // touched by a failed save (SaveArchive.Write), and the game goes on.
             Console.WriteLine($"save: could not write {path}: {e}");

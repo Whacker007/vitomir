@@ -8,7 +8,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The Storyteller's noises** (issue 8): Possess says `ui.nag`'s `STPOSSESS` and Create its `STCREATEOBJ`, as 1.1's
+/// The Storyteller's noises (issue 8): Possess says `ui.nag`'s `STPOSSESS` and Create its `STCREATEOBJ`, as 1.1's
 /// do; and the head, a mindless walker steered from the seat, says nothing as it goes (its motion set has no walk tags)
 /// and one scuff as it stops (its foley, `enemyHopper.nag`, has scuffs and no `stopmove`) — it said nothing at all before.
 /// </summary>

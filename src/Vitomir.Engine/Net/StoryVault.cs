@@ -6,11 +6,11 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Net;
 
 /// <summary>
-/// **The haven's vault on the host** (the script native `Vault`). Past the network
+/// The haven's vault on the host (the script native `Vault`). Past the network
 /// arm — a host hands a character that is not the control's to its player's machine (<see cref="Hand"/>) —
 /// the pane opens only when it is not up and the control is a player's character (type 7,
-/// <see cref="Ui.InventoryPane.VaultMayOpen"/>); then the game's own panes close, **the
-/// Storyteller's seat is left** (the multiplayer bar back, the target the one
+/// <see cref="Ui.InventoryPane.VaultMayOpen"/>); then the game's own panes close, <b>the
+/// Storyteller's seat is left</b> (the multiplayer bar back, the target the one
 /// steered) and only then is `ui/vaultPane.nui` loaded. So the Storyteller who reaches the vault
 /// with the host's own character steered finds himself out of the seat, the bar his player's; with the
 /// ghost steered (type 0) nothing opens and the seat stays. Vitomir opened the vault over the seat.
@@ -31,12 +31,12 @@ public static class StoryVault
     }
 
     /// <summary>
-    /// **The vault's network arm**, with the character the script named (`Vault(clickerGuid)`,
-    /// <paramref name="guid"/>): on a **player's machine** a script's call does nothing (mode 1 with no
-    /// message's flag — only the host's message opens it there, <see cref="Asked"/>). On the **host**, a character
+    /// The vault's network arm, with the character the script named (`Vault(clickerGuid)`,
+    /// <paramref name="guid"/>): on a <b>player's machine</b> a script's call does nothing (mode 1 with no
+    /// message's flag — only the host's message opens it there, <see cref="Asked"/>). On the <b>host</b>, a character
     /// that is not the control's is looked for among the slots' characters (the slot table's
     /// None, or slot 0 — the host's own — does nothing; another player's has
-    /// **message 0x47 sent to that player alone, reliably** (<see cref="Msg.Vault"/>),
+    /// <b>message 0x47 sent to that player alone, reliably</b> (<see cref="Msg.Vault"/>),
     /// and the host opens nothing. True when the arm has done with the call (the pane is not the host's to
     /// open); false when the pane is this machine's (<see cref="Open"/> follows) — single player, or the
     /// control is the character named.
@@ -55,7 +55,7 @@ public static class StoryVault
     }
 
     /// <summary>
-    /// **A player's machine told to open it** (message 0x47): the pane as <see cref="Open"/> has
+    /// A player's machine told to open it (message 0x47): the pane as <see cref="Open"/> has
     /// it — only when it is not up and the control is a player's character (type 7) — never in the seat (a player's
     /// machine has none). What is then moved in and out of the vault there is the host's to move: each gesture asks
     /// the host (message 0x16, <see cref="VaultMoves"/>).

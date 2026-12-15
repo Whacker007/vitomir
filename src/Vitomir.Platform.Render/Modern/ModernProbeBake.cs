@@ -1,39 +1,39 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Modern/ModernProbeBake.cs at b4185ef, reworked for the platform.
+// Adapted from the earlier build's modern renderer (its ModernProbeBake.cs), reworked for the platform; the only copy since 2.0 (the tools draw with it too).
 using System.Numerics;
 using System.Text.Json.Nodes;
 using Vitomir.Formats.L2;
 
 namespace Vitomir.Platform.Render.Modern;
 
-/// <summary>What the light probes are baked from: the level's triangles in metres, each one's albedo, the grid's box and the sun.</summary>
+/// <summary>What the light probes are baked from: the level's triangles in meters, each one's albedo, the grid's box and the sun.</summary>
 internal sealed class ModernProbeBakeInput
 {
-    /// <summary>Corners in metres, Z up.</summary>
+    /// <summary>Corners in meters, Z up.</summary>
     public required Vector3[] Positions { get; init; }
     public required int[] Indices { get; init; }
     /// <summary>Each triangle's albedo, linear RGB.</summary>
     public required Vector3[] Albedo { get; init; }
-    /// <summary>The box the grid covers, metres.</summary>
+    /// <summary>The box the grid covers, meters.</summary>
     public required Vector3 Min { get; init; }
     public required Vector3 Max { get; init; }
-    /// <summary>The distance between probes, metres (ours: 1.5).</summary>
+    /// <summary>The distance between probes, meters (Vitomir's own: 1.5).</summary>
     public float Spacing { get; init; } = ModernProbeBake.DefaultSpacing;
     /// <summary>The direction towards the sun the bounce is baked for.</summary>
     public required Vector3 ToSun { get; init; }
     /// <summary>Rays from each probe.</summary>
     public int Rays { get; init; } = ModernProbeBake.DefaultRays;
     public int Threads { get; init; } = 2;
-    /// <summary>Bounces followed: 1, or 2 (ours: the default) — the same rays again, each surface they meet lit by the first bounce's light there.</summary>
+    /// <summary>Bounces followed: 1, or 2 (Vitomir's own: the default) — the same rays again, each surface they meet lit by the first bounce's light there.</summary>
     public int Bounces { get; init; } = 2;
 }
 
 /// <summary>
-/// **Ours: the light probes' bake** (the chunk is
+/// Vitomir's own: the light probes' bake (the chunk is
 /// <see cref="L2ProbeGrid"/>). A grid of probes over a level's open air, 1.5 m apart, from just below its
 /// lowest ground to above its roofs; from each, <see cref="ModernProbeBakeInput.Rays"/> rays in fixed,
-/// evenly spread directions (a Fibonacci sphere: the same for every probe, so neighbours agree and the bake
+/// evenly spread directions (a Fibonacci sphere: the same for every probe, so neighbors agree and the bake
 /// is the same every time) against the level's triangles (<see cref="ModernBvh"/>), on every CPU asked for:
 /// <list type="bullet">
 /// <item>a ray that leaves the level sees sky: it adds to the probe's <b>sky visibility</b> (nine spherical
@@ -44,7 +44,7 @@ internal sealed class ModernProbeBakeInput
 /// radiance) — the <b>sky's bounce</b>; both as four RGB harmonics;</item>
 /// <item>a ray that hits a surface's back sees darkness; a probe whose rays hit backs half the time or more
 /// is inside a wall, a house or the ground. It is tried 0.7 m off along each axis (up first) and baked there
-/// if it is out; otherwise it is filled from its neighbours (their average, spreading outwards until none is
+/// if it is out; otherwise it is filled from its neighbors (their average, spreading outwards until none is
 /// left), so the renderer's blending between probes never reaches into black.</item>
 /// </list>
 /// A probe nearer than a fifth of the spacing to a surface is moved off it to there, so its light is not
@@ -52,9 +52,9 @@ internal sealed class ModernProbeBakeInput
 /// </summary>
 internal static class ModernProbeBake
 {
-    /// <summary>The probes' spacing in metres (ours: about two to a street's width, under a storey's height).</summary>
+    /// <summary>The probes' spacing in meters (Vitomir's own: about two to a street's width, under a floor's height).</summary>
     public const float DefaultSpacing = 1.5f;
-    /// <summary>Rays from each probe (ours).</summary>
+    /// <summary>Rays from each probe (Vitomir's own).</summary>
     public const int DefaultRays = 192;
     const float Far = 3000f, Offset = 0.01f;
 
@@ -239,7 +239,7 @@ internal static class ModernProbeBake
         };
     }
 
-    /// <summary>The irradiance on a surface facing <paramref name="n"/> at <paramref name="q"/> (metres) from four RGB coefficients a probe (bands 0 and 1, of radiance), trilinearly between the probes.</summary>
+    /// <summary>The irradiance on a surface facing <paramref name="n"/> at <paramref name="q"/> (meters) from four RGB coefficients a probe (bands 0 and 1, of radiance), trilinearly between the probes.</summary>
     static Vector3 Irradiance(float[] c, Vector3 origin, float sp, int nx, int ny, int nz, Vector3 q, Vector3 n)
     {
         var g = Vector3.Clamp((q - origin) / sp, Vector3.Zero, new Vector3(nx - 1, ny - 1, nz - 1));
@@ -261,7 +261,7 @@ internal static class ModernProbeBake
         return Vector3.Max(e, Vector3.Zero);
     }
 
-    /// <summary>Fills each probe inside something with its baked or filled neighbours' average, outwards a layer at a time, until every probe has a value.</summary>
+    /// <summary>Fills each probe inside something with its baked or filled neighbors' average, outwards a layer at a time, until every probe has a value.</summary>
     static void Fill(byte[] state, int nx, int ny, int nz, float[] vis, float[] sun, float[] sky)
     {
         var has = state.Select(b => b != 0).ToArray();
@@ -326,7 +326,7 @@ internal static class ModernProbeBake
 
     /// <summary>
     /// The direction towards the morning look's sun over Prague on the level's
-    /// <paramref name="date"/> (ours: its day, at its hour or the look's 10:00; null: day 135, mid-May)
+    /// <paramref name="date"/> (Vitomir's own: its day, at its hour or the look's 10:00; null: day 135, mid-May)
     /// by the level's compass (<paramref name="northYaw"/>: <see cref="L2North"/>; +X without one):
     /// what a cell level is seen in unless asked otherwise.
     /// </summary>
@@ -339,20 +339,38 @@ internal static class ModernProbeBake
     }
 
     /// <summary>
-    /// The cook's step (ours; <c>vitomir --cook-l2</c>, after the cells and the skyline): the level's triangles
+    /// The cook's step (Vitomir's own; <c>vitomir --cook-l2</c>, after the cells and the skyline): the level's triangles
     /// from its glTF — all but foliage, blended and passable materials, which light passes — each with its
-    /// material's albedo (the base colour map's mean, in linear light, times the factor and the triangle's
-    /// vertex colour), over the layout's <c>extent</c> box and 6 m round it (or the whole scene); baked for the
+    /// material's albedo (the base color map's mean, in linear light, times the factor and the triangle's
+    /// vertex color), over the layout's <c>extent</c> box and 6 m round it (or the whole scene); baked for the
     /// morning look's sun on the level's date — <paramref name="date"/>, else the package's own (
     /// the sun of late August is not May's) — by the level's compass — <paramref name="north"/>, else the
     /// package's own — and written to the package's <see cref="L2ProbeGrid.FileName"/>,
     /// named in the manifest's extras, with the date and the compass it was baked for as the manifest's
     /// <c>date</c> and <c>north</c>.
     /// </summary>
+    /// <param name="drawn">
+    /// Whether a primitive (by its name, <c>&lt;mesh&gt;#&lt;index&gt;</c>) is drawn: one that is not, a mesh the layout keeps for collision and
+    /// navigation only, casts no shade on the probes, as it is never seen (null: every primitive is drawn).
+    /// </param>
     public static L2ProbeGrid? Cook(GltfScene scene, Func<int, bool> skipMaterial, JsonNode? layout, string package, int threads, Action<string> log,
-                                    L2Date? date = null, L2North? north = null)
+                                    L2Date? date = null, L2North? north = null, Func<string, bool>? drawn = null)
     {
         var watch = System.Diagnostics.Stopwatch.StartNew();
+        var (positionArray, indexArray, albedoArray) = Triangles(scene, skipMaterial, drawn);
+        var positions = new List<Vector3>(positionArray);
+        var indices = new List<int>(indexArray);
+        var albedo = new List<Vector3>(albedoArray);
+        if (indices.Count == 0) return null;
+        return Bake(positions, indices, albedo, layout, package, threads, log, date, north, watch);
+    }
+
+    /// <summary>
+    /// The level's triangles the probes are baked against, in meters, each with its albedo: every primitive but foliage, glass
+    /// (blended or transmissive), the materials <paramref name="skipMaterial"/> lets light through, and those not <paramref name="drawn"/>.
+    /// </summary>
+    public static (Vector3[] Positions, int[] Indices, Vector3[] Albedo) Triangles(GltfScene scene, Func<int, bool> skipMaterial, Func<string, bool>? drawn = null)
+    {
         var matAlbedo = scene.Materials.Select((m, i) => MaterialAlbedo(scene, m)).ToArray();
         var positions = new List<Vector3>();
         var indices = new List<int>();
@@ -361,8 +379,9 @@ internal static class ModernProbeBake
         foreach (var p in scene.Primitives)
         {
             var m = p.Material >= 0 && p.Material < scene.Materials.Count ? scene.Materials[p.Material] : null;
-            if (m is not null && (m.Foliage || m.AlphaMode == GltfAlphaMode.Blend)) continue;
+            if (m is not null && (m.Foliage || m.SeenThrough)) continue;
             if (p.Material >= 0 && skipMaterial(p.Material)) continue;
+            if (drawn is not null && !drawn(p.Name)) continue;
             var a = p.Material >= 0 && p.Material < matAlbedo.Length ? matAlbedo[p.Material] : new Vector3(0.3f);
             int b = positions.Count;
             foreach (var v in p.Vertices) positions.Add(v.Position / scale);
@@ -374,7 +393,12 @@ internal static class ModernProbeBake
                 albedo.Add(Vector3.Clamp(a * vc, Vector3.Zero, new Vector3(0.95f)));
             }
         }
-        if (indices.Count == 0) return null;
+        return ([.. positions], [.. indices], [.. albedo]);
+    }
+
+    static L2ProbeGrid Bake(List<Vector3> positions, List<int> indices, List<Vector3> albedo, JsonNode? layout, string package, int threads,
+                            Action<string> log, L2Date? date, L2North? north, System.Diagnostics.Stopwatch watch)
+    {
 
         // The grid's box: the layout's extent and 6 m round it, else everything; from just below the ground to a little above the roofs.
         var lo = new Vector3(float.MaxValue); var hi = new Vector3(float.MinValue);
@@ -413,7 +437,7 @@ internal static class ModernProbeBake
 
     static Vector3 Colour(uint rgba) => new((rgba & 0xff) / 255f, ((rgba >> 8) & 0xff) / 255f, ((rgba >> 16) & 0xff) / 255f);
 
-    /// <summary>A material's mean albedo: its base colour map's mean in linear light (every few texels), times its factor.</summary>
+    /// <summary>A material's mean albedo: its base color map's mean in linear light (every few texels), times its factor.</summary>
     public static Vector3 MaterialAlbedo(GltfScene scene, GltfMaterial m)
     {
         var f = new Vector3(m.BaseColorFactor.X, m.BaseColorFactor.Y, m.BaseColorFactor.Z);
@@ -427,7 +451,7 @@ internal static class ModernProbeBake
         return img.Mean is { } mean ? mean * f : f;
     }
 
-    /// <summary>An RGBA8 sRGB image's mean colour in linear light, over every few texels (65,536 of them at most).</summary>
+    /// <summary>An RGBA8 sRGB image's mean color in linear light, over every few texels (65,536 of them at most).</summary>
     public static Vector3 MeanLinear(byte[] rgba, int width, int height)
     {
         int pixels = Math.Min(width * height, rgba.Length / 4);

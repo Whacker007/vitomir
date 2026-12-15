@@ -6,13 +6,13 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Rpg;
 
 /// <summary>
-/// **A player character talks with open hands** — which a conversation
+/// A player character talks with open hands — which a conversation
 /// calls for each player-type speaker as it begins (beside putting the weapon and the
 /// shield away) and again as it ends, unless the conversation's flags say otherwise
 /// (<see cref="ConversationFlag.NoWeaponsAway"/>, <see cref="ConversationFlag.NoRestoreWeapons"/>).
 ///
-/// The hands are a model of their own, loaded into **sub-model slot 3**: the character's model
-/// name, the armour it wears if any, and <c>F</c> — `christof_F`, `Christof_plate_F`,
+/// The hands are a model of their own, loaded into <b>sub-model slot 3</b>: the character's model
+/// name, the armor it wears if any, and <c>F</c> — `christof_F`, `Christof_plate_F`,
 /// `serena_leather_F` (the specific-model name with the suffix; 50 such models ship). While they are
 /// on, the fists are hidden (<see cref="NamedShapes.Fists"/>) and
 /// <see cref="Actor.Flag2.UsingHands"/> is set; taking them off empties the slot and shows the
@@ -31,7 +31,7 @@ public static class TalkingHands
     /// <summary>
     /// The hands on. Nothing for a character whose hands are already on or that has no model
     /// instance; otherwise load the hands, and only if they load, hide the fists and set the bit.
-    /// Answers whether they went on.
+    /// Returns whether they went on.
     /// </summary>
     public static bool On(WorldThing thing)
     {
@@ -62,7 +62,7 @@ public static class TalkingHands
     }
 
     /// <summary>
-    /// The hands' model name: the body's model, `_` and the worn armour's
+    /// The hands' model name: the body's model, `_` and the worn armor's
     /// <c>ARMOR_MODEL</c> when it has one, `_F` — cut at 32 like every name built there.
     /// </summary>
     public static string Name(WorldThing thing, Actor actor) =>

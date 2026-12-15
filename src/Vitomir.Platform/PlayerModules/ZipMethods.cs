@@ -6,24 +6,24 @@ using SharpCompress.Common;
 namespace Vitomir.Platform.PlayerModules;
 
 /// <summary>
-/// **Any zip a modder makes, made readable at import** (issue 9). A <c>.nob</c> is a zip, and the game reads it with .NET's
-/// reader, which takes three of the zip format's compression methods: stored (1.1's own archives), Deflate (what every zip tool
-/// writes by default) and Deflate64. A zip tool can choose others — 7-Zip's LZMA, BZip2 and PPMd, Info-ZIP's and WinZip's BZip2 —
-/// and such a zip is as valid as any; the importer reads it once (SharpCompress) and writes it again with every file stored, as
-/// 1.1's are, so the game reads it as fast as its own and 1.1 can read it too. A password-protected zip is refused: the game has
-/// no password to give. Archives that are not zips (7z, RAR) are refused before this, by name
-/// (<see cref="PlayerModuleImport.NotAZip"/>): they are poor at the game's work, many small reads in no set order, since a
-/// "solid" 7z or RAR keeps its files in one compressed stream that must be unpacked from its start to reach any of them.
+/// Makes any zip a modder makes readable at import. A <c>.nob</c> is a zip, and the game reads it with .NET's reader, which accepts
+/// three of the zip format's compression methods: stored (1.1's own archives), Deflate (what every zip tool writes by default) and
+/// Deflate64. A zip tool can choose others (7-Zip's LZMA, BZip2 and PPMd, Info-ZIP's and WinZip's BZip2), and such a zip is as valid as
+/// any; the importer reads it once (through SharpCompress) and writes it again with every file stored, as 1.1's are, so that the game
+/// reads it as fast as its own and 1.1 can read it too. A password-protected zip is refused: the game has no password to give.
+/// Archives that aren't zips (7z, RAR) are refused before this, by name (<see cref="PlayerModuleImport.NotAZip"/>): they are poor at
+/// the game's work, many small reads in no set order, since a "solid" 7z or RAR keeps its files in one compressed stream that must be
+/// unpacked from its start to reach any of them. [issue 9]
 /// </summary>
 public static class ZipMethods
 {
-    /// <summary>What a zip is, for the game's reader: its first method the reader does not take (null when it takes them all), and whether any file is locked.</summary>
+    /// <summary>What a zip is, for the game's reader: its first method that the reader doesn't accept (null when it accepts them all), and whether any file is locked.</summary>
     public readonly record struct Look(string? Foreign, bool Locked);
 
-    /// <summary>Whether .NET's reader takes a method: stored, Deflate, Deflate64.</summary>
+    /// <summary>Returns whether .NET's reader accepts a method: stored, Deflate or Deflate64.</summary>
     public static bool Readable(CompressionType method) => method is CompressionType.None or CompressionType.Deflate or CompressionType.Deflate64;
 
-    /// <summary>The zip at <paramref name="path"/>, method by method. Throws as SharpCompress does when it is not a zip.</summary>
+    /// <summary>Examines the zip at <paramref name="path"/>, method by method. Throws as SharpCompress does when it isn't a zip.</summary>
     public static Look Of(string path)
     {
         using var zip = SharpCompress.Archives.Zip.ZipArchive.Open(path);
@@ -38,7 +38,7 @@ public static class ZipMethods
         return new(foreign, locked);
     }
 
-    /// <summary>The zip at <paramref name="from"/> written again at <paramref name="to"/>, its files (and folders) in their order, every one stored.</summary>
+    /// <summary>Writes the zip at <paramref name="from"/> again at <paramref name="to"/>, with its files (and folders) in their order, every one stored.</summary>
     public static void Rewrite(string from, string to)
     {
         using var source = SharpCompress.Archives.Zip.ZipArchive.Open(from);
@@ -55,7 +55,7 @@ public static class ZipMethods
         }
     }
 
-    /// <summary>A method's name as zip tools show it.</summary>
+    /// <summary>Returns a method's name as zip tools show it.</summary>
     public static string Name(CompressionType method) => method switch
     {
         CompressionType.LZMA => "LZMA",

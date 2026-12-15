@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The replay harness's proof: ours entirely — 1.1 has no such thing.
+// The replay harness's proof: Vitomir's entirely — 1.1 has no such thing.
 using System.Globalization;
 using System.Numerics;
 using System.Reflection;
@@ -11,7 +11,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Diagnostics;
 
 /// <summary>
-/// **The simulation at the end of one frame, as the replay harness compares it** (ours;
+/// The simulation at the end of one frame, as the replay harness compares it (Vitomir's own;
 /// <c>--record</c>, <c>--replay</c> and <c>--replay-check</c>). The frame's own fields (<see cref="Header"/>): the game clock, the
 /// next GUID the place will hand out, how far each of the launch's random streams has gone (<see cref="Chance"/>:
 /// its draws, the shared generator's state, a hash of <see cref="Random"/>'s own), a hash of the story flags
@@ -51,7 +51,7 @@ public readonly record struct Divergence(int Frame, string What, string Field, s
 public static class SimDigest
 {
     /// <summary>
-    /// The format's version. **2** added to a thing's row what a save keeps of it and the
+    /// The format's version. <b>2</b> added to a thing's row what a save keeps of it and the
     /// row did not: <c>body</c> (a hash of any thing's sector, render and physics flags, model, way of moving,
     /// velocity and spin, state, material frame, expiry and collision word, and a lying item's flags and
     /// amount), <c>actor</c> (its two flag words, team and stance), <c>stats</c> (a hash of every stat
@@ -60,7 +60,7 @@ public static class SimDigest
     /// <c>arts</c> (its disciplines) and, for any thing, <c>fx</c> (how many effects are on it and a hash of
     /// them). Until then a change that moved only a stat, the blood pool or an effect went unseen until it
     /// changed what somebody did. A version 1 digest is still read: its rows are compared field for field
-    /// and the fields it never had (<see cref="Since2"/>) are left out. **3** added the menus' trail: an
+    /// and the fields it never had (<see cref="Since2"/>) are left out. <b>3</b> added the menus' trail: an
     /// <c>m</c> line for each step through the menus (a screen shown or put away, a button clicked, a box ticked, a
     /// row picked, a bar stepped; <see cref="MenuTrail"/>), so a recording of the menus alone is checked too. A
     /// digest before 3 has none, and its replay's trail is not compared.
@@ -363,7 +363,7 @@ public sealed class DigestWriter : IDisposable
 }
 
 /// <summary>
-/// **The menus' trail** (ours, digest version 3): every step a run takes through the menus, as the front end
+/// The menus' trail (Vitomir's own, digest version 3): every step a run takes through the menus, as the front end
 /// reports it (<c>FrontEnd.Trail</c>) — a screen shown or put away, a button clicked, a box ticked, a row picked, a bar
 /// stepped — at the tape's frame. A replay's steps are compared with the recording's one by one, so a tape of the menus
 /// alone is checked (earlier, it compared nothing), and a click that lands on another button than it did is found at
@@ -470,7 +470,7 @@ public sealed class DigestReader : IDisposable
 }
 
 /// <summary>
-/// The check a <c>--replay-check</c> makes as it goes (ours): each replayed frame against the recorded
+/// The check a <c>--replay-check</c> makes as it goes (Vitomir's own): each replayed frame against the recorded
 /// digest's frame of the same number, until the first that differs (<see cref="First"/>), which is kept
 /// and not looked past — what follows a divergence is its consequence.
 /// </summary>
@@ -488,7 +488,7 @@ public sealed class DigestChecker : IDisposable
     /// <summary>Whether the recorded digest has frames the replay has not reached.</summary>
     public bool RecordedLeft => ahead is not null;
 
-    /// <summary>Compares one replayed frame; answers the divergence the first time there is one.</summary>
+    /// <summary>Compares one replayed frame; returns the divergence the first time there is one.</summary>
     public Divergence? Check(DigestFrame replayed)
     {
         if (First is not null) return First;

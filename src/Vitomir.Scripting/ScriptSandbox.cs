@@ -58,7 +58,7 @@ public static class ScriptSandbox
     };
 
     /// <summary>
-    /// **The constructors that name a file**, each made one of the host's (<c>VitomirFile</c> and the rest, which hand the path to
+    /// The constructors that name a file, each made one of the host's (<c>VitomirFile</c> and the rest, which hand the path to
     /// <c>VitomirFiles</c>): the owner and its descriptors. A constructor of one of these classes that is not listed is refused (it is
     /// none the redirection knows), as is a class of a script that extends one.
     /// </summary>
@@ -104,7 +104,7 @@ public static class ScriptSandbox
     }
 
     /// <summary>
-    /// **What a player module's script class reaches that a script may not**, each a line naming the class, what it names and what
+    /// What a player module's script class reaches that a script may not, each a line naming the class, what it names and what
     /// that is (the network, threads, reflection, starting programs, files outside its folders, …); empty when it may run. Read from
     /// its constant pool: every class it names, every member it calls or reads, and the class it extends.
     /// </summary>
@@ -139,7 +139,7 @@ public static class ScriptSandbox
     }
 
     /// <summary>
-    /// **A checked class's files made its module's**: each <c>new</c> of a class in <see cref="Redirected"/> becomes a <c>new</c> of the
+    /// A checked class's files made its module's: each <c>new</c> of a class in <see cref="Redirected"/> becomes a <c>new</c> of the
     /// host's own subclass, and each call of that class's constructor the subclass's constructor of the same descriptor (which hands
     /// the path to <c>VitomirFiles</c> before the real one opens it). Only two-byte operands change, so the code keeps its length, its
     /// branches and its stack maps (the object made is of a subclass, assignable wherever the original was). Returns how many

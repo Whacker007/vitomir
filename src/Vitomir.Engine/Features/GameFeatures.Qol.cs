@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The quality-of-life switches' declarations (ours): things 1.1 never had.
+// The quality-of-life switches' declarations (Vitomir's own): things 1.1 never had.
 namespace Vitomir.Engine.Features;
 
 public static partial class GameFeatures
@@ -56,7 +56,7 @@ public static partial class GameFeatures
             Title = "Keys",
             Default = true, Takes = [Points.Bindings], Changes = [Data.KeyMap], Whose = FeatureWhose.Machine,
         },
-        // Program.Run's system-keys block (SDL_HINT_ALLOW_ALT_TAB_WHILE_GRABBED): ours, 1.1 has nothing like it.
+        // Program.Run's system-keys block (SDL_HINT_ALLOW_ALT_TAB_WHILE_GRABBED): Vitomir's own, 1.1 has nothing like it.
         new(FeatureKind.Qol, "alttab", "Alt+Tab leaves the game even while it holds the keyboard")
         {
             Title = "Alt+Tab",
@@ -80,12 +80,12 @@ public static partial class GameFeatures
         // volume's setter is never called). On, the Sound slider's level.
         new(FeatureKind.Qol, "filmvolume", "films follow the Sound slider; 1.1 plays them at full volume")
         {
-            Title = "Film Volume",
+            Title = "Movie Volume",
             Default = true, Takes = [Points.FilmFlags], Changes = [Data.FilmVolume], Whose = FeatureWhose.Machine,
         },
-        // SwivelHold.SetAside (CentreLook): the swivel lock and its centred look are ours; anything that took the game
+        // SwivelHold.SetAside (CentreLook): the swivel lock and its centered look are Vitomir's own; anything that took the game
         // camera ended the lock. On, it is set aside and comes back on once the game camera is back with nothing open
-        // (Whacker007, 2026-11-22 for panes and menus; 2026-11-30 for conversations, cutscenes, level changes and loads).
+        // (for panes and menus, and since 1.0.1 for conversations, cutscenes, level changes and loads).
         // The player's own controls: each machine's.
         new(FeatureKind.Qol, "relock", "the swivel lock comes back on after whatever interrupted it: a menu, a pane, a conversation, a cutscene, a level's change or a load")
         {
@@ -96,7 +96,7 @@ public static partial class GameFeatures
         // (Escape or Space skips each). On, they are not played. A film and nothing else: each machine's own.
         new(FeatureKind.Qol, "skipopening", "the logo and the trailer are not played before the title screen")
         {
-            Title = "Skip Opening Films",
+            Title = "Skip Opening Movies",
             Takes = [Points.OpeningFilms], Changes = [Data.OpeningFilms], Whose = FeatureWhose.Machine,
         },
         // FilmScreen.Start (and the new game's film, ClassicFrontEnd): a story film ends at once, its script told
@@ -104,7 +104,7 @@ public static partial class GameFeatures
         // `-nocutscenes`. Single player only: in a network game the story's films are as they always were.
         new(FeatureKind.Qol, "skipstoryfilms", "the story's films are skipped (a new game's opening one too), as if Escape were pressed at once; single player only")
         {
-            Title = "Skip Story Films",
+            Title = "Skip Story Movies",
             Takes = [Points.StoryFilmStart], Changes = [Data.StoryFilmShown], Whose = FeatureWhose.Machine,
         },
         // DropCell.Of: 1.1 rounds the drawn top-left to a cell by truncating (half a cell),
@@ -117,9 +117,9 @@ public static partial class GameFeatures
         },
         // SwingRepeat.Ask: 1.1 means a held Shift+click to keep swinging the second attack, but tests VK_LSHIFT and
         // VK_RSHIFT against an array indexed by scan code (the Mute and Calculator keys), so the second attack comes
-        // once and the first after it. On, a held Shift goes on asking for the second. A QoL by Whacker007's word
-        // (2026-11-20: *"They shouldn't change the gameplay so I don't think modded should be part of those"*): the
-        // player could ask for the second attack with each click in 1.1, or hold the middle button.
+        // once and the first after it. On, a held Shift goes on asking for the second. A quality of life setting,
+        // not a Fix: it does not change the gameplay, so it does not make a game modded. The player could ask for the second
+        // attack with each click in 1.1, or hold the middle button.
         new(FeatureKind.Qol, "heldshift", "holding Shift with the button keeps swinging the second attack (1.1 swings it once, then the first)")
         {
             Title = "Held Shift",
@@ -127,16 +127,16 @@ public static partial class GameFeatures
         },
         // Player.Advance: a creature made at run time (a feeder rat out of a barrel) has no ground under it, a script's
         // walk for it is one straight leg with no route, and 1.1 walks the whole leg through walls even once it has
-        // landed on the floor. On, it looks for a route by the walk map the moment it finds its feet. A QoL by
-        // Whacker007's word (2026-11-20), as heldshift.
+        // landed on the floor. On, it looks for a route by the walk map the moment it finds its feet. A quality of life
+        // setting, as heldshift.
         new(FeatureKind.Qol, "spawnwalls", "a creature made during play (a feeder rat out of a barrel) keeps to the walk map once it finds the floor (1.1 runs on straight, through walls)")
         {
             Title = "Spawn Walls",
             Default = true, Takes = [Points.FoundFeet], Changes = [Data.Position],
         },
         // Location.ReorderParty: 1.1's roster keeps the members in the order they joined and nothing changes it. On, a
-        // companion's portrait dragged along the bar swaps or goes in between; the leader stays first. A QoL by
-        // Whacker007's word (2026-11-20), as heldshift.
+        // companion's portrait dragged along the bar swaps or goes in between; the leader stays first. A quality of
+        // life setting, as heldshift.
         new(FeatureKind.Qol, "partyorder", "a companion's portrait dragged along the bar puts the party in a new order (1.1 keeps the order they joined in)")
         {
             Title = "Party Order",

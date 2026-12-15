@@ -7,9 +7,9 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Two things a network game does not do** (a review of the docs found them): the wound penalties are
+/// Two things a network game does not do (a review of the docs found them): the wound penalties are
 /// laid only on player things (type 7 or 0), so an actor on a
-/// host keeps its full stride and strength however hurt; and **a player's machine tests no region** (the region
+/// host keeps its full stride and strength however hurt; and <b>a player's machine tests no region</b> (the region
 /// test skips a network client), so nobody there is heard entering or leaving one — the host's regions and
 /// scripts are the game's. Single player is unchanged in both.
 /// </summary>

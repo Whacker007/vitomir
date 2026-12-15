@@ -13,7 +13,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Ui;
 
 /// <summary>
-/// **The commands of 1.1's console** (its cheat table, filled at
+/// The commands of 1.1's console (its cheat table, filled at
 /// start-up and run by the console's line). A handler is given the rest of the line after the command word — 1.1 hands it
 /// the remainder as one string (<c>strtok(NULL, "\r\n")</c>) and each parses it for
 /// itself, mostly with <c>sscanf</c> — and what it prints goes to the status bar's message box.
@@ -67,14 +67,19 @@ public static class ConsoleCommands
         /// <summary>A file to write a report to (`totals`, `enemycount`); null writes none.</summary>
         public Func<string, TextWriter?>? Report { get; init; }
         /// <summary>
-        /// The game's log window (`logwindow`, ours): true opens it, false closes it, null toggles; answers the line the
+        /// The game's log window (`logwindow`, Vitomir's own): true opens it, false closes it, null toggles; returns the line the
         /// host's log gets. Null where the host has none.
         /// </summary>
         public Func<bool?, string?>? LogWindow { get; init; }
+        /// <summary>
+        /// A note pin (`note`, Vitomir's own): the typed line kept with a picture and where it was taken, in developer mode; returns what
+        /// the console says. Null where the host has none.
+        /// </summary>
+        public Func<string, string?>? Note { get; init; }
     }
 
     /// <summary>
-    /// **`logwindow [on|off]`** (ours): bare, the game's log window
+    /// `logwindow [on|off]` (Vitomir's own): bare, the game's log window
     /// toggled; <c>on</c> (or 1) opens it, <c>off</c> (or 0) closes it; anything else says how it is used. The answer is the line the
     /// host's log gets (<c>log window: opened (...)</c>, <c>log window: closed</c>, or why not); with no host behind it, that there
     /// is none.
@@ -94,11 +99,11 @@ public static class ConsoleCommands
         return logWindow?.Invoke(on) ?? "log window: not here (this game has no log window; the log has the lines)";
     }
 
-    /// <summary>What 1.1's commands that Vitomir has no knob for answer, so a real one is never taken for a typo.</summary>
+    /// <summary>Returns what 1.1's commands that Vitomir has no knob for answer, so a real one is never taken for a typo.</summary>
     /// <summary>
     /// `ping` (message 0x52 to the host and back): on a player's machine
     /// *"Ping reply: %d msec"*, the time since it was sent; on the host, or in single player, nothing
-    /// (it sends only from a client). **Ours**: the reply is the transport's own measure of the
+    /// (it sends only from a client). <b>Vitomir's own</b>: the reply is the transport's own measure of the
     /// round trip, kept as every reliable message is answered, rather than one timed message.
     /// </summary>
     public static string? PingReply(float? roundTripMs) => roundTripMs is { } ms ? $"Ping reply: {(int)ms} msec" : null;
@@ -204,7 +209,7 @@ public static class ConsoleCommands
 
         // `shadow [mode detail height full far]`: bare, the live settings; else
         // `sscanf("%d %f %f %f %f")` — a mode past 5 refused, the rest written as given (a value not
-        // given keeps what it was: ours; 1.1 writes whatever its stack held).
+        // given keeps what it was: Vitomir's own; 1.1 writes whatever its stack held).
         c["shadow"] = a =>
         {
             var now = World.ShadowConsole.Live();
@@ -243,12 +248,12 @@ public static class ConsoleCommands
 
         // `timescale f`: the game clock's rate, 0 or less set to 0 — which steps a millisecond a frame (FrameStep.Scaled).
         c["timescale"] = a => Float(a) is { } f && Here() is not null ? Say(() => TimeScale = f <= 0f ? 0f : f, null) : null;
-        // `pause` / `resume`: the game clock. Which timeline 1.1's stop is not read; ours is the game pause.
+        // `pause` / `resume`: the game clock. Which timeline 1.1's stop is not read; Vitomir's is the game pause.
         c["pause"] = _ => { if (game.Menus is { } m) m.Paused = true; return null; };
         c["resume"] = _ => { if (game.Menus is { } m) m.Paused = false; return null; };
 
         // `fog mode r g b start end`: the renderer's fog, as a scene sets it — the same
-        // call the level start makes with the scene's fog, whose colour is 0..255 (it packs it into bytes).
+        // call the level start makes with the scene's fog, whose color is 0..255 (it packs it into bytes).
         c["fog"] = a =>
         {
             if (a.Length < 6 || game.Fog is not { } set) return null;
@@ -278,7 +283,7 @@ public static class ConsoleCommands
             return on ? "Sky rendering enabled" : "Sky rendering disabled.";
         };
         // `gamma [g]`: the brightness — **1 when no number is given**. Held to the
-        // Display screen's 0.5..2 (ours: 1.1 hands the ramp whatever it is given).
+        // Display screen's 0.5..2 (Vitomir's own: 1.1 hands the ramp whatever it is given).
         c["gamma"] = a =>
         {
             float g = a.Length == 0 ? 1f : Float(a) ?? 0f;
@@ -681,7 +686,7 @@ public static class ConsoleCommands
         c["pack"] = _ => { if (Player()?.Actor is { } me) Stow.Repack(me); return null; };
         // `autoswitchtest`: the first weapon in the player's own things (in their
         // order) that is not the one in hand, put in the weapon hand (the wear
-        // with slot 8) — the one in hand coming off as the equip takes it (ours: 1.1 stows it first,
+        // with slot 8) — the one in hand coming off as the equip takes it (Vitomir's own: 1.1 stows it first,
         // the stow). Nothing is said when there is no other weapon.
         c["autoswitchtest"] = _ =>
         {
@@ -771,8 +776,11 @@ public static class ConsoleCommands
         c["stcmd"] = c["stcmd2"] = _ => null;            // A Storyteller's script command
         c["aura"] = _ => null;                           // A network player's aura line
         c["ping"] = _ => PingReply(game.Ping?.Invoke());   // A network client only
-        // `logwindow [on|off]` (ours): the game's log window, a viewer of its own (LogWindowCommand).
+        // `logwindow [on|off]` (Vitomir's own): the game's log window, a viewer of its own (LogWindowCommand).
         c["logwindow"] = a => LogWindowCommand(a, game.LogWindow);
+        // `note <text>` (Vitomir's own): a note pin, the line kept with a picture and where it was taken (developer mode).
+        c["note"] = a => a.Length == 0 ? "note: the note after the word (a picture and where it was taken go with it, in developer mode)"
+                       : game.Note?.Invoke(string.Join(' ', a)) ?? "note: in developer mode only";
         c["rename"] = c["humanity"] = _ => null;         // A network host with Storyteller moderation
         // `emit [particle]`: a thing of the `testemitter` template made where the player
         // stands. A particle name is **written into the template itself** (the tag 0x77 string,

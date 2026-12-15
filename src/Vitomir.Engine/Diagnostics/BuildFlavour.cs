@@ -1,10 +1,10 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Which build of Vitomir this is (ours), and so where the player's saves, settings and logs are kept.
+// Which build of Vitomir this is (Vitomir's own), and so where the player's saves, settings and logs are kept.
 namespace Vitomir.Engine.Diagnostics;
 
 /// <summary>
-/// The build's identity (ours; nothing of 1.1): where the player's data — the saves, <c>vitomir.ini</c>, the
+/// The build's identity (Vitomir's own; nothing of 1.1): where the player's data — the saves, <c>vitomir.ini</c>, the
 /// logs and the screenshots — is kept, <c>%LOCALAPPDATA%\Vitomir</c> (<see cref="UserFolderName"/>), and the
 /// environment variable a run that must stay apart from the player's own data names its folder with instead
 /// (<see cref="UserDataVariable"/>: a test, a second copy kept apart). <see cref="Diag.UserDataFolder"/> reads both.

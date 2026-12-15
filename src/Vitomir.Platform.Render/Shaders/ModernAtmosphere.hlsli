@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Shaders/ModernAtmosphere.hlsli at b4185ef, reworked for the platform.
+// Taken from the earlier build's modern renderer (its ModernAtmosphere.hlsli at b4185ef), reworked for the platform; the one copy since 2.0 (the tools draw with it).
 // Reading the physically based atmosphere's tables (ours; ModernAtmosphere.cs makes them on the CPU, after Hillaire 2020): the sky's view, and the aerial
 // perspective's in-scattered light and transmittance by direction and distance. A shader that includes this
 // declares SkyViewTex, ApInTex and ApTrTex (with their samplers) and defines MODERN_ATMOSPHERE before

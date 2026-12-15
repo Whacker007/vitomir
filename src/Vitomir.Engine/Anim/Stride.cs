@@ -9,7 +9,7 @@ namespace Vitomir.Engine.Anim;
 /// How much ground one turn of a locomotion cycle is *drawn* as covering — measured from the
 /// animation itself, because the game never wrote it down.
 ///
-/// **This is ours.** The original has no such measurement and does not want one: it plays every
+/// <b>This is Vitomir's own.</b> The original has no such measurement and does not want one: it plays every
 /// cycle at a flat 30 frames a second (<see cref="ThingAnimation.Rate"/>) whatever the character's
 /// speed, which is why a `civ05YoungLady` walking at 70 units a second appears to skate. The flag
 /// that was meant to tie the two together, `movespeed`, is parsed and never read.

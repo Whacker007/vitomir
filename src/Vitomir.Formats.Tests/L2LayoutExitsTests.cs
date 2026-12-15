@@ -6,7 +6,7 @@ using Vitomir.Formats.L2;
 namespace Vitomir.Formats.Tests;
 
 /// <summary>
-/// A cell level's exits and entrances from its generator's layout (ours; <see cref="L2LayoutExits"/>,
+/// A cell level's exits and entrances from its generator's layout (Vitomir's own; <see cref="L2LayoutExits"/>,
 /// exits and entrances): the chronicle's exits keep their numbers, a gate gets a volume
 /// to walk into and a door does not, every <c>playerstartNN</c> is a start of entrance NN, and an area learns
 /// from the layout's interiors which exit it is behind and which place it stands for. The layout here is made

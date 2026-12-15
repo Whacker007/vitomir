@@ -7,7 +7,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The sector a thing is in**, found as `simThing::SetPosition` finds it:
+/// The sector a thing is in, found as `simThing::SetPosition` finds it:
 /// The sector search on the thing's own position — its feet — from the sector it was in. It decides which
 /// lights a thing is lit from (the picker starts with its own sector's), and until then
 /// Vitomir's walker took the sector of a point 16 units up. In the monastery's corridors the sectors

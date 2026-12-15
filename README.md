@@ -8,7 +8,7 @@ is a real Slavic given name, fitting a story set in Prague and Vienna.
 1.1, from GOG or Steam), which its Setup imports into your user folder once. Your copy is only read, never changed.
 
 The Vitomir platform and all of its original content are copyright © 2026 Whacker007, under the Vitomir Licence: free
-for any noncommercial purpose, never to be sold (see [Licence](#licence)). You are responsible for owning and installing
+for any noncommercial purpose, never to be sold (see [License](#license)). You are responsible for owning and installing
 a legitimate copy of the original game for Vitomir to read.
 
 *Vampire: The Masquerade*, *Vampire: The Masquerade – Redemption*, *White Wolf*, *World of Darkness* and all related
@@ -70,12 +70,15 @@ Roan 'Red' DeSeer\
 Lillian Harper\
 Goat
 
+A shout-out to the folks who have been busy reporting bugs on [GitHub](https://github.com/Whacker007/vitomir/issues). I can't fix
+what I don't know about. Thanks to all of you, and keep the reports coming.
+
 (Also in `CREDITS.md`.)
 
-## Licence
+## License
 
 Copyright © 2026 Whacker007. Vitomir is under **the Vitomir Licence 1.0** (`LICENSE`). In plain words (the
-licence itself is what counts):
+license itself is what counts):
 
 - **Free, and staying free.** Anyone who owns the original game may use Vitomir, change it and share their changes, at
   no cost, for any noncommercial purpose.
@@ -89,19 +92,19 @@ licence itself is what counts):
   Someone else's mod stays theirs when it is turned into a module or changed: ask its author before sharing it.
 - **Never the game's files.** Nothing of the original game (its archives, levels, models, textures, sounds, music,
   movies, scripts, or files converted from them) may be shared with Vitomir or with anything made from it, and nothing
-  made from it may help anyone get the game other than by buying it. Doing so ends your licence. This is the rule that
+  made from it may help anyone get the game other than by buying it. Doing so ends your license. This is the rule that
   protects everyone's work, so please keep it.
 - **The name is Vitomir's.** A changed version needs its own name; it may say that it runs on Vitomir.
 
-**Why this licence.** Vitomir is a fan-made project, and a love letter to the original game that so many of us
+**Why this license.** Vitomir is a fan-made project, and a love letter to the original game that so many of us
 remember and played for hours and hours. It is free to people who own the game, and it should always stay so. An
-open-source licence would have let anyone upload it elsewhere or sell it, as long as they passed the code along; a
+open-source license would have let anyone upload it elsewhere or sell it, as long as they passed the code along; a
 closed one would have kept people from learning from it and building on it. This one sits between: the code is public,
 and anyone may study it, change it and build on it, but nobody may sell it, scatter copies of it across other sites, or
-use it to spread the game's own files. It is adapted from a standard noncommercial licence written by licensing
+use it to spread the game's own files. It is adapted from a standard noncommercial license written by licensing
 lawyers, with Vitomir's own conditions added. Because it forbids selling, Vitomir is "source-available" rather than
 "open source" in the Open Source Initiative's sense.
 
 Vitomir's typefaces are under the SIL Open Font License 1.1 (`assets/fonts/OFL.txt`); the components Vitomir builds on
-and their licences are in `docs/THIRD_PARTY.md`. The game's own content is covered by none of these and is never
+and their licenses are in `docs/THIRD_PARTY.md`. The game's own content is covered by none of these and is never
 distributed here.

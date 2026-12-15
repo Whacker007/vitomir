@@ -2,16 +2,16 @@
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 // What the player chose in the Options screens during this session, laid back over each new run's
 // settings so that nothing chosen with OK is undone by the next load, new game or trip to the main
-// menu (ours).
+// menu (Vitomir's own).
 using Vitomir.Engine.World;
 
 namespace Vitomir.Engine.Ui;
 
 /// <summary>
-/// **The session's own choices** (ours). All settings in the options menu
+/// The session's own choices (Vitomir's own). All settings in the options menu
 /// apply as soon as OK is pressed: Fixes, key mappings, graphics settings, anything. Every
 /// setting is put in force the moment OK is pressed;
-/// what could still take one back is the **next run** — a load, a new game, the main menu,
+/// what could still take one back is the <b>next run</b> — a load, a new game, the main menu,
 /// each of which reads the settings afresh:
 ///
 /// - a <c>--fix</c>, <c>--qol</c>, <c>--no-qol</c> or <c>--gamma</c> on the command line is a setting

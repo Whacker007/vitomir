@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The game's rule numbers as one object (ours): every number of 1.1's that lives in its program rather than its data, by
+// The game's rule numbers as one object (Vitomir's own): every number of 1.1's that lives in its program rather than its data, by
 // section, read where the engine's constants were read. Built once a run from the layers (RulesFile.Resolve) and put in force
 // as Current; the engine's named constants stay as the defaults' one source.
 using System.Globalization;
@@ -11,7 +11,7 @@ using System.Text;
 namespace Vitomir.Engine.Rules;
 
 /// <summary>
-/// **The rules in force** (ours): one object of typed sections (<see cref="Stats"/>, <see cref="Combat"/>, …), each a class of public
+/// The rules in force (Vitomir's own): one object of typed sections (<see cref="Stats"/>, <see cref="Combat"/>, …), each a class of public
 /// fields, one a key of the rules file (<see cref="RuleAttribute"/>). A new one holds the defaults: 1.1's numbers, from the engine's
 /// named constants. The engine reads <see cref="Current"/>'s fields where it read the constants (a field, never a lookup by name), so
 /// with the defaults every result is the one it was. <see cref="RulesFile"/> makes one from the layers; a replay puts a tape's in force.
@@ -66,7 +66,7 @@ public sealed class GameRules
     public bool IsDefault => Changed().Count == 0;
 
     /// <summary>
-    /// **The rules as one hash**: SHA-256, hex, over every key as <c>Section.Key=value</c>, a line each, in the file's order, the values as
+    /// The rules as one hash: SHA-256, hex, over every key as <c>Section.Key=value</c>, a line each, in the file's order, the values as
     /// the file writes them (<see cref="RuleKey.Format"/>: a float to the bit). Two machines with the same rules agree, whatever files
     /// they came from.
     /// </summary>
@@ -82,7 +82,7 @@ public sealed class GameRules
 }
 
 /// <summary>
-/// **One key of the rules file**: its section and name (<see cref="Id"/>, <c>Combat.CriticalMargin</c>), the field it is, what the
+/// One key of the rules file: its section and name (<see cref="Id"/>, <c>Combat.CriticalMargin</c>), the field it is, what the
 /// field's attribute says of it, and how a value of it is read and written.
 /// </summary>
 public sealed class RuleKey

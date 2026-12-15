@@ -20,6 +20,7 @@ public sealed class QuickSlotSettingsTests
         Directory.CreateDirectory(dir);
         var path = Path.Combine(dir, name);
         File.WriteAllText(path, text);
+        File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddSeconds(5));   // written last, whatever the clock's grain (the game's file beside it older)
         return path;
     }
 
@@ -29,8 +30,7 @@ public sealed class QuickSlotSettingsTests
         var s = new PlatformSettings();
         for (int n = 1; n <= 8; n++) Assert.Equal([$"{n}"], s.Bindings[$"slot{n}"]);
         Assert.Empty(s.Bindings["hud"]);
-        Assert.True(s.ShowHud);
-        Assert.Equal(5, PlatformSettings.CurrentVersion);     // 4 (third person's facing brought to the view); 5 (aim on Q)
+        Assert.Equal(7, PlatformSettings.CurrentVersion);     // 4 (third person's facing brought to the view); 5 (aim on Q); 6 (the program's own alone); 7 (the window each game's)
         // SDL names the number keys 1 to 8 so (not the keypad's), and nothing else of the defaults is on them.
         var table = SdlKeys.Table(PlatformSettings.DefaultBindings());
         Assert.Empty(table.Problems);
@@ -63,7 +63,6 @@ public sealed class QuickSlotSettingsTests
         foreach (var n in new[] { 2, 3, 5, 6, 7, 8 }) Assert.Equal([$"{n}"], s.Bindings[$"slot{n}"]);
         Assert.Equal(2, said.Count(l => l.Contains("quick slot", StringComparison.Ordinal)));
         Assert.Contains(said, l => l.Contains("the key 1 works jump", StringComparison.Ordinal) && l.Contains("slot1", StringComparison.Ordinal));
-        Assert.True(s.ShowHud);
         Assert.DoesNotContain(SdlKeys.Table(s.Bindings).Problems, p => p.Contains("slot", StringComparison.Ordinal));   // no clash left behind
         // Saved and read again: version 3, the slots as they were left (no key put back on slot 1).
         s.Save(path);
@@ -83,7 +82,6 @@ public sealed class QuickSlotSettingsTests
         Assert.Equal(["Q"], s.Bindings["slot1"]);
         Assert.Empty(s.Bindings["slot2"]);
         Assert.Equal(["3"], s.Bindings["slot3"]);
-        Assert.False(s.ShowHud);
     }
 
     [Fact]
@@ -113,21 +111,26 @@ public sealed class QuickSlotSettingsTests
     public void A_number_key_is_its_slots_button_a_tap_reaches_a_tick_and_the_menu_lets_go_of_it()
     {
         var input = new InputCollector(new PlatformSettings());
+        var keys = input.Actions;
         input.Take(Key(SDL_Scancode.SDL_SCANCODE_3, true), true, 2560, 1440);
-        Assert.Equal(Buttons.Slot3, input.NextTick().Held & QuickSlotButtons.All);
-        Assert.Equal(Buttons.Slot3, input.NextTick().Held & QuickSlotButtons.All);    // held: the simulation takes the press, not the holding
+        Assert.True(keys.Held("slot3"));
+        keys.EndTick();
+        Assert.True(keys.Held("slot3"));    // held: the game takes the press, not the holding
         input.Take(Key(SDL_Scancode.SDL_SCANCODE_3, false), true, 2560, 1440);
-        Assert.Equal(Buttons.None, input.NextTick().Held & QuickSlotButtons.All);
+        keys.EndTick();
+        Assert.False(keys.Held("slot3"));
 
         // A tap shorter than a tick still reaches one.
         input.Take(Key(SDL_Scancode.SDL_SCANCODE_8, true), true, 2560, 1440);
         input.Take(Key(SDL_Scancode.SDL_SCANCODE_8, false), true, 2560, 1440);
-        Assert.Equal(Buttons.Slot8, input.NextTick().Held & QuickSlotButtons.All);
-        Assert.Equal(Buttons.None, input.NextTick().Held & QuickSlotButtons.All);
+        Assert.True(keys.Held("slot8"));
+        keys.EndTick();
+        Assert.False(keys.Held("slot8"));
 
         // The menu opening lets go of everything (and the program sends its keys to the menu, not here, while it is open).
         input.Take(Key(SDL_Scancode.SDL_SCANCODE_1, true), true, 2560, 1440);
         input.ReleaseAll();
-        Assert.Equal(Buttons.None, input.NextTick().Held);
+        keys.EndTick();
+        Assert.False(keys.Held("slot1"));
     }
 }

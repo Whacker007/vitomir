@@ -14,14 +14,14 @@ public sealed partial class GameClient
 
     /// <summary>
     /// Where each other player has last been told to have gone — the chronicle's location index and
-    /// name, by slot (**ours** as a record: 1.1 keeps nothing of it, and only takes the
+    /// name, by slot (<b>Vitomir's own</b> as a record: 1.1 keeps nothing of it, and only takes the
     /// character out of this machine's world). Empty for a player nobody has seen travel.
     /// </summary>
     public IReadOnlyDictionary<int, (int Location, string Name)> Whereabouts => whereabouts;
 
     /// <summary>
     /// `Msg.Went` (1.1's 0x3f for another slot): the character of the player in that slot is
-    /// stopped — whatever it was doing cancelled, its model's action channel stopped
+    /// stopped — whatever it was doing canceled, its model's action channel stopped
     /// and its walk — and taken out of this machine's world, wherever it
     /// was going; this player's record of it names no character until the host says where it is again.
     /// A message for this machine's own slot is ignored (its own journey is `Msg.Travel`).

@@ -16,7 +16,7 @@ namespace Vitomir.Engine.Tests;
 /// </summary>
 public class MaterialFilmTests
 {
-    /// <summary>A film of <paramref name="frames"/> frames at 10 a second, each one flat grey of its number × 10 + 10.</summary>
+    /// <summary>A film of <paramref name="frames"/> frames at 10 a second, each one flat gray of its number × 10 + 10.</summary>
     sealed class FakeFilm(int frames, int width = 4, int height = 2) : IFilmPicture
     {
         byte[] pixels = [];

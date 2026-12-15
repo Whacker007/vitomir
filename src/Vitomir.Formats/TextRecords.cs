@@ -5,9 +5,9 @@ using System.Text;
 namespace Vitomir.Formats;
 
 /// <summary>
-/// **Partial overwrites of 1.1's text tables** (ours, 2026-12-03; Q168: in a parsed, structured file every part can be replaced): the
+/// Partial overwrites of 1.1's text tables (Vitomir's own; Q168: in a parsed, structured file every part can be replaced): the
 /// discipline, group, clan, effect and treasure tables, the particle emitters, the player characters and the chronicles, patched
-/// with <see cref="TextPatch"/>'s sectioned grammar. Each file is read as **records** — a row of a table (<c>[discipline Feed]</c>, its
+/// with <see cref="TextPatch"/>'s sectioned grammar. Each file is read as <b>records</b> — a row of a table (<c>[discipline Feed]</c>, its
 /// columns by the names the file's own legend gives them), a block (<c>[gas coldMist]</c>, its <c>key value</c> lines), a treasure class and
 /// its item lines (<c>[CLASS 1]</c>, <c>CITEM = …</c>), a chronicle's location or exit — and, in a player character and a chronicle, the file's
 /// own keys before any header. Only the records a patch changes are written again; every other line, comments included, is kept as

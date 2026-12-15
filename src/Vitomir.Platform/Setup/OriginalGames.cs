@@ -12,31 +12,30 @@ namespace Vitomir.Platform.Setup;
 public enum OriginalKind { Save, NetworkSave, Character }
 
 /// <summary>
-/// One of 1.1's own things in an install: its kind, its name as 1.1 has it (<c>SP4</c>, <c>MP0</c>, <c>npf000001</c>), what it says of
+/// One of 1.1's own things in an install: its kind, its name as 1.1 has it (<c>SP4</c>, <c>MP0</c>, <c>npf000001</c>), what it says about
 /// itself (a save's description, the one 1.1's load list shows; a character's name and clan, as 1.1's select list shows them, and its
 /// experience), when it was written, where it is, and the file it is imported as in the Classic module's folder (a save's slot in
-/// <c>Saves</c>, <c>SP4.vsave</c>; a character's file in <c>Crypt</c>, <c>Anna.vplayer</c>; null for one that cannot be imported, with
+/// <c>Saves</c>, <c>SP4.vsave</c>; a character's file in <c>Crypt</c>, <c>Anna.vplayer</c>; null for one that can't be imported, with
 /// <see cref="Why"/>). A character's <see cref="Name"/> is the one it is kept by.
 /// </summary>
 public sealed record OriginalItem(OriginalKind Kind, string Id, string Description, DateTime WrittenUtc, string Path, string? ImportsAs,
                                   string? Why = null, string? Name = null);
 
 /// <summary>
-/// **1.1's own saves and characters**. Where 1.1 keeps them, each beside the game: the single-player saves in
-/// <c>SaveGames\SP0</c> to <c>SP29</c> (the name built from the slot, held under 30),
-/// the network games' saves in <c>SaveGames\MP&lt;n&gt;</c> (the same builder while a network session is up;
-/// Load Saved), and the multiplayer characters as <c>Crypt\npf%06d.npf</c>, one actor record each (the first free
-/// number taken). A save's description is the first 0x78 bytes of its
-/// <c>!main.nsg</c>, all 1.1's own load list reads. A character is listed by its header, as 1.1's select list lists it
-/// (The magic <c>npf</c> and version 5, then the name and the clan's name; <see cref="Npf"/>), and read whole besides,
-/// so one 1.1 would list and Vitomir cannot read is said before it is picked. Nothing here writes.
+/// 1.1's own saves and characters. 1.1 keeps them next to the game: the single-player saves in <c>SaveGames\SP0</c> to <c>SP29</c> (the
+/// name built from the slot, which is kept under 30), the network games' saves in <c>SaveGames\MP&lt;n&gt;</c> (by the same builder while
+/// a network session is up; Load Saved), and the multiplayer characters as <c>Crypt\npf%06d.npf</c>, one actor record each (taking the
+/// first free number). A save's description is the first 0x78 bytes of its <c>!main.nsg</c>, which is all 1.1's own load list reads. A
+/// character is listed by its header, as 1.1's select list lists it (the magic <c>npf</c> and version 5, then the name and the clan's
+/// name; <see cref="Npf"/>), and also read whole, so that one 1.1 would list but Vitomir can't read is reported before it is picked.
+/// Nothing here writes.
 /// </summary>
 public static class OriginalGames
 {
     /// <summary>1.1's single-player slots (<c>SAVE_MAXSPSLOTS</c>).</summary>
     public const int Slots = 30;
 
-    /// <summary>Everything of 1.1's own in <paramref name="install"/>: the saves by slot, the network games' by slot, then the characters by name.</summary>
+    /// <summary>Returns everything of 1.1's own in <paramref name="install"/>: the saves by slot, the network games' saves by slot, then the characters by name.</summary>
     public static IReadOnlyList<OriginalItem> List(string install)
     {
         var items = new List<OriginalItem>();
@@ -61,9 +60,9 @@ public static class OriginalGames
     }
 
     /// <summary>
-    /// One character file as the list has it: its name and clan's name from the header (1.1's row, <c>"%d. %s (%s)"</c>) and
-    /// its experience; the file it is imported as, <c>&lt;name&gt;.vplayer</c> (as <c>Net.Crypt</c> names one), or why it is not: the header
-    /// fails 1.1's own check, or the character past it does not read.
+    /// Reads one character file as the list has it: its name and clan's name from the header (1.1's row, <c>"%d. %s (%s)"</c>) and its
+    /// experience; the file it is imported as, <c>&lt;name&gt;.vplayer</c> (as <c>Net.Crypt</c> names one), or why it can't be: the header
+    /// fails 1.1's own check, or the character after it can't be read.
     /// </summary>
     public static OriginalItem Character(string npf)
     {
@@ -93,24 +92,24 @@ public static class OriginalGames
                            : new(OriginalKind.Character, id, description, when, npf, null, why);
     }
 
-    /// <summary>The longest name a character has (1.1's name box, 0x20; <c>NetCharacter.NameLimit</c>).</summary>
+    /// <summary>The longest name a character can have (1.1's name box, 0x20; <c>NetCharacter.NameLimit</c>).</summary>
     public const int NameLimit = 32;
 
-    /// <summary>A name as a character keeps it: trimmed, at most <see cref="NameLimit"/> characters (<c>NetCharacter.CleanName</c>).</summary>
+    /// <summary>Returns a name as a character keeps it: trimmed, at most <see cref="NameLimit"/> characters (<c>NetCharacter.CleanName</c>).</summary>
     public static string CleanName(string name)
     {
         name = name.Trim();
         return name.Length > NameLimit ? name[..NameLimit] : name;
     }
 
-    /// <summary>The file a character of that name is kept as in a Crypt folder: <c>&lt;name&gt;.vplayer</c>, as <c>Net.Crypt</c> names it.</summary>
+    /// <summary>Returns the file a character of that name is kept as in a Crypt folder: <c>&lt;name&gt;.vplayer</c>, as <c>Net.Crypt</c> names it.</summary>
     public static string CharacterFile(string name) =>
         string.Concat(name.Select(c => System.IO.Path.GetInvalidFileNameChars().Contains(c) ? '_' : c)) + CharacterExtension;
 
-    /// <summary>A Vitomir character's file (<c>Net.Crypt.Extension</c>).</summary>
+    /// <summary>The extension of a Vitomir character's file (<c>Net.Crypt.Extension</c>).</summary>
     public const string CharacterExtension = ".vplayer";
 
-    /// <summary>The description at the head of a <c>!main.nsg</c> (its first 0x78 bytes, up to the first zero).</summary>
+    /// <summary>Returns the description at the head of a <c>!main.nsg</c> (its first 0x78 bytes, up to the first zero).</summary>
     public static string Description(string main)
     {
         try
@@ -125,29 +124,29 @@ public static class OriginalGames
 
 }
 
-/// <summary>What one import of one of 1.1's things did: imported, refused (and why), or failed; the import's own lines.</summary>
+/// <summary>What one import of one of 1.1's things did: imported, refused (and why), or failed, with the import's own lines.</summary>
 public sealed record SaveImportResult(OriginalItem Item, string? Target, bool Imported, bool Refused, string Why, IReadOnlyList<string> Lines);
 
 /// <summary>
-/// An import by the game's own code: 1.1's save folder made into a Vitomir save at a path, or 1.1's character file into a Vitomir
-/// character (the seam a test may fake).
+/// An import by the game's own code: 1.1's save folder made into a Vitomir save at a path, or 1.1's character file into a Vitomir character
+/// (the seam a test may fake).
 /// </summary>
 public interface ISaveImporter
 {
-    /// <summary>Imports <paramref name="source"/> (a save's folder, or a <c>.npf</c>) as <paramref name="target"/> with the game's files at <paramref name="dataFolder"/>; the exit code and its lines.</summary>
+    /// <summary>Imports <paramref name="source"/> (a save's folder, or a <c>.npf</c>) as <paramref name="target"/>, with the game's files at <paramref name="dataFolder"/>; returns the exit code and its lines.</summary>
     (int Code, IReadOnlyList<string> Lines) Import(string source, string target, string dataFolder, CancellationToken cancel);
 
-    /// <summary>A character imported under another name than its own (<paramref name="name"/>; null: its own).</summary>
+    /// <summary>Imports a character under a name other than its own (<paramref name="name"/>; null for its own).</summary>
     (int Code, IReadOnlyList<string> Lines) Import(string source, string target, string dataFolder, string? name, CancellationToken cancel) =>
         Import(source, target, dataFolder, cancel);
 }
 
 /// <summary>
-/// **The existing save import, as the Classic game runs it** (<c>SaveImport</c>): the
-/// platform's program started as <c>--game classic --developer --oneone &lt;data&gt; --import &lt;slot&gt; --import-to &lt;file&gt;</c>, one
-/// process an import (one Classic a process: the engine's statics), the user data the setup's. It writes the file and stops; nothing is
-/// written into 1.1's folder. A character is the same line with the <c>.npf</c> in the slot's place (<c>OriginalCharacter</c>), and
-/// <c>--import-name &lt;name&gt;</c> for another name.
+/// The existing save import, as the Classic game runs it (<c>SaveImport</c>): the platform's program started as <c>--game classic
+/// --developer --oneone &lt;data&gt; --import &lt;slot&gt; --import-to &lt;file&gt;</c>, one process per import (one Classic game per
+/// process, because of the engine's static state), with the setup's user data. It writes the file and stops; nothing is written into 1.1's
+/// folder. A character uses the same line with the <c>.npf</c> in the slot's place (<c>OriginalCharacter</c>), and <c>--import-name
+/// &lt;name&gt;</c> for another name.
 /// </summary>
 public sealed class ProgramSaveImporter(string program, string userData) : ISaveImporter
 {

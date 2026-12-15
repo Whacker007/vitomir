@@ -36,7 +36,7 @@ public static class Feeding
     public const float Reach = 60f;
     /// <summary>How far the approach looks again (250 ms).</summary>
     public const int ApproachRetryMs = 250;
-    /// <summary>Within this the feeder walks up; beyond it, runs (centre to centre).</summary>
+    /// <summary>Within this the feeder walks up; beyond it, runs (center to center).</summary>
     public const float WalkWithin = 300f;
     /// <summary>`vox_feedchase` on a run, one time in five.</summary>
     public const float ChaseBarkChance = 0.2f;
@@ -66,19 +66,19 @@ public static class Feeding
     // ---- the order ----------------------------------------------------------------------------
 
     /// <summary>
-    /// **The feed order**, reached only through the `Feed` native. Answers 0 for "nothing
+    /// The feed order, reached only through the `Feed` native. Returns 0 for "nothing
     /// to do" (itself, or already on the way to that one), 1 refused, 2 not now, 4 started.
     /// <list type="bullet">
     /// <item>Busy, dead or restrained: not now.</item>
     /// <item>Not a character, or either side ethereal: refused, silently.</item>
     /// <item>A ghoul may only feed on a vampire; nothing may feed on a `NOFEED` character or one
-    /// with no motion set — and **a character whose motion set lacks `embraced` is marked `NOFEED`
-    /// for good** (unless it is a player thing). Those three say `vox_cannotfeed` when the one
+    /// with no motion set — and <b>a character whose motion set lacks `embraced` is marked `NOFEED`
+    /// for good</b> (unless it is a player thing). Those three say `vox_cannotfeed` when the one
     /// feeding is the steered character and can speak.</item>
     /// <item>Somebody already feeding, or being fed on at the neck: refused.</item>
     /// <item>A neutral or talk-to target when the feeder's blood is full: `vox_sated`, refused.
     /// Anyone else may be fed on full — the blood gained is simply clamped away.</item>
-    /// <item>Then whatever it was doing is cancelled, and it walks up — walking within 300, running
+    /// <item>Then whatever it was doing is canceled, and it walks up — walking within 300, running
     /// beyond with a one-in-five `vox_feedchase` — and the approach is ticked at once.</item>
     /// </list>
     /// </summary>
@@ -104,7 +104,7 @@ public static class Feeding
             && me.Stat[(int)ActorStat.BloodPool] <= me.Stat[(int)ActorStat.Blood])
         {
             Audio.Noise.Foley(feeder, Audio.FoleyEvent.VoxSated);
-            // Ours, for the log only: 1.1 says nothing on screen, and for Christof — whose sound set
+            // Vitomir's own, for the log only: 1.1 says nothing on screen, and for Christof — whose sound set
             // has no `vox_sated` — nothing out loud either, so a play-test reads it as a miss.
             log.LogInformation("feed: {Feeder} is full, and {Target} is a bystander ({Why}) - refused, as 1.1 refuses it",
                 Diagnostics.Watch.Name(feeder), Diagnostics.Watch.Name(target), them.Has(Actor.Flag.TalkTo) ? "talk-to" : "neutral");
@@ -164,10 +164,10 @@ public static class Feeding
     // ---- the bite ----------------------------------------------------------------------------
 
     /// <summary>
-    /// **The bite**. Refused and stopped if the feeder is ethereal or the victim is
+    /// The bite. Refused and stopped if the feeder is ethereal or the victim is
     /// already feeding or fed on, `NOFEED`, or ethereal. The feeder turns to its victim. Then, unless
     /// <paramref name="forced"/>, <b>an armed victim who is not a friend, not neutral or talk-to,
-    /// not a pedestrian and not mesmerised resists</b>: the feeder's chance is 20 per level of
+    /// not a pedestrian and not mesmerized resists</b>: the feeder's chance is 20 per level of
     /// Feed plus its Wits, less the victim's Wits and its feed protection, held to 5..95 — and the
     /// victim's mind is told it was attacked whether or not the bite then lands.
     ///
@@ -254,7 +254,7 @@ public static class Feeding
 
     /// <summary>
     /// The victim is moved to the feeder with `SetPosition`, which re-finds
-    /// its sector and stands it **on the floor there** (the surface's height at the new
+    /// its sector and stands it <b>on the floor there</b> (the surface's height at the new
     /// point) — the feeder's height is only where the point starts. On a stair it shows: a 1.1
     /// run had Christof at −367.2 bite a Cappadocian who landed 60 in front
     /// at −382.5, a step down. Earlier, Vitomir wrote the point and left it at the feeder's height,
@@ -268,7 +268,7 @@ public static class Feeding
     }
 
     /// <summary>
-    /// **The weapon goes out of sight for the feed** (read in a comparison with 1.1): the feeder's
+    /// The weapon goes out of sight for the feed (read in a comparison with 1.1): the feeder's
     /// when the bite lands, and a wrist donor's too — the hide bit on the render model's weapon, the
     /// one `EnableActorWeapon` writes, unless the character has WEAPONOVERRIDE or WEAPONNOHANDS.
     /// Letting go shows both again (the release for the victim and the feeder;
@@ -305,7 +305,7 @@ public static class Feeding
         if (target.Mind is { } told) place?.Minds?.AttackedBy(told, feeder);
         int ms = Actions.PlayAction(feeder, Motion.FeedFailed);
         if (ms > 0) me.BusyUntil = (place?.Milliseconds ?? 0) + ms;
-        // Ours, for the journal: a failed bite is otherwise only an animation.
+        // Vitomir's own, for the journal: a failed bite is otherwise only an animation.
         Diagnostics.Journal.Current?.Write(place?.Milliseconds ?? 0, Diagnostics.JournalKind.Order, ("what", "bite"),
             ("who", Diagnostics.Watch.Name(feeder)), ("on", Diagnostics.Watch.Name(target)), ("failed", 1), ("ms", ms));
     }
@@ -341,7 +341,7 @@ public static class Feeding
     /// <summary>
     /// The feeder's tick, each drain. The victim must still be a character in the same
     /// place, or the feed stops. A donor with 13 or less would go to 10 or under: `vox_partyfeedstop`
-    /// and it stops. Otherwise the feeder gains **three times its BloodRating** — first, so the tick
+    /// and it stops. Otherwise the feeder gains <b>three times its BloodRating</b> — first, so the tick
     /// that empties the victim still pays — and a victim that is dead, or would be at 0 or under, is
     /// drained to death (a donor is only let go). Else a one-in-ten `suck` and `bloodpointdrain`, the
     /// victim loses 3, the next drain is a second away (half a second for a `FASTDRINKER`), the
@@ -408,12 +408,12 @@ public static class Feeding
     // ---- letting go --------------------------------------------------------------------------
 
     /// <summary>
-    /// **Stop feeding** — any order the feeder is given (every one cancels first), the
-    /// `StopFeeding` native, a hit that knocks it off, a frenzy, a death. At the **neck**, letting go
+    /// Stop feeding — any order the feeder is given (every one cancels first), the
+    /// `StopFeeding` native, a hit that knocks it off, a frenzy, a death. At the <b>neck</b>, letting go
     /// early can still kill: with Feed at level L the victim dies when its blood is under 25/L (25 at
     /// levels 0 and 1) and under a roll of that — one minus blood over the threshold, a 60% chance at
     /// 10 blood. Otherwise the feeder plays its release and is busy for it, its portrait stops
-    /// feeding, and it says `detach`; it barks the end of the feed — **swapped in 1.1**: a
+    /// feeding, and it says `detach`; it barks the end of the feed — <b>swapped in 1.1</b>: a
     /// wrist feed says `vox_endfeed` and a neck feed `vox_endfeedwrist`. The victim is let go, plays
     /// its own release, loses `ef_restrain`, and `actorfeed` STOPPED goes out.
     /// </summary>
@@ -463,7 +463,7 @@ public static class Feeding
     }
 
     /// <summary>
-    /// **Drained to death**: the feeder lets go and plays `feederdrained`, busy for it, its
+    /// Drained to death: the feeder lets go and plays `feederdrained`, busy for it, its
     /// portrait stops, and it says `detach` — and, when it can speak, `vox_endfeedkillinnocent` if it
     /// tracks its Humanity and the victim was an innocent, else `vox_endfeedkill`. The victim is let
     /// go and, unless already dead, killed by the feeder as hit kind 5 — and then plays

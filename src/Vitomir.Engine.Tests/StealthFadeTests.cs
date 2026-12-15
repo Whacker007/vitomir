@@ -6,7 +6,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The stealth fade and the shadows** (from the thing draw): how
+/// The stealth fade and the shadows (from the thing draw): how
 /// the steered character sees a hidden one — not at all when his perception is below its stealth,
 /// 0.3 when equal, 0.5 one clear (and always 0.5 for himself or a friend), whole two clear — and
 /// what that does to the shadow: an unseen character casts none, a half-seen one its full shadow,

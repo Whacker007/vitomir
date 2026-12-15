@@ -22,7 +22,7 @@ public sealed partial class CodexScenes
     /// `Codex.MaterialPlayback(material, binkName, bPreload, bLoop, bHWUpdate)`: the two
     /// names are cut to 31 characters, the material looked up by name among those
     /// loaded — none, nothing happens — and its showing texture handed to
-    /// the film player with the film. Answers the slot, or −1, which the native throws away.
+    /// the film player with the film. Returns the slot, or −1, which the native throws away.
     /// </summary>
     public int MaterialPlayback(string material, string film, bool preload, bool loop, bool hardwareUpdate)
     {

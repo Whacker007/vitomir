@@ -86,7 +86,7 @@ public class SoundNativeTests(Scripts s)
     }
 
     /// <summary>
-    /// Music by name, its name back **with its extension** (a stream keeps the name it was asked
+    /// Music by name, its name back <b>with its extension</b> (a stream keeps the name it was asked
     /// for), its volume back as a whole percentage — and a negative volume is 100, because the
     /// native's clamp compares unsigned.
     /// </summary>

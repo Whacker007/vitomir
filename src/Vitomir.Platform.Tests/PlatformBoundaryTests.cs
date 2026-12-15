@@ -23,7 +23,8 @@ public sealed partial class PlatformBoundaryTests
     [Fact]
     public void The_platform_references_nothing_of_the_old_engine_no_module_and_no_SDL()
     {
-        var refs = typeof(World).Assembly.GetReferencedAssemblies().Select(a => a.Name ?? "").ToList();
+        var refs = typeof(ReleaseVersion).Assembly.GetReferencedAssemblies().Concat(typeof(World).Assembly.GetReferencedAssemblies())
+            .Select(a => a.Name ?? "").ToList();
         foreach (var name in refs)
             Assert.DoesNotContain(name, Forbidden.Where(f => name.StartsWith(f, StringComparison.OrdinalIgnoreCase)));
     }
@@ -99,7 +100,7 @@ public sealed partial class PlatformBoundaryTests
     ];
 
     /// <summary>
-    /// **Whether a project is private**: its project file says <c>&lt;PrivateProject&gt;true&lt;/PrivateProject&gt;</c>. A private
+    /// Returns whether a project is private: its project file says <c>&lt;PrivateProject&gt;true&lt;/PrivateProject&gt;</c>. A private
     /// project is one the public copy of the tree leaves out (a developer's instrument or its tests), so the public tree builds
     /// and passes without it, and the lists of these tests never name one: a private project may reference what the tools may
     /// (the engine, the scripting, vitomir-tools), and no other project may reference it
@@ -118,7 +119,7 @@ public sealed partial class PlatformBoundaryTests
             .Select(p => Path.GetFileNameWithoutExtension((string?)p.Attribute("Path") ?? "")).Where(n => n.Length > 0).ToList();
 
     /// <summary>
-    /// **What the public copy keeps never compiles against what it leaves out**: no project that is not private references a
+    /// What the public copy keeps never compiles against what it leaves out: no project that is not private references a
     /// private one, built against or only built first, so the public tree builds without them. Each project's own file is read,
     /// whichever projects this tree has.
     /// </summary>
@@ -193,7 +194,7 @@ public sealed partial class PlatformBoundaryTests
     }
 
     /// <summary>
-    /// **vitomir-tools** (the tools out of the old program): the platform's programs, the platform's
+    /// vitomir-tools (the tools out of the old program): the platform's programs, the platform's
     /// libraries and the modules never reference it (it is the old engine's, and goes nowhere near a player's package), and
     /// it references only what its commands need — the engine, the scripting, the formats, the old renderer, the controller's
     /// library and the platform's renderer under it — never the platform's programs or a module. Only the
@@ -206,14 +207,14 @@ public sealed partial class PlatformBoundaryTests
         var projects = SolutionProjects();
         Assert.Contains("Vitomir.Tools", projects);
         foreach (var project in new[] { "Vitomir.Platform.Host", "Vitomir.Platform.Cli", "Vitomir.Launcher", "Vitomir.Platform", "Vitomir.Platform.Render",
-                                        "Vitomir.Platform.Interface", "Vitomir.Modules.Classic", "Vitomir.Modules.Enhanced", "Vitomir.Classic" })
+                                        "Vitomir.Platform.Interface", "Vitomir.Modules.Classic", "Vitomir.Classic" })
         {
             Assert.DoesNotContain("Vitomir.Tools", Closure(project).Projects);
             Assert.DoesNotContain("vitomir-tools", BuiltReferences(project, Assembly(project)));
         }
         var tools = Closure("Vitomir.Tools").Projects;
-        var allowed = new[] { "Vitomir.Engine", "Vitomir.Scripting", "Vitomir.Formats", "Vitomir.Render", "Vitomir.Classic",
-                              "Vitomir.Platform.Render", "Vitomir.Platform", "Vitomir.Platform.Interface",
+        var allowed = new[] { "Vitomir.Engine", "Vitomir.Scripting", "Vitomir.Formats", "Vitomir.LevelCook", "Vitomir.Render", "Vitomir.Classic",
+                              "Vitomir.Platform.Render", "Vitomir.Platform", "Vitomir.Platform.Api", "Vitomir.Platform.Interface",
                               "Vitomir.Classic.Sdk" };   // the controller's library hosts the module SDK (1.2.0): interfaces only
         var extra = tools.Where(p => !allowed.Contains(p)).ToList();
         Assert.True(extra.Count == 0, "vitomir-tools references " + string.Join(", ", extra));
@@ -237,12 +238,12 @@ public sealed partial class PlatformBoundaryTests
     }
 
     /// <summary>
-    /// **The Classic module since the move**: it carries 1.1's frame controller as a library of its own
+    /// The Classic module since the move: it carries 1.1's frame controller as a library of its own
     /// (<c>Vitomir.Classic</c>; <c>ControllerBoundaryTests</c> holds its line), and its own assembly offers the windowed game through
     /// the platform renderer's host contract (<c>IClassicGame</c> until then; its loop is handed the program's host,
     /// <c>IClassicHost</c>, at its start and the program runs its frames). It references no program (<c>vitomir-tools</c>, the platform's
     /// program), and its own assembly no SDL and not the old renderer: it reaches the platform's renderer only through the
-    /// controller's library and the platform's host. **The old renderer's glue is in its closure no more** (by design:
+    /// controller's library and the platform's host. <b>The old renderer's glue is in its closure no more</b> (by design:
     /// The module never draws; the controller hands the host's renderer what each frame is), so it is not in its bin.
     /// </summary>
     [Fact]

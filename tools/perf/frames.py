@@ -19,6 +19,9 @@ import os
 import sys
 
 PARTS = ["step", "animated", "shadows", "mirrors", "world", "interface"]
+# The game side's own parts of a frame, in newer files: the portal walk, posing the things' vertices, their lighting,
+# the snapshot handed to the renderer, and of it the shadows' working out (cast).
+GAME_PARTS = ["walk", "poses", "lighting", "snapshot", "cast"]
 AFTER = ["rest"] + PARTS + ["posed", "passed", "things", "minds", "alloc_kb", "gc0", "gc1", "gc2", "gc_pause_ms",
                             "textures_made", "buffers_rebuilt", "files_read", "read_ms", "focused"]
 REFRESH = [("144 Hz", 1000 / 144), ("60 Hz", 1000 / 60), ("30 Hz", 1000 / 30)]
@@ -99,7 +102,7 @@ def summarise(name, phases, rows, settle, worst, by_place):
         return out + [""]
 
     lines += table("Where a frame goes", phases + ["rest"])
-    lines += table("Inside step+draw", PARTS)
+    lines += table("Inside step+draw", PARTS + [c for c in GAME_PARTS if c in steady[0]])
     a = stats([r["alloc_kb"] for r in steady])
     gc = [sum(r[k] for r in steady) for k in ("gc0", "gc1", "gc2")]
     pause = sum(r["gc_pause_ms"] for r in steady)

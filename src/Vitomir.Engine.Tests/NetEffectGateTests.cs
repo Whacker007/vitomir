@@ -7,7 +7,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A player's machine puts on and takes off only what the host sends** (the effect's add and removal;
+/// A player's machine puts on and takes off only what the host sends (the effect's add and removal;
 /// the effects' and the items' scripts on a player's machine). Both
 /// answer 0 at once on a network client unless the call is the network's own — the effect message's (on and
 /// off) or the whole list's clear — so the engine's own callers there are refused as a script's are:

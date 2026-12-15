@@ -5,7 +5,7 @@
 // An inventory is a **doubly-linked list threaded through the items themselves**, and the engine's
 // own assert strings name the fields: `pItem->pOwner`, `pItem->pNextInInventory`
 // and `pItem->pPrevInInventory`, with the head on the character. The inventory
-// adds one by pushing it on the **front** and its removal relinks both neighbours to remove
+// adds one by pushing it on the **front** and its removal relinks both neighbors to remove
 // one; the gameActor constructor zeroes the head. So **the list is in reverse order of
 // acquisition** and nothing sorts it — which matters, because the weapon search below takes the
 // first match. The prev pointer is why the script layer has a `GetPrevInventoryItem` as well as a
@@ -49,7 +49,7 @@ public enum ItemType
 
 /// <summary>
 /// Where an item is: the slot mask, which the inventory code sets and nothing loads
-/// from a tag. The nine wearable bits are nine consecutive values because they are a **paperdoll**
+/// from a tag. The nine wearable bits are nine consecutive values because they are a <b>paperdoll</b>
 /// — `ui/inventoryPane.nui` declares exactly nine <c>weargrid</c> slots in this order — and the
 /// three containers above them are grids with a width and a height, which is why the engine
 /// compares against those and never against a wearable slot.
@@ -105,7 +105,7 @@ public static class Slot
 
 /// <summary>
 /// `item_flags` (tag 21), named by the SDK's <c>FLAG_ITEM_FLAGS</c>. The value a save
-/// records is the template's **plus runtime bits**: the inventory sets
+/// records is the template's <b>plus runtime bits</b>: the inventory sets
 /// <see cref="Identified"/> when an item is bought, and <c>0x200000</c> — not in this enum, because
 /// it is never authored — when one is equipped.
 /// </summary>
@@ -114,7 +114,7 @@ public enum ItemFlags
 {
     None = 0,
     DestroyedAtZeroCharges = 0x1,
-    /// <summary>What the sell price tests: an unidentified item is worth a **quarter**.</summary>
+    /// <summary>What the sell price tests: an unidentified item is worth a <b>quarter</b>.</summary>
     Identified = 0x2,
     PrecomputedCost = 0x4,
     UniqueCost = 0x8,
@@ -130,11 +130,11 @@ public enum ItemFlags
     Magic = 0x1000,
     CarryToModernDay = 0x2000,
     Cursed = 0x4000,
-    /// <summary>Occupies **both** slots of its pair. Every glove and gauntlet has it; no bracelet does.</summary>
+    /// <summary>Occupies <b>both</b> slots of its pair. Every glove and gauntlet has it; no bracelet does.</summary>
     TwoHanded = 0x8000,
     NoPartyAiUse = 0x10000,
     /// <summary>
-    /// Used up. The item's use sets it when the last charge goes and the item is **not**
+    /// Used up. The item's use sets it when the last charge goes and the item is <b>not</b>
     /// <see cref="DestroyedAtZeroCharges"/>, and the same function refuses to use anything carrying
     /// it — so a spent item stays in the pack for ever, doing nothing.
     /// </summary>
@@ -162,12 +162,12 @@ public enum RestrictionType
 
 /// <summary>
 /// One of an item's ten effect slots. The item names an effect from <c>misc/effects.ned</c> and then
-/// gives **either** a level, which indexes that effect's row of six values, **or** a value, which
+/// gives <b>either</b> a level, which indexes that effect's row of six values, <b>or</b> a value, which
 /// overrides it. Both appear in the shipped data.
 /// </summary>
 /// <param name="Name">The `ef_*` the item applies.</param>
 /// <param name="Level">
-/// Which of the effect's six values to take, or **−1 when the template gives no level** — the
+/// Which of the effect's six values to take, or <b>−1 when the template gives no level</b> — the
 /// record starts at −1 (case 0xa6) and a −1 is applied by value. A level of 0
 /// is a real level, the first of the six.
 /// </param>
@@ -188,11 +188,11 @@ public sealed class Item
     /// <summary>`item_type`.</summary>
     public ItemType Type { get; set; }
 
-    /// <summary>The thing type it is made as — item, weapon or armour (tag 16), which the rollovers switch on.</summary>
+    /// <summary>The thing type it is made as — item, weapon or armor (tag 16), which the rollovers switch on.</summary>
     public World.ThingType ThingType { get; init; } = World.ThingType.Item;
 
     /// <summary>
-    /// The thing this item **is**. In the original there is no distinction at all — `rpgItem`
+    /// The thing this item <b>is</b>. In the original there is no distinction at all — `rpgItem`
     /// derives from `simThing` — and the two are separate classes here only because the world side
     /// grew first. <see cref="World.WorldThing.Item"/> is the same link read the other way, and
     /// <see cref="Ground"/> is the only thing that sets either.
@@ -224,8 +224,8 @@ public sealed class Item
     public int Amount { get; set; }
 
     /// <summary>
-    /// Where it is — one value of <see cref="Slot"/>. **Runtime state, not a template
-    /// field.** The inventory sets it from a value its caller passes in, and nothing
+    /// Where it is — one value of <see cref="Slot"/>. <b>Runtime state, not a template
+    /// field.</b> The inventory sets it from a value its caller passes in, and nothing
     /// loads it from a tag.
     /// </summary>
     public int Location { get; set; }
@@ -233,7 +233,7 @@ public sealed class Item
     /// <summary>
     /// Which cell of <see cref="Location"/> its top-left corner sits in — the pair a save writes at
     /// `Fields2BC` (settled by moving a bracelet from an arm into
-    /// the pack). **The engine takes it on trust on load**: nothing checks it, so two records
+    /// the pack). <b>The engine takes it on trust on load</b>: nothing checks it, so two records
     /// sharing a cell are drawn on top of each other. Meaningless for a worn slot, which holds one
     /// item and draws it at its own corner.
     /// </summary>
@@ -270,7 +270,7 @@ public sealed class Item
     public string Icon { get; init; } = "";
 
     /// <summary>
-    /// `ITEM_TEXT` (tag 30): the `.ntx` entry a **BOOK** opens. Empty for everything that is not
+    /// `ITEM_TEXT` (tag 30): the `.ntx` entry a <b>BOOK</b> opens. Empty for everything that is not
     /// one — 13 is `ITEM_TYPE` BOOK, which is what `CuthbertLetter` is.
     /// </summary>
     public string TextId { get; init; } = "";
@@ -289,7 +289,7 @@ public sealed class Item
 
     /// <summary>
     /// `ITEM_IDENTIFIEDDESC` (tag 33) and `ITEM_SPECIALDESC` (tag 34), both `.nls` keys. The
-    /// rollover shows the first **instead of** <see cref="DescriptionId"/> once the item is
+    /// rollover shows the first <b>instead of</b> <see cref="DescriptionId"/> once the item is
     /// <see cref="ItemFlags.Identified"/>, and the second as a line of its own — so an unidentified
     /// ring says what any ring says, and naming it is part of what identifying buys.
     /// </summary>
@@ -314,11 +314,11 @@ public sealed class Item
 
     /// <summary>
     /// <see cref="IconSize"/> as cells across and down. The numbers are the SDK's own
-    /// `ENUM_ICONSIZE` and are **not** an arithmetic encoding — 4 is 2x2 and 7 is 2x1, which no
+    /// `ENUM_ICONSIZE` and are <b>not</b> an arithmetic encoding — 4 is 2x2 and 7 is 2x1, which no
     /// width-times-height scheme produces — so they are a table. Six of the eight values appear in
     /// the shipped templates; 3 and 6 do not, and the pane's switch gives them 1x4 and 2x4 (read in
     /// A comparison with 1.1; until then they were left 1x1). A value past 7 falls out of the switch and
-    /// leaves the icon as it was — 1x1 here (ours; no shipped template has one).
+    /// leaves the icon as it was — 1x1 here (Vitomir's own; no shipped template has one).
     /// </summary>
     public (int Across, int Down) IconCells => IconSize switch
     {
@@ -342,7 +342,7 @@ public sealed class Item
     public bool TwoHanded => (Flags & ItemFlags.TwoHanded) != 0;
 
     /// <summary>
-    /// The slots this item may be worn in, from its <see cref="Type"/>. There is **no slot tag** in
+    /// The slots this item may be worn in, from its <see cref="Type"/>. There is <b>no slot tag</b> in
     /// the template dictionary, so the engine derives this — which is why four item types map onto
     /// pairs of adjacent bits and the rest onto one each. Anything not listed is carried only.
     /// </summary>
@@ -380,14 +380,14 @@ public sealed class Item
     public Weapon? Weapon { get; set; }
 
     /// <summary>
-    /// `ARMOR_MODEL` — what this is called when it is **on** the character rather than in the
+    /// `ARMOR_MODEL` — what this is called when it is <b>on</b> the character rather than in the
     /// paperdoll. A shield in the off hand is `ARMOR_MODEL_SKELETONID` and a suit of
-    /// armour replaces the character's own model with `character_ARMOR_MODEL`. See
+    /// armor replaces the character's own model with `character_ARMOR_MODEL`. See
     /// <see cref="World.HeldModel"/>.
     /// </summary>
     public string ArmorModel { get; set; } = "";
 
-    /// <summary>Whether this item can be loaded into a weapon asking for <paramref name="ammoType"/>.</summary>
+    /// <summary>Returns whether this item can be loaded into a weapon asking for <paramref name="ammoType"/>.</summary>
     public bool IsAmmoFor(int ammoType) =>
         Location != NotCarried && Type == ItemType.Ammo && ItemId == ammoType;
 
@@ -481,7 +481,7 @@ public sealed class Item
 
 /// <summary>
 /// The character's item list. Vitomir keeps a <see cref="List{T}"/> rather than threading pointers
-/// through the items, which is the same list in a different shape — but the **order matters**, so
+/// through the items, which is the same list in a different shape — but the <b>order matters</b>, so
 /// <see cref="Add"/> pushes on the front exactly as 1.1 does.
 /// </summary>
 public sealed class Inventory
@@ -497,7 +497,7 @@ public sealed class Inventory
     public bool Remove(Item item) => items.Remove(item);
 
     /// <summary>
-    /// The ammo the reload would pick: of everything that matches the type, **the smallest stack**
+    /// The ammo the reload would pick: of everything that matches the type, <b>the smallest stack</b>
     /// (the reload keeps the item with the fewest rounds). That is deliberate rather than
     /// incidental — spending part-used stacks first is what stops a full clip being wasted on a
     /// half-empty magazine. Ties go to the one found first, which is the most recently acquired.

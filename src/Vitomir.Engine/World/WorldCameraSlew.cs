@@ -26,7 +26,7 @@ public sealed partial class WorldCamera
     Vector3 slewFacing, slewFrom, slewDelta;
 
     /// <summary>
-    /// **The slew**, once a game-camera frame while <see cref="AutoSlew"/> is on. It watches the
+    /// The slew, once a game-camera frame while <see cref="AutoSlew"/> is on. It watches the
     /// character's facing (the thing's forward row): whenever that has turned more than 10°
     /// from the one it last kept, the slew starts over — not started, not done — and waits
     /// <see cref="SlewDelay"/> from now. Once the wait is over and it is not done, it takes the
@@ -78,9 +78,9 @@ public sealed partial class WorldCamera
     }
 
     /// <summary>
-    /// **Following somebody new**: the slew's started and done
-    /// marks cleared and its facing taken from the new subject — **its
-    /// start time left alone**. Whether or not the option is on, and
+    /// Following somebody new: the slew's started and done
+    /// marks cleared and its facing taken from the new subject — <b>its
+    /// start time left alone</b>. Whether or not the option is on, and
     /// whoever the subject was before. So the next frame finds the facing unchanged, and, the old wait
     /// being over, swings the camera at once by the share the time since that wait began works out
     /// to (<see cref="SlewStep"/>) — anything from none of the way to all of it when the wait began

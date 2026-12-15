@@ -6,7 +6,7 @@ using Vitomir.Formats.L2;
 namespace Vitomir.Formats.Tests;
 
 /// <summary>
-/// A cell level's compass (ours; <see cref="L2North"/>): the
+/// A cell level's compass (Vitomir's own; <see cref="L2North"/>): the
 /// manifest's <c>north</c> written and read back with what this build does not know kept; a manifest without
 /// one having north along +X, as every cell level had before; the generator's layout giving it to the cook;
 /// and why the new Old Town's is 68°: with it 1.1's four gates face their names, and with north along +X

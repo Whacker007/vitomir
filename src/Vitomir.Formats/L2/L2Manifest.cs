@@ -7,8 +7,8 @@ using System.Text.Json.Serialization;
 namespace Vitomir.Formats.L2;
 
 /// <summary>
-/// An L2 level's manifest, <c>level.json</c> (ours): the level's readable index.
-/// Lengths are in **metres** (the engine's 72 units to the metre, <see cref="EngineUnitsPerMetre"/>),
+/// An L2 level's manifest, <c>level.json</c> (Vitomir's own): the level's readable index.
+/// Lengths are in <b>meters</b> (the engine's 72 units to the meter, <see cref="EngineUnitsPerMetre"/>),
 /// Z up, angles in degrees. Any property this build does not know — at the top level or in
 /// <see cref="Extras"/> — is kept as it was read and written back unchanged.
 /// </summary>
@@ -18,7 +18,7 @@ public sealed class L2Manifest
     /// <summary>The manifest version of a converted 1.1 level and of a cooked level of one ungridded cell.</summary>
     public const int Version1 = 1;
     /// <summary>
-    /// The manifest version of a gridded cell level (ours, Phase 3): <see cref="Grid"/>, the cells' places in it,
+    /// The manifest version of a gridded cell level (Vitomir's own, Phase 3): <see cref="Grid"/>, the cells' places in it,
     /// the far versions (<see cref="Far"/>) and the cooked textures. This build reads both.
     /// </summary>
     public const int Version2 = 2;
@@ -44,21 +44,21 @@ public sealed class L2Manifest
     [JsonPropertyName("far")] public List<L2FarEntry>? Far { get; set; }
     /// <summary>A cooked level's material definitions and their textures (version 2, <c>materials/</c> and <c>textures/</c>).</summary>
     [JsonPropertyName("materialFiles")] public List<string>? MaterialFiles { get; set; }
-    /// <summary>A cell level's skyline: the city round it, drawn only (ours, <see cref="L2Skyline"/>).</summary>
+    /// <summary>A cell level's skyline: the city round it, drawn only (Vitomir's own, <see cref="L2Skyline"/>).</summary>
     [JsonPropertyName("skyline")] public L2Skyline? Skyline { get; set; }
-    /// <summary>A cell level's date: the day of the year and perhaps the hour its sun follows (ours, <see cref="L2Date"/>); null keeps mid-May.</summary>
+    /// <summary>A cell level's date: the day of the year and perhaps the hour its sun follows (Vitomir's own, <see cref="L2Date"/>); null keeps mid-May.</summary>
     [JsonPropertyName("date")] public L2Date? Date { get; set; }
-    /// <summary>A cell level's compass: where north is, as an engine yaw (ours, <see cref="L2North"/>); null keeps north along +X.</summary>
+    /// <summary>A cell level's compass: where north is, as an engine yaw (Vitomir's own, <see cref="L2North"/>); null keeps north along +X.</summary>
     [JsonPropertyName("north")] public L2North? North { get; set; }
-    /// <summary>A cell level's named volumes, its interiors first (ours, <see cref="L2Area"/>); null for none.</summary>
+    /// <summary>A cell level's named volumes, its interiors first (Vitomir's own, <see cref="L2Area"/>); null for none.</summary>
     [JsonPropertyName("areas")] public List<L2Area>? Areas { get; set; }
-    /// <summary>The 1.1 scene a cell level stands for, read from the install when it loads (ours, <see cref="L2Scene"/>); null for none.</summary>
+    /// <summary>The 1.1 scene a cell level stands for, read from the install when it loads (Vitomir's own, <see cref="L2Scene"/>); null for none.</summary>
     [JsonPropertyName("scene")] public L2Scene? Scene { get; set; }
-    /// <summary>Where a cell level's ground is deliberately not the ground of the 1.1 level whose scene it carries, and by how much (ours, <see cref="L2Lift"/>); null for nowhere.</summary>
+    /// <summary>Where a cell level's ground is deliberately not the ground of the 1.1 level whose scene it carries, and by how much (Vitomir's own, <see cref="L2Lift"/>); null for nowhere.</summary>
     [JsonPropertyName("lifts")] public List<L2Lift>? Lifts { get; set; }
-    /// <summary>How a cell level's navigation mesh was baked where it is not Recast's own way (ours, <see cref="L2Navigation"/>); null for Recast's.</summary>
+    /// <summary>How a cell level's navigation mesh was baked where it is not Recast's own way (Vitomir's own, <see cref="L2Navigation"/>); null for Recast's.</summary>
     [JsonPropertyName("navigation")] public L2Navigation? Navigation { get; set; }
-    /// <summary>What a cell level says of traversal for the platform to read at run time: its ladders (ours, <see cref="L2Traversal"/>); null for none.</summary>
+    /// <summary>What a cell level says of traversal for the platform to read at run time: its ladders (Vitomir's own, <see cref="L2Traversal"/>); null for none.</summary>
     [JsonPropertyName("traversal")] public L2Traversal? Traversal { get; set; }
     /// <summary>Top-level properties this build does not know, kept for the write.</summary>
     [JsonExtensionData] public Dictionary<string, JsonElement>? Unknown { get; set; }
@@ -81,7 +81,7 @@ public sealed class L2Manifest
 
     public string Write() => JsonSerializer.Serialize(this, Json);
 
-    /// <summary>Engine units to metres.</summary>
+    /// <summary>Engine units to meters.</summary>
     public static float[] Metres(System.Numerics.Vector3 v) =>
         [v.X / EngineUnitsPerMetre, v.Y / EngineUnitsPerMetre, v.Z / EngineUnitsPerMetre];
 }
@@ -105,7 +105,7 @@ public sealed class L2Source
     [JsonExtensionData] public Dictionary<string, JsonElement>? Unknown { get; set; }
 }
 
-/// <summary>An axis-aligned box in metres.</summary>
+/// <summary>An axis-aligned box in meters.</summary>
 public sealed class L2Box
 {
     [JsonPropertyName("min")] public float[] Min { get; set; } = [0, 0, 0];
@@ -136,7 +136,7 @@ public sealed class L2CellEntry
     [JsonExtensionData] public Dictionary<string, JsonElement>? Unknown { get; set; }
 }
 
-/// <summary>The level's sun or moon: the NIL's global light, in metres. The exact record is in L1SC.</summary>
+/// <summary>The level's sun or moon: the NIL's global light, in meters. The exact record is in L1SC.</summary>
 public sealed class L2GlobalLight
 {
     [JsonPropertyName("type")] public uint Type { get; set; }
@@ -150,7 +150,7 @@ public sealed class L2GlobalLight
 
 /// <summary>
 /// An anchor: one placed thing, start, spot or sound of a scene, with a stable
-/// id, the 1.1 names it stands for and its placement in metres. Nothing reads anchors at run time
+/// id, the 1.1 names it stands for and its placement in meters. Nothing reads anchors at run time
 /// yet; they are recorded so a later phase can move things by editing anchors.
 /// </summary>
 public sealed class L2Anchor
@@ -196,11 +196,11 @@ public sealed class L2Exit
     [JsonPropertyName("toLevel")] public string ToLevel { get; set; } = "";
     [JsonPropertyName("entrance")] public int Entrance { get; set; }
     [JsonPropertyName("closed")] public bool Closed { get; set; }
-    /// <summary>A cell level's (ours; <see cref="L2LayoutExits"/>): the building or gate of the new level the exit is at, by the generator's name.</summary>
+    /// <summary>A cell level's (Vitomir's own; <see cref="L2LayoutExits"/>): the building or gate of the new level the exit is at, by the generator's name.</summary>
     [JsonPropertyName("door")] public string? Door { get; set; }
-    /// <summary>A cell level's (ours): where the exit's sign stands, metres in the level's frame.</summary>
+    /// <summary>A cell level's (Vitomir's own): where the exit's sign stands, meters in the level's frame.</summary>
     [JsonPropertyName("at")] public float[]? At { get; set; }
-    /// <summary>A cell level's (ours): a volume that takes the exit when the party's leader walks into it (a gate); null for an exit that is clicked.</summary>
+    /// <summary>A cell level's (Vitomir's own): a volume that takes the exit when the party's leader walks into it (a gate); null for an exit that is clicked.</summary>
     [JsonPropertyName("volume")] public L2AreaBox? Volume { get; set; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? Unknown { get; set; }
 }

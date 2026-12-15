@@ -52,10 +52,10 @@ public sealed partial class VideoClip : IFilmPicture;
 /// Vitomir does the same. (That the card's copy keeps the memory's row order is rlDirect's reload,
 /// a renderer call whose detail is not known.)</para>
 ///
-/// <para><b>Ours</b>: a film is played by elapsed time through <see cref="IFilm.Advance"/>, as the
+/// <para><b>Vitomir's own</b>: a film is played by elapsed time through <see cref="IFilm.Advance"/>, as the
 /// story films are, and ends when FFmpeg has no more to give — a frame after 1.1's at most; a loop
 /// reopens the film. 1.1 copies into a 16-bit (565) texture unless the texture is 32-bit
-/// (the texture's flag <c>0x10</c>); Vitomir's textures are all 32-bit and the picture keeps its colour, alpha
+/// (the texture's flag <c>0x10</c>); Vitomir's textures are all 32-bit and the picture keeps its color, alpha
 /// opaque. A film wider or taller than the texture is clipped to it here; 1.1's pitch would spill a wider
 /// film's rows into the next (Bink's clip is Bink's own, not reproduced). <c>bPreload</c> changes only
 /// where Bink reads from, so it is taken and has nothing to do. 1.1's slots outlive the place — nothing closes them on a level change (1.1 never closes them all), so
@@ -67,7 +67,7 @@ public sealed partial class VideoClip : IFilmPicture;
 /// <c>BinkSetSoundSystem(BinkOpenMiles, the mixer's digital driver)</c>) — so the film's
 /// own track plays, flat, from its opening, on a Miles sample of Bink's own beside the mixer's 28
 /// (binkw32.dll, not read). Vitomir plays it as the story films' is played
-/// (<see cref="StoryFilm"/>): the film's sound as a streaming mixer channel, flat, centred, at full
+/// (<see cref="StoryFilm"/>): the film's sound as a streaming mixer channel, flat, centered, at full
 /// level and <b>not</b> flagged absolute, so the Options' <b>Sound</b> slider (<c>opsoSoundScroll</c>,
 /// the mixer's effects volume) scales it — while the QoL
 /// <c>filmvolume</c> is on (off, 1.1's full volume: <see cref="Audio.FilmSound"/>). In
@@ -75,7 +75,7 @@ public sealed partial class VideoClip : IFilmPicture;
 /// driver's master volume, which would, is set once to full at start (1.0) —
 /// its setter has no caller. The sound starts with the film, stops when the film
 /// is closed (at its end without <c>bLoop</c>, or by <see cref="Close"/> and <see cref="Dispose"/>),
-/// and starts again when a loop opens the film again. <b>Ours</b>: being a mixer channel, it takes one
+/// and starts again when a loop opens the film again. <b>Vitomir's own</b>: being a mixer channel, it takes one
 /// of the eight stream channels and goes with the mixer's stop-everything (a story film, a
 /// change of place), where Bink's own sample would have played on.</para>
 /// </summary>
@@ -107,7 +107,7 @@ public sealed class MaterialFilms : IDisposable
     /// <summary>How many slots are playing.</summary>
     public int Playing => slots.Count(s => s is not null);
 
-    /// <summary>Whether a slot is in use (<c>+0</c> of its six words).</summary>
+    /// <summary>Returns whether a slot is in use (<c>+0</c> of its six words).</summary>
     public bool InUse(int slot) => slots[slot] is not null;
 
     /// <summary>The mixer channel a slot's film sound plays in, 0 when it has none (no sound, no mixer, or none to spare).</summary>
@@ -153,7 +153,7 @@ public sealed class MaterialFilms : IDisposable
                 continue;
             }
             // Run out: the frame closes a film on its last frame unless it loops; after the last,
-            // Bink's next frame is the first. Ours: the film is opened again for it.
+            // Bink's next frame is the first. Vitomir's own: the film is opened again for it.
             if (!s.Loop) { Close(i); continue; }
             s.Film.Dispose();
             StopSound(s);
@@ -206,7 +206,7 @@ public sealed class MaterialFilms : IDisposable
     }
 
     /// <summary>
-    /// The film's sound started: a stream channel, flat and centred, at level 1, which the effects volume — the
+    /// The film's sound started: a stream channel, flat and centered, at level 1, which the effects volume — the
     /// Sound slider — scales as it scales the story films' (<see cref="StoryFilm"/>) while the QoL <c>filmvolume</c> is
     /// on, and does not with it off (1.1's full volume; <see cref="Audio.FilmSound"/>). Nothing with no mixer or no
     /// sound track.

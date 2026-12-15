@@ -1,13 +1,13 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Modern/ModernRenderer.Clouds.cs at b4185ef, reworked for the platform.
+// Adapted from the earlier build's modern renderer (its ModernRenderer.Clouds.cs), reworked for the platform; the only copy since 2.0 (the tools draw with it too).
 using SDL;
 using static SDL.SDL3;
 
 namespace Vitomir.Platform.Render.Modern;
 
 /// <summary>
-/// The cumulus at half resolution (ours): after the prepass, a
+/// The cumulus at half resolution (Vitomir's own): after the prepass, a
 /// half-size target gets each pixel's clouds, marched with steps placed by a per-pixel dither
 /// (<c>ModernCloudPass.hlsl</c>), and the sky reads it through a small tent filter instead of marching
 /// every pixel itself. It takes out the fine streaks that a march with the same steps for every pixel
@@ -65,7 +65,7 @@ internal sealed unsafe partial class ModernRenderer
     SDL_GPUSampler* wrapSampler;
 
     /// <summary>
-    /// The clouds' shape and detail noise (ours; <see cref="ModernCloudNoise"/>): two tiling 3D textures,
+    /// The clouds' shape and detail noise (Vitomir's own; <see cref="ModernCloudNoise"/>): two tiling 3D textures,
     /// built on the CPU once per process and copied up once per renderer, read through a wrapping sampler.
     /// </summary>
     void CloudNoiseBindings(SDL_GPUCommandBuffer* cmd, SDL_GPUTextureSamplerBinding* at)

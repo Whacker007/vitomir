@@ -12,7 +12,7 @@ using Vitomir.Platform.Modules;
 namespace Vitomir;
 
 /// <summary>
-/// The binding layer (ours; on the platform's neutral events,: its SDL half is the
+/// The binding layer (Vitomir's own; on the platform's neutral events,: its SDL half is the
 /// host's, <see cref="SdlInput"/> and the tape's live side). <see cref="Poll"/> is the game's loop's poll: a key or
 /// button bound to a press command is handed on as the command's first
 /// default chord (a key bound to <see cref="KeyCommand.Act"/> as a left click at the pointer, a mouse
@@ -26,7 +26,7 @@ static partial class KeyInput
 {
     const int Keys = 512;
     static readonly bool[] state = new bool[Keys];
-    static readonly Queue<LoopInput> pending = new();
+    static readonly Queue<(LoopInput Event, KeyCommand? Named)> pending = new();
     /// <summary>What each input held down was handed on as, for its release (let go of on a focus change, <see cref="LetGo"/>).</summary>
     static readonly HeldInputs<LoopInput> down = new();
 
@@ -40,6 +40,14 @@ static partial class KeyInput
     /// so the move goes where it is bound.
     /// </summary>
     public static bool StoryMove { get; private set; }
+    /// <summary>
+    /// The network game's command the event being handled was pressed as (<see cref="KeyBindings.Network"/>: the chat line's
+    /// keys, the host's, the Storyteller seat's), or null: such a key goes on as it was pressed, named, and the network game
+    /// reads the name, so it acts where the player put it and the key it left is the other readers' (a dialog's Enter).
+    /// </summary>
+    public static KeyCommand? Command { get; private set; }
+    /// <summary>Where the game is for the network game's keys (<see cref="KeyBindings.Live"/>): on a host, in the Storyteller's seat. Set by the game each frame.</summary>
+    public static NetPlace Net { get; set; }
     /// <summary>The flags the event being handled carries whatever is held: a direct flag click's (<see cref="KeyCommand.SecondaryClick"/> and its fellows).</summary>
     static InputModifier forced;
     /// <summary>The modifiers a chord used up, which are not also the flags they would be held alone.</summary>
@@ -59,16 +67,17 @@ static partial class KeyInput
         InterfaceOnly = false;
         WorldOnly = false;
         StoryMove = false;
+        Command = null;
         forced = InputModifier.None;
         consumed = KeyMods.None;
         while (true)
         {
             if (OwedRelease(out e)) return true;                 // a key let go under a menu, for the game (KeyInputMenu.cs)
-            if (pending.TryDequeue(out e)) return true;
+            if (Dequeue(out e)) return true;
             if (!InputTape.Poll(out e)) return false;               // the replay harness's tape
             if (FullScreenKey(e, menus.Options?.Keys is { Capturing: true })) continue;   // Alt+Enter, anywhere (ours)
             if (menus.Up || InputTape.Live.TextInputActive) { UnderMenu(e); return true; }
-            if (Translate(e)) return pending.TryDequeue(out e);
+            if (Translate(e)) return Dequeue(out e);
         }
     }
 
@@ -100,7 +109,7 @@ static partial class KeyInput
         return m;
     }
 
-    /// <summary>Whether an input is down now, a key or a mouse button.</summary>
+    /// <summary>Returns whether an input is down now, a key or a mouse button.</summary>
     static bool IsDown(int input)
     {
         if (HarnessHeld.Contains(input)) return true;                  // a key or a button the harness holds
@@ -116,14 +125,14 @@ static partial class KeyInput
     }
 
     /// <summary>
-    /// The commands pressed since a frame dump's log last took them (ours, <c>--frame-dump-log</c>): whatever keys the
+    /// The commands pressed since a frame dump's log last took them (Vitomir's own, <c>--frame-dump-log</c>): whatever keys the
     /// player has bound them to, so a clip can show the default keys of what was done.
     /// </summary>
     internal static HashSet<KeyCommand> Pressed { get; } = [];
 
     /// <summary>
     /// Keys the scripted-input harness holds down (<c>--ui-click</c>'s <c>down:</c> and <c>up:</c>,
-    /// ours): a pushed event does not reach the system's keyboard state, so a held command would not see it.
+    /// Vitomir's own): a pushed event does not reach the system's keyboard state, so a held command would not see it.
     /// </summary>
     public static HashSet<int> HarnessHeld { get; } = [];
 
@@ -136,13 +145,13 @@ static partial class KeyInput
             {
                 int input = Scan(e);
                 // Escape is never bound: it always brings up the menu.
-                if (input == KeyNames.Escape) { pending.Enqueue(e); return true; }
+                if (input == KeyNames.Escape) { pending.Enqueue((e, null)); return true; }
                 if (e.Repeat && input != KeyNames.Pause)
                 {
                     // A held key repeats as whatever it went down as, if that was a key.
                     if (down.TryGet(input, out var was))
                         foreach (var w in was)
-                            if (w.Kind == LoopInputKind.KeyDown) pending.Enqueue(w with { Repeat = true });
+                            if (w.Kind == LoopInputKind.KeyDown) pending.Enqueue((w with { Repeat = true }, null));
                     return pending.Count > 0;
                 }
                 return Press(input, HeldMods(e.Mods), e);
@@ -154,15 +163,23 @@ static partial class KeyInput
             case LoopInputKind.ButtonUp:
                 return Lift(KeyChord.MouseBase + e.Code, e);
         }
-        pending.Enqueue(e);
+        pending.Enqueue((e, null));
         return true;
     }
 
+    /// <summary>The next event queued for the game, with the network command it was pressed as (<see cref="Command"/>).</summary>
+    static bool Dequeue(out LoopInput e)
+    {
+        if (pending.TryDequeue(out var next)) { e = next.Event; Command = next.Named; return true; }
+        e = default;
+        return false;
+    }
+
     /// <summary>
-    /// The key's position, as the bindings keep keys — with **the Pause key** always the Pause key's
-    /// (ours). 1.1 reads it as DirectInput's `DIK_PAUSE` (0xC5), which is the key
+    /// The key's position, as the bindings keep keys — with <b>the Pause key</b> always the Pause key's
+    /// (Vitomir's own). 1.1 reads it as DirectInput's `DIK_PAUSE` (0xC5), which is the key
     /// whatever the keyboard; a platform may report it at another position (a laptop's Fn chord, a
-    /// Break), so the key it names wins. And **it never repeats**: a PC keyboard sends its make and
+    /// Break), so the key it names wins. And <b>it never repeats</b>: a PC keyboard sends its make and
     /// break codes together on the way down, so a Pause that comes as a repeat is one whose release
     /// the platform lost — the system still thinks it held — and it is a press all the same (see
     /// <see cref="Translate"/>, and <see cref="Capture"/> for the key page).
@@ -173,14 +190,17 @@ static partial class KeyInput
     static bool Press(int input, KeyMods held, in LoopInput raw)
     {
         // While the free camera is up its chords are its own, polled by FreeCameraInput.
-        var found = Bindings.Pressed(input, held, Qol.Current.Driving, Qol.Current.Camera, FreeCameraInput.Up);
+        var found = Bindings.Pressed(input, held, Qol.Current.Driving, Qol.Current.Camera, FreeCameraInput.Up, Net);
         var made = new List<LoopInput>();
+        KeyCommand? named = null;
         bool acted = false;
         foreach (var (command, chord) in found)
         {
             Pressed.Add(command);                           // for a frame dump's log (ours, FrameDumpEntry.Pressed)
-            // Ours with no 1.1 key (the swivel lock, the quick save and load): the host's to act on (KeyInputActs.cs).
+            // Vitomir's with no 1.1 key (the swivel lock, the quick save and load): the host's to act on (KeyInputActs.cs).
             if (KeyBindings.IsActed(command)) { Act(command); acted = true; consumed |= chord.Mods; continue; }
+            // The network game's: the key as it was pressed, named (Command), once whatever else it is bound to.
+            if (KeyBindings.IsNetwork(command)) { named ??= command; if (!made.Contains(raw)) made.Add(raw); continue; }
             var info = KeyBindings.Of(command);
             if (info.Defaults.Length == 0 && info.Kind != CommandKind.Click) continue;
             // What the chord used up is not the flags too; what is held beyond it stays held.
@@ -216,13 +236,13 @@ static partial class KeyInput
             else Swallowed(input, held, raw);          // said on the console
         }
         down.Press(input, made);
-        foreach (var m in made) pending.Enqueue(m);
+        foreach (var m in made) pending.Enqueue((m, named is { } n && m.Equals(raw) ? n : null));
         return made.Count > 0;
     }
 
     static bool Lift(int input, in LoopInput raw)
     {
-        if (!down.Lift(input, out var was)) { if (!KeyBindings.AnyDefault(input)) pending.Enqueue(raw); return pending.Count > 0; }
+        if (!down.Lift(input, out var was)) { if (!KeyBindings.AnyDefault(input)) pending.Enqueue((raw, null)); return pending.Count > 0; }
         Release(was, raw);
         return pending.Count > 0;
     }
@@ -243,7 +263,7 @@ static partial class KeyInput
                                                                : w with { Kind = LoopInputKind.ButtonUp, X = x, Y = y };
             }
             else continue;
-            pending.Enqueue(up);
+            pending.Enqueue((up, null));
         }
     }
 
@@ -318,10 +338,10 @@ static partial class KeyInput
         return state;
     }
 
-    /// <summary>Whether any chord of a command is held now: the left button for <see cref="KeyCommand.Act"/> unless it has moved.</summary>
+    /// <summary>Returns whether any chord of a command is held now: the left button for <see cref="KeyCommand.Act"/> unless it has moved.</summary>
     public static bool Held(KeyCommand command) => Bindings.Held(command, IsDown, HeldMods());
 
-    /// <summary>Whether a click is held as that click: not the middle button while it is the camera's drag (<see cref="KeyBindings.HeldClick"/>).</summary>
+    /// <summary>Returns whether a click is held as that click: not the middle button while it is the camera's drag (<see cref="KeyBindings.HeldClick"/>).</summary>
     public static bool HeldClick(KeyCommand command) => Bindings.HeldClick(command, IsDown, HeldMods(), Qol.Current.Camera);
 
     /// <summary>

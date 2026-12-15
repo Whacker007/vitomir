@@ -41,7 +41,7 @@ public static class NetPlaces
     }
 
     /// <summary>
-    /// A headless player's still survives the journey (ours, for looking at a player's window after the
+    /// A headless player's still survives the journey (Vitomir's own, for looking at a player's window after the
     /// host has moved it): `--headless` and `--settle` go on to the run that loads the new place.
     /// </summary>
     public static string[] StillArgs(string[] args)
@@ -53,10 +53,10 @@ public static class NetPlaces
     }
 
     /// <summary>
-    /// `/jump &lt;slot or name&gt; &lt;location&gt; [entrance]` on a host's console or chat line (ours): that player's
+    /// `/jump &lt;slot or name&gt; &lt;location&gt; [entrance]` on a host's console or chat line (Vitomir's own): that player's
     /// character to a location of the chronicle, alone — the Storyteller's Jump to Location,
     /// with an entrance. Slot 0 on a playing host is the host's own journey,
-    /// alone (at entrance 0 as the Storyteller's jump). Answers the line to print.
+    /// alone (at entrance 0 as the Storyteller's jump). Returns the line to print.
     /// </summary>
     public static string Jump(GameServer server, string[] words)
     {

@@ -25,16 +25,15 @@ public sealed partial class CodexScenes
     /// <summary>The place the scripts are working in now.</summary>
     public Location? Current => location;
 
-    /// <summary>Whether a place's scripts are running — the current place's, or one put aside by <see cref="Use"/>.</summary>
+    /// <summary>Returns whether a place's scripts are running — the current place's, or one put aside by <see cref="Use"/>.</summary>
     public bool Runs(Location place) => ReferenceEquals(location, place) || held.ContainsKey(place);
 
     /// <summary>Puts the current place's scripts aside, as they are, and works in no place.</summary>
     void Hold()
     {
         if (location is null) return;
-        held[location] = new Held(new Kept([.. live], [.. timers], new(scriptThing), thingGuids, worldCount, chapterCount, now), [.. pendingArrivals]);
-        live.Clear();
-        timers.Clear();
+        held[location] = new Held(new Kept([.. live], new(scriptThing), thingGuids, worldCount, chapterCount, now), [.. pendingArrivals]);
+        live.Clear();                                                               // its timers stay with the place
         scriptThing.Clear();
         pendingArrivals.Clear();
         location = null;
@@ -51,8 +50,7 @@ public sealed partial class CodexScenes
         if (ReferenceEquals(place, location) || !held.Remove(place, out var h)) return;
         Hold();
         var k = h.State;
-        live.AddRange(k.Live);
-        timers.AddRange(k.Timers);
+        live.AddRange(k.Live);                                                      // its timers are the place's (ScriptTimers.Bind)
         foreach (var (a, b) in k.ScriptThing) scriptThing[a] = b;
         thingGuids = k.ThingGuids;
         worldCount = k.WorldCount;
@@ -65,7 +63,7 @@ public sealed partial class CodexScenes
     /// <summary>
     /// A place loaded on a host for a player going there alone: its scripts made
     /// — or brought back from when the game was last there — and put aside, the place the scripts were
-    /// working in taken up again. **No scene begins**: 1.1's mover fires no `beginscene` of its own for
+    /// working in taken up again. <b>No scene begins</b>: 1.1's mover fires no `beginscene` of its own for
     /// a place loaded for a player; the player's arrival does, with their GUID
     /// (<see cref="Arrived"/>). The chronicle's current location stays the host's.
     /// </summary>
@@ -111,6 +109,14 @@ public sealed partial class CodexScenes
     /// exit is not passed on this path.
     /// </summary>
     public void LeftBy(int playerGuid)
+    {
+        // Raised as the world's trigger, the telling handed over as it was.
+        if (location is { } loc)
+            loc.Guids.Platform.Raise(ClassicTriggers.EndScene, loc, this, loc.Thing(playerGuid), null, 0, (Action)(() => TellLeftBy(playerGuid)));
+        else TellLeftBy(playerGuid);
+    }
+
+    void TellLeftBy(int playerGuid)
     {
         foreach (var l in InListOrder())                                           // the world's list, newest first
         {

@@ -7,7 +7,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Rpg;
 
 /// <summary>
-/// **A fallen companion stands up for a conversation and vanishes after it.**
+/// A fallen companion stands up for a conversation and vanishes after it.
 ///
 /// <para>The conversation's start walks its cast; for a <b>dead</b> player-type member
 /// with a model (flag <c>0x10000000</c>) it does three more things after the
@@ -28,7 +28,7 @@ public static class FallenListener
     /// <summary>The render flag the draw leaves a thing out for (<c>THING_RENDERFLAG_DONTRENDER</c>, 0x2).</summary>
     public const uint DontRender = 0x2;
 
-    /// <summary>Whether <paramref name="who"/> is the case: a dead player-type thing with a model.</summary>
+    /// <summary>Returns whether <paramref name="who"/> is the case: a dead player-type thing with a model.</summary>
     public static bool Fallen(WorldThing who) =>
         who.Type == ThingType.Player && who.Actor is { Dead: true }
         && (who.Model.Length > 0 || who.Scene.Model is not null);

@@ -11,8 +11,8 @@ using static SDL.SDL3;
 namespace Vitomir.Render.Tests;
 
 /// <summary>
-/// The party heads, drawn. The rule this file exists for is an early one, paid twice since: **render
-/// and look before delivering anything visual.** A test that measures "did the picture change" is
+/// The party heads, drawn. The rule this file exists for is an early one, paid twice since: <b>render
+/// and look before delivering anything visual.</b> A test that measures "did the picture change" is
 /// not a test that anybody looked at the picture, so these measure the head's own rectangle and
 /// assert that nothing lands outside it.
 /// </summary>

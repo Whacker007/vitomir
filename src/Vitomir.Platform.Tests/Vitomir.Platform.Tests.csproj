@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The platform's tests, headless. The ones that need a level package or the player's 1.1 install
-       find them by VITOMIR_TEST_LEVEL and VTMR_GAME_DIR (or C:\Games\VTMR) and skip when absent. -->
+  <!-- The platform's tests, headless. The ones that need the player's 1.1 install find it by
+       VTMR_GAME_DIR (or C:\Games\VTMR) and skip when it is absent. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>

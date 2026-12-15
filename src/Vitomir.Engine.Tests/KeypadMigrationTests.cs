@@ -6,7 +6,7 @@ using Vitomir.Engine.Ui;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The keypad pair moved to the quick keys in an old <c>vitomir.ini</c>** (ours). The key page writes
+/// The keypad pair moved to the quick keys in an old <c>vitomir.ini</c> (Vitomir's own). The key page writes
 /// every binding, so a file saved before the quick keys holds 1.1's keypad zoom and never got the new
 /// defaults — a real one, copied here as it was. <see cref="KeypadMigration"/> moves
 /// the pair once, only when the zoom is exactly the old default, leaves whatever the player chose, and writes

@@ -9,7 +9,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A body lies where it fell after a load** (`Save/Poses.cs`). 1.1's model block keeps the
+/// A body lies where it fell after a load (`Save/Poses.cs`). 1.1's model block keeps the
 /// animation a thing is holding at its end (flags `0x1010`) and plays it again from its last
 /// frame on the way back in (`0x800`); earlier, Vitomir's save kept no animation at all,
 /// and every corpse a load brought back stood up. Pinned on a Cappadocian killed in the monastery,

@@ -7,26 +7,26 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Ui;
 
 /// <summary>
-/// The map pane: **M**, or the status bar's map button, in the game.
+/// The map pane: <b>M</b>, or the status bar's map button, in the game.
 ///
-/// **Which map** is not worked out from where you are standing: every location line of the
+/// <b>Which map</b> is not worked out from where you are standing: every location line of the
 /// chronicle names its own pane and its own marker (`location Convent … mapPragueOT.nui mapConvent
 /// 0x0020`), and the map simply opens `ui\` + the current location's pane. A location that names
 /// none — or names one the install lacks — gets no map, and the message log says
 /// "No map is available for this area." (`UI_MAP_NOMAPAVAILABLE`).
 ///
-/// **What it marks** is the chronicle's locations and nothing else: no party, no exits. Every
+/// <b>What it marks</b> is the chronicle's locations and nothing else: no party, no exits. Every
 /// marker (`imagearray`) on the pane starts hidden, and one is shown when a location whose marker
-/// has that name carries **flag 0x8** (`SHOWONMAP`) — scripts set and clear it as the story
+/// has that name carries <b>flag 0x8</b> (`SHOWONMAP`) — scripts set and clear it as the story
 /// uncovers places, which is what the three "dummy" locations in `Prague.nsc` are for. Its art
-/// says which kind it is, in this order: the current location's own marker is **"you are here"**;
-/// a location with **0x10** (`HAVEN`) is a haven; one with **0x400000** is the Abyss's; the rest
+/// says which kind it is, in this order: the current location's own marker is <b>"you are here"</b>;
+/// a location with <c>0x10</c> (<c>HAVEN</c>) is a haven; one with <c>0x400000</c> is the Abyss's; the rest
 /// are plain. Each kind is a pair — the art and its `Over` version for the pointer.
 ///
-/// **What the pointer does** is all a marker does: hovered, it lights (its second image) and the
+/// <b>What the pointer does</b> is all a marker does: hovered, it lights (its second image) and the
 /// place's name goes in the text line at the bottom (the marker's own name through the string
-/// table: `mapConvent` → "The Convent"); the close button says "Return to Game". **Clicking a
-/// marker does nothing** — no handler is registered on one. The close button, Escape and M close it.
+/// table: `mapConvent` → "The Convent"); the close button says "Return to Game". <b>Clicking a
+/// marker does nothing</b> — no handler is registered on one. The close button, Escape and M close it.
 ///
 /// Opening pauses a single-player game and sets the game state to 4 (the game not drawn), on a
 /// layer of its own; closing gives all three back.
@@ -60,7 +60,7 @@ public sealed class MapScreen(FrontEnd menus, Func<string, string?> strings)
     public event Action<string>? Posted;
 
     /// <summary>
-    /// What a marker shows: the first location whose marker has this name and is shown on
+    /// Returns what a marker shows: the first location whose marker has this name and is shown on
     /// the map decides — the current location's marker first of all, then haven, then Abyss.
     /// </summary>
     public static int Kind(string marker, IEnumerable<NscLocation> locations, string? currentMarker)
@@ -78,7 +78,7 @@ public sealed class MapScreen(FrontEnd menus, Func<string, string?> strings)
     /// <summary>
     /// Opens the map for <paramref name="here"/> among <paramref name="locations"/>. A
     /// pane that is already up is left as it is. <paramref name="load"/> answers whether the install
-    /// has the pane at all. Answers whether a map went up.
+    /// has the pane at all. Returns whether a map went up.
     /// </summary>
     public bool Open(NscLocation? here, IEnumerable<NscLocation> locations, Func<string, bool> load)
     {

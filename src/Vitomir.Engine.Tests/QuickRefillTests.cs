@@ -8,7 +8,7 @@ namespace Vitomir.Engine.Tests;
 /// <summary>
 /// The quick slot's refill behind the Controls screen's *auto-load quick slot from
 /// backpack*: only with the option on, only when the use answered 1 (destroyed, or a
-/// scroll or a thrown weapon taken into the hand), and only from the **pack** — the first item of
+/// scroll or a thrown weapon taken into the hand), and only from the <b>pack</b> — the first item of
 /// the same template in the character's own item order, into the same belt cell.
 /// </summary>
 public class QuickRefillTests

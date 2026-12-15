@@ -6,38 +6,47 @@ using System.Text;
 namespace Vitomir.Platform.Interface;
 
 /// <summary>
-/// The data a screen is bound to (bound to the game's data, not written into the
-/// code): named values — words, numbers, yes or no — and named lists of items, each item data of its own. A piece
-/// names what it shows (<c>"{label}"</c> in its words, <c>"bind": "sensitivity"</c>); inside a list, a name is looked
-/// up in the item first and then in the screen's data. The host fills it and reads back what the player changed.
+/// The data a screen is bound to (the screen shows the game's data; it isn't written into the code): named values (words,
+/// numbers, yes or no) and named lists of items, each item with data of its own. A piece names what it shows (<c>"{label}"</c> in
+/// its words, <c>"bind": "sensitivity"</c>); inside a list, a name is looked up in the item first and then in the screen's data.
+/// The host fills it in and reads back what the player changed.
 /// </summary>
-public sealed class ScreenData
+public sealed class ScreenData : IScreenData
 {
     readonly Dictionary<string, object?> values = new(StringComparer.Ordinal);
     readonly Dictionary<string, List<ScreenData>> lists = new(StringComparer.Ordinal);
 
     public ScreenData(ScreenData? parent = null) { Parent = parent; }
 
-    /// <summary>The data a list's item looks in when it does not have a name itself.</summary>
+    /// <summary>The data a list's item looks in for a name it doesn't have itself.</summary>
     public ScreenData? Parent { get; }
 
     /// <summary>Counts every change, so a screen knows when to lay itself out again.</summary>
     public int Version => version + (Parent?.Version ?? 0);
     int version;
 
+    /// <summary>Counts every change here or in any item below (an item's change counts in the data it belongs to): the screens' service draws a screen again only when it changed.</summary>
+    public int Changes { get; private set; }
+
+    void Changed()
+    {
+        version++;
+        for (var d = this; d is not null; d = d.Parent) d.Changes++;
+    }
+
     public ScreenData Set(string name, object? value)
     {
         if (!values.TryGetValue(name, out var was) || !Equals(was, value))
         {
             values[name] = value;
-            version++;
+            Changed();
         }
         return this;
     }
 
     /// <summary>
-    /// Sets a name in the data that holds it (this item's, or the screen's above it), or here when none does: what a worked piece
-    /// in a list's row writes, so a name the row's item has stays the item's and one the screen has stays the screen's.
+    /// Sets a name in the data that holds it (this item's, or the screen's above it), or here when none does. This is what an operated
+    /// piece in a list's row writes, so a name the row's item has stays the item's, and one the screen has stays the screen's.
     /// </summary>
     public ScreenData SetWhere(string name, object? value)
     {
@@ -65,7 +74,7 @@ public sealed class ScreenData
         _ => 0f,
     } : 0f;
 
-    /// <summary>Whether a name is set and true (a word that is not empty counts as true).</summary>
+    /// <summary>Returns whether a name is set and true (a nonempty word counts as true).</summary>
     public bool Flag(string name) => TryGet(name, out var v) && v switch
     {
         bool b => b,
@@ -74,7 +83,7 @@ public sealed class ScreenData
         _ => true,
     };
 
-    /// <summary>A list's items (made empty the first time it is asked for).</summary>
+    /// <summary>Returns a list's items (creating an empty list the first time it is asked for).</summary>
     public List<ScreenData> Items(string name)
     {
         for (var d = this; d is not null; d = d.Parent)
@@ -84,12 +93,12 @@ public sealed class ScreenData
         return made;
     }
 
-    /// <summary>A new item at the end of a list, its names looked up here when it has not got them.</summary>
+    /// <summary>Adds a new item at the end of a list; it looks up here the names it doesn't have.</summary>
     public ScreenData Add(string list)
     {
         var item = new ScreenData(this);
         Items(list).Add(item);
-        version++;
+        Changed();
         return item;
     }
 
@@ -97,12 +106,21 @@ public sealed class ScreenData
     public void Clear(string list)
     {
         Items(list).Clear();
-        version++;
+        Changed();
     }
 
+    /// <summary>Returns how many items a list holds.</summary>
+    public int Count(string list) => Items(list).Count;
+
+    // A module's view (the API's IScreenData): the same data, with its values as words, numbers, or yes or no.
+    IScreenData IScreenData.Set(string name, string? value) => Set(name, value);
+    IScreenData IScreenData.Set(string name, float value) => Set(name, value);
+    IScreenData IScreenData.Set(string name, bool value) => Set(name, value);
+    IScreenData IScreenData.Add(string list) => Add(list);
+
     /// <summary>
-    /// <paramref name="template"/> with each <c>{name}</c> replaced by that value's words (<c>{{</c> for a brace);
-    /// a name not set gives nothing.
+    /// Returns <paramref name="template"/> with each <c>{name}</c> replaced by that value's words (<c>{{</c> for a brace); a name that
+    /// isn't set gives nothing.
     /// </summary>
     public string Fill(string template)
     {

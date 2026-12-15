@@ -8,7 +8,7 @@ using Vitomir.Platform.PlayerModules;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The recooked base game as the game reads it** (ours, <see cref="Recooked"/>): its text read as the original's files, over the
+/// The recooked base game as the game reads it (Vitomir's own, <see cref="Recooked"/>): its text read as the original's files, over the
 /// archives; a change to it read; a module's single template's text over it, the rest kept and in order; a module's original binary
 /// read whole as ever; a scene with a thing taken out, its references to the things after it kept; and a folder with no marker
 /// passed over.
@@ -96,7 +96,7 @@ public sealed class RecookedFilesTests : IDisposable
     }
 
     /// <summary>
-    /// **Patches** (TextPatch, Q159 to Q166): a module's <c>Patches</c> folder changes one template's fields, field by field, over the
+    /// Patches (TextPatch, Q159 to Q166): a module's <c>Patches</c> folder changes one template's fields, field by field, over the
     /// recooked base and over the original's binary alike; a later module's patch goes over an earlier one's; a template is taken out.
     /// </summary>
     [Fact]
@@ -123,7 +123,7 @@ public sealed class RecookedFilesTests : IDisposable
     }
 
     /// <summary>
-    /// **The text tables patched** (Q168): a discipline's column, an emitter's key, a player character's own key and a chronicle's
+    /// The text tables patched (Q168): a discipline's column, an emitter's key, a player character's own key and a chronicle's
     /// location, each read back by the game's own reader changed, every other row as the original's; a later module's column wins.
     /// </summary>
     [Fact]
@@ -183,7 +183,7 @@ public sealed class RecookedFilesTests : IDisposable
     }
 
     /// <summary>
-    /// **1.1's keyed-line files patched** (TextLines): an AI's rate and one discipline by its name, a material's blend, a journal's
+    /// 1.1's keyed-line files patched (TextLines): an AI's rate and one discipline by its name, a material's blend, a journal's
     /// block by its id; each read by its own reader as the game reads it, the rest as 1.1 has it.
     /// </summary>
     [Fact]
@@ -238,7 +238,7 @@ public sealed class RecookedFilesTests : IDisposable
     }
 
     /// <summary>
-    /// **A module that gives a file whole replaces earlier modules' patches of it** (Q164: the later module wins): only the patches of
+    /// A module that gives a file whole replaces earlier modules' patches of it (Q164: the later module wins): only the patches of
     /// the modules after it apply, over its file.
     /// </summary>
     [Fact]

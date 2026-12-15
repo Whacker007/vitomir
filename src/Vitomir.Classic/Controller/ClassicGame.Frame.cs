@@ -41,11 +41,11 @@ unsafe sealed partial class ClassicGame
         swallowMotion = 0;
         // Whether the right button is turning the free camera (the harness's, with no player).
         rightTurns = false;
-        // The swivel's hold kept honest across a cutscene, and the swivel lock (ours, Engine.Ui.SwivelHold).
+        // The swivel's hold kept honest across a cutscene, and the swivel lock (Vitomir's own, Engine.Ui.SwivelHold).
         // A load starts the run again (a new ClassicGame): a lock that was on comes back with the QoL `relock` (SwivelHold.Carry).
         swivelHold = new SwivelHold();
         swivelHold.Carry(lockCarried, qol.Relock);
-        // Its centred look (ours, Engine.Ui.CentreLook): where the pointer is held while it is locked, and what opened.
+        // Its centered look (Vitomir's own, Engine.Ui.CentreLook): where the pointer is held while it is locked, and what opened.
         centreLook = new CentreLook();
         lockAt = null;
         // This frame's mouse movement, where the pointer
@@ -68,7 +68,7 @@ unsafe sealed partial class ClassicGame
         if (scripted is not null)                                                       // `@template` and `shot:` steps
         {
             scripted.Aim = template => AimAt(template);
-            scripted.Shoot = path => Png.Write(path, width, height, Screenshots.Rgba(Still(net?.View?.Frame ?? frame, width, height), gpu.ColourIsBgra));   // the place the window shows (StoryView)
+            scripted.Shoot = path => Vitomir.Formats.Png.PngFile.Write(path, width, height, Screenshots.Rgba(Still(net?.View?.Frame ?? frame, width, height), gpu.ColourIsBgra));   // the place the window shows (StoryView)
         }
         // `--frame-ms <n>` (a harness): every windowed frame steps the game n ms, whatever the
         // wall clock did — a scripted run at a player's sixty frames a second on a machine that draws ten.
@@ -77,7 +77,7 @@ unsafe sealed partial class ClassicGame
         consoleRun = ConsoleRun.From(Arg("--console-run"));
         // The host program's observers of the run (RunAdditions): the window's loop begins.
         Tell((o, run) => o.WindowOpened(run));
-        // A harness's scripted or counted run is never held by the window's focus (ours).
+        // A harness's scripted or counted run is never held by the window's focus (Vitomir's own).
         windowActive = new Vitomir.Engine.Ui.WindowActive();
         interactive = InputTape.Interactive(scripted is null && consoleRun is null && maxFrames == int.MaxValue && harnessStep == 0f);
         // Each frame's phases timed, and a slow one logged with where its time went (SlowFrames).
@@ -86,11 +86,11 @@ unsafe sealed partial class ClassicGame
         readsBefore = Vitomir.Engine.Vfs.GameFiles.Reads; readTicksBefore = Vitomir.Engine.Vfs.GameFiles.ReadTicks;   // and the files read
         servedBefore = Vitomir.Engine.Vfs.GameFiles.Served;                                                       // or read ahead
         frameLog = FrameLogHost.Open(Arg("--frame-log"), () => frame);   // `--frame-log <file.csv>`: a row a second (ours)
-        // `--frame-times <file.tsv>`: a row for every frame (ours).
+        // `--frame-times <file.tsv>`: a row for every frame (Vitomir's own).
         frameTimes = Vitomir.Engine.Diagnostics.FrameTimes.Open(Arg("--frame-times"), slowFrames.Phases, Console.WriteLine);
         // `--frame-dump <folder>` with a window, a replay of a tape above all: the run's pictures at a steady rate of its
         // clock, and with `--frame-dump-log <file.jsonl>` what was pressed and where the camera was at each, for the web
-        // site's clips (ours, a harness: FrameDump, FrameDumpLog, DumpFrame below).
+        // site's clips (Vitomir's own, a harness: FrameDump, FrameDumpLog, DumpFrame below).
         playDump = FrameDump.From(Arg("--frame-dump"), Arg("--frame-dump-fps"));
         playDumpLog = playDump is null ? null : Vitomir.Engine.Diagnostics.FrameDumpLog.Open(Arg("--frame-dump-log"));
         if (playDump is not null) host.KeepPictures();   // every frame through the picture's own target, to be read back
@@ -102,7 +102,7 @@ unsafe sealed partial class ClassicGame
     }
 
     /// <summary>
-    /// **One frame of the game** (a turn of its loop): the frame, then the top of the next — or the end of the run. What the
+    /// One frame of the game (a turn of its loop): the frame, then the top of the next — or the end of the run. What the
     /// host waits before the next frame is 1.1's: 10 ms behind a window without the focus, and the console's
     /// <c>maxfps</c> held from this frame's clock.
     /// </summary>
@@ -134,17 +134,17 @@ unsafe sealed partial class ClassicGame
         host.KeepPlace();                                              // the window's place written once it stays put (ours)
         host.KeepFrame();                                              // the grip, and a dragged size put back (ours)
         WorldFrame.WorldSize = host.WorldSize();                       // borderless full screen's own size for the world (ours)
-        // `--camera-turn <degrees>` (a harness switch, ours): the game camera swivelled round its subject, as
+        // `--camera-turn <degrees>` (a harness switch, Vitomir's own): the game camera swiveled round its subject, as
         // holding X and moving the mouse does, a second in — after a place's opening shot has handed
         // the camera back — for a picture of the character from the front.
         if (frames == 30 && worldCam.Mode == CameraMode.Game && Arg("--camera-turn") is { } turn) worldCam.Swivel(-2f * F(turn), 0f);
-        // `--camera-yaw <deg>` and `--camera-pitch <deg>` (ours): the game camera's own angles set outright at the same
+        // `--camera-yaw <deg>` and `--camera-pitch <deg>` (Vitomir's own): the game camera's own angles set outright at the same
         // moment, in 1.1's own terms (its yaw and pitch, in degrees), for a picture from 1.1's viewpoint.
         if (frames == 30 && worldCam.Mode == CameraMode.Game)
         {
             if (Arg("--camera-yaw") is { } cy) worldCam.Angles.Z = F(cy);
             if (Arg("--camera-pitch") is { } cp) worldCam.Angles.X = F(cp);
-            // And `--camera-zoom <scale>` (ours): the zoom set outright, eased out to as the keys would leave it.
+            // And `--camera-zoom <scale>` (Vitomir's own): the zoom set outright, eased out to as the keys would leave it.
             if (Arg("--camera-zoom") is { } cz) { worldCam.ZoomScale = WorldCamera.ZoomMin; worldCam.Zoom(F(cz) - WorldCamera.ZoomMin); }
         }
         scripted?.Pump(frames);
@@ -160,8 +160,10 @@ unsafe sealed partial class ClassicGame
         slowFrames.Summary(location.Name);
         Console.WriteLine($"{frames - 1} frames");
         // `--shot <png>`: the last frame of a windowed run (with `--frames`), menus and all (harness).
-        if (Arg("--shot") is { } lastShot) Png.Write(lastShot, width, height, Screenshots.Rgba(Still(net?.View?.Frame ?? frame, width, height), gpu.ColourIsBgra));
+        if (Arg("--shot") is { } lastShot) Vitomir.Formats.Png.PngFile.Write(lastShot, width, height, Screenshots.Rgba(Still(net?.View?.Frame ?? frame, width, height), gpu.ColourIsBgra));
         if (playDump is not null) Console.WriteLine($"frame dump: {playDump.Written} pictures at {playDump.Fps:0.##} a second");
+        // `--debug-log inspector` (with --developer, Vitomir's own): the developer window's Inspector page at the run's end, into the log.
+        if (Arg("--debug-log") is { } logged && logged.Split(',').Contains("inspector", StringComparer.OrdinalIgnoreCase)) LogInspected();
         playDumpLog?.Flush();   // not closed: a run after a load (in the same process) carries the log on
         SaveAsAsked();                                   // the modules' blocks in it too: their run has not ended yet
         mods?.End();                                     // the modules' code told the run ended (1.2.0)
@@ -192,13 +194,15 @@ unsafe sealed partial class ClassicGame
             last = filmNow;
             if (!filmScreen.Playing && filmClock > 0f)
             {
-                frame.Sim.Resume(frame.Sim.Seconds + filmClock);
+                frame.Sim.ResumeAt(frame.Sim.Milliseconds + (int)(filmClock * 1000f));
                 filmClock = 0f;
             }
             return;
         }
+        CaptureIfDue();   // a developer's capture waiting for the console to close (ClassicGame.Capture.cs)
         // Every event through the key bindings first (`KeyInput`): with 1.1's keys, as it came.
         while (KeyInput.Poll(out var e, menus)) Hear(e);
+        moduleScreens?.Dispatch();                     // the actions the modules' screens fired, to the modules, before the world's step
         // Behind an inactive window a single-player game runs no frame at all (WindowActive).
         // The host waits 10 ms before the next (the loop's own SDL_Delay until then).
         if (interactive && !windowActive.Runs(net is not null)) { frames--; frameLog?.Away(); idleUntil = frameNs + 10_000_000UL; return; }
@@ -233,13 +237,18 @@ unsafe sealed partial class ClassicGame
         talkPass.Pane!.Offer(offering ? talk.Current!.Offered.Select(a => a.Words) : []);
         // The hover glow: what the pointer settled on last frame, brightening or fading.
         glow.Point(hovering, player?.Thing);
-        // Ours: the show-objects key held lights every object on screen (`Engine.Ui.ShowObjects`, `KeyBindingsShow.cs`).
+        // Vitomir's own: the show-objects key held lights every object on screen (`Engine.Ui.ShowObjects`, `KeyBindingsShow.cs`).
         glow.Show(KeyInput.Held(KeyCommand.ShowObjects) && windowActive.Active && !menus.Up && !worldCam.StatusBarHidden
                   && player is not null && frame.ViewProjection is { } shownView
             ? Vitomir.Engine.Ui.ShowObjects.Find(location.Things, player.Thing, shownView, location.Particles.View) : null);
         glow.Step(dt);
         bool[] keys = KeyInput.State();
-        bool Down(int s) => keys[s];
+        // While the chat line has the keyboard (Enter, : or /, where the Storyteller's commands are typed too) its keys are
+        // typed, not held for the game: 1.1's key hook, which reads the camera's keys (the keypad's turns, the zoom, Z's look),
+        // returns at once with the chat line up, and driving (Vitomir's own) follows it, so W, A, S and D in a word
+        // no longer walk the character. The screen's edge still turns the view, as 1.1's (not the key hook's).
+        bool typing = net?.Typing is not null;
+        bool Down(int s) => !typing && keys[s];
 
         // **The game camera's own controls**,
         // in the engine's order. The turn rates are zeroed first — unless the pointer was at the
@@ -318,9 +327,13 @@ unsafe sealed partial class ClassicGame
         ScreenState();
 
         // With **no** player there is no character to steer, and the free camera's keys fly the camera
-        // (`FreeCameraInput`, below); with one, they steer him, and that is ours — and only while the
+        // (`FreeCameraInput`, below); with one, they steer him, and that is Vitomir's own — and only while the
         // game camera has the screen, because nothing else takes orders.
         bool steer = !frozen && player is not null && qol.Driving && worldCam.Mode == CameraMode.Game && !buyPass.Enabled;
+        // Where the network game's keys are read (Engine.Ui.KeyBindingsNet): with driving on a chord driving has is driving's,
+        // in the Storyteller's seat too, so A and S drive there as W and D do; the seat's panes keep their bar's boxes and keys
+        // of their own wherever the player puts them.
+        KeyInput.Net = new(Host: net?.Server is not null, Seat: net?.Story?.On == true);
         int ahead = !steer ? 0 : (Down(LoopScancode.W) ? 1 : 0) - (Down(LoopScancode.S) ? 1 : 0);
         // A and D are also the game's own keys — D the discipline pane, A the attack
         // stance — and with driving on they side-step instead; the pane keeps its status-bar
@@ -345,7 +358,7 @@ unsafe sealed partial class ClassicGame
             // A dead character keeps the camera but takes no orders: nothing in the engine steers
             // one, and without this the body slides about in its death pose.
             // A player's machine sends its push to the host, which walks the character there
-            // (`GameClient.Drive`, ours: 1.1 has no driving); the world comes back in the snapshots.
+            // (`GameClient.Drive`, Vitomir's own: 1.1 has no driving); the world comes back in the snapshots.
             if (!frozen && net?.View?.Drive(push, AlwaysRunOption.Runs(KeyInput.Held(KeyCommand.Run), GameOptions.Current), dt) == true) { }   // the carried body's (StoryView)
             // And moves her here at once with the same walk (Engine.Net.OwnWalk.Drive), the host's snapshots correcting her; a
             // menu over the world lets go of the push (her machine stands her; the host's would walk her on until the push went stale).
@@ -431,13 +444,13 @@ unsafe sealed partial class ClassicGame
 
         // Everybody else thinks and walks inside the frame's own step, below.
         slowFrames.Mark(0);
-        var picture = host.Acquire();
+        var picture = gpu.Acquire();
         slowFrames.Mark(1);
         if (InputTape.Drawn(picture.Acquired))   // the world steps in the draw (a tape says)
         {
             // The advancement screen pauses the game: nothing moves under it.
             // So does a menu, or the Pause key: the game clock stops, the interface's does not.
-            float frameSeconds = advancement is not null || menus.Paused || net?.Paused == true ? 0f
+            float frameSeconds = advancement is not null || menus.Paused || net?.Paused == true || moduleScreens?.Pauses == true && net is null ? 0f
                          : FrameStep.Scaled(dt, Vitomir.Engine.Ui.ConsoleCommands.TimeScale);   // the console's `timescale`, scaled then bounded
             // With the game's clock stopped the game camera still runs on the interface's.
             if (frameSeconds == 0f && net is null) worldCam.InterfaceTick(dt);
@@ -452,7 +465,7 @@ unsafe sealed partial class ClassicGame
             if (frameSeconds > 0f) mods?.Tick();          // the modules' code after the simulation's step (1.2.0; nothing with none)
         }
         slowFrames.Mark(2);
-        host.Submit(picture);
+        gpu.Submit(picture);
         DumpFrame(dt);                                   // `--frame-dump`: the frame's picture, when one is due (a harness)
         if (host.Stopped is not null) running = false;   // the host's renderer could not draw the level (Direct3D 12): the run ends (ours)
         slowFrames.Mark(3);
@@ -464,12 +477,12 @@ unsafe sealed partial class ClassicGame
         slowFrames.Mark(6);
         MenuRequests();
         slowFrames.Mark(7);
-        InputTape.FrameEnd(location, frame.Sim.Milliseconds, () => scenes?.ReplayDigest());   // the frame's digest
+        InputTape.FrameEnd(location, frame.Sim.Milliseconds, () => scenes?.ReplayDigest(), WorldCheck);   // the frame's digest
         slowFrames.Mark(8);
         // The console's `framerate 1`: 1.1's line in the message box once a second (FrameRateLine).
         if (frameRate.Frame(frameNs / 1_000_000UL, () => Vitomir.Engine.Ui.FrameRateLine.Counts(location, frame.Game)) is { } rateLine)
             session.Messages.Add(rateLine);
-        // The slide watch: in a network game, a player's character that moves without walking is said in the log (SlideWatch).
+        // The slide watch: in a network game, a player's character that moves without walking is logged (SlideWatch).
         if (net is not null) slideWatch.Look(location.Milliseconds, Watched());
         if (++fpsFrames == 120)
         {
@@ -491,13 +504,14 @@ unsafe sealed partial class ClassicGame
         frameTimes?.Frame(frames, location.Name, slowFrames, new Vitomir.Engine.Diagnostics.FrameTimes.Detail(
             frame.Sim.Milliseconds, frame.LastStepMs, frame.LastDrawMs.Animated, frame.LastDrawMs.Shadows, frame.LastDrawMs.Mirrors,
             frame.LastDrawMs.World, frame.LastDrawMs.Interface, frame.World.LastAnimated.Posed, frame.World.LastAnimated.Passed,
-            location.Things.Count, location.Minds?.All.Length ?? 0, texturesMade, rebuilt, readsMade, readMs, windowActive.Active));
+            location.Things.Count, location.Minds?.All.Length ?? 0, texturesMade, rebuilt, readsMade, readMs, windowActive.Active,
+            frame.Game.LastWalkMs, frame.Poses.LastMs.Posing, frame.Poses.LastMs.Lighting, frame.LastSnapshotMs, frame.Snapshot.LastShadowsMs));
         (texturesBefore, rebuildsBefore, readsBefore, readTicksBefore, servedBefore) = (texturesNow, rebuildsNow, readsNow, readTicksNow, servedNow);
         audio.Prefetch?.Report();                                          // what the read-ahead finished, logged on this thread
         frameLog?.Frame(windowActive.Active);                              // the frame's time into this second's row (ours), and the window's focus
     }
 
-    // **Where a sheet shorter than the picture sits this frame** (ours, UiLayout.Seat, InGame): centred
+    // **Where a sheet shorter than the picture sits this frame** (Vitomir's own, UiLayout.Seat, InGame): centered
     // on black while a screen that is the whole sheet is up (the menus' own fact, FrontEnd.WholeSheet), at the bottom
     // wherever the world shows. **Once a frame, after the frame's input and before anything of the frame maps the
     // pointer or draws**: the events just heard were made on the last picture and were mapped with the seat it was drawn
@@ -512,7 +526,7 @@ unsafe sealed partial class ClassicGame
         var was = UiLayout.On(w, h);
         UiLayout.Seat = UiLayout.InGame(menus.WholeSheet);
         // And the bar the panes stand above (UiLayout.BarTop, Panes): the advancement screen's own
-        // is taller than the status bar, and its panes are centred in the rows above it.
+        // is taller than the status bar, and its panes are centered in the rows above it.
         UiLayout.BarTop = advancement is not null ? advBarPass.Pane.Quads.Max(q => (float)(q.Pos[1] + q.Size[1])) : UiLayout.PaneBottom;
         if (menuPixel is not { } at || UiLayout.On(w, h) == was) return;
         var (ux, uy) = StatusBar.FromWindow(at.X, at.Y, w, h);
@@ -548,7 +562,7 @@ unsafe sealed partial class ClassicGame
 
     void HeadsBeforeDraw(PlaceFrame shown) => headsPass.Models.Frame(headsPass.Enabled, shown.Sim);
 
-    // `--frame-dump` in the window's loop (ours, a harness): when the dump's clock says a picture is due, the frame the
+    // `--frame-dump` in the window's loop (Vitomir's own, a harness): when the dump's clock says a picture is due, the frame the
     // screen just got read back and written (nothing drawn again, so a replay checks the same with a dump or without), and
     // with `--frame-dump-log` its line (FrameDumpEntry): the keys and buttons down, the clicks and the wheel since the last picture, the
     // pointer, the camera's angles, zoom and limits, the swivel lock. The frame's own step, not the game's clock, sets the
@@ -593,7 +607,7 @@ unsafe sealed partial class ClassicGame
         return shown.RenderToImage(w, h, cam);
     }
 
-    // The keys of ours the host acts on itself (KeyBindings.Acted): the swivel lock, and the quick
+    // The keys of Vitomir's the host acts on itself (KeyBindings.Acted): the swivel lock, and the quick
     // save and load on the escape menu's own terms (Engine.Ui.QuickSave).
     void OurKey(KeyCommand act)
     {
@@ -601,6 +615,18 @@ unsafe sealed partial class ClassicGame
         {
             Swivel(swivelHold.Toggle(SwivelCamera() && (swivelHold.Locked || Pick.View.Drawn)));   // not with no world to look at
             Console.WriteLine($"  keys: swivel lock {(swivelHold.Locked ? "on" : "off")}");
+            return;
+        }
+        if (act == KeyCommand.DeveloperCapture)
+        {
+            // In developer mode a capture with its note of where (ClassicGame.Capture.cs); otherwise F12's screenshot.
+            if (!AskCapture(null)) TakeScreenshot();
+            return;
+        }
+        if (act == KeyCommand.DeveloperWindow)
+        {
+            // The program's developer window (Vitomir's own, 2.0), in developer mode only: none offered, the key does nothing.
+            if (Vitomir.Engine.PlatformDoor.Services?.Find<Vitomir.Platform.Hosting.IDeveloperPages>() is { } developer) developer.Toggle();
             return;
         }
         if (act is not (KeyCommand.QuickSave or KeyCommand.QuickLoad)) return;
@@ -687,13 +713,13 @@ unsafe sealed partial class ClassicGame
     void PresentOnce()
     {
         if (!windowed) return;
-        var picture = host.Acquire();
+        var picture = gpu.Acquire();
         if (picture.Acquired)
         {
             Prepare(frame, picture.Width, picture.Height, 0f, null);
             picture.Draw(frame, cam);
         }
-        host.Submit(picture);
+        gpu.Submit(picture);
     }
 
 
@@ -723,17 +749,29 @@ unsafe sealed partial class ClassicGame
         // What the run made on the GPU goes with it; the GPU, the window and SDL are the process's
         // and outlive it (see the top of the file).
         filmScreen.Dispose();
-        overlayOut.Dispose();
         speakers.Dispose();
         tape?.Dispose();
         markerRenderer.Dispose();
-        uiOut.DisposeInserts();
-        effectsPass.Dispose();
         frame.Dispose();
-        uiOut.Dispose();
+        gpu.EndRun();                                    // the drawers of what went over its frames, the model inserts with them
         // The pointer comes back only when the program is finishing: a run that hands over to
         // another (a new game, a load) keeps it hidden, or the system arrow flashes over the
         // loading plaque while the next world is built.
         if (windowed && host.NextRun is null) host.ShowCursor(true);
+    }
+
+    /// <summary>
+    /// A replay's check of the game's platform world (<see cref="Vitomir.Engine.World.PlatformWorld.Check"/>, Vitomir's own): every place
+    /// loaded now (the party's, the campaign's), and the game's clock.
+    /// </summary>
+    Vitomir.Engine.World.PlatformWorld.Report WorldCheck() =>
+        location.Guids.Platform.Check(LoadedPlaces(), frame.Sim.Seconds);
+
+    IEnumerable<global::Vitomir.Engine.World.Location> LoadedPlaces()
+    {
+        yield return location;
+        if (campaign is null) yield break;
+        yield return campaign.Here;
+        foreach (var place in campaign.Resident.Values) yield return place;
     }
 }

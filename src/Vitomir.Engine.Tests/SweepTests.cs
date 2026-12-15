@@ -20,12 +20,12 @@ public class SweepTests
 
     /// <summary>
     /// The sphere test records the entry distance only when it lies inside the line; a line that stops
-    /// short of a sphere by less than its radius is still a hit, **at distance 0**.
+    /// short of a sphere by less than its radius is still a hit, <b>at distance 0</b>.
     /// </summary>
     [Fact]
     public void A_sphere_the_line_stops_just_short_of_is_met_at_nought()
     {
-        // Along the X axis for 10; a sphere of radius 10 whose centre is 19 along and 8 off.
+        // Along the X axis for 10; a sphere of radius 10 whose center is 19 along and 8 off.
         Assert.True(WorldSweep.MeetsSphere(Vector3.Zero, Vector3.UnitX, 10f, 0f, new Vector3(19f, 8f, 0f), 10f, out float d));
         Assert.Equal(0f, d);
         // Moved 2 nearer, the entry (7.0) is inside the line and is what is recorded.
@@ -50,7 +50,7 @@ public class SweepTests
     /// The cylinder test does not solve for the closest approach: it measures the line where it crosses the
     /// line through the cylinder's axis square to the start's own bearing on it. So a line that
     /// passes 44.7 units from the axis of a cylinder of radius 50 — inside it, and met by an exact
-    /// test — is **missed**, because where it crosses that square line it is 50 off.
+    /// test — is <b>missed</b>, because where it crosses that square line it is 50 off.
     /// </summary>
     [Fact]
     public void A_cylinder_is_measured_where_the_line_crosses_it_square_to_the_start_not_where_it_comes_closest()
@@ -85,7 +85,7 @@ public class SweepTests
     }
 
     /// <summary>
-    /// A surface is met **from its front only** — a line starting behind a floor and
+    /// A surface is met <b>from its front only</b> — a line starting behind a floor and
     /// rising through it does not meet it — and a start within 0.00001 of the plane counts as on it.
     /// </summary>
     [Fact]
@@ -126,7 +126,7 @@ public class SweepTests
     }
 
     /// <summary>
-    /// **The engine's ground ray finds the floor the walk map does.** The ground ray casts the sweep
+    /// The engine's ground ray finds the floor the walk map does. The ground ray casts the sweep
     /// straight down from 50 over the feet for 140 and takes the first walk-flagged surface;
     /// `WalkMap.Beneath` takes the highest walk surface from 50 above to 90 below. Sampled four
     /// times on every piece of ground, the two agree everywhere in both monasteries, and in Old Town
@@ -170,9 +170,9 @@ public class SweepTests
     }
 
     /// <summary>
-    /// **The sweep never meets a detail brush** (group flag 0x4, skipped): the
+    /// The sweep never meets a detail brush (group flag 0x4, skipped): the
     /// monastery's furniture is detail, and a line cast down on to any of it from just above goes
-    /// through to what is under it. `Pick.Nearest`, which is ours, stops on it.
+    /// through to what is under it. `Pick.Nearest`, which is Vitomir's own, stops on it.
     /// </summary>
     [Fact]
     public void The_sweep_passes_through_detail_brushes()
@@ -210,7 +210,7 @@ public class SweepTests
     }
 
     /// <summary>
-    /// **`collidePos` agrees with the click Vitomir has, but for detail brushes**: from
+    /// `collidePos` agrees with the click Vitomir has, but for detail brushes: from
     /// cameras put where the game's camera goes — 128 over a walkable spot, pulled in from the
     /// walls — the first surface a line through the view meets is the same one `Pick.Nearest`
     /// finds on every line in Old Town and the first monastery. The second monastery's furniture
@@ -259,7 +259,7 @@ public class SweepTests
     }
 
     /// <summary>
-    /// **A click on the second monastery's furniture lands on the floor beyond it**, as 1.1's does:
+    /// A click on the second monastery's furniture lands on the floor beyond it, as 1.1's does:
     /// the pointer's question (<see cref="WorldSweep.Pointer(NilLevel, Collision?, int, Vector3, Vector3)"/>,
     /// `collidePos`) passes through detail brushes, so where `Pick.Nearest` stops on a pew or a
     /// table top and the click is refused as not walkable, the sweep reaches the walkable floor
@@ -306,7 +306,7 @@ public class SweepTests
     }
 
     /// <summary>
-    /// **A bullet goes through a detail brush** to what lies beyond it: the hitscan is the
+    /// A bullet goes through a detail brush to what lies beyond it: the hitscan is the
     /// sweep with flags 7, and it moves the shot to the first surface it meets. Fired
     /// straight down on to the second monastery's furniture, it ends on the floor under it, where the
     /// ray it used to be (`Pick.Trace`) stopped it on the furniture's top.
@@ -369,7 +369,7 @@ public class SweepTests
     }
 
     /// <summary>
-    /// **The fat ray stops a radius short of a wall it meets square on**: from open floor
+    /// The fat ray stops a radius short of a wall it meets square on: from open floor
     /// in the first monastery, horizontally at 64 up, the thin line's first wall at distance D is
     /// the fat ray's first contact at D − 10 for a sphere of radius 10 — the camera's
     /// (`ChaseRay.Clearance`) — and it is never later than the thin line's.
@@ -408,7 +408,7 @@ public class SweepTests
     }
 
     /// <summary>
-    /// **The query's bit `0x20` meets a camera region's hull**: Petrin Hill's
+    /// The query's bit `0x20` meets a camera region's hull: Petrin Hill's
     /// `cameraclip_region`s — the only camera-blocking regions in the Prague scenes tried — are met
     /// where a line from outside comes into their hull, and only when the bit is asked for and the
     /// region carries its camera flag.
@@ -449,7 +449,7 @@ public class SweepTests
     }
 
     /// <summary>
-    /// **The sector finder never answers "nowhere"**: a point outside every sector's
+    /// The sector finder never answers "nowhere": a point outside every sector's
     /// volume is given back the sector it was asked from.
     /// </summary>
     [Fact]

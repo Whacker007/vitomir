@@ -8,10 +8,10 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Every word on the menus in our faces** (<see cref="MenuText"/>; <i>"let's go ahead and
+/// Every word on the menus in our faces (<see cref="MenuText"/>; <i>"let's go ahead and
 /// replace all of the menu items with our new font so it looks consistent"</i>): names in Vitomir Uncial,
-/// sentences in Vitomir Book, our faces holding what 1.1's menus write (figures, marks, accented letters); the
-/// Display, Advanced Display and Sound screens in our lettering; and the menus' trail a tape's check compares.
+/// sentences in Vitomir Book, Vitomir's faces holding what 1.1's menus write (figures, marks, accented letters); the
+/// Display, Advanced Display and Sound screens in Vitomir's lettering; and the menus' trail a tape's check compares.
 /// </summary>
 public class MenuTextTests
 {
@@ -63,7 +63,7 @@ public class MenuTextTests
         Assert.Equal(Lettering.Book, Assert.Single(MenuText.Runs(MenuText.Kind.Sentence, "A Hint.", 10f)).Face.Name);
         Assert.Equal([Lettering.Capitals, Lettering.Uncial], MenuText.Runs(MenuText.Kind.Name, "Body collision", 10f).Select(r => r.Face.Name));
         // A sentence's lines are broken as 1.1 breaks them, measured in the book face.
-        var lines = MenuText.Lines(MenuText.Kind.Sentence, "A game with these switches is faithful to 1.1's rules.", true, 120f, MenuText.SentenceEm);
+        var lines = MenuText.Lines(MenuText.Kind.Sentence, "A game with these settings is faithful to the original game's rules.", true, 120f, MenuText.SentenceEm);
         Assert.True(lines.Count >= 2);
         Assert.All(lines, l => Assert.True(MenuText.Measure(MenuText.Kind.Sentence, l.TrimEnd(), MenuText.SentenceEm) <= 120.5f, l));
     }
@@ -131,7 +131,7 @@ public class MenuTextTests
         var labels = file == OptionsMenu.DisplayFile ? MenuLettering.DisplayLabels
                    : file == OptionsMenu.AdvancedFile ? MenuLettering.AdvancedLabels : MenuLettering.SoundLabels;
         var texts = Texts(pane);
-        Assert.All(labels, l => Assert.Contains(l.Text, texts));
+        Assert.All(labels, l => Assert.Contains(l.Written, texts));
         var raw = rig.Assets.Pane(file);
         foreach (var l in labels)
         {
@@ -139,7 +139,7 @@ public class MenuTextTests
             Assert.True(before > 8, $"1.1's \"{l.Text}\" is gold in its box ({before})");
             Assert.True(after <= before / 10, $"\"{l.Text}\": {after} of {before} gold pixels left");
         }
-        // No button keeps a picture with 1.1's word on it, and each has a word of ours that follows it.
+        // No button keeps a picture with 1.1's word on it, and each has a word of Vitomir's that follows it.
         foreach (var b in pane.Nui.Elements.Where(e => e.Type == "button" && (e.Name.EndsWith("okbutton", StringComparison.OrdinalIgnoreCase)
                                                                                || e.Name.EndsWith("cancelbutton", StringComparison.OrdinalIgnoreCase)
                                                                                || e.Name.EndsWith("exitbutton", StringComparison.OrdinalIgnoreCase)
@@ -148,6 +148,36 @@ public class MenuTextTests
             Assert.Null(b.Get("rollover"));
             Assert.Contains(b.Name, pane.Worded);
         }
+    }
+
+    sealed class FakeGraphicsPage : Vitomir.Platform.Hosting.IGraphicsPage
+    {
+        public int Opened;
+        public bool Open() { Opened++; return true; }
+        public bool IsOpen => Opened > 0;
+    }
+
+    /// <summary>
+    /// The Advanced options button opens the program's Advanced Graphical Settings (2.0): where the program offers the page,
+    /// the button is on the Display screen (with its two words) and a click opens the page, not the original's Advanced screen.
+    /// It was hidden as inert with the detail level, so the page had no way in.
+    /// </summary>
+    [Fact]
+    public void With_the_program_s_graphics_page_the_display_screen_s_advanced_options_button_opens_it()
+    {
+        using var files = Install.Open();
+        var rig = Open(files);
+        var page = new FakeGraphicsPage();
+        rig.Options.Graphics = () => page;
+        rig.Options.Open();
+        rig.Options.OpenDisplay();
+        var display = rig.Menus.Pane(OptionsMenu.DisplayFile);
+        Assert.DoesNotContain(OptionsMenu.AdvancedButton, display.Hidden, StringComparer.OrdinalIgnoreCase);
+        foreach (var name in OptionsMenu.InertDisplayControls.Where(n => n != OptionsMenu.AdvancedButton))
+            Assert.Contains(name, display.Hidden);
+        Click(rig.Menus, display, OptionsMenu.AdvancedButton);
+        Assert.Equal(1, page.Opened);
+        Assert.False(rig.Menus.Pane(OptionsMenu.AdvancedFile).Shown);
     }
 
     [Fact]

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Keeping a client's world the host's. **Ours**: 1.1 sends a message for each thing that changes
+// Keeping a client's world the host's. **In Vitomir**: 1.1 sends a message for each thing that changes
 // (a walk, a position, a strike, a death), most of
 // whose bodies are unread; Vitomir sends what the things *are* instead — ten times a second, where
 // every moving thing is, which way it faces and what it is playing — and reliably, which things
@@ -15,6 +15,7 @@
 // script's spawn, a dropped sword, another player — the host announces with its template.
 using System.Numerics;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Net;
 
@@ -75,7 +76,7 @@ public sealed class WorldWatch
     readonly Dictionary<int, (Vector3 Position, Vector3 Orientation, int ChangedMs)> moved = [];
     readonly Dictionary<int, (object? Channel, byte Serial)> actions = [];
 
-    /// <summary>How long a thing that has stopped moving goes on being sent, to cover a lost packet (ours).</summary>
+    /// <summary>How long a thing that has stopped moving goes on being sent, to cover a lost packet (Vitomir's own).</summary>
     public const int SettleMs = 2000;
 
     public WorldWatch(Location place)
@@ -91,7 +92,7 @@ public sealed class WorldWatch
         (place.WorldScene?.Things.Length ?? 0) + (place.ChapterScene?.Things.Length ?? 0);
 
     /// <summary>
-    /// Whether a GUID is one the scene numbered as it was read — the range <see cref="Location.SceneGuids"/>,
+    /// Returns whether a GUID is one the scene numbered as it was read — the range <see cref="Location.SceneGuids"/>,
     /// which every machine has on the host's numbers (GUIDs are game-wide, no longer 1 to the count).
     /// </summary>
     public static bool FromScene(Location place, int guid) => place.FromScene(guid);
@@ -140,7 +141,7 @@ public sealed class WorldWatch
     }
 
     /// <summary>
-    /// Whether a thing is announced and kept in the snapshots. A projectile is not: it is announced
+    /// Returns whether a thing is announced and kept in the snapshots. A projectile is not: it is announced
     /// once as fired (<see cref="Fired"/>) and each machine flies its own picture of it, which hurts
     /// nobody there (`Damage.Apply` on a player's machine) and goes when the host's goes. A character
     /// flagged `NO NET SYNCH` — the Storyteller's ghost — is never announced, walked or caught up either
@@ -173,7 +174,7 @@ public sealed class WorldWatch
             states.Add(state);
         }
         var messages = new List<byte[]>();
-        int per = (NetPeer.MaxMessage - 16) / ThingState.Size;
+        int per = (NetLimits.MaxMessage - 16) / ThingState.Size;
         for (int i = 0; i < states.Count; i += per)
         {
             var w = new NetWriter(Msg.Snapshot).I32(nowMs);
@@ -222,9 +223,9 @@ public sealed class WorldMirror
     readonly Dictionary<WorldThing, byte> serials = new(ReferenceEqualityComparer.Instance);
     int lastSnapshot = int.MinValue;
 
-    /// <summary>A jump longer than this is a teleport and is not eased (ours).</summary>
+    /// <summary>A jump longer than this is a teleport and is not eased (Vitomir's own).</summary>
     public const float SnapDistance = 250f;
-    /// <summary>How quickly a thing closes on where the host says it is: about a snapshot's worth (ours).</summary>
+    /// <summary>How quickly a thing closes on where the host says it is: about a snapshot's worth (Vitomir's own).</summary>
     public const float Ease = 15f;
 
     public WorldMirror(Location place)
@@ -249,7 +250,7 @@ public sealed class WorldMirror
     readonly Dictionary<WorldThing, (Vector3 Position, int SinceMs)> still = new(ReferenceEqualityComparer.Instance);
 
     /// <summary>
-    /// Whether the host's snapshots have had <paramref name="thing"/> standing where it is for at least <paramref name="ms"/> of the
+    /// Returns whether the host's snapshots have had <paramref name="thing"/> standing where it is for at least <paramref name="ms"/> of the
     /// host's time, and this machine shows it there (<see cref="OwnStrike"/>: a target the host will find where she sees it). A
     /// thing no snapshot has carried has not moved since the scene placed it.
     /// </summary>
@@ -314,7 +315,7 @@ public sealed class WorldMirror
             place.Enter(t);
         }
         else place.Move(t, m.Position);
-        // A prop's owner (for type 2), in this machine's numbers where it has its own copy (ours:
+        // A prop's owner (for type 2), in this machine's numbers where it has its own copy (Vitomir's own:
         // its own character may carry a number of its own).
         if (t.Type == ThingType.Prop)
             t.PropOwner = m.Owner != 0 && byHost.TryGetValue(m.Owner, out var owner) ? owner.Guid : m.Owner;
@@ -370,7 +371,7 @@ public sealed class WorldMirror
     /// <summary>
     /// This machine has just started a thing's action motion itself — a strike or a throw of the host's
     /// replayed here (message 0xc, `ClientArms`) — so the host's next snapshot, whose new action is the
-    /// same motion, does not start it a second time (**ours**: 1.1 sends no action motions in its
+    /// same motion, does not start it a second time (<b>Vitomir's own</b>: 1.1 sends no action motions in its
     /// snapshots; each machine plays what its own strike starts). The first new action the snapshot
     /// brings for the thing clears the mark either way. Until then, for <see cref="ReplayedStaleMs"/> of the host's time, a
     /// snapshot that says it does nothing does not stop the motion (one sent before the strike, overtaken by it).
@@ -410,7 +411,7 @@ public sealed class WorldMirror
                 a.Health = s.Health;
                 if ((s.Flags & ThingState.Dead) != 0) a.Flags |= Actor.Flag.Dead;
                 else a.Flags &= ~Actor.Flag.Dead;
-                // The host's move order (mode 1 when the walk says so). **Ours**: the copy does not walk
+                // The host's move order (mode 1 when the walk says so). **In Vitomir**: the copy does not walk
                 // itself here, so the host's word that it no longer is stands for its own arrival.
                 if (!own && t.Type is ThingType.Actor or ThingType.Player)
                 {

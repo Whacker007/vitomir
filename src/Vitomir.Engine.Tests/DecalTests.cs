@@ -8,7 +8,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Decals**: the wall marks explosions leave and the impact marks
+/// Decals: the wall marks explosions leave and the impact marks
 /// projectiles leave — how a mark's square is laid on the surfaces round a point and clips
 /// it to each, how the table fills (slot 0 taken back when full), how the second loop of
 /// the light pass darkens a mark over its last two seconds and frees it, and that a grenade and a bullet
@@ -25,7 +25,7 @@ public class DecalTests
     static readonly Vector3 Low = new(-945.458f, -580.13f, -244f);
 
     /// <summary>
-    /// **The clip**: the mark's polygon cut by each edge of the surface's on the X/Z
+    /// The clip: the mark's polygon cut by each edge of the surface's on the X/Z
     /// plane, a point kept on the side where <c>(p − b) × (a − b) ≥ 0</c>, a point put on the edge
     /// where the outline crosses it with its texture coordinates interpolated. A square half over a
     /// surface keeps the half that is over it; a square wholly off it leaves nothing.
@@ -52,8 +52,8 @@ public class DecalTests
     }
 
     /// <summary>
-    /// **A grenade's mark on the floor** (with the explosion's Z axis, straight up): 60
-    /// under a point, a 120-unit square centred under it, laid 0.2 above the floor and cut in two by
+    /// A grenade's mark on the floor (with the explosion's Z axis, straight up): 60
+    /// under a point, a 120-unit square centered under it, laid 0.2 above the floor and cut in two by
     /// the two floor surfaces it spans; texture coordinates across the whole square.
     /// </summary>
     [Fact]
@@ -82,8 +82,8 @@ public class DecalTests
     }
 
     /// <summary>
-    /// **The fade** (the light pass's second loop): a mark loses <c>seconds / (life × 0.001)</c> of its
-    /// life a frame; until its last 2,000 ms its colour stays full, then red, green and blue fall to
+    /// The fade (the light pass's second loop): a mark loses <c>seconds / (life × 0.001)</c> of its
+    /// life a frame; until its last 2,000 ms its color stays full, then red, green and blue fall to
     /// <c>left ms × 0.0005 × 255</c> — alpha never — and when nothing is left it is freed.
     /// </summary>
     [Fact]
@@ -108,7 +108,7 @@ public class DecalTests
     }
 
     /// <summary>
-    /// **A full table takes slot 0 back**: not the oldest, not the faintest — slot 0,
+    /// A full table takes slot 0 back: not the oldest, not the faintest — slot 0,
     /// unlinked first. With one slot, a second mark replaces the first; and every slot the table
     /// is short of means marks go, not that none are made. No slots at all is decals off (the very
     /// low preset): nothing is stamped.
@@ -135,7 +135,7 @@ public class DecalTests
     }
 
     /// <summary>
-    /// **A grenade leaves its mark** (`grenadeEXP.nex`: WALLMARK 120 15000 at 50 ms, the template's
+    /// A grenade leaves its mark (`grenadeEXP.nex`: WALLMARK 120 15000 at 50 ms, the template's
     /// `WALLMARK` `BulletMark1`): 50 ms in there is none, from then there is, for 15 seconds.
     /// </summary>
     [Fact]
@@ -157,7 +157,7 @@ public class DecalTests
     }
 
     /// <summary>
-    /// **A bullet's impact mark**: the hitscan hands the wall to
+    /// A bullet's impact mark: the hitscan hands the wall to
     /// the shot, which stamps its `WALLMARK` (`BulletMark1`, the template's tag 244 on a projectile)
     /// along the wall's normal at twice its radius (20) — a mark 40 across, 0.2 in front of the wall
     /// — and, being PROJ_EXPLODE_ONWALL, bursts into its `exp_smokepuff` where it struck.

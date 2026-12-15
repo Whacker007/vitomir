@@ -10,7 +10,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// The files read ahead of the game (ours: <see cref="FileCache"/>, <see cref="Prefetcher"/>,
+/// The files read ahead of the game (Vitomir's own: <see cref="FileCache"/>, <see cref="Prefetcher"/>,
 /// <see cref="SoundPrefetch"/>). What they pin is that reading ahead
 /// never changes a result — a read answered from the cache is the same bytes the files give, a read
 /// that races the read-ahead reads the file itself, a foley set or a voice loaded after the read-ahead
@@ -168,7 +168,7 @@ public sealed class FileCacheTests : IDisposable
     {
         using var files = Install.Open();
         using var plain = new GameFiles(files.Root);
-        // The smithy's: its three recordings are among the few conversation voices the cloud's install has.
+        // The smithy's: its three recordings are among the few conversation voices a trimmed test install has.
         Assert.SkipUnless(files.TryRead("conversations/4_1_Smithy.nco", out var data), "no smithy conversation in this install");
         var talk = NcoFile.Read(data, "4_1_Smithy.nco").Conversations
             .First(c => c.Events.SelectMany(e => e.Steps).Any(s => s.Id.Equals("Christof_4_2_54", StringComparison.OrdinalIgnoreCase)));

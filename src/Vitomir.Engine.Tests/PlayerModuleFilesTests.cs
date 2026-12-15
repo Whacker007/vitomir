@@ -11,7 +11,7 @@ using Vitomir.Platform.PlayerModules;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The player's modules in the game's files** (<see cref="GameFiles"/>), on a stand-in game folder and modules made by the test:
+/// The player's modules in the game's files (<see cref="GameFiles"/>), on a stand-in game folder and modules made by the test:
 /// a later module wins, one not given changes nothing, a module's archive is mounted at its place, the developer's data folders stay
 /// over them, a module's film comes first and an empty one is skipped, a module's chronicle is listed as 1.1's are; the data's
 /// fingerprint leaves the modules out and the network game's identity carries the rules modules, refusing a join whose list differs

@@ -6,13 +6,13 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Save;
 
 /// <summary>
-/// **The thing list after a load is the list at the save, reversed** — 1.1's, kept.
+/// The thing list after a load is the list at the save, reversed — 1.1's, kept.
 ///
 /// 1.1's place file walks the world's list from its head (each thing's next) and writes
-/// every thing its filter keeps, **newest first**; its load reads the records in
-/// the file's order and makes each, which links it into the new world **at the
-/// head**. So the first record read — the newest thing at the save — ends up at
-/// the tail, and after a load the list is the one saved turned round: the **oldest** thing ticks
+/// every thing its filter keeps, <b>newest first</b>; its load reads the records in
+/// the file's order and makes each, which links it into the new world <b>at the
+/// head</b>. So the first record read — the newest thing at the save — ends up at
+/// the tail, and after a load the list is the one saved turned round: the <b>oldest</b> thing ticks
 /// first (<see cref="Location.ListOrder"/>), until new things arrive at the head. The party is not in
 /// the file (the filter leaves out a `THING_AF_PARTY` player): it comes back from `!main.nsg` without a
 /// world (the party's reader makes each with none) and is linked in once the place stands, each member at
@@ -29,7 +29,7 @@ namespace Vitomir.Engine.Save;
 public static class SaveOrder
 {
     /// <summary>
-    /// The order a place's things are written in (ours): the placed things by the scene's order, then
+    /// The order a place's things are written in (Vitomir's own): the placed things by the scene's order, then
     /// the things made here by the count that names them, then anything else as it came. A file is a
     /// record by id and the list's order is <see cref="LocationSave.ListOrder"/>, so the records keep one
     /// order however the list has turned — and a game saved again after a load reads as it did.

@@ -5,7 +5,7 @@ using Vitomir.Engine.Diagnostics;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The replay tape and the digest, on their own** (ours;
+/// The replay tape and the digest, on their own (Vitomir's own;
 /// <c>--record</c>, <c>--replay</c> and <c>--replay-check</c>). A tape must give back exactly what was
 /// written — any text as one field, a float to the bit, its lines in their order — or a replay reads a
 /// different run; and the digest's check must stop at the first frame and field that differ, and name them,

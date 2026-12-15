@@ -74,9 +74,6 @@ public sealed class PathFinder(NilLevel level)
 
     public NilLevel Level { get; } = level;
 
-    /// <summary>A cooked cell level's Detour routes, which answer its searches (ours, <c>Levels.Cells.CellRoutes</c>); null for every 1.1 level.</summary>
-    readonly Levels.Cells.CellRoutes? cellRoutes = Levels.Cells.CellLevel.Of(level)?.Routes;
-
     readonly int count = level.PathNodes.Length;
     // The engine keeps this state on the node records themselves; we keep it beside them, which is
     // the same thing without writing to the level.
@@ -121,7 +118,6 @@ public sealed class PathFinder(NilLevel level)
     {
         path = [];
         Opened = 0;
-        if (cellRoutes is not null) return cellRoutes.Find(from, fromPathNode, to, toPathNode, out path);   // a cell level: Detour (ours)
         if (fromPathNode == toPathNode) return PathResult.Straight;
         if (fromPathNode < 0 || fromPathNode >= count || toPathNode < 0 || toPathNode >= count) return PathResult.None;
 
@@ -194,8 +190,8 @@ public sealed class PathFinder(NilLevel level)
     }
 
     /// <summary>
-    /// Whether <paramref name="candidate"/> is already on the way we came. The engine walks the
-    /// parent chain for every neighbour of every node it opens, which is not cheap and is not an
+    /// Returns whether <paramref name="candidate"/> is already on the way we came. The engine walks the
+    /// parent chain for every neighbor of every node it opens, which is not cheap and is not an
     /// A* closed set — it only stops the search doubling back on its own route.
     /// </summary>
     bool IsAncestor(int node, int candidate)
@@ -206,10 +202,10 @@ public sealed class PathFinder(NilLevel level)
     }
 
     /// <summary>
-    /// Where on a shared edge to cross it. The straight line from the start to the goal defines a
+    /// Returns where on a shared edge to cross it. The straight line from the start to the goal defines a
     /// plane through the edge; where that plane cuts the edge is the crossing point, pulled in by
     /// the walker's radius at whichever end the link flags say is tight, and always kept half a
-    /// unit off each end. **An edge the line runs parallel to is crossed at its origin** — the
+    /// unit off each end. <b>An edge the line runs parallel to is crossed at its origin</b> — the
     /// engine loads 0.0 there, not the half-unit margin; a comparison with 1.1
     /// corrected this, which had used the margin point.
     /// </summary>
@@ -288,7 +284,7 @@ public sealed class PathFinder(NilLevel level)
     /// <summary>
     /// Turns the parent chain into the route, goal first and then backwards. Nodes that carry a
     /// pass-through link get no waypoint of their own — you walk on through them — and a chain
-    /// longer than 255 steps is no route at all, which is the engine's own limit rather than ours.
+    /// longer than 255 steps is no route at all, which is the engine's own limit rather than Vitomir's own.
     /// </summary>
     bool Build(int goal, out Waypoint[] path)
     {
@@ -311,7 +307,7 @@ public sealed class PathFinder(NilLevel level)
     }
 
     /// <summary>
-    /// The open list is a linked list kept in order of estimate, and a new node goes in **after**
+    /// The open list is a linked list kept in order of estimate, and a new node goes in <b>after</b>
     /// everything that ties with it — so among equals the engine takes whichever it met first, and
     /// a heap would not give the same route.
     /// </summary>

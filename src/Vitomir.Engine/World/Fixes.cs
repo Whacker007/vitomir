@@ -9,12 +9,12 @@ namespace Vitomir.Engine.World;
 /// <summary>
 /// Vampire 1.1 gets a number of things wrong, and Vitomir reproduces them on purpose
 /// This is where the player says which of them
-/// to switch off — the in-game **Fixes** menu, ahead of there being a menu to
+/// to switch off — the in-game <b>Fixes</b> menu, ahead of there being a menu to
 /// put it in.
 ///
-/// **Every fix is off by default.** The faithful behaviour is the baseline, so a plain run is 1.1
+/// <b>Every fix is off by default.</b> The faithful behavior is the baseline, so a plain run is 1.1
 /// and anything that differs is something the player asked for. Faithful by default,
-/// so that whoever plays can recognise the game and call out what looks off
+/// so that whoever plays can recognize the game and call out what looks off
 /// against it.
 ///
 /// Settings come from the same places the diagnostics do, each overriding the last: a
@@ -29,7 +29,7 @@ namespace Vitomir.Engine.World;
 /// matchedgait = on
 /// </code>
 ///
-/// **Each switch is a feature of the registry** (<see cref="GameFeatures.Fixes"/>): its
+/// <b>Each switch is a feature of the registry</b> (<see cref="GameFeatures.Fixes"/>): its
 /// name, its one line, what it takes and changes and whose it is in a network game are declared there, once. This
 /// class is the typed face of that — a property a switch, tied to its declaration by name
 /// (<see cref="SwitchAttribute"/>) — and <see cref="All"/>, the indexer and <see cref="Known"/> are read from the
@@ -50,7 +50,7 @@ public sealed class Fixes
     }
 
     /// <summary>
-    /// **movespeed** — a locomotion cycle's playback rate follows the character's *current* speed
+    /// movespeed — a locomotion cycle's playback rate follows the character's *current* speed
     /// against the speed its own template gives it, for the modes the game marks with the
     /// <c>movespeed</c> flag. This is the flag's own intent: the original parses it and never reads
     /// it, so a character under Celerity moves at up to four times its walk speed with a completely
@@ -65,35 +65,35 @@ public sealed class Fixes
     [Switch("movespeed")] public bool MoveSpeed { get; set; }
 
     /// <summary>
-    /// **matchedgait** — a locomotion cycle plays at the rate that makes its feet match the ground,
+    /// matchedgait — a locomotion cycle plays at the rate that makes its feet match the ground,
     /// measured from the animation's own footfall tags (<see cref="Anim.Stride"/>). This is the one
     /// that changes what you see today: over the 477 measurable walk modes the median character is
-    /// moving **1.47×** faster than the pace its animation was drawn for, which is the skating.
+    /// moving <b>1.47×</b> faster than the pace its animation was drawn for, which is the skating.
     ///
-    /// Ours, not the original's, and the more invented of the two. **It refines <see cref="MoveSpeed"/>** and
+    /// Vitomir's own, not the original's, and the more invented of the two. <b>It refines <see cref="MoveSpeed"/></b> and
     /// needs it on: the two decide the same thing — a cycle's rate — so the registry allows
     /// this one only as a refinement of that one, and on its own it is refused.
     /// </summary>
     [Switch("matchedgait")] public bool MatchedGait { get; set; }
 
     /// <summary>
-    /// **bodycollision** — a character being driven from the keyboard has to fit its whole body,
+    /// bodycollision — a character being driven from the keyboard has to fit its whole body,
     /// tested against the level's own geometry, wherever it puts its feet.
     ///
     /// Off, because 1.1 does not do it: a walker asks the body test and the engine keeps only the
     /// *thing* results out of that query, throwing the surfaces away. It trusts the walk graph,
     /// which the level compiler laid out. Vitomir's click-to-move already works that way; the
-    /// keyboard tested the body as well, because driving is our own addition and it looked like the
+    /// keyboard tested the body as well, because driving is Vitomir's own addition and it looked like the
     /// safe choice.
     ///
     /// It was not. Measured over 39,215 points of walkable ground across ten levels, the body test
-    /// refuses **42.5%** of the floor the game lets you stand on — every staircase among it, because
+    /// refuses <b>42.5%</b> of the floor the game lets you stand on — every staircase among it, because
     /// the test samples a ring of radius 32 at three heights and a stair's own riser is inside that
-    /// ring. Meanwhile the walk graph on its own puts a walker's centre inside solid geometry
-    /// **0.8%** of the time, and in five of the ten levels never. So the body test is not what keeps
+    /// ring. Meanwhile the walk graph on its own puts a walker's center inside solid geometry
+    /// <b>0.8%</b> of the time, and in five of the ten levels never. So the body test is not what keeps
     /// a driver out of walls; the walk graph is.
     ///
-    /// What turning it on buys is the 32-unit margin: the driver's centre stops short of the edge of
+    /// What turning it on buys is the 32-unit margin: the driver's center stops short of the edge of
     /// the ground rather than reaching it, so his shoulder never overhangs. That is the
     /// corner-clipping entry in the register, and this is where a stricter body test belongs when
     /// "Better collision" is built — applied to both ways of moving, not only to the keyboard.
@@ -101,7 +101,7 @@ public sealed class Fixes
     [Switch("bodycollision")] public bool BodyCollision { get; set; }
 
     /// <summary>
-    /// **glowcolours** — the hover glow in the colours 1.1 asks for: a door or a lever a
+    /// glowcolours — the hover glow in the colors 1.1 asks for: a door or a lever a
     /// dim yellow, an enemy a dark red, something to pick up teal, a person to talk to dark blue.
     ///
     /// Off, because the reference build does not show those. The interface's hover writes
@@ -114,9 +114,9 @@ public sealed class Fixes
     [Switch("glowcolours")] public bool GlowColours { get; set; }
 
     /// <summary>
-    /// **shapetorch** — a character taking another shape lets go of the utility item in its off
+    /// shapetorch — a character taking another shape lets go of the utility item in its off
     /// hand (the torch, above all) as the utility's wear with null does — out of the hand and out of the world, its
-    /// flame out — but keeps it **in its slot**, still equipped, and has it back in the hand, lit,
+    /// flame out — but keeps it <b>in its slot</b>, still equipped, and has it back in the hand, lit,
     /// when the shape ends (<see cref="Rpg.ShapeTorchFix"/>). So the shape starts with nothing in
     /// that hand, and a full pack is no obstacle.
     ///
@@ -129,13 +129,13 @@ public sealed class Fixes
     ///
     /// Every shape, not only the wolf: the item leaves the hand before the shape goes on and comes
     /// back when it ends, a save taken in between included. A shape that is refused (the template
-    /// missing, one already on) takes nothing. Ours. (Its first version put it in the pack, which
+    /// missing, one already on) takes nothing. Vitomir's own. (Its first version put it in the pack, which
     /// a full pack could not take;: *"figure out a way to just hide it"*.)
     /// </summary>
     [Switch("shapetorch")] public bool ShapeTorch { get; set; }
 
     /// <summary>
-    /// **liverollover** — a rollover's lines kept current while the pointer rests on what it
+    /// liverollover — a rollover's lines kept current while the pointer rests on what it
     /// describes: rebuilt every frame, so a party portrait's `Health: … Blood: … Frenzy: …` climbs as
     /// the member feeds, a hovered character's name reddens as it is hurt or clears as it heals, and a
     /// price or an item's name follows what changed under it (<see cref="Ui.LiveRollover"/>).
@@ -148,40 +148,40 @@ public sealed class Fixes
     /// updates only when the pointer moves
     /// off and back over, which is a rendering bug; so a Fix at least, and
     /// a candidate to be always on, but a Fix for now and flagged as a permanent
-    /// candidate. **A candidate to become permanent.** Ours.
+    /// candidate. <b>A candidate to become permanent.</b> Vitomir's own.
     /// </summary>
     [Switch("liverollover")] public bool LiveRollover { get; set; }
 
     /// <summary>
-    /// **soakedvoid** — a blow soaked away whole flashes Fortitude's white shell: the two shipped
+    /// soakedvoid — a blow soaked away whole flashes Fortitude's white shell: the two shipped
     /// handlers of the soak message, `EffectDiscFortitude.soaked` and `EffectDiscSkinOfTheAdder.soaked`,
     /// are called where 1.1 would call a `soaked` of its own shape, and each sets a white shell on its
     /// character, faded in over a second and out over the next, whenever a soak roll keeps off the whole
     /// blow (<see cref="Rpg.SoakedMessage"/>, `Scripting.CodexScenes.Soaked`).
     ///
-    /// Off, because 1.1 never calls them: the engine looks each callback up by name **and full
-    /// signature** (the native message table has `soaked(IIFIFI)F`), and both
+    /// Off, because 1.1 never calls them: the engine looks each callback up by name <b>and full
+    /// signature</b> (the native message table has `soaked(IIFIFI)F`), and both
     /// shipped classes declare it returning `void`, so the method is never found and the message
     /// (sent from the soak roll) reaches nobody. That is a
-    /// bug to fix, clearly not intended behaviour. Their `void` has no answer, so the soak itself
-    /// is the same either way — only the flash differs. Ours.
+    /// bug to fix, clearly not intended behavior. Their `void` has no answer, so the soak itself
+    /// is the same either way — only the flash differs. Vitomir's own.
     /// </summary>
     [Switch("soakedvoid")] public bool SoakedVoid { get; set; }
 
     /// <summary>
-    /// **netprops** — in a network game the host sends the players' machines the props a script makes flagged
+    /// netprops — in a network game the host sends the players' machines the props a script makes flagged
     /// `NO NET SYNCH` that no player's machine makes for itself: a worn item's (the lit torch's flame) and a
     /// place's or a thing's (`ConveyerHold`'s blood, `MysticSpawner`'s magic) (`Net.NetSynch.Kept`,
     /// `Net.MadeHere.Scripted`).
     ///
     /// Off, because 1.1's host sends nothing so flagged, and its player's machine skips a
     /// worn item's scripts and runs no place's or thing's: so on a player's screen another character's
-    /// lit torch is dark. The host's switch (it changes what the game sends). Ours.
+    /// lit torch is dark. The host's switch (it changes what the game sends). Vitomir's own.
     /// </summary>
     [Switch("netprops")] public bool NetProps { get; set; }
 
     /// <summary>
-    /// **berserker** — the Berserker weapon's strongest frenzy takes hold. `ItemWeaponBerserker`'s `hit`
+    /// berserker — the Berserker weapon's strongest frenzy takes hold. `ItemWeaponBerserker`'s `hit`
     /// rolls a frenzy level from 0 to 5 and looks its length up in `FRENZY_DURATIONS`, which has five
     /// entries, so level 5 — every hit worth 99 or more, and the top of any other roll — throws
     /// `ArrayIndexOutOfBoundsException` before the frenzy or its red shell. With this on, the blow ends as
@@ -191,12 +191,12 @@ public sealed class Fixes
     ///
     /// Off, because 1.1 throws, and a strong wielder's heavy hits never frenzy. A Fix with a toggle.
     /// The host's switch in a network game (scripts run there).
-    /// Ours.
+    /// Vitomir's own.
     /// </summary>
     [Switch("berserker")] public bool Berserker { get; set; }
 
     /// <summary>
-    /// **wakeonhit** — a character a script holds still is let go when a party member hurts it. The
+    /// wakeonhit — a character a script holds still is let go when a party member hurts it. The
     /// Society of Leopold's levels hold dozens of soldiers with `ActorAIOff_TriggerOn`
     /// (`THING_AF_AIPAUSED` until the player enters their region); 1.1's damage event hands a
     /// held character its attacker, but its think is gated on the flag and nothing clears it
@@ -205,12 +205,12 @@ public sealed class Fixes
     ///
     /// Off, because 1.1 leaves it standing: humans can be shot at and
     /// damaged from the greatest range and do not react, so a Fix for it.
-    /// The host's switch in a network game (the AI runs there). Ours.
+    /// The host's switch in a network game (the AI runs there). Vitomir's own.
     /// </summary>
     [Switch("wakeonhit")] public bool WakeOnHit { get; set; }
 
     /// <summary>
-    /// **gunreach** — a gun fired from the very edge of its reach hits. 1.1 lets an attacker fire when
+    /// gunreach — a gun fired from the very edge of its reach hits. 1.1 lets an attacker fire when
     /// the gap between the two bodies is within the weapon's `MAXDISTANCE`, and then casts
     /// the shot from the muzzle for the projectile's own range — the same 1,000 on nearly
     /// every gun — so from the last twenty units or so of the reach the ray ends just short of the
@@ -223,7 +223,7 @@ public sealed class Fixes
     [Switch("gunreach")] public bool GunReach { get; set; }
 
     /// <summary>
-    /// **heldattack** — a held attack starts the moment the character is free. 1.1 asks whether the attack button is still
+    /// heldattack — a held attack starts the moment the character is free. 1.1 asks whether the attack button is still
     /// held only at the end of a swing (<c>Actions.Swinging</c>, under the Controls screen's *auto repeat attack*), so a click
     /// on an enemy while a discipline is being cast is refused as busy, and the button held on afterwards does nothing; nor
     /// does it after a blow makes the character flinch. With this on, while the button is held on something to attack, the
@@ -236,7 +236,7 @@ public sealed class Fixes
     /// </summary>
     [Switch("heldattack")] public bool HeldAttack { get; set; }
 
-    /// <summary>What <see cref="GunReach"/> adds beyond the shooter's radius: the slant of a shot from a raised muzzle. Ours.</summary>
+    /// <summary>What <see cref="GunReach"/> adds beyond the shooter's radius: the slant of a shot from a raised muzzle. Vitomir's own.</summary>
     public const float GunReachSlack = 8f;
 
 
@@ -274,7 +274,7 @@ public sealed class Fixes
     }
 
     /// <summary>
-    /// Whether a name is one of the switches (<c>all</c> counts). **Read from the registry**, as
+    /// Whether a name is one of the switches (<c>all</c> counts). <b>Read from the registry</b>, as
     /// <see cref="All"/> is. It had once been a hand-written list of two, so `bodycollision`,
     /// `bounceminimum` and `bounceboost` had been unreachable from both the ini and the command line
     /// since the day each was added — `--fix bounceminimum` answered *no such fix*. A list that has to
@@ -290,7 +290,7 @@ public sealed class Fixes
     /// <summary>
     /// Reads the settings chain and installs the result as <see cref="Current"/>.
     ///
-    /// **A test must call <see cref="Parse"/> instead.** This one writes a process-wide static, and
+    /// <b>A test must call <see cref="Parse"/> instead.</b> This one writes a process-wide static, and
     /// xUnit runs test classes in parallel, so a test that calls this changes what every other test
     /// running at that moment sees — which is exactly what happened: a new test called
     /// `Configure` once per fix and left `bounceboost` on, and two physics tests in another class
@@ -305,12 +305,12 @@ public sealed class Fixes
     }
 
     /// <summary>
-    /// The same reading with **no side effect**: it answers what the settings say and installs
+    /// The same reading with <b>no side effect</b>: it answers what the settings say and installs
     /// nothing. Unknown names are reported rather than ignored, because a misspelled fix that
     /// silently does nothing is worse than one that complains.
     ///
     /// <c>--fix</c> takes one name, several with commas between (<c>--fix gunreach,wakeonhit</c>) or
-    /// <c>all</c>, and may be given more than once. **The reading ends by settling what it read**
+    /// <c>all</c>, and may be given more than once. <b>The reading ends by settling what it read</b>
     /// (<see cref="FeatureRegistry.Settle(Fixes, Action{string}?)"/>): a switch the registry refuses beside
     /// the others — <c>matchedgait</c> without the <c>movespeed</c> it refines — is left off and complained
     /// about by name, with the reason.
@@ -321,8 +321,8 @@ public sealed class Fixes
                               Action<string>? complain = null, string? userPath = null)
     {
         var fixes = new Fixes();
-        var installed = Path.Combine(installedDir ?? Diag.InstalledFolder, Diag.FileName);
-        fixes.Apply(IniFile.Read(installed), complain);
+        var installed = Diag.InstalledSettings(installedDir);
+        if (installed is not null) fixes.Apply(IniFile.Read(installed), complain);
         var user = userPath ?? Diag.UserSettingsPath;   // a test names its own (the player's own file leaked in)
         if (!string.Equals(user, installed, StringComparison.OrdinalIgnoreCase))
             fixes.Apply(IniFile.Read(user), complain);

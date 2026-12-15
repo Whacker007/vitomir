@@ -7,12 +7,12 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Ui;
 
 /// <summary>
-/// **The create screen's summary**, run whenever the new character changes — a type box ticked,
+/// The create screen's summary, run whenever the new character changes — a type box ticked,
 /// a model chosen, a clan chosen. It writes the five boxes under the lists:
 /// the type (`UI_GENERAL_VAMPIRE`, `…_GHOUL`, `…_HUMAN` by the actor's type), the clan's name (`%s` of the clan record's
 /// name) and the generation (`%d`, the float truncated) — both `UI_GENERAL_NOTAPPLICABLE` for a human — the
 /// status (the rank's title) and the experience (`%d` of the lifetime experience); `MpMenus.Describe` writes those. And then
-/// **the clan list** (`mppcClanList`): for a human it is made only shown
+/// <b>the clan list</b> (`mppcClanList`): for a human it is made only shown
 /// (no row hovered or pressed, and the chosen row forgotten, <see cref="MenuList.Inert"/>), for a vampire or a
 /// ghoul choosable again (no row chosen until one is clicked; the character keeps the clan
 /// it had). Earlier, Vitomir's clan list could still be clicked for a human (which 1.1's Create then drops when it

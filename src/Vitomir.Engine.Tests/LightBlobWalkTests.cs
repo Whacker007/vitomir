@@ -7,7 +7,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The light blobs seen through the portal walk**:
+/// The light blobs seen through the portal walk:
 /// The light pass runs in the world draw after the walk and takes its lights from the walk's list — the
 /// things in each walked sector's own list, in the walk's order — so a torch in a room the camera
 /// cannot see lays no blob, and a blob shows in the main view only on a surface of a walked sector
@@ -98,7 +98,7 @@ public class LightBlobWalkTests
         place.Lights.View = null;
     }
 
-    /// <summary>A sector that is neither the given one nor any of its neighbours.</summary>
+    /// <summary>A sector that is neither the given one nor any of its neighbors.</summary>
     static int FarSector(Location place, int near)
     {
         var skip = new HashSet<int> { near };

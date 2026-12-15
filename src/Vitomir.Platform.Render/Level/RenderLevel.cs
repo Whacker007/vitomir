@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken in part from src/Vitomir.Engine/Levels/Cells/CellLevel.cs and CellStream.AllLights at b4185ef, reworked for the platform.
+// Taken in part from the Classic engine's CellLevel.cs and CellStream.AllLights (its cell world, removed in 2.0), reworked
+// for the platform.
 using Vitomir.Formats.L2;
 
 namespace Vitomir.Platform.Render.Level;

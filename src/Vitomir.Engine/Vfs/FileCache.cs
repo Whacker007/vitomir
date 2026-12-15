@@ -4,7 +4,7 @@
 namespace Vitomir.Engine.Vfs;
 
 /// <summary>
-/// **Ours**: game files read ahead of the game by a background thread (<see cref="Prefetcher"/>) and
+/// Vitomir's own: game files read ahead of the game by a background thread (<see cref="Prefetcher"/>) and
 /// held here until the game asks for them, so that the read on the game's own frame is a lookup in
 /// memory instead of an open on the disk. 1.1 read the same files at the same moments from archives it
 /// kept open; Vitomir's laid-out game folder opens a loose file for each, and on Windows that open can
@@ -31,7 +31,7 @@ namespace Vitomir.Engine.Vfs;
 public sealed class FileCache
 {
     /// <summary>
-    /// The most the cache holds, 128 MB (ours). A place's sounds read ahead come to about 9 MB (the
+    /// The most the cache holds, 128 MB (Vitomir's own). A place's sounds read ahead come to about 9 MB (the
     /// convent 8.9, the Old Town 8.8, Silver Mines 1 8.0, at most P1_ARC3's 21.4), most of it taken within
     /// minutes of play, so this is never reached; it is the bound, not a budget.
     /// </summary>
@@ -69,7 +69,7 @@ public sealed class FileCache
     /// <summary>The paths held now, oldest first.</summary>
     public List<string> Paths() { lock (gate) return [.. order]; }
 
-    /// <summary>Whether the cache holds <paramref name="path"/> (normalised).</summary>
+    /// <summary>Returns whether the cache holds <paramref name="path"/> (normalised).</summary>
     public bool Holds(string path) { lock (gate) return entries.ContainsKey(path); }
 
     /// <summary>

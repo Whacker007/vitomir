@@ -7,7 +7,7 @@
 namespace Vitomir.Engine.Diagnostics;
 
 /// <summary>
-/// Changes keys in an INI file in place (ours). The file is the one <see cref="IniFile"/> reads, so
+/// Changes keys in an INI file in place (Vitomir's own). The file is the one <see cref="IniFile"/> reads, so
 /// the same rules hold: sections and keys match case-insensitively, a comment starts with <c>;</c>
 /// or <c>#</c>. A key already in its section keeps its line, its position and its comments and only
 /// its value changes; a key that is not there is added at the end of its section; a section that is

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Travelling between the chronicle's locations: the half of the level change that is the engine's.
+// Traveling between the chronicle's locations: the half of the level change that is the engine's.
 using System.Numerics;
 using Microsoft.Extensions.Logging;
 using Vitomir.Engine.Diagnostics;
@@ -12,13 +12,13 @@ namespace Vitomir.Engine.World;
 /// The campaign as it stands: which chronicle is running, which of its locations you are in, and
 /// how you get from one to the next.
 ///
-/// **This is the half of the level change that belongs to the engine.** `CodexSequence.TakeExit`
+/// <b>This is the half of the level change that belongs to the engine.</b> `CodexSequence.TakeExit`
 /// does not change the level — the main sequence validates the exit, remembers it, and
 /// sets the campaign's state machine to 4. Something else notices that state
 /// and does the work, and this is that something: build the destination, carry the party into it,
 /// and stand them on the entrance the exit named.
 ///
-/// What it deliberately does **not** own is how a <see cref="Location"/> is built — the caller
+/// What it deliberately does <b>not</b> own is how a <see cref="Location"/> is built — the caller
 /// hands that in as <see cref="Build"/>, because the options a harness wants (no sky, no things,
 /// a seed, a starting kit) are the harness's business and duplicating them here would put two
 /// copies of the same decisions in the tree.
@@ -52,7 +52,7 @@ public sealed partial class Campaign
                                           bool Returned = false, bool Restored = false);
 
     /// <summary>
-    /// The places the party has been, still loaded, by location index. **Six at most**, as in the
+    /// The places the party has been, still loaded, by location index. <b>Six at most</b>, as in the
     /// original: loading a seventh lets go of the one loaded longest ago, whose
     /// record goes to <see cref="Parked"/> to be
     /// read back on the next visit (<c>CampaignUnload.cs</c>).
@@ -88,8 +88,15 @@ public sealed partial class Campaign
     /// <summary>A loaded place that is being thrown away — its chronicle ended.</summary>
     public event Action<Location>? Discarded;
 
+    /// <summary>A loaded place thrown away: told (<see cref="Discarded"/>), then its things leave the game's platform world.</summary>
+    void Discard(Location place)
+    {
+        Discarded?.Invoke(place);
+        place.LetGoOfThings();
+    }
+
     /// <summary>
-    /// Whether the journey asked for will **build** its place rather than go back to one still
+    /// Whether the journey asked for will <b>build</b> its place rather than go back to one still
     /// loaded — which is when 1.1 puts the loading plaque up: the chronicle's location load
     /// calls the load screen for a place with no world, fresh or read back from its `.nsw`,
     /// and it draws `ui\LoadScreen.nui` over whatever was on the screen before it
@@ -106,14 +113,14 @@ public sealed partial class Campaign
     }
 
     /// <summary>
-    /// **A host's own character through the mover** (the mover's player branch for slot 0): on a host
+    /// A host's own character through the mover (the mover's player branch for slot 0): on a host
     /// every journey but the advance goes through the mover — an exit, a teleporter,
     /// the Storyteller's jump and a script's or the console's `Jump` (which
     /// calls it for every slot and then slot 0) — and before the place is filed the mover
-    /// cancels the character's action **forced, as a release**  and stops
+    /// cancels the character's action <b>forced, as a release</b>  and stops
     /// its walk. The advance is the journey state's own and
     /// skips it. Beside the party's own leaving cancel (<see cref="PartyTravel.Leave"/>) this
-    /// adds three things: a feed let go as a release, a staked host cancelled too, and the walk of the
+    /// adds three things: a feed let go as a release, a staked host canceled too, and the walk of the
     /// body left in the place stopped. Nothing on a single-player campaign (<see cref="Files"/> null).
     /// </summary>
     void HostMoverCancel()
@@ -193,7 +200,7 @@ public sealed partial class Campaign
         // nobody who has gone. A companion's thing was made for that visit and does not come back;
         // the leader's stays with the place for when the party returns.
         // Each member's torch off the hand and out of the world first (Rpg.Utility).
-        // And each one's order cancelled, forced, unless staked (PartyTravel).
+        // And each one's order canceled, forced, unless staked (PartyTravel).
         foreach (var member in members) { Rpg.Utility.Leave(member); PartyTravel.Leave(member); from.Withdraw(member); }
         if (leader is not null) { Rpg.Utility.Leave(leader); PartyTravel.Leave(leader); }
         if (!ReferenceEquals(to, from) && leader is not null) from.Withdraw(leader);
@@ -233,7 +240,7 @@ public sealed partial class Campaign
         Chronicle.Arrive();
         if (!ReferenceEquals(to, from) && fromIndex >= 0)
         {
-            if (fromIndex == going.To) Discarded?.Invoke(from);                  // rebuilt under the party's feet
+            if (fromIndex == going.To) Discard(from);                  // rebuilt under the party's feet
             else resident[fromIndex] = from;
         }
         resident[going.To] = to;
@@ -255,7 +262,7 @@ public sealed partial class Campaign
     {
         var from = Here;
         foreach (var (_, place) in resident)
-            if (!ReferenceEquals(place, from)) Discarded?.Invoke(place);
+            if (!ReferenceEquals(place, from)) Discard(place);
         resident.Clear();
         Parked.Clear();
         Files?.Clear();                                                         // ours: the old chronicle's files (CampaignFiles.cs)
@@ -290,7 +297,7 @@ public sealed partial class Campaign
         }
         RejoinUtilities(to);
         Preload(0);                                                             // its early places, before the first is entered (CampaignPreloads.cs)
-        Discarded?.Invoke(from);
+        Discard(from);
         next.Current = 0;
         start.Flags |= ShowInMap;                                               // the arrival's tail
         resident[0] = to;
@@ -312,19 +319,24 @@ public sealed partial class Campaign
     }
 
     /// <summary>
-    /// Moves one character from the place being left into the place being entered: **the whole
-    /// <see cref="Actor"/> object**, rather than a field-by-field copy, because a copy that misses
+    /// Moves one character from the place being left into the place being entered: <b>the whole
+    /// <see cref="Actor"/> object</b>, rather than a field-by-field copy, because a copy that misses
     /// a field loses something quietly and this cannot. The new thing's own character — freshly
     /// built from the same template — is discarded.
     ///
     /// Everything the character is carrying needs a body in the new world, because that body is
     /// what a put-down turns back into a thing on the floor. Each one is rebuilt from its own
     /// template with <see cref="Location.Make"/>, which registers it without putting it in the
-    /// world, **under the GUID it had**: in 1.1 the item is the same thing wherever it is carried,
+    /// world, <b>under the GUID it had</b>: in 1.1 the item is the same thing wherever it is carried,
     /// and one counter numbers the whole game (<see cref="ThingGuids"/>).
+    ///
+    /// In the game's platform world the traveler stays one entity (Vitomir's own): the new body and each new body of what it carries
+    /// take the old one's entity and lasting name, and the bodies left behind new ones (<see cref="PlatformWorld.Cross"/>).
     /// </summary>
-    internal static int Carry(WorldThing was, WorldThing now, Location into)
+    public static int Carry(WorldThing was, WorldThing now, Location into)
     {
+        var world = into.Guids.Platform;
+        world.Cross(was, now);
         if (was.Actor is not { } who) return 0;
         who.Target = null;                       // whatever it was fighting is in the other level
         // The fresh body's own effects go with its discarded character. They are the ones it was born
@@ -361,6 +373,7 @@ public sealed partial class Campaign
         {
             string template = item.Thing?.Template ?? item.Name;
             if (template.Length == 0 || into.Make(template, item.Thing?.Guid ?? 0) is not { } body) { item.Thing = null; continue; }
+            if (item.Thing is { } left) world.Cross(left, body);
             body.Item = item;
             // The one on the pointer is **held**, not owned: its holder is the character and it has no
             // owner (the hold takes it out of the pack and writes the owner, `Ground.Hand`), so a

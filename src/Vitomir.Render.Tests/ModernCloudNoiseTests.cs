@@ -1,12 +1,12 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 using System.Numerics;
-using Vitomir.Render.Modern;
+using Vitomir.Platform.Render.Modern;
 
 namespace Vitomir.Render.Tests;
 
 /// <summary>
-/// The clouds' shape and detail noise (ours; <see cref="ModernCloudNoise"/>): built afresh it is the
+/// The clouds' shape and detail noise (Vitomir's own; <see cref="ModernCloudNoise"/>): built afresh it is the
 /// same bytes every time (so the clouds are the same on every run and machine), it tiles without a seam, and
 /// each channel spans the whole range the shapes are carved from.
 /// </summary>
@@ -25,7 +25,7 @@ public class ModernCloudNoiseTests
     {
         var tex = ModernCloudNoise.Shape;
         int n = ModernCloudNoise.ShapeSize;
-        // Across the wrap the neighbouring texels differ no more than neighbours inside do.
+        // Across the wrap the neighboring texels differ no more than neighbors inside do.
         double across = 0, inside = 0;
         for (int z = 0; z < n; z += 3)
             for (int y = 0; y < n; y += 3)

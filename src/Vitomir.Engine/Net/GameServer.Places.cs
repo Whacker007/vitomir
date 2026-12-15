@@ -4,6 +4,7 @@
 // player sent alone to another (the mover's player branch), the revive at the chronicle's revive
 // location, and each place's world sent only to the players in it.
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Net;
 
@@ -72,8 +73,8 @@ public sealed partial class GameServer
     }
 
     /// <summary>
-    /// **A player goes alone to another place** (the mover's player branch). Their character is taken out
-    /// of the place it is in, keeping its sheet and pack as it stands (**ours**: 1.1's character makes
+    /// A player goes alone to another place (the mover's player branch). Their character is taken out
+    /// of the place it is in, keeping its sheet and pack as it stands (<b>Vitomir's own</b>: 1.1's character makes
     /// the journey itself; here it is made again at the arrival, as the whole game's travel does); their
     /// conversation and camera path stay behind (the slot's conversation and camera path closed); and their
     /// machine is sent the place to load — 1.1's message 0x3f, here `Msg.Travel` with the place's level,
@@ -113,7 +114,7 @@ public sealed partial class GameServer
     }
 
     /// <summary>
-    /// **The host's own journey, alone** (the mover for slot 0): the host's character takes
+    /// The host's own journey, alone (the mover for slot 0): the host's character takes
     /// an exit or goes through a teleporter, and the host's place is the new one; every other player
     /// stays where they are — their place stays loaded and theirs, and the host's places step it
     /// (<see cref="HostPlaces.Step"/>). A place a player was already in keeps what they have been told
@@ -146,7 +147,7 @@ public sealed partial class GameServer
     }
 
     /// <summary>
-    /// Whether a chronicle journey the host is about to take is **the host's own character moved alone**
+    /// Returns whether a chronicle journey the host is about to take is <b>the host's own character moved alone</b>
     /// (the mover for slot 0): an exit taken on a host, a teleporter,
     /// or the Storyteller's Jump to Location of the host's own character
     /// (<see cref="HostPlaces.HostAlone"/>). A script's `Jump` (Jump All's
@@ -157,10 +158,10 @@ public sealed partial class GameServer
         || (pending is not null && Places.HostAlone == pending);
 
     /// <summary>
-    /// **The host's game has moved** (the windowed host's chronicle journey, `NetPlay.Travelled`): alone
+    /// The host's game has moved (the windowed host's chronicle journey, `NetPlay.Travelled`): alone
     /// (<see cref="Alone"/>) it is <see cref="TravelAlone"/> — whether or not any player is in the place
     /// it leaves: 1.1's slot-0 branch never moves another player, wherever they are — and otherwise the
-    /// whole game's <see cref="Travel"/>. Answers whether players stay in the place the host left, whose
+    /// whole game's <see cref="Travel"/>. Returns whether players stay in the place the host left, whose
     /// scripts then go on running for them (`CodexScenes.KeepRunning`).
     /// </summary>
     public bool Journey(Location next, WorldThing? hostAvatar, bool alone)
@@ -172,13 +173,13 @@ public sealed partial class GameServer
     }
 
     /// <summary>
-    /// **Every other player is told where one has gone** (the mover builds its message 0x3f — the slot,
+    /// Every other player is told where one has gone (the mover builds its message 0x3f — the slot,
     /// the location's index and entrance, the teleporter's slot and way, the location's name and two
     /// numbers of its world — and sends it to every client, before it looks at whose
     /// slot it is, so the host's own journey is told too). A machine that is not that player's reads it:
     /// the character is stopped and taken out of its world at once
     /// (`GameClient.Went`). Here `Msg.Went` with the slot, index, entrance and name, to every player but
-    /// the one going (theirs is `Msg.Travel`); **ours**: the teleporter's two and the world's two
+    /// the one going (theirs is `Msg.Travel`); <b>Vitomir's own</b>: the teleporter's two and the world's two
     /// numbers are not carried (nothing on the other machines reads them).
     /// </summary>
     void Tell(NetPlayer going, int index, int entrance)
@@ -231,7 +232,7 @@ public sealed partial class GameServer
     /// <summary>
     /// After a revive: the character is moved to the chronicle's revive location and entrance
     /// (which `SetReviveLocation` moves) through the same mover as an exit.
-    /// **Ours**: when the revive location is the place the character is already in, it is
+    /// <b>Vitomir's own</b>: when the revive location is the place the character is already in, it is
     /// stood on that entrance's start there rather than sent to load the place again — how 1.1's player
     /// takes a 0x3f for the place it is in is unread.
     /// </summary>

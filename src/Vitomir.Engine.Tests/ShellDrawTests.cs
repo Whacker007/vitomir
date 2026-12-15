@@ -40,9 +40,9 @@ public class ShellDrawTests
     }
 
     /// <summary>
-    /// **A level's `notexture` is the default material**: 81 surfaces in 22 levels name a
+    /// A level's `notexture` is the default material: 81 surfaces in 22 levels name a
     /// material that is neither a `.nam` nor a texture; the world load hands each name to the material cache,
-    /// which retries with `dflt` when nothing is found — the grey 64×64 texture, not a
+    /// which retries with `dflt` when nothing is found — the gray 64×64 texture, not a
     /// checkerboard. A material that is there is itself, and `dflt` asked for directly is not looped.
     /// </summary>
     [Fact]

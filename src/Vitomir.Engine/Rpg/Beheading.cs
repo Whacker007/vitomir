@@ -8,10 +8,10 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Rpg;
 
 /// <summary>
-/// **Decapitation** — the roll in the hit reaction (after the flinch) and the beheading
+/// Decapitation — the roll in the hit reaction (after the flinch) and the beheading
 /// itself.
 ///
-/// It happens only on a blow the victim **survives** (the hit reaction is not reached by a killing
+/// It happens only on a blow the victim <b>survives</b> (the hit reaction is not reached by a killing
 /// blow), and what then kills it is the `ef_beheaded` it is given — at once, or over a few seconds.
 /// </summary>
 public static class Beheading
@@ -41,7 +41,7 @@ public static class Beheading
 
     /// <summary>
     /// The roll: the victim `THING_AF_CANBEHEAD`, the attacker a character
-    /// (actor or player), a **melee** blow (hit kind 1), the attacker's current attack
+    /// (actor or player), a <b>melee</b> blow (hit kind 1), the attacker's current attack
     /// <see cref="WeaponFlag.CanBehead"/> (the SDK's `BLADED`) — and only then a <c>rand()</c>:
     /// <c>rand01 × 100 &lt; Strength × 0.1 + damage</c>. Strength is worth a tenth of a point.
     /// </summary>
@@ -57,12 +57,12 @@ public static class Beheading
     }
 
     /// <summary>
-    /// **The beheading.** For a victim that can lose its head and has not:
+    /// <b>The beheading.</b> For a victim that can lose its head and has not:
     /// <list type="number">
     /// <item>with the no-gore setting (<see cref="Gore.NoBlood"/>), it is simply killed
     /// (melee) and nothing below happens;</item>
     /// <item>the head: the template <c>&lt;victim's template&gt;_head</c> (`%s_head`) — `Skel_Bow_head`,
-    /// `zombu_head`; **a victim without one keeps its head** and nothing else happens either (7 of
+    /// `zombu_head`; <b>a victim without one keeps its head</b> and nothing else happens either (7 of
     /// the 71 beheadable templates: `testEnemy`, `darkTeutonicKnight_conv` and five Setites). It is
     /// made at the victim's `Head` bone (tag 19), or at the victim itself with no skeleton or no
     /// such tag, and a physics head gets the same jitter as a gib (×20, z made
@@ -70,14 +70,14 @@ public static class Beheading
     /// <item>the body becomes `&lt;model&gt;_nohead` (<see cref="BodyModels"/>);</item>
     /// <item>an even chance: <c>rand01 ≥ 0.5</c> gives `ef_beheaded` at ten times the victim's
     /// maximum health — dead at the first tick — and otherwise at a fifth of it, and a victim with a
-    /// mind is **frightened of the attacker** (forced) and made unaffectable by anything
+    /// mind is <b>frightened of the attacker</b> (forced) and made unaffectable by anything
     /// mind-altering (mind flag 1). Either way for 100 s, credited to the attacker;</item>
     /// <item>`THING_AF2_ISBEHEADED`;</item>
     /// <item>and unless it is `NOBLEED`, a `blood0` made at its `Neck` bone and attached there.</item>
     /// </list>
     /// </summary>
     /// <para>
-    /// **On a network host** the head and the neck's blood are each machine's own (<see cref="Net.MadeHere"/>), and
+    /// <b>On a network host</b> the head and the neck's blood are each machine's own (<see cref="Net.MadeHere"/>), and
     /// once the head is made and the body headless every player's machine is told (`(victim,
     /// 0x19, attacker)`), which strikes its own off — <paramref name="told"/>: the same, from its own rolls and
     /// under its own no-gore setting, except that there the effect is refused (at
@@ -143,7 +143,7 @@ public static class Beheading
 
     /// <summary>
     /// Where a tag's bone is in the world, or the thing itself when it has no skeleton or the set
-    /// does not name the tag — unlike a gib, never a random bone. Answers the
+    /// does not name the tag — unlike a gib, never a random bone. Returns the
     /// bone too, −1 for none.
     /// </summary>
     static (Vector3 Position, Vector3 Orientation, int Bone) At(WorldThing thing, int tag)

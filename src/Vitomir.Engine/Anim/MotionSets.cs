@@ -117,7 +117,7 @@ public sealed class MotionSets(GameFiles files, int seed = 1)
     /// <summary>
     /// A set's playable modes, loading it on demand.
     ///
-    /// **A set this instance has not loaded is loaded now rather than answered "no such mode".**
+    /// <b>A set this instance has not loaded is loaded now rather than answered "no such mode".</b>
     /// The list is keyed by the set *object*, so a set that came from another <c>MotionSets</c> — a
     /// test that made its own, a caller holding one across a location change — used to fall out
     /// silently, and the caller could not tell that from a set that genuinely has not got the mode.
@@ -146,18 +146,18 @@ public sealed class MotionSets(GameFiles files, int seed = 1)
     /// carrying <see cref="NmsFlags.Special"/>, and that one wins outright. 113 modes carry it and
     /// every one is an attack: it is the variant a weapon's own "special" flag asks for, never one
     /// the roll can reach.</item>
-    /// <item>Otherwise the first entry of that mode is found, and the run of **consecutive** entries
+    /// <item>Otherwise the first entry of that mode is found, and the run of <b>consecutive</b> entries
     /// from there with the same mode and without <c>special</c> is counted. A run of one is the
     /// answer; longer and the engine rolls
     /// <c>first + (int)(rand() × (1/32767) × run)</c>.</item>
     /// </list>
     ///
-    /// **The maximum roll lands one past the run.** <c>rand()</c> reaching 32767 makes the
+    /// <b>The maximum roll lands one past the run.</b> <c>rand()</c> reaching 32767 makes the
     /// multiplier exactly 1, so the pick is <c>first + run</c> — the entry *after* the variants,
     /// which is a different mode, and past the end of the array when the run finishes the file. The
     /// engine's clamp lets that through (it rejects only <c>&gt; first + run</c>). Vitomir plays the
     /// next entry when there is one, which is the observable half, and falls back to the first when
-    /// there is not, because reading past the array is a code bug rather than a behaviour. One roll
+    /// there is not, because reading past the array is a code bug rather than a behavior. One roll
     /// in 32,768.
     /// </summary>
     public int Choose(NmsMotionSet set, NmsModeKind kind, int index, bool special = false)

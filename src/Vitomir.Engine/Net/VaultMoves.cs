@@ -10,8 +10,8 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Net;
 
 /// <summary>
-/// One vault move as 1.1's message 0x16 carries it: three GUIDs — the one moving, the item put **in** the vault
-/// (slot 0x4000; 0 for none) and the item taken **out** (0 for none). The same shape both ways: a player's
+/// One vault move as 1.1's message 0x16 carries it: three GUIDs — the one moving, the item put <b>in</b> the vault
+/// (slot 0x4000; 0 for none) and the item taken <b>out</b> (0 for none). The same shape both ways: a player's
 /// machine to the host (reliably) and the host to the players.
 /// </summary>
 public readonly record struct VaultMove(int Mover, int In, int Out)
@@ -21,14 +21,14 @@ public readonly record struct VaultMove(int Mover, int In, int Out)
 }
 
 /// <summary>
-/// **The vault's moves on a player's machine** (1.1's message 0x16). A vault a script opens there (<see cref="StoryVault"/>) is the host's to change: the item pane's gestures on a vault grid make no
+/// The vault's moves on a player's machine (1.1's message 0x16). A vault a script opens there (<see cref="StoryVault"/>) is the host's to change: the item pane's gestures on a vault grid make no
 /// move on the player's machine, they ask the host for one and return (net mode 1, a client):
 /// <list type="bullet">
-/// <item>**A click on a vault item with nothing in hand** (after the busy gate): the item
+/// <item><b>A click on a vault item with nothing in hand</b> (after the busy gate): the item
 /// out, nothing in — (control, 0, item).</item>
-/// <item>**A drop on the vault grid**: the grid's overlap count first (the
+/// <item><b>A drop on the vault grid</b>: the grid's overlap count first (the
 /// pane's own overlap test); none — (control, held, 0); one — the swap, (control, held, the one under it); more is
-/// the refusal, as it is in single player. **The cell is not sent**: the host puts the item in the
+/// the refusal, as it is in single player. <b>The cell is not sent</b>: the host puts the item in the
 /// vault's first free cell (searched from 0,0), wherever it was dropped.</item>
 /// </list>
 /// The host (<see cref="Host"/>) makes the move on its copy and tells every player (<see cref="Apply"/> on each machine), which is when the player's own pane changes: what went in
@@ -37,12 +37,12 @@ public readonly record struct VaultMove(int Mover, int In, int Out)
 /// </summary>
 public static class VaultMoves
 {
-    /// <summary>What the pane answers for a move sent (ours: 1.1's gesture returns with nothing said).</summary>
+    /// <summary>What the pane answers for a move sent (Vitomir's own: 1.1's gesture returns with nothing said).</summary>
     public const string Asked = "asked the host";
 
     /// <summary>
-    /// A gesture on a vault grid on a **player's machine**: sends the move and
-    /// answers what the pane says; null when this machine is not a player's (single player and the host make
+    /// A gesture on a vault grid on a <b>player's machine</b>: sends the move and
+    /// returns what the pane says; null when this machine is not a player's (single player and the host make
     /// the move in the pane) or the gesture asks nothing (an empty cell with nothing in hand). A drop that
     /// would cover two items is refused here, as the pane refuses it (<see cref="HandAction.Refused"/>, with no
     /// message sent).
@@ -72,17 +72,17 @@ public static class VaultMoves
     }
 
     /// <summary>
-    /// **The host's move**, in <paramref name="place"/>, where the GUIDs are the host's. It is refused
+    /// The host's move, in <paramref name="place"/>, where the GUIDs are the host's. It is refused
     /// — nothing done, nobody told — when the mover is not an actor or a player (types 0, 7), or the item out is
-    /// named and is not an item, weapon or armour (1, 5, 6; not found is the same). Then, **in 1.1's order**: the
+    /// named and is not an item, weapon or armor (1, 5, 6; not found is the same). Then, <b>in 1.1's order</b>: the
     /// item out, when it is in the vault (its slot is 0x4000) and the mover's (its owner, else its holder), leaves it
-    /// With its `remove` noise); the item in, when named, must be an item, weapon or armour or
+    /// With its `remove` noise); the item in, when named, must be an item, weapon or armor or
     /// the move stops there, and must find room in the vault or the move stops there —
-    /// **with the item out already out** and in nobody's keeping (1.1 returns before the item out is put anywhere; only a
+    /// <b>with the item out already out</b> and in nobody's keeping (1.1 returns before the item out is put anywhere; only a
     /// vault the player's machine saw wrongly can reach it); leaving the hand when it was there. The
-    /// item out goes to the pack — **ours**: into the mover's hand when the hand is empty, as the
+    /// item out goes to the pack — <b>Vitomir's own</b>: into the mover's hand when the hand is empty, as the
     /// player's machine puts it, because Vitomir's host replays the player's next gestures with hands of
-    /// its own for them (<see cref="HostPack"/>), which must be holding what the player holds. **Ours** as well:
+    /// its own for them (<see cref="HostPack"/>), which must be holding what the player holds. <b>Vitomir's own</b> as well:
     /// the mover is the player's own character (the caller's), and the items in and out are ones it carries —
     /// 1.1 asks neither (an item out that is somebody else's would be put in the mover's pack). True when the move is made, and the players are to be told.
     /// </summary>
@@ -106,9 +106,9 @@ public static class VaultMoves
     }
 
     /// <summary>
-    /// **A player's machine makes the move** the host has told it of, in its own copy
+    /// A player's machine makes the move the host has told it of, in its own copy
     /// (<paramref name="mirror"/>'s GUIDs are the host's). The mover must be an actor or a player; an item it
-    /// does not know it would ask the host for — **ours**: it is left out, the next sheet bringing
+    /// does not know it would ask the host for — <b>Vitomir's own</b>: it is left out, the next sheet bringing
     /// what this machine's character carries. The item out leaves the vault when it is there and the mover's
     /// (with its `remove` noise); the item in goes into the vault's first free cell — none, and nothing more is
     /// done — and leaves the hand when it was there; the item out goes into the mover's hand when the
@@ -144,7 +144,7 @@ public static class VaultMoves
         if (client.Mirror is { } mirror) Apply(mirror, client.Avatar, m);
     }
 
-    /// <summary>A player's machine is told what her vault holds (<see cref="Msg.VaultItems"/>, ours; <see cref="Fill"/>).</summary>
+    /// <summary>A player's machine is told what her vault holds (<see cref="Msg.VaultItems"/>, Vitomir's own; <see cref="Fill"/>).</summary>
     internal static void Contents(GameClient client, NetReader r)
     {
         int guid = r.I32();
@@ -154,7 +154,7 @@ public static class VaultMoves
     }
 
     /// <summary>
-    /// **Ours**: the vault of <paramref name="me"/> on a player's machine made what the host says it holds — emptied
+    /// Vitomir's own: the vault of <paramref name="me"/> on a player's machine made what the host says it holds — emptied
     /// first when <paramref name="first"/> — each item made there when it is not known (as the sheet makes what she
     /// carries), out of the world and the hand, owned by her, at its cell.
     /// </summary>
@@ -211,7 +211,7 @@ public static class VaultMoves
         if (Stow.Put(mover, item, steering: false) == StowResult.Stowed && item.Thing is { } t) { t.Owner = mover; t.Holder = null; }
     }
 
-    // Ours: the item put in is the mover's own — in its hand or among what it carries.
+    // Vitomir's own: the item put in is the mover's own — in its hand or among what it carries.
     static bool Carries(WorldThing mover, Actor actor, WorldThing thing, Item item) =>
         ReferenceEquals(actor.Held, item) || actor.Inventory.Items.Contains(item)
         || ReferenceEquals(thing.Owner, mover) || ReferenceEquals(thing.Holder, mover);

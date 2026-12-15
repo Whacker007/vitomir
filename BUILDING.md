@@ -11,7 +11,7 @@ start `vitomir-launcher.exe`, and its Setup page does the rest.
 - **Your own copy of *Vampire: The Masquerade – Redemption*, patch 1.1** (GOG or Steam), installed. The build does not
   need it; most of the tests and the game itself do.
 - An internet connection for the first build. It fetches:
-  - the NuGet packages (`docs/THIRD_PARTY.md` lists them and their licences);
+  - the NuGet packages (`docs/THIRD_PARTY.md` lists them and their licenses);
   - the Eclipse Compiler for Java (ECJ 4.6.1) from Maven Central, into `lib/` (which git ignores), which compiles the game's
     Java scripts when the game loads them;
   - on Windows, the DirectX Shader Compiler, as a NuGet package. On another system, put `dxc` on the `PATH` or name it in
@@ -79,7 +79,7 @@ powershell -ExecutionPolicy Bypass -File tools\package.ps1 -Out <folder>
 ```
 
 It builds the launcher, the platform and the Classic module for this machine, and refuses to package any of the game's file
-types. `tools\package-platform.ps1` makes a developer's package with the enhanced module as well.
+types.
 
 ## The web site
 
@@ -90,7 +90,13 @@ order. To build it into `out/site` (open `out/site/index.html` in a browser to l
 dotnet run tools/site/build.cs
 ```
 
-`--strict` refuses while a page still has a place marked **Fill in**; the published site is built with it. It is
+`--strict` refuses while a page still has a place marked **Fill in**; the published site is built with it.
+
+**The platform API's reference** (2.0) is made from the API's own comments: after a Release build of the API,
+`dotnet run tools/reference/reference.cs` writes a page a namespace into `out/reference` (with `missing.txt`, every public
+part still without a comment; `--check` refuses while a settled one has none), and `dotnet run tools/site/build.cs --
+--reference out/reference` lays those pages into the site's `reference/` folder, outside the menu. The published site is built
+so. It is
 published by GitHub Actions (`.github/workflows/pages.yml`) on each push to `main` that changes the site, to
 `https://whacker007.github.io/vitomir/`.
 
@@ -113,8 +119,8 @@ says how.
 - `assets/` — Vitomir's own typefaces (SIL Open Font License 1.1, `assets/fonts/OFL.txt`).
 - `tools/` — the packaging scripts, the font and test-scene builders, and the measured runs.
 
-## Licences
+## Licenses
 
 Vitomir is under the Vitomir Licence 1.0 (`LICENSE`; the README says what it means in plain words). Its own typefaces are
-under the SIL Open Font License 1.1. The components it builds on and their licences are listed in `docs/THIRD_PARTY.md`. The game's own content is covered
+under the SIL Open Font License 1.1. The components it builds on and their licenses are listed in `docs/THIRD_PARTY.md`. The game's own content is covered
 by neither and is never distributed here.

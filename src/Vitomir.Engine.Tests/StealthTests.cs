@@ -7,7 +7,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Stealth from what a character is doing** (read whole): feeding, or a swing
+/// Stealth from what a character is doing (read whole): feeding, or a swing
 /// still playing, costs five; a cast still playing costs three; walking costs one; nothing costs
 /// nothing — first match wins, and the busy time rather than the action alone is what counts for a
 /// swing or a cast. Earlier, only the walking was built.

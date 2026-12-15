@@ -102,7 +102,7 @@ public class CameraSlewTests
     }
 
     /// <summary>
-    /// **1.1's own jumps**: changing character with the
+    /// 1.1's own jumps: changing character with the
     /// option on, the camera jumps part of the way at once, by the half-cosine share of the old
     /// wait's age — 0.135 of the swing at an age of 3.527 s, and 0.947 at 17.724 s, where the formula
     /// predicts 0.132 and 0.954. Here the same two ages, from straight ahead (0, 1) to a new subject

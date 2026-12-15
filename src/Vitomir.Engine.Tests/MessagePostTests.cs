@@ -28,8 +28,8 @@ public class MessagePostTests
     }
 
     /// <summary>
-    /// **A kill that costs Humanity says so**: "%P lost some Humanity!" in the box's own
-    /// colour, when the killer is the one being steered — the 1.1 line after a monk dies at
+    /// A kill that costs Humanity says so: "%P lost some Humanity!" in the box's own
+    /// color, when the killer is the one being steered — the 1.1 line after a monk dies at
     /// Christof's hand. A kill by somebody not steered takes the Humanity just the same and says
     /// nothing.
     /// </summary>

@@ -10,7 +10,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// The party put in a new order by dragging a companion's portrait along the bar (ours, <c>partyorder</c>): over the middle
+/// The party put in a new order by dragging a companion's portrait along the bar (Vitomir's own, <c>partyorder</c>): over the middle
 /// of another companion's portrait the two swap; between two portraits it goes in between; anywhere else nothing. The
 /// leader is always the first, and the order is the world's own, so the rows, the keys, the formation and the save follow.
 /// </summary>

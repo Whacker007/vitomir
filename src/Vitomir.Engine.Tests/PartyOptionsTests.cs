@@ -39,7 +39,7 @@ public class PartyOptionsTests
     }
 
     /// <summary>
-    /// **A refused swing still shouts** (the order's answer unread): a
+    /// A refused swing still shouts (the order's answer unread): a
     /// companion still busy with its last blow is refused the new one, and the turn is still spent on
     /// the fight — the engagement stamped and the mind's engaged field set, so it does not go on to
     /// follow the leader on the same think.
@@ -59,7 +59,7 @@ public class PartyOptionsTests
     }
 
     /// <summary>
-    /// **Bodies block a clear shot, walls do not** (a things-only query, the type mask
+    /// Bodies block a clear shot, walls do not (a things-only query, the type mask
     /// `0xffffff7e` letting through only characters, the shooter excluded, the dead not). Somebody
     /// standing in the line blocks it — alive or dead — unless it carries `DISABLECOLLIDE`; the target
     /// itself being first is clear.
@@ -144,7 +144,7 @@ public class PartyOptionsTests
     }
 
     /// <summary>
-    /// **A quit to the main menu zeroes the word too**, and a new game begun
+    /// A quit to the main menu zeroes the word too, and a new game begun
     /// from the menu starts from that zero — the Control Options boxes ignored — until the Controls page
     /// is applied at the menu, which folds them into it. Only a run's first new
     /// game gets the start-up fold. Vitomir repairs it (`keepcontrols`): the boxes are folded back in.
@@ -179,7 +179,7 @@ public class PartyOptionsTests
     };
 
     /// <summary>
-    /// **The refill**: the last charge of a quick-slot item used up, and the next one of
+    /// The refill: the last charge of a quick-slot item used up, and the next one of
     /// the same name comes out of the pack into the same place — with `BackpackAutoLoad` on, and only
     /// when the slot was emptied.
     /// </summary>
@@ -202,7 +202,7 @@ public class PartyOptionsTests
     }
 
     /// <summary>
-    /// **A dead character's quick slot does nothing at all** (the slot's use returns before the slot is
+    /// A dead character's quick slot does nothing at all (the slot's use returns before the slot is
     /// looked up): no use, no refill. Vitomir skipped the refill and still used the item until then.
     /// </summary>
     [Fact]

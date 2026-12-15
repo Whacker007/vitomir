@@ -1,17 +1,18 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 using System.Numerics;
-using Vitomir.Engine.Levels.Cells;
+using Vitomir.LevelCook;
 using Vitomir.Engine.World;
 using Vitomir.Formats.L2;
-using Vitomir.Render.Modern;
+using Vitomir.Platform.Render.Modern;
 using static SDL.SDL3;
+using FreeCamera = Vitomir.Platform.Render.Modern.FreeCamera;
 
 namespace Vitomir.Render.Tests;
 
 /// <summary>
-/// **What a frame of a cell level allocates**
-/// (ours). A frame log of a walk through the new Old Town showed a full garbage collection in
+/// What a frame of a cell level allocates
+/// (Vitomir's own). A frame log of a walk through the new Old Town showed a full garbage collection in
 /// most of its seconds. Two things made them: the texture streamer read every mip into a new array each
 /// time a map changed its top mip (megabytes on the large object heap, several times a second on a walk),
 /// and the streamer and the renderer made their lists of draws anew each frame with LINQ (a third of a
@@ -109,10 +110,10 @@ public unsafe class ModernFrameAllocationTests(Headless h)
         var root = Path.Combine(Path.GetTempPath(), "vitomir-alloc-" + Guid.NewGuid().ToString("N"));
         try
         {
-            var level = CellLevel.Load(Cook(root));
+            string package = Cook(root);
             var gpu = h.Gpu!;
             var settings = new ModernSettings { SunAzimuth = 180, SunElevation = 30, HazeVisibilityMetres = 0 };
-            using var stream = new CellStreamScene(gpu, level, 1f, new ModernStreamSettings { Skyline = true, SkylineShadowMetres = 300 });
+            using var stream = new CellStreamScene(gpu, Vitomir.Platform.Render.Level.RenderLevel.Load(package), 1f, new ModernStreamSettings { Skyline = true, SkylineShadowMetres = 300 });
             using var renderer = new ModernRenderer(gpu, settings, gpu.ColorFormat);
             var target = gpu.CreateTarget(W, H, gpu.ColorFormat,
                 SDL.SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL.SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_SAMPLER);
@@ -153,16 +154,17 @@ public unsafe class ModernFrameAllocationTests(Headless h)
     static (ModernScene.Draw[] Draws, GltfScene Materials) MadeUp()
     {
         var materials = new GltfScene();
-        // 0 opaque single, 1 opaque double, 2 blended single, 3 masked double, 4 blended double.
+        // 0 opaque single, 1 opaque double, 2 blended single, 3 masked double, 4 blended double, 5 glass (transmissive) double.
         materials.Materials.Add(new GltfMaterial { Name = "a" });
         materials.Materials.Add(new GltfMaterial { Name = "b", DoubleSided = true });
         materials.Materials.Add(new GltfMaterial { Name = "c", AlphaMode = GltfAlphaMode.Blend });
         materials.Materials.Add(new GltfMaterial { Name = "d", AlphaMode = GltfAlphaMode.Mask, DoubleSided = true });
         materials.Materials.Add(new GltfMaterial { Name = "e", AlphaMode = GltfAlphaMode.Blend, DoubleSided = true });
+        materials.Materials.Add(new GltfMaterial { Name = "f", Transmission = 0.9f, DoubleSided = true });
         var draws = new ModernScene.Draw[60];
         for (int i = 0; i < draws.Length; i++)
         {
-            int material = i % 7 == 6 ? -1 : (i * 3) % 5;                 // the default material among them
+            int material = i % 7 == 6 ? -1 : (i * 3) % 6;                 // the default material among them
             float x = (i * 37) % 11;                                       // distances that repeat: ties
             draws[i] = new ModernScene.Draw((uint)i, 3, material, new Vector3(x, 0, 0), new Vector3(x + 1, 1, 1));
         }
@@ -181,7 +183,7 @@ public unsafe class ModernFrameAllocationTests(Headless h)
         order.See(draws, materials, planes, eye);
 
         GltfMaterial Of(ModernScene.Draw d) => d.Material >= 0 && d.Material < materials.Materials.Count ? materials.Materials[d.Material] : GltfMaterial.Default();
-        bool Opaque(ModernScene.Draw d) => Of(d).AlphaMode != GltfAlphaMode.Blend;
+        bool Opaque(ModernScene.Draw d) => !Of(d).SeenThrough;   // blended by alpha, or glass
         bool TwoSided(ModernScene.Draw d) => Of(d).DoubleSided;
         var seen = draws.ToList();
         Assert.Equal(seen, order.Seen);

@@ -3,11 +3,11 @@
 namespace Vitomir.Scripting.Tests;
 
 /// <summary>
-/// **The callbacks found as 1.1 finds them**. 1.1 resolves every callback once per class with
+/// The callbacks found as 1.1 finds them. 1.1 resolves every callback once per class with
 /// JNI's `GetMethodID` and the full `{name, signature}` of its callback table — the
 /// return type included — and Vitomir's lookup does the same (<see cref="ScriptRuntime.TryInvoke"/>).
 /// Before, it matched the name and the parameters only (and, for the oldest callbacks, public methods
-/// only). This scan of **every class of the build** — each shipped script and the Codex classes they
+/// only). This scan of <b>every class of the build</b> — each shipped script and the Codex classes they
 /// extend — against all fifty-eight entries pins that the change moves exactly what it should: the two
 /// shipped <c>void soaked</c>, and nothing else (the scan said the same).
 /// </summary>

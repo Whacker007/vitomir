@@ -10,7 +10,7 @@ namespace Vitomir.Formats;
 public sealed record NamPass(int Number, bool NoMip, string Texture, string Blend);
 
 /// <summary>
-/// NAM material (text, spec: NodSDK/Docs/nam.htm): the texture(s) and render behaviour of a surface
+/// NAM material (text, spec: NodSDK/Docs/nam.htm): the texture(s) and render behavior of a surface
 /// material. A TGA without a NAM behaves as <c>texture &lt;name&gt;.tga</c> with defaults.
 /// Keywords are case-insensitive and whitespace-separated. The 1.1 engine knows 22 keywords: the
 /// SDK's 18 plus <c>nofilter</c>, <c>alpha</c>, <c>constalpha</c> (parsed, no effect) and <c>nosmooth</c>.

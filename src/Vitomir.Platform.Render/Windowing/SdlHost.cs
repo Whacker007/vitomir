@@ -4,18 +4,21 @@
 // `SdlClassicHost`; the platform's, under both programs' hosts, with every window mode).
 using SDL;
 using Vitomir.Platform.Audio;
+using Vitomir.Platform.Hosting;
 using Vitomir.Platform.Modules;
+using Vitomir.Platform.Presentation;
+using Vitomir.Platform.Presentation.Classic;
 using Vitomir.Platform.Render.Classic;
 using static SDL.SDL3;
 
 namespace Vitomir.Platform.Render.Windowing;
 
 /// <summary>
-/// **The frame controller's host on SDL** (once in the old program; now the platform's,:
+/// The frame controller's host on SDL (once in the old program; now the platform's,:
 /// <c>vitomir-tools</c>' <c>SdlClassicHost</c> and <c>vitomir-platform</c>'s <c>ClassicHost</c> are this, so the two programs
-/// have one window code; <see cref="IClassicHost"/>): what outlives one run of the program
-///  — the next run's arguments, a message for the next main menu, the runs so far, SDL, the window
-/// and the GPU (made by the first run that needs them and kept by the rest), whether the keyboard's text is on — and SDL's
+/// have one window code; the Classic game makes its host contract of the services this offers at the services door): what
+/// outlives one run of the program — SDL, the window and the GPU (made by the first run that needs them and kept by the rest) —
+/// and SDL's
 /// side of every frame: the picture acquired and presented (<see cref="PictureHost"/>: the bars of borderless full screen,
 /// a replay's shrunk window), the events pumped (made the platform's neutral ones, <see cref="SdlInput"/>, which is also
 /// the tape's live side), the window's modes and keeping (<see cref="FullScreenHost"/>, <see cref="WindowPlaceHost"/>,
@@ -26,13 +29,15 @@ namespace Vitomir.Platform.Render.Windowing;
 /// <para><b>The frames</b> (the pushed frame): <see cref="Frames"/> is the platform's frame loop for a game played in its
 /// window, both programs': it waits as the last frame asked, gathers the events since the last frame (through the picture: the
 /// pointer in its pixels, a press on a bar dropped, the window's news in the log), times the frame on SDL's clock, hands it in
-/// and goes on until the game quits. It is also the services a module's loop is handed (<see cref="IServiceProvider"/>: this host,
-/// as <see cref="IClassicHost"/>).</para>
-public abstract unsafe class SdlHost : IClassicHost, IServiceProvider
+/// and goes on until the game quits. Its services are the API's (the window, the clock, the keyboard, the pointer, the clipboard,
+/// the developer's, the 1.1 look's opening, the speakers), which the program offers at the services door.</para>
+public abstract unsafe class SdlHost : IWindow, IHostClock, IKeyboard, IPointer, IClipboard, IDeveloperHost, IClassicLooks, IModernLooks, IGraphicsRows,
+                                       ISpeakers, IGpuPictures, IServiceProvider
 {
     nint keptWindow;
     Gpu? keptGpu;
     ClassicRenderer? keptRenderer;
+    PlatformRenderer? keptModern;
     bool sdlUp;
     readonly SdlInput input;
     readonly SdlWindowModes modes;
@@ -44,7 +49,7 @@ public abstract unsafe class SdlHost : IClassicHost, IServiceProvider
     }
 
     /// <summary>
-    /// **The frames with no window** (the headless loop's copy retired): a host made so opens no window
+    /// The frames with no window (the headless loop's copy retired): a host made so opens no window
     /// for a run that asks for one (<see cref="OpenWindow"/> answers false, as for a still), and its picture each frame is a target of
     /// the run's size on the GPU, drawn and never shown (<see cref="Acquire"/>), so 1.1's frame — whose world steps only on a frame
     /// whose picture was had — runs as in a window, every frame through the one frame (<c>vitomir-platform --game classic
@@ -57,8 +62,15 @@ public abstract unsafe class SdlHost : IClassicHost, IServiceProvider
     SDL_GPUTexture* windowlessTarget;
     (int Width, int Height) windowlessMade;
 
-    /// <summary>The input's live side (<see cref="SdlInput"/>), the tape's.</summary>
-    public IInputHost Input => input;
+    // The host's services' members the input reads too (the keyboard's, the pointer's, the clipboard's, the window's): its own.
+    public ReadOnlySpan<bool> Keyboard() => input.Keyboard();
+    public void ResetKeyboard() => input.ResetKeyboard();
+    public LoopMods Mods { get => input.Mods; set => input.Mods = value; }
+    public uint Buttons(out float x, out float y) => input.Buttons(out x, out y);
+    public void SetClipboard(string text) => input.SetClipboard(text);
+    public void ToggleFullScreen() => input.ToggleFullScreen();
+    public void Resize(int width, int height) => input.Resize(width, height);
+    (int Width, int Height) IWindow.PictureSize() => input.PictureSize();
     /// <summary>The window's modes for the Options screen (<see cref="FullScreenHost"/>, <see cref="SdlWindowModes"/>), null with no window.</summary>
     public IWindowModes? Modes => keptWindow != 0 ? modes : null;
 
@@ -98,11 +110,6 @@ public abstract unsafe class SdlHost : IClassicHost, IServiceProvider
     /// <summary>Where this program says what was done with the console: the console itself, which the platform's host makes its log.</summary>
     protected virtual void SayConsole(string line) => Console.WriteLine(line);
 
-    public string[]? NextRun { get; set; }
-    public string? MenuNotice { get; set; }
-    public int Runs { get; set; }
-    public bool Typing { get; set; }
-
     /// <summary>The window (null headless or before it is made): the host's own, never the controller's.</summary>
     public SDL_Window* Window => (SDL_Window*)keptWindow;
     /// <summary>The window's handle, for what the host's own program pushes into SDL's queue (a harness's scripted input).</summary>
@@ -125,16 +132,16 @@ public abstract unsafe class SdlHost : IClassicHost, IServiceProvider
         if (!ask.Headless && !Windowless && made == null)
         {
             int width = ask.Width, height = ask.Height;
-            // Where it was left, and full screen as 1.1, unless the run says otherwise (FullScreen.Start, ours).
+            // Where it was left, and full screen as 1.1, unless the run says otherwise (FullScreen.Start, Vitomir's own).
             made = WindowPlaceHost.Open(title, width, height, FullScreenHost.Plan(ask.SizeGiven, width, height, ask.Windowed, ask.FullScreen,
                 harness: ask.Harness,
                 borderless: ask.Borderless));   // ours: `--borderless WxH`, `[window] borderless` (Borderless)
             if (made == null) throw new SdlException("SDL_CreateWindow");
-            // A replay's window has no title bar and stands at the display's corner (ours), so a recording
+            // A replay's window has no title bar and stands at the display's corner (Vitomir's own), so a recording
             // made full screen at the display's own size fits: with a title bar its inside would be cut short.
             if (ask.Replaying) { SDL_SetWindowBordered(made, false); SDL_SetWindowPosition(made, 0, 0); SDL_SyncWindow(made); }
             // A replay nobody watches (a check, or `--replay-fast`) is drawn at its recording's size and shown in
-            // a small window out of the way (ours): `PictureHost.Shrunk`. Several
+            // a small window out of the way (Vitomir's own): `PictureHost.Shrunk`. Several
             // at once (`--replay-folder`) are laid side by side by their `--replay-slot`. `--replay-full` shows
             // it at its own size.
             if (ask.Unwatched && !ask.ReplayFull)
@@ -154,33 +161,96 @@ public abstract unsafe class SdlHost : IClassicHost, IServiceProvider
     }
 
     /// <summary>The GPU, made by the first run that asks and kept by the rest, and the host's renderer for 1.1's frames on it.</summary>
-    public IClassicRenderer OpenGpu(GpuAsk ask)
+    IClassicLook IClassicLooks.Open(LookAsk ask) => OpenGpu(ask);
+
+    /// <summary>The draw distance row as a multiple (1: the game's own), read by the game each frame (<see cref="Graphics"/>'s).</summary>
+    float IGraphicsRows.DrawDistance => (Graphics?.DrawDistancePercent ?? 100) / 100f;
+    string IClassicLooks.Driver => GpuDriver;
+
+    public IClassicLook OpenGpu(LookAsk ask)
     {
         if (keptRenderer is not null) return keptRenderer;
-        // Vulkan first on Windows, SDL's own choice when there is none; `--gpu` names one (ours: GpuDrivers).
+        if (keptModern is not null) throw new InvalidOperationException("the window already draws the modern look: a window draws one look");
+        // Vulkan first on Windows, SDL's own choice when there is none; `--gpu` names one (Vitomir's own: GpuDrivers).
         keptGpu = GpuDrivers.Open(Window, ask.Driver, ask.Debug, Console.WriteLine);
+        Follow(keptGpu, Graphics);   // the program's graphics settings (the advanced graphics page's)
         // A replay check runs on its tape's steps, not the wall clock: drawn as fast as the machine can.
         if (ask.Unwatched is { } what && keptGpu.Unthrottle()) Console.WriteLine($"{what}: not waiting for the screen");
-        // `--no-vsync` (a harness knob, ours) or the player's VSync off (the window's `vsync`): the same for any run, so a
+        // `--no-vsync` (a harness knob, Vitomir's own) or the player's VSync off (the window's `vsync`): the same for any run, so a
         // measured one shows what a frame costs and not the screen's refresh. With `--frame-ms` the steps are fixed and the run is the same at any pace.
         else if (ask.NoVsync && keptGpu.Unthrottle()) Console.WriteLine("window: not waiting for the screen (VSync off)");
-        keptRenderer = new ClassicRenderer(keptGpu);
-        Opened(keptGpu);
+        keptRenderer = new ClassicRenderer(keptGpu, this);
         return keptRenderer;
     }
-
-    /// <summary>
-    /// The GPU just opened: a host that draws more than 1.1's own frames with it hears of it here (<c>vitomir-tools</c>', the
-    /// levels generator's cell world for its tools); the platform's hears nothing.
-    /// </summary>
-    protected virtual void Opened(Gpu gpu) { }
 
     /// <summary>Why the host's renderer stopped the run, or null (none of the platform's own drawers stops one).</summary>
     public virtual string? Stopped => null;
 
+    /// <summary>
+    /// The modern look: the platform renderer made on the window by the first game that asks and kept by
+    /// the rest; with no window (a windowless run's frames, a still), drawing into a target of the run's size (its <c>--size</c>, else
+    /// the picture the game asked for, else 640x480). A window draws one look: not once the 1.1 look is open.
+    /// </summary>
+    IModernLook IModernLooks.Open(ModernLookAsk ask) => OpenModern(ask);
+
+    /// <summary>
+    /// The program's graphics choices (the advanced graphics page's; null rows: each look's own), handed on to whichever look the
+    /// window draws, at once when it is open: the 1.1 look's world filtered with its anisotropy from its next picture, the modern
+    /// look's rows over its preset.
+    /// </summary>
+    public GraphicsChoice? Graphics
+    {
+        get;
+        set
+        {
+            field = value?.Checked();
+            if (keptGpu is not null) Follow(keptGpu, field);
+            if (keptModern is not null) keptModern.Graphics = field;
+        }
+    }
+
+    /// <summary>
+    /// The 1.1 look's share of the rows: its world's anisotropy; FXAA for the anti-aliasing row's FXAA or temporal (the 1.1 look has
+    /// no temporal pass: FXAA is the nearest it draws); the sharpening; the render scale; the multisampling; the bloom; the ambient occlusion. None asked: the picture as 1.1 drew it.
+    /// </summary>
+    static void Follow(Gpu gpu, GraphicsChoice? g)
+    {
+        gpu.WorldAnisotropy = g?.Anisotropy ?? 1;
+        gpu.PictureFxaa = g?.AntiAliasing is "fxaa" or "temporal";
+        gpu.PictureSharpen = (g?.SharpenPercent ?? 0) / 100f;
+        gpu.PictureScale = (g?.RenderScalePercent ?? 100) / 100f;
+        gpu.WorldSamples = g?.Multisample ?? 1;
+        gpu.PictureBloom = (g?.BloomPercent ?? 0) / 100f;
+        gpu.WorldOcclusion = g?.AmbientOcclusion switch { "half" => 1, "full" => 2, _ => 0 };
+    }
+
+    /// <summary>The modern look once a game has opened it, else null (the program reads the picture's place in the window from it).</summary>
+    public IModernLook? ModernLook => keptModern;
+
+    /// <summary>The look the window draws, its own rows as values (<see cref="PlatformRenderer.LookDefaults"/>, else the 1.1 look's).</summary>
+    public GraphicsChoice LookDefaults => keptModern?.LookDefaults ?? GraphicsChoice.OneOneLook;
+
+    public IModernLook OpenModern(ModernLookAsk ask)
+    {
+        if (keptModern is not null) return keptModern;
+        if (keptRenderer is not null) throw new InvalidOperationException("the window already draws the 1.1 look: a window draws one look");
+        var (w, h) = Windowless && windowlessSize.Width > 0 ? windowlessSize
+                   : ask.PictureWidth > 0 && ask.PictureHeight > 0 ? (ask.PictureWidth, ask.PictureHeight)
+                   : (ProgramLoop.PictureWidth, ProgramLoop.PictureHeight);
+        keptModern = MakeModern(PlatformRenderer.OptionsFor(ask), keptWindow, w, h);
+        keptModern.Graphics = Graphics;   // the program's graphics choices over its preset
+        return keptModern;
+    }
+
+    /// <summary>The modern look's renderer: on <paramref name="window"/>, or with none into a <paramref name="width"/> × <paramref name="height"/> target.</summary>
+    protected virtual PlatformRenderer MakeModern(RendererOptions options, nint window, int width, int height) =>
+        window != 0 ? PlatformRenderer.Create(window, options) : PlatformRenderer.CreateHeadless(width, height, options);
+
     /// <summary>The end of the program: the GPU released, the window's place written, the window and SDL gone.</summary>
     public void Close()
     {
+        keptModern?.Dispose();
+        keptModern = null;
         if (windowlessTarget != null && keptGpu is not null) SDL_ReleaseGPUTexture(keptGpu.Device, windowlessTarget);
         windowlessTarget = null;
         keptGpu?.Dispose();
@@ -228,6 +298,8 @@ public abstract unsafe class SdlHost : IClassicHost, IServiceProvider
     public void Title(string title) => SDL_SetWindowTitle(Window, title);
 
     public void Heard(in LoopInput e) => WindowPlaceHost.Hear(e);
+    public bool GripShown => WindowFrameHost.GripShown;
+    public bool GripOver => WindowFrameHost.GripOver;
 
     public bool KeyDown(int scancode)
     {
@@ -243,36 +315,26 @@ public abstract unsafe class SdlHost : IClassicHost, IServiceProvider
     public ulong Now() => SDL_GetTicksNS();
     public ulong Ticks() => SDL_GetTicks();
 
-    /// <summary>This host as the services a module's loop played in its window is handed (<c>LoopContext.Host</c>).</summary>
+    /// <summary>This host as the services it offers (the program offers them at the services door).</summary>
     public object? GetService(Type serviceType) => serviceType.IsInstanceOfType(this) ? this : null;
 
     /// <summary>
-    /// **The platform's frame loop for a game played in this host's window** (the pushed frame; both programs'): before each
-    /// frame the wait the last one asked for (<see cref="LoopResult.NextFrameNs"/>: 1.1's idle behind a window without the focus,
-    /// its console's <c>maxfps</c>), then the events since the last frame gathered (<see cref="Gather"/>), the frame timed on SDL's
-    /// clock and handed to <paramref name="frame"/>, until it answers anything but go on or a restart (the game's next run, which
-    /// it starts itself on the next frame, the window and the GPU kept). Answers the last answer; the caller closes the host.
+    /// The host's frames for a game played in this host's window (the pushed frame; both programs'): before each frame the
+    /// wait the last one asked for (1.1's idle behind a window without the focus, its console's <c>maxfps</c>), then the events
+    /// since the last frame gathered (<see cref="Gather"/>), the frame timed on SDL's clock and handed to <paramref name="frame"/>,
+    /// which answers the next frame's earliest time on that clock (0: at once), or a negative one for the end. The caller closes
+    /// the host.
     /// </summary>
-    public LoopResult Frames(Func<HostFrame, LoopResult> frame)
+    public void Frames(Func<HostTick, long> frame)
     {
         long index = 0, last = (long)SDL_GetTicksNS(), next = 0;
         while (true)
         {
             Wait(next);
             long now = (long)SDL_GetTicksNS();
-            int w = 0, h = 0;
-            bool shown = keptWindow != 0 && PictureSize(&w, &h);
-            var flags = keptWindow != 0 ? SDL_GetWindowFlags(Window) : 0;
-            var answer = frame(new HostFrame
-            {
-                Index = ++index, TimeNs = now, ElapsedNs = now - last, Input = Gather(),
-                PictureWidth = w, PictureHeight = h, Density = keptWindow != 0 ? SDL_GetWindowPixelDensity(Window) : 1f,
-                Focused = (flags & SDL_WindowFlags.SDL_WINDOW_INPUT_FOCUS) != 0,
-                CanDraw = shown && (flags & (SDL_WindowFlags.SDL_WINDOW_MINIMIZED | SDL_WindowFlags.SDL_WINDOW_HIDDEN)) == 0,
-            });
+            next = frame(new HostTick(++index, now, now - last, Gather()));
             last = now;
-            if (answer.Verdict == LoopVerdict.Quit) return answer;
-            next = answer.NextFrameNs;
+            if (next < 0) return;
         }
     }
 
@@ -288,7 +350,7 @@ public abstract unsafe class SdlHost : IClassicHost, IServiceProvider
     }
 
     /// <summary>
-    /// The host's wait: until SDL's clock reaches <paramref name="until"/> (0: none). A wait of whole milliseconds is slept at
+    /// The host's wait: until SDL's clock reaches <paramref name="until"/> (0 for none). A wait of whole milliseconds is slept at
     /// once (the idle behind a window without the focus, which was <c>SDL_Delay(10)</c>), the rest by 0.1 ms as 1.1's <c>maxfps</c> was.
     /// </summary>
     static void Wait(long until)
@@ -310,6 +372,8 @@ public abstract unsafe class SdlHost : IClassicHost, IServiceProvider
         SDL_SetWindowKeyboardGrab(Window, winKey);  // SDL holds it only while the window has the focus
     }
 
+    public string KeyName(int scancode) => SDL_GetScancodeName((SDL_Scancode)scancode) is { Length: > 0 } n ? n : $"key {scancode}";
+
     public bool TextInputActive => SDL_TextInputActive(Window);
     public void TextInput(bool on) { if (on) SDL_StartTextInput(Window); else SDL_StopTextInput(Window); }
     public string? Clipboard() => SDL_HasClipboardText() ? SDL_GetClipboardText() : null;
@@ -317,3 +381,6 @@ public abstract unsafe class SdlHost : IClassicHost, IServiceProvider
     /// <summary>The sound device, the program's own.</summary>
     public abstract AudioOutput Speakers(AudioFormat format);
 }
+
+/// <summary>One frame of the host's (<see cref="SdlHost.Frames"/>): its number, SDL's clock as it began, the time since the last, the events gathered since.</summary>
+public readonly record struct HostTick(long Index, long TimeNs, long ElapsedNs, IReadOnlyList<LoopInput> Input);

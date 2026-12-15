@@ -3,14 +3,15 @@
 using System.Numerics;
 using SDL;
 using Vitomir.Engine.World;
-using Vitomir.Render.Modern;
+using Vitomir.Platform.Render.Modern;
 using static SDL.SDL3;
+using FreeCamera = Vitomir.Platform.Render.Modern.FreeCamera;
 
 namespace Vitomir.Render.Tests;
 
 /// <summary>
-/// **Geometry drawn beside the scene** (<see cref="ModernExtra"/>, ours; how a cell level's characters
-/// are drawn, <see cref="CellThingPass"/>): a 2 m block floating 4 m over a 20 m square of ground, handed
+/// Geometry drawn beside the scene (<see cref="ModernExtra"/>, Vitomir's own; how the people
+/// are drawn, <c>CharacterPass</c>): a 2 m block floating 4 m over a 20 m square of ground, handed
 /// to the modern renderer as extra geometry rather than as part of its scene, casts the sun's shadow
 /// where the sun puts it, and is shaded as the same block in the scene is — the same sun, sky, ambient
 /// light and tone — to within a few levels. Built here; holds on any device.
@@ -58,7 +59,7 @@ public unsafe class ModernExtraFrameTests(Headless h)
 
     static byte Srgb(float linear) => (byte)Math.Round(255 * (linear <= 0.0031308f ? linear * 12.92f : 1.055f * MathF.Pow(linear, 1 / 2.4f) - 0.055f));
 
-    /// <summary>The block as extra geometry: its own vertices, one draw, a 1×1 texture of the block's colour.</summary>
+    /// <summary>The block as extra geometry: its own vertices, one draw, a 1×1 texture of the block's color.</summary>
     ModernExtra Extra()
     {
         var extra = new ModernExtra(h.Gpu!);

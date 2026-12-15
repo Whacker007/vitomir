@@ -6,7 +6,7 @@ using Vitomir.Platform.Windowing;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// The desktop behind a full screen (ours, <see cref="DesktopRoom"/>), on the figures of a real run:
+/// The desktop behind a full screen (Vitomir's own, <see cref="DesktopRoom"/>), on the figures of a real run:
 /// a desktop of 7680x1440 with a task bar 213 wide at its right, the game started
 /// in a video mode of 1600x900. The Window row then offered nothing over 1366x768, because the room was
 /// measured in the mode and not on the desktop; and the task bar lay over the game.

@@ -11,11 +11,11 @@ namespace Vitomir.Engine.Net;
 
 public static class ServerOrders
 {
-    /// <summary>Whether a thing is `THING_TYPE_ACTOR` or `THING_TYPE_PLAYER` — the handler's first test and its feed and unstake arms.</summary>
+    /// <summary>Returns whether a thing is `THING_TYPE_ACTOR` or `THING_TYPE_PLAYER` — the handler's first test and its feed and unstake arms.</summary>
     static bool Person(WorldThing? t) => t?.Type is ThingType.Actor or ThingType.Player;
 
     /// <summary>
-    /// The order carried out on <paramref name="me"/>. Answers what the order function
+    /// The order carried out on <paramref name="me"/>. Returns what the order function
     /// said, or <see cref="OrderResult.Refused"/> for an order the handler itself turns away.
     /// </summary>
     public static OrderResult Apply(Location place, WorldThing me, NetOrder order, int nowMs)
@@ -74,7 +74,7 @@ public static class ServerOrders
                 return target is null ? OrderResult.Refused : Stake.Order(me, target, nowMs);
 
             case OrderKind.Take:
-                // Case 3: only an item, a weapon or armour, and one lying in the world.
+                // Case 3: only an item, a weapon or armor, and one lying in the world.
                 if (target is not { Type: ThingType.Item or ThingType.Weapon or ThingType.Armor, InWorld: true }) return OrderResult.Refused;
                 return Actions.Fetch(me, target, nowMs, mods);
 
@@ -154,6 +154,6 @@ public static class ServerOrders
         return result;
     }
 
-    /// <summary>The move order's flag bit for "run" (ours: 1.1's order carries the walker's own flags word, unread).</summary>
+    /// <summary>The move order's flag bit for "run" (Vitomir's own: 1.1's order carries the walker's own flags word, unread).</summary>
     public const int MoveRun = 0x100;
 }

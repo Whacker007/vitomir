@@ -11,15 +11,15 @@ using Vitomir.Engine.Ui;
 namespace Vitomir;
 
 /// <summary>
-/// **`--replay-folder &lt;folder&gt; [--rebase] [--replay-jobs N]`: every recording of a folder, checked** (ours — the replay
+/// <b>`--replay-folder &lt;folder&gt; [--rebase] [--replay-jobs N]`: every recording of a folder, checked</b> (Vitomir's own — the replay
 /// harness's; checked</i>). The
 /// rule a restructuring of the engine lands under is that every recording replays the same, and the
 /// recordings worth most are a player's own play-tests: this is the one command that answers for all of them.
 ///
 /// Each tape of the folder (<c>*.tape</c>, <c>*.tape.gz</c>, in name order) is given to <c>--replay-check</c>
-/// **in a process of its own** — a run's state is the process's (the random streams, the quick save's slot,
+/// <b>in a process of its own</b> — a run's state is the process's (the random streams, the quick save's slot,
 /// the settings in force), so two tapes never share one — with this run's <c>--game</c>, <c>--data</c>,
-/// <c>--gpu</c> and <c>--mute</c>. **Several run at once** (ours): each check uses
+/// <c>--gpu</c> and <c>--mute</c>. <b>Several run at once</b> (Vitomir's own): each check uses
 /// one processor thread, so <c>--replay-jobs N</c> of them run side by side (by default a quarter of the
 /// machine's threads, at most six, never more than the tapes), each in a small window of its own laid out by its
 /// <c>--replay-slot</c>. While a tape runs, the check's own lines are passed through with the tape's name before
@@ -29,9 +29,9 @@ namespace Vitomir;
 /// ends with a count and is written to <c>&lt;folder&gt;/replay-folder.txt</c> (written afresh each time)
 /// under the build's version line and the date. The exit code is 0 when every tape agreed and 1 otherwise.
 ///
-/// **<c>--rebase</c>** is for a recording a person made, which cannot be made again from its launch as a
+/// <b><c>--rebase</c></b> is for a recording a person made, which cannot be made again from its launch as a
 /// scripted one can (<c>tools/replay/rerecord.py</c>), after a change that alters the game on purpose. A tape
-/// that **diverged** is replayed whole (<c>--replay … --replay-fast</c>), its digest is kept once as
+/// that <b>diverged</b> is replayed whole (<c>--replay … --replay-fast</c>), its digest is kept once as
 /// <c>&lt;tape&gt;.digest.&lt;build&gt;-before</c> (an earlier one of that name is left alone), and the replay's
 /// digest becomes the tape's. A tape that agreed is not touched. A rebased tape is the same inputs played on
 /// another game: from the frame it diverged at, the clicks may no longer do what the player meant. It still
@@ -68,7 +68,7 @@ static partial class ReplayFolder
     static string PlatformName => OperatingSystem.IsWindows() ? "vitomir-platform.exe" : "vitomir-platform";
 
     /// <summary>
-    /// **Where the platform's program is**: beside this program (a developer's package with both), else the source tree's build
+    /// Where the platform's program is: beside this program (a developer's package with both), else the source tree's build
     /// of it in this program's configuration (<c>src/Vitomir.Platform.Host/bin/&lt;config&gt;/&lt;tfm&gt;/</c>, its modules laid out beside
     /// it), else null.
     /// </summary>
@@ -85,7 +85,7 @@ static partial class ReplayFolder
         return null;
     }
 
-    /// <summary>Whether a program is the platform's (its tapes are given <c>--game classic --developer --oneone &lt;install&gt;</c>).</summary>
+    /// <summary>Returns whether a program is the platform's (its tapes are given <c>--game classic --developer --oneone &lt;install&gt;</c>).</summary>
     internal static bool IsPlatform(string program) =>
         Path.GetFileNameWithoutExtension(program).StartsWith("vitomir-platform", StringComparison.OrdinalIgnoreCase);
 
@@ -181,7 +181,7 @@ static partial class ReplayFolder
     static readonly object Out = new();
 
     /// <summary>
-    /// How many checks run at once: <c>--replay-jobs N</c>, else a quarter of the machine's threads (each check
+    /// Returns how many checks run at once: <c>--replay-jobs N</c>, else a quarter of the machine's threads (each check
     /// takes one, and the machine's other work and the graphics driver want room), at least one and at most six;
     /// never more than there are tapes.
     /// </summary>
@@ -274,7 +274,7 @@ static partial class ReplayFolder
     /// <summary>
     /// The tape's digest put aside as <see cref="BeforeOf"/> — unless one of that name is there already, which
     /// is the digest before this build's first rebase and stays — and the replay's digest written in its
-    /// place, its head saying what it is. The replay's own file goes. Answers the kept digest's path.
+    /// place, its head saying what it is. The replay's own file goes. Returns the kept digest's path.
     /// </summary>
     static string Rebase(string digest, string replayed, string had)
     {

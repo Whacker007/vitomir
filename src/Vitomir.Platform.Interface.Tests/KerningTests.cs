@@ -7,7 +7,7 @@ namespace Vitomir.Platform.Interface.Tests;
 /// <summary>
 /// Pair kerning in the interface's lettering: a face whose atlas carries pairs (<c>kern</c>, from the font's GPOS <c>kern</c>
 /// feature) moves the second glyph of a pair by the pair's value at the size the line is laid out at, in its measure and
-/// where its glyphs are placed alike; a face without pairs (our own code-drawn faces) places every glyph exactly where
+/// where its glyphs are placed alike; a face without pairs (Vitomir's own code-drawn faces) places every glyph exactly where
 /// it was placed before, a glyph's advance after another.
 /// </summary>
 public sealed class KerningTests
@@ -50,7 +50,7 @@ public sealed class KerningTests
         Assert.False(plain.HasPairs);
         Assert.Equal(0f, plain.Kern('A', 'V'));
         Assert.Equal(0.7f + 0.68f + 0.55f, plain.Measure("AVo"));
-        // Our own faces: every glyph at the pen's x moved by the advances alone, the same floats as the earlier loop.
+        // Vitomir's own faces: every glyph at the pen's x moved by the advances alone, the same floats as the earlier loop.
         const string sample = "Vitomir plays from your own copy of the game: AVAWAY To Ta. Lifts Été, 1.1's «42»!";
         foreach (var id in new[] { FaceId.Book, FaceId.Uncial, FaceId.Capitals })
         {

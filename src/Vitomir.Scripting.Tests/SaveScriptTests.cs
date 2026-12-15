@@ -134,9 +134,9 @@ public partial class SaveScriptTests(Scripts s)
 
     /// <summary>
     /// What the scripts keep comes back as it was: every thing's `save()` output, every capture,
-    /// every timer, the chronicle's own. **Only the scripts' part** is compared, because a load is
+    /// every timer, the chronicle's own. <b>Only the scripts' part</b> is compared, because a load is
     /// not a pause in 1.1 either: `beginscene` runs again after it, and the shipped scripts do
-    /// things in it — a `Pedestrian` is given a random draught of blood every time its scene
+    /// things in it — a `Pedestrian` is given a random draft of blood every time its scene
     /// begins, and one found dead is revived (`Pedestrian.java`).
     /// </summary>
     [Fact]
@@ -165,7 +165,7 @@ public partial class SaveScriptTests(Scripts s)
     }
 
     /// <summary>
-    /// **A party member's running discipline keeps its script's words across a load**. Celerity
+    /// A party member's running discipline keeps its script's words across a load. Celerity
     /// on Christof: `EffectDiscCelerity` saves one word, the GUID of the trail it spawned and hung on
     /// him. Earlier, the load built the effect's script again but never gave it back what it saved —
     /// the party's scripts were registered with a restore nobody asked — so the script came back with
@@ -209,7 +209,7 @@ public partial class SaveScriptTests(Scripts s)
     }
 
     /// <summary>
-    /// **A timer that comes due while the party is away is thrown away** (`CodexScenes.Away.cs`,
+    /// A timer that comes due while the party is away is thrown away (`CodexScenes.Away.cs`,
     /// a due timer fires only if its script's thing is in the place the party is in). The
     /// scene timer of `OLDT_7_1` is pending; the party leaves Old Town, keeping it loaded, and comes
     /// back after it was due — it never fires, and is no longer pending.
@@ -307,7 +307,7 @@ public partial class SaveScriptTests(Scripts s)
     }
 
     /// <summary>
-    /// **A wolf saved and loaded is given back his own shape when the effect ends** (a play-test
+    /// A wolf saved and loaded is given back his own shape when the effect ends (a play-test
     /// reloaded a save while shifted). `EffectDiscShapeOfTheBeast` keeps the shifter's GUID in a field
     /// and writes it in `save()`; the load makes the shape again and the effect's script,
     /// restored, still names the same character when it calls `ActorEndShapeShift`.
@@ -346,7 +346,7 @@ public partial class SaveScriptTests(Scripts s)
     }
 
     /// <summary>
-    /// **The repair `pendulumhome`** (in play, Stephansdom's swinging weight stopped across the
+    /// The repair `pendulumhome` (in play, Stephansdom's swinging weight stopped across the
     /// walkway after its switch was pulled). `STE1_Pendulum` saves only whether the trap is on, and a
     /// load's `beginscene` starts a fresh swing from wherever the save caught the weight, so its switch
     /// then parks it there instead of at the place the scene put it. Saved here at the far end of the

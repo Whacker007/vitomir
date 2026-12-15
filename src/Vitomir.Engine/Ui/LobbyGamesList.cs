@@ -8,28 +8,28 @@ using Vitomir.Engine.Net;
 namespace Vitomir.Engine.Ui;
 
 /// <summary>
-/// **The games list's chosen row and its modes**.
+/// <b>The games list's chosen row and its modes</b>.
 /// <para>
-/// **Nothing is chosen until a row is clicked.** Every redraw of the list — a game heard for the first time or
+/// <b>Nothing is chosen until a row is clicked.</b> Every redraw of the list — a game heard for the first time or
 /// heard again, a game gone stale or gone by name, the WON room's refill
 /// — asks the list for its chosen row's index first (−1 with none), clears it, adds a
-/// `"%s (%d)"` row for each game, and chooses that index again **only when there was one** (the list's choose behind
-/// `-1 < index`). So a list that nobody has clicked stays unchosen however many games come, and the game pane
-/// under it stays empty. Earlier, Vitomir chose row 0 at every redraw (ours), so the first game
+/// `"%s (%d)"` row for each game, and chooses that index again <b>only when there was one</b> (the list's choose behind
+/// `-1 &lt; index`). So a list that nobody has clicked stays unchosen however many games come, and the game pane
+/// under it stays empty. Earlier, Vitomir chose row 0 at every redraw (Vitomir's own), so the first game
 /// found was described at once.
 /// </para>
 /// <para>
-/// **A chosen game stays chosen.** 1.1's list is in the order the games were heard, a new game added at its end,
+/// <b>A chosen game stays chosen.</b> 1.1's list is in the order the games were heard, a new game added at its end,
 /// so the index it keeps is the same game's. A game gone is taken out and the rest close
 /// up; the index is chosen again — the game that slid into it, the choice's hook making it
 /// the described one — or nothing when it is past the end (no row is found); then the game still described
 /// (cleared only when it is the one gone) is chosen again by its own index. So a chosen game that goes
-/// hands the choice to the game after it, or to nobody when it was the last. <b>Ours</b>: Vitomir's finder lists
+/// hands the choice to the game after it, or to nobody when it was the last. <b>Vitomir's own</b>: Vitomir's finder lists
 /// the games by name (`LanFinder.Games`), not in the order heard, and hands over the whole list at once; the
 /// choice follows the chosen game by its host's address, and "the game after it" is the next in the list shown.
 /// </para>
 /// <para>
-/// **Shown only, or choosable, by mode** (on a change of mode only). In the LAN room (mode 1) and the
+/// <b>Shown only, or choosable, by mode</b> (on a change of mode only). In the LAN room (mode 1) and the
 /// WON room (3) the list is cleared and made choosable; in a game (2, a
 /// player's; 4, the host's) it is the game's chat, cleared and made only shown (which
 /// also forgets the hovered and the chosen row, <see cref="MenuList.Inert"/>). The WON room then redraws it
@@ -38,7 +38,7 @@ namespace Vitomir.Engine.Ui;
 /// </summary>
 public static class LobbyGamesList
 {
-    /// <summary>Whether the list is only shown in <paramref name="mode"/> (a game's chat).</summary>
+    /// <summary>Returns whether the list is only shown in <paramref name="mode"/> (a game's chat).</summary>
     public static bool InertIn(int mode) => mode is 2 or 4;
 
     /// <summary>

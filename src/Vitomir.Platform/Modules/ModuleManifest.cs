@@ -5,32 +5,32 @@ using System.Text.Json;
 
 namespace Vitomir.Platform.Modules;
 
-/// <summary>What a module carries: rules (and the story's data), or content (assets, no rules) that rules modules depend on.</summary>
+/// <summary>What a module carries: rules (and the story's data), or content (assets, with no rules) that rules modules depend on.</summary>
 public enum ModuleKind { Rules, Content }
 
-/// <summary>A module another needs, and the least version of it accepted (and by it the major: <see cref="ModuleVersion.Satisfies"/>).</summary>
+/// <summary>A module that another module needs, and the lowest version of it accepted (which also fixes the major version: <see cref="ModuleVersion.Satisfies"/>).</summary>
 public sealed record ModuleDependency(string Id, ModuleVersion Least);
 
-/// <summary>A switch a module understands on the command line (<c>--sandbox</c>), with the line the program's help and refusals show for it.</summary>
+/// <summary>A command-line switch a module understands (<c>--sandbox</c>), with the line the program's help and refusals show for it.</summary>
 public sealed record ModuleSwitch(string Name, string Help);
 
 /// <summary>
-/// A module's manifest, <c>module.json</c> in its folder (ours):
-/// who it is, what it was built for, what it needs, its code if it has any, and the other modules' ids it
-/// overrides. Read strictly (<see cref="Parse"/>): a missing or mistyped field, a field given twice and a field
-/// it does not know are each named once, so a typo is never silently a default.
+/// A module's manifest, <c>module.json</c> in its folder (Vitomir's own): who it is, what it was built for, what it needs, its code if
+/// it has any, and the other modules' ids it overrides. It is read strictly (<see cref="Parse"/>): a missing or mistyped field, a
+/// field given twice, and a field it doesn't know are each named once, so a typo never silently becomes a default.
 /// <code>
 /// {
-///   "id": "enhanced",
-///   "name": "The enhanced game's rules",
+///   "id": "mymod",
+///   "name": "My Mod",
 ///   "version": "0.1.0",
-///   "platform": "1.0.0",
+///   "platform": "2.0.0",
 ///   "kind": "rules",
 ///   "dependencies": { "people": "1.2.0" },
-///   "assembly": "bin/Vitomir.Modules.Enhanced.dll",
-///   "type": "Vitomir.Modules.Enhanced.EnhancedModule",
+///   "assembly": "bin/MyMod.dll",
+///   "type": "MyMod.MyModule",
 ///   "overrides": [ "people:motions/attack_sword" ],
-///   "switches": { "sandbox": "run the research sandbox profile" }
+///   "switches": { "sandbox": "start in the sandbox" },
+///   "menus": "program"
 /// }
 /// </code>
 /// </summary>
@@ -40,9 +40,9 @@ public sealed record ModuleManifest
     public const string FileName = "module.json";
 
     /// <summary>The fields a manifest may have.</summary>
-    public static readonly string[] Fields = ["id", "name", "description", "version", "platform", "kind", "dependencies", "assembly", "type", "overrides", "switches"];
+    public static readonly string[] Fields = ["id", "name", "description", "version", "platform", "kind", "dependencies", "assembly", "type", "overrides", "switches", "menus", "entry"];
 
-    /// <summary>The module's id: the namespace of its assets (<c>enhanced:…</c>).</summary>
+    /// <summary>The module's id: the namespace of its assets (<c>mymod:…</c>).</summary>
     public required string Id { get; init; }
 
     public required string Name { get; init; }
@@ -59,25 +59,38 @@ public sealed record ModuleManifest
     /// <summary>The modules it needs, in the manifest's order.</summary>
     public IReadOnlyList<ModuleDependency> Dependencies { get; init; } = [];
 
-    /// <summary>Its assembly's path in its folder (<c>/</c> separated), or null for a module of data only.</summary>
+    /// <summary>Its assembly's path in its folder (separated by <c>/</c>), or null for a data-only module.</summary>
     public string? Assembly { get; init; }
 
     /// <summary>The full name of its <see cref="IModule"/> type in <see cref="Assembly"/>.</summary>
     public string? Type { get; init; }
 
-    /// <summary>Other modules' asset ids it declares it overrides (design 10.1: "overriding is explicit").</summary>
+    /// <summary>The other modules' asset ids it declares that it overrides (overriding is explicit).</summary>
     public IReadOnlyList<AssetId> Overrides { get; init; } = [];
 
     /// <summary>The command-line switches it understands, in the manifest's order.</summary>
     public IReadOnlyList<ModuleSwitch> Switches { get; init; } = [];
 
-    /// <summary>The folder it was read from (full path), or empty for one parsed from text.</summary>
+    /// <summary>
+    /// Whether the module's game asks for the program's pause menu and Controls page (<c>"menus": "program"</c>): opened by the action
+    /// <c>menu</c>, with the world's time held while one is open, and the game's part of the page given by its
+    /// <c>Control.IGameControls</c>. Without it, a game has its own menus (the Classic game's are 1.1's).
+    /// </summary>
+    public bool ProgramMenus { get; init; }
+
+    /// <summary>
+    /// The full name of the game's own start in <see cref="Assembly"/> (<c>"entry"</c>; a <c>Hosting.IGameEntry</c>), or null. The program
+    /// runs it before the game's modules are loaded; it reads the game's command line and reports what is loaded.
+    /// </summary>
+    public string? Entry { get; init; }
+
+    /// <summary>The folder it was read from (a full path), or empty for one parsed from text.</summary>
     public string Folder { get; init; } = "";
 
     /// <summary>Whether it has code.</summary>
     public bool HasCode => Assembly is not null;
 
-    /// <summary>Reads <c>module.json</c> in <paramref name="folder"/>; null (and the problems added) when it is not a good manifest.</summary>
+    /// <summary>Reads <c>module.json</c> in <paramref name="folder"/>; returns null (and adds the problems) when it isn't a valid manifest.</summary>
     public static ModuleManifest? Read(string folder, List<string> problems)
     {
         folder = Path.GetFullPath(folder);
@@ -107,6 +120,7 @@ public sealed record ModuleManifest
         string? id = f.Text("id", required: true);
         if (id is not null && AssetId.ModuleProblem(id) is { } idProblem) problems.Add($"{where}: 'id': {idProblem}");
         if (id == AssetId.OneOne) problems.Add($"{where}: 'id' '{AssetId.OneOne}' is the 1.1 install's source and no module's");
+        if (id == ModuleChecker.PlatformNamespace) problems.Add($"{where}: 'id' '{ModuleChecker.PlatformNamespace}' is the program's own assets' namespace and no module's");
         string? name = f.Text("name", required: true);
         string? description = f.Text("description", required: false);
         var version = f.Version("version", required: true);
@@ -160,11 +174,22 @@ public sealed record ModuleManifest
             switches.Add(new ModuleSwitch(switchName, value.GetString()!));
         }
 
+        bool programMenus = f.Text("menus", required: false) switch
+        {
+            null => false,
+            "program" => true,
+            var m => f.Problem($"'menus' is '{m}'; it is 'program' (the program's pause menu and Controls page), or left out for the game's own", false),
+        };
+
+        string? entry = f.Text("entry", required: false);
+        if (entry is not null && assembly is null) f.Problem("'entry' names a type in the module's assembly; a module of data only has none");
+
         if (problems.Count > before || id is null || name is null || version is null || platform is null || kind is null) return null;
         return new ModuleManifest
         {
             Id = id, Name = name, Description = description ?? "", Version = version.Value, Platform = platform.Value, Kind = kind.Value,
             Dependencies = dependencies, Assembly = assembly, Type = type, Overrides = overrides, Switches = switches,
+            ProgramMenus = programMenus, Entry = entry,
         };
     }
 
@@ -175,11 +200,10 @@ public sealed record ModuleManifest
 }
 
 /// <summary>
-/// A game: an ordered list of modules, a small JSON file. The enhanced game is
-/// <c>{"id": "enhanced", "name": …, "modules": ["enhanced"]}</c>; later <c>["prague1141", "people", "arms",
-/// "campaign", "enhanced"]</c>. The order is the load order where the dependencies allow it
-/// (<see cref="ModuleChecker"/>); every module the game loads is listed (fail closed: a dependency the list
-/// leaves out is named, never pulled in quietly).
+/// A game: an ordered list of modules, in a small JSON file. The Classic game is <c>{"id": "classic", "name": …, "modules":
+/// ["classic"]}</c>; a larger game might be <c>["prague1141", "people", "arms", "campaign", "mymod"]</c>. The order is the load order
+/// where the dependencies allow it (<see cref="ModuleChecker"/>). Every module the game loads is listed (failing closed: a dependency
+/// the list leaves out is named, never pulled in quietly).
 /// </summary>
 public sealed record GameList(string Id, string Name, IReadOnlyList<string> Modules)
 {
@@ -191,7 +215,7 @@ public sealed record GameList(string Id, string Name, IReadOnlyList<string> Modu
 
     public string Description { get; init; } = "";
 
-    /// <summary>Reads a game file; null (and the problems added) when it is not a good one.</summary>
+    /// <summary>Reads a game file; returns null (and adds the problems) when it isn't a valid one.</summary>
     public static GameList? Read(string path, List<string> problems)
     {
         path = Path.GetFullPath(path);
@@ -226,7 +250,7 @@ public sealed record GameList(string Id, string Name, IReadOnlyList<string> Modu
     }
 }
 
-/// <summary>A JSON object read strictly: its fields by name, every problem said once with where it is.</summary>
+/// <summary>A JSON object read strictly: its fields by name, with every problem reported once, with where it is.</summary>
 internal sealed class StrictJson
 {
     readonly Dictionary<string, JsonElement> fields;
@@ -240,7 +264,7 @@ internal sealed class StrictJson
         this.problems = problems;
     }
 
-    /// <summary>The object in <paramref name="json"/>, or null when the text is no JSON object; unknown and doubled fields named once each.</summary>
+    /// <summary>Returns the object in <paramref name="json"/>, or null when the text isn't a JSON object; unknown and repeated fields are named once each.</summary>
     public static StrictJson? Object(string json, string where, string[] known, List<string> problems)
     {
         JsonElement root;

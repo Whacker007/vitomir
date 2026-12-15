@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The launcher with no window: stills of its pages, and a developer's steps through them, for the proof.
+// The launcher with no window: stills of its pages, and a developer's steps through them, used as proof.
 using System.Globalization;
 using Vitomir.Platform.Interface;
 using Vitomir.Platform.Presentation;
@@ -10,28 +10,29 @@ using Vitomir.Platform.Setup;
 namespace Vitomir.Launcher;
 
 /// <summary>
-/// **The launcher's stills and steps** (a developer's: <c>--headless</c>): the launcher run with no window, drawn by the same
-/// renderer into a picture of its own (<see cref="PlatformRenderer.CreateHeadless"/>), through a list of steps separated by
-/// <c>;</c> (<c>--steps "&lt;steps&gt;"</c>, or <c>--steps @&lt;file&gt;</c>, a step a line):
+/// The launcher's stills and steps (for developers: <c>--headless</c>). It runs the launcher with no window, drawn by the same renderer
+/// into a picture of its own (<see cref="PlatformRenderer.CreateHeadless"/>), through a list of steps separated by <c>;</c>
+/// (<c>--steps "&lt;steps&gt;"</c>, or <c>--steps @&lt;file&gt;</c> with one step per line):
 /// <list type="bullet">
-/// <item><c>page &lt;name&gt;</c>, <c>act &lt;action&gt; [argument]</c> (what a button fires: <c>check</c>, <c>import</c>, <c>play</c>,
-/// <c>choose 0</c>, <c>selectall</c>, <c>notice a</c>, <c>addfrom &lt;pack&gt;</c>, <c>moduletoggle &lt;id&gt;</c>, ...), <c>path &lt;folder&gt;</c> (the folder box's words), <c>pick &lt;save&gt;</c> (a save
-/// selected), <c>focus &lt;piece&gt;</c> (as a key would move it there, so a look shows it), <c>show &lt;piece&gt;</c> (the page scrolled to it),
-/// <c>hover &lt;piece&gt;</c> (the pointer over its middle), <c>press &lt;piece&gt;</c> (and its button down), <c>release</c> (the pointer
-/// taken off it and its button up: no click);</item>
-/// <item><c>wait idle</c> (the running step ended, the modules' import and check with it, and the user folder's move), <c>wait move &lt;share&gt;</c> (the move that far), <c>wait progress &lt;share&gt;</c> (the running
-/// step that far), <c>wait module &lt;share&gt;</c> (a module's import that far), <c>wait game</c>
-/// (the game ended and the launcher back);</item>
-/// <item><c>still &lt;png&gt;</c>: the window's picture as it is now; <c>size &lt;W&gt;x&lt;H&gt;[@&lt;scale&gt;]</c>: the steps after it laid out and
-/// drawn at that size (and display scale), so one run makes a state's pictures at several sizes.</item>
+/// <item><c>page &lt;name&gt;</c>; <c>act &lt;action&gt; [argument]</c> (what a button fires: <c>check</c>, <c>import</c>, <c>play</c>,
+/// <c>choose 0</c>, <c>selectall</c>, <c>notice a</c>, <c>addfrom &lt;pack&gt;</c>, <c>moduletoggle &lt;id&gt;</c>, ...); <c>path &lt;folder&gt;</c>
+/// (the folder box's words); <c>pick &lt;save&gt;</c> (selects a save); <c>focus &lt;piece&gt;</c> (as a key would move it there, so a
+/// still shows it); <c>show &lt;piece&gt;</c> (scrolls the page to it); <c>hover &lt;piece&gt;</c> (the pointer over its middle);
+/// <c>press &lt;piece&gt;</c> (and the pointer's button down); <c>release</c> (the pointer taken off it and its button up, so no click);</item>
+/// <item><c>wait idle</c> (until the running step has ended, along with the modules' import and check, the user folder's move, and a bug
+/// report package); <c>wait move &lt;share&gt;</c> (until the move is that far); <c>wait progress &lt;share&gt;</c> (until the step is
+/// that far); <c>wait module &lt;share&gt;</c> (until a module's import is that far); <c>wait game</c> (until the game has ended and
+/// the launcher is back);</item>
+/// <item><c>still &lt;png&gt;</c>: the window's picture as it is now; <c>size &lt;W&gt;x&lt;H&gt;[@&lt;scale&gt;]</c>: the steps after
+/// it are laid out and drawn at that size (and display scale), so one run makes a state's pictures at several sizes.</item>
 /// </list>
-/// Each step is said in the launcher's log. Answers 0, or 2 for a step it does not know.
+/// Each step is written to the launcher's log. Returns 0, or 2 for an unknown step.
 /// </summary>
 public static class LauncherSteps
 {
     /// <summary>
-    /// Runs <paramref name="steps"/> on <paramref name="launcher"/> into pictures <paramref name="size"/> pixels, laid out as on a display
-    /// scaled by <paramref name="scale"/> (<c>--scale 1.5</c>: the picture a 1280 x 800 window makes at Windows' 150 % is 1920 x 1200).
+    /// Runs <paramref name="steps"/> on <paramref name="launcher"/> into pictures of <paramref name="size"/> pixels, laid out as on a display
+    /// scaled by <paramref name="scale"/> (with <c>--scale 1.5</c>, the picture a 1280 x 800 window makes at Windows' 150 % is 1920 x 1200).
     /// </summary>
     public static int Run(Launcher launcher, IReadOnlyList<string> steps, (int Width, int Height) size, Action<string> say, float scale = 1f)
     {
@@ -41,7 +42,7 @@ public static class LauncherSteps
         try { return Steps(launcher, steps, size, scale, say, drawers, view); }
         finally
         {
-            // The last made first: the first made SDL's video and lets it go with it.
+            // Disposed in reverse order: the first one made started SDL's video and shuts it down with it.
             foreach (var d in drawers.Values.Reverse()) d.Renderer.Dispose();
         }
     }
@@ -70,7 +71,7 @@ public static class LauncherSteps
                 case "pick": launcher.Setup.Picked.Add(rest); break;
                 case "show":
                     {
-                        // The page scrolled so that the piece is at its top (the stills' own, to show a part further down).
+                        // Scrolls the page so that the piece is at its top (for stills that show a part further down).
                         launcher.Fill();
                         var metrics = LauncherWindow.Metrics(size.Width, size.Height, scale);
                         launcher.Screen.Layout(metrics);
@@ -108,7 +109,7 @@ public static class LauncherSteps
                     break;
                 case "drag":
                     {
-                        // "drag <list> <from> <to>": a row's handle pressed and the pointer moved to where the row would land (held there, the
+                        // "drag <list> <from> <to>": presses a row's handle and moves the pointer to where the row would land (holding it there, with the
                         // drop line shown); "drop" lets it go there.
                         var words = rest.Split(' ', StringSplitOptions.RemoveEmptyEntries);
                         launcher.Fill();
@@ -185,13 +186,14 @@ public static class LauncherSteps
             launcher.Poll();
             bool met = w.FirstOrDefault() switch
             {
-                "idle" => !launcher.Setup.Busy && !launcher.Modules.Importing && !launcher.Modules.Checking && launcher.Modules.Verifying is null && !launcher.UserFolder.Moving,
-                // The user folder's move that far.
+                "idle" => !launcher.Setup.Busy && !launcher.Modules.Importing && !launcher.Modules.Checking && launcher.Modules.Verifying is null && !launcher.UserFolder.Moving
+                          && !launcher.MakingBugReport,
+                // The user folder's move, that far.
                 "move" => !launcher.UserFolder.Moving || launcher.UserFolder.Progress is { Total: > 0 } up && up.Done >= up.Total * double.Parse(w.ElementAtOrDefault(1) ?? "0.5", CultureInfo.InvariantCulture),
-                // The step's own part (an import's copying, not its first pass over the sizes) that far.
+                // The step's own part (an import's copying, not its first pass over the sizes), that far.
                 "progress" => !launcher.Setup.Busy || launcher.Setup.Progress is { } p && (launcher.Setup.BusyWith != "import" || p.Step == SetupProgress.Copy)
                               && p.Share >= float.Parse(w.ElementAtOrDefault(1) ?? "0.5", CultureInfo.InvariantCulture),
-                // A module's import that far.
+                // A module's import, that far.
                 "module" => !launcher.Modules.Importing || launcher.Modules.Progress is { } mp && mp.Share >= float.Parse(w.ElementAtOrDefault(1) ?? "0.5", CultureInfo.InvariantCulture),
                 "game" => launcher.Running is null,
                 _ => true,
@@ -203,7 +205,7 @@ public static class LauncherSteps
         return false;
     }
 
-    /// <summary>The steps from <c>--steps</c>: its words split at <c>;</c>, or a file's lines (<c>@file</c>).</summary>
+    /// <summary>Returns the steps from <c>--steps</c>: its words split at <c>;</c>, or a file's lines (<c>@file</c>).</summary>
     public static IReadOnlyList<string> Parse(string steps) =>
         steps.StartsWith('@') ? File.ReadAllLines(steps[1..]) : steps.Split(';');
 }

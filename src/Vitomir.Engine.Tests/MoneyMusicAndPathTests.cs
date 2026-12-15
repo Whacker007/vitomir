@@ -28,7 +28,7 @@ public class MoneyMusicAndPathTests
     }
 
     /// <summary>
-    /// **Money dropped in London is a bundle of notes** (the chronicle's table, filled by
+    /// Money dropped in London is a bundle of notes (the chronicle's table, filled by
     /// its metafile's `CASH cashus`/`cashuk` line). `london.nmf` names only `cashUK`, and
     /// the pick still rolls once on the shared stream — one entry or not. Vitomir made a
     /// `GoldBag` everywhere, having taken the table for one nothing fills.
@@ -109,7 +109,7 @@ public class MoneyMusicAndPathTests
 
     /// <summary>
     /// The maximum roll (<c>rand() = 32767</c>) makes the factor a hair over 1, so the pick is one
-    /// past the table, where 1.1 asserts on an empty slot; Vitomir takes the last entry (ours).
+    /// past the table, where 1.1 asserts on an empty slot; Vitomir takes the last entry (Vitomir's own).
     /// </summary>
     [Fact]
     public void The_maximum_roll_takes_the_last_entry_rather_than_reading_past_the_table()
@@ -121,7 +121,7 @@ public class MoneyMusicAndPathTests
     }
 
     /// <summary>
-    /// **A negative music percentage is full volume** (the percentage is read as an unsigned
+    /// A negative music percentage is full volume (the percentage is read as an unsigned
     /// 32-bit number, so −5 is 4,294,967,291 per cent, held to 1.0). The ambient's
     /// is read the same way and is not held at all. Vitomir held both at 0.
     /// </summary>
@@ -139,7 +139,7 @@ public class MoneyMusicAndPathTests
     }
 
     /// <summary>
-    /// **The music bar is not ducked** (the music sets level × volume under the ceiling and never looks
+    /// The music bar is not ducked (the music sets level × volume under the ceiling and never looks
     /// Moved during a conversation, the music comes back to its full level until
     /// the duck is next set. Vitomir halved it.
     /// </summary>
@@ -160,7 +160,7 @@ public class MoneyMusicAndPathTests
     }
 
     /// <summary>
-    /// **The unstake keeps its root out of the fade** (the unstake's mode adds 0x2a0; the action start turns its 0x200
+    /// The unstake keeps its root out of the fade (the unstake's mode adds 0x2a0; the action start turns its 0x200
     /// into a mixer flag; the blend then leaves bone 0's angles alone while the other bones
     /// blend; the weight's end clears it with the weight). Two copies of the same character, one given the
     /// unstake as the paired motion and one plainly: a twentieth of a second in, every bone but the
@@ -193,7 +193,7 @@ public class MoneyMusicAndPathTests
     }
 
     /// <summary>
-    /// **An edge the straight line runs parallel to is crossed at its origin** (0.0 is taken
+    /// An edge the straight line runs parallel to is crossed at its origin (0.0 is taken
     /// when the cross product is under 0.001). Vitomir took the half-unit margin point.
     /// A slanted edge is still crossed where the line's plane cuts it.
     /// </summary>

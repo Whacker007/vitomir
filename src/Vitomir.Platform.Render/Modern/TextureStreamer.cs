@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Modern/TextureStreamer.cs at b4185ef, reworked for the platform.
+// Adapted from the earlier build's modern renderer (its TextureStreamer.cs), reworked for the platform; the only copy since 2.0 (the tools draw with it too).
 using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.InteropServices;
@@ -13,11 +13,11 @@ using static SDL.SDL3;
 namespace Vitomir.Platform.Render.Modern;
 
 /// <summary>
-/// **Ours (Phase 3): textures streamed by mip.** A cooked level's maps are KTX2 files,
+/// Vitomir's own (Phase 3): textures streamed by mip. A cooked level's maps are KTX2 files,
 /// BC7 or BC5 with every mip (<see cref="Ktx2"/>). When the level opens, the small mips of every map — those
 /// no bigger than <see cref="SmallEdge"/> texels — are read and put on the GPU, and stay. Each frame the
 /// drawn surfaces ask for the mip their distance and texture density call for (<see cref="Request"/>:
-/// the level whose texels a metre are nearest the screen's pixels a metre there); larger mips are read on
+/// the level whose texels a meter are nearest the screen's pixels a meter there); larger mips are read on
 /// a background thread with the rest of the chain below them, and, when in, the texture is made again from
 /// them. Everything stays under <see cref="BudgetBytes"/>: when the wanted mips would pass it, the maps
 /// longest unused, then the biggest, give up their top mip first, and are made again smaller the same way.
@@ -43,7 +43,7 @@ internal sealed unsafe class TextureStreamer : IDisposable
         public int LoadingTop;
         /// <summary>
         /// The chain the worker read, levels <see cref="LoadingTop"/> to the last, each at its place in the
-        /// transfer buffer (<see cref="Align"/>): a block of native memory, 0 for none (ours — a
+        /// transfer buffer (<see cref="Align"/>): a block of native memory, 0 for none (Vitomir's own — a
         /// managed array a mip was megabytes on the large object heap every time a map changed its top
         /// mip, and a walk through the town changes several a second: a full collection a second).
         /// </summary>
@@ -70,15 +70,11 @@ internal sealed unsafe class TextureStreamer : IDisposable
     public int Count => textures.Count;
     public int Loads { get; private set; }
     public int Shrinks { get; private set; }
-    /// <summary>Bytes of mips sent to the GPU since the streamer began (ours: the frame log's).</summary>
+    /// <summary>Bytes of mips sent to the GPU since the streamer began (Vitomir's own: the frame log's).</summary>
     public long UploadedBytes { get; private set; }
     public double ReadMilliseconds { get; private set; }
     /// <summary>How many maps wanted a finer mip than they had at the last frame, or were reading one.</summary>
     public int Wanting { get; private set; }
-    /// <summary>How many maps have their full-size mip in.</summary>
-    public int AtFullSize => textures.Count(t => t.Top == 0);
-    /// <summary>The mean of the maps' top mips (0: all at full size).</summary>
-    public double MeanTop => textures.Count == 0 ? 0 : textures.Average(t => t.Top);
 
     /// <summary>Opens the maps (paths relative to <paramref name="folder"/>) with their small mips in.</summary>
     public TextureStreamer(Gpu gpu, string folder, IReadOnlyList<string> files, long budgetBytes)
@@ -120,7 +116,7 @@ internal sealed unsafe class TextureStreamer : IDisposable
         _ => SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM,
     };
 
-    /// <summary>Whether this GPU can sample the block-compressed formats a cooked level's maps use.</summary>
+    /// <summary>Returns whether this GPU can sample the block-compressed formats a cooked level's maps use.</summary>
     public static bool Supported(Gpu gpu) =>
         new[] { SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_BC7_RGBA_UNORM_SRGB, SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_BC7_RGBA_UNORM,
                 SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_BC5_RG_UNORM, SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_BC4_R_UNORM }
@@ -134,8 +130,8 @@ internal sealed unsafe class TextureStreamer : IDisposable
 
     /// <summary>
     /// A surface drawn this frame asks for map <paramref name="index"/> at a place where the screen
-    /// shows <paramref name="pixelsPerMetre"/> pixels a metre and the surface holds
-    /// <paramref name="uvPerMetre"/> texture repeats a metre: the mip whose texels a metre are nearest the
+    /// shows <paramref name="pixelsPerMetre"/> pixels a meter and the surface holds
+    /// <paramref name="uvPerMetre"/> texture repeats a meter: the mip whose texels a meter are nearest the
     /// pixels, never coarser than the small mips.
     /// </summary>
     public void Request(int index, float pixelsPerMetre, float uvPerMetre)
@@ -148,8 +144,8 @@ internal sealed unsafe class TextureStreamer : IDisposable
     }
 
     /// <summary>
-    /// The mip for a surface: level L holds (size ≫ L) × density texels a metre; the finest level whose
-    /// texels a metre are no more than the pixels a metre (so a texel covers at least a pixel). Pure.
+    /// The mip for a surface: level L holds (size ≫ L) × density texels a meter; the finest level whose
+    /// texels a meter are no more than the pixels a meter (so a texel covers at least a pixel). Pure.
     /// </summary>
     public static int MipFor(int width, int height, float pixelsPerMetre, float uvPerMetre, int levels)
     {
@@ -319,7 +315,7 @@ internal sealed unsafe class TextureStreamer : IDisposable
 
     static long Align(long n) => (n + 511) & ~511L;
 
-    /// <summary>What file levels <paramref name="from"/> to the last take, each on its 512-byte boundary: the chain's block and its transfer buffer.</summary>
+    /// <summary>Returns what file levels <paramref name="from"/> to the last take, each on its 512-byte boundary: the chain's block and its transfer buffer.</summary>
     static long ChainBytes(Tex t, int from)
     {
         long total = 0;
@@ -392,7 +388,7 @@ internal sealed unsafe class TextureStreamer : IDisposable
 }
 
 /// <summary>
-/// **Ours (Phase 3): a cooked level's materials** (<c>materials/*.json</c>, <see cref="L2Material"/>) as the
+/// Vitomir's own (Phase 3): a cooked level's materials (<c>materials/*.json</c>, <see cref="L2Material"/>) as the
 /// modern renderer's material table: one image per KTX2 map (its size from the file's header, no pixels —
 /// the <see cref="TextureStreamer"/> gives the textures) and the files in that order.
 /// </summary>
@@ -401,8 +397,8 @@ internal static class CellMaterials
     /// <summary>
     /// The cook's definition of a glTF material (<c>vitomir --cook-l2</c>): its factors, its maps as
     /// <paramref name="map"/> cooks them (by what each holds), alpha, sidedness, what the cook made of the
-    /// surface, and — ours — its height map (BC4) and span, and its foliage, and — how its maps tile
-    /// (the inverse of <see cref="Load"/>).
+    /// surface, and — Vitomir's own — its height map (BC4) and span, and its foliage, and — how its maps tile,
+    /// and glass's transmission and its map (the inverse of <see cref="Load"/>).
     /// </summary>
     public static L2Material Define(GltfMaterial m, string name, Func<GltfTextureSlot, TextureKind, L2MaterialMap?> map,
                                     bool ground, bool passable)
@@ -419,6 +415,13 @@ internal static class CellMaterials
             HeightTexture = m.HeightScale > 0 ? map(m.HeightTexture, TextureKind.Height) : null, HeightScale = m.HeightTexture.Present ? m.HeightScale : 0f,
             Foliage = m.Foliage ? new L2Foliage { Translucency = m.Translucency, Wind = m.Wind } : null,
             Tiling = GltfTilings.Define(m.Tiling, map),   // ours: passed through as the glTF gives it
+            TransmissionFactor = m.Transmission,          // glass (KHR_materials_transmission), and its map as data
+            TransmissionTexture = m.Transmission > 0f ? map(m.TransmissionTexture, TextureKind.Data) : null,
+            // Wax and thin cloth (KHR_materials_diffuse_transmission): the factor, the color, and the map as data (its alpha).
+            DiffuseTransmissionFactor = m.DiffuseTransmission,
+            DiffuseTransmissionColorFactor = m.DiffuseTransmission > 0f && m.DiffuseTransmissionColor != Vector3.One
+                ? [m.DiffuseTransmissionColor.X, m.DiffuseTransmissionColor.Y, m.DiffuseTransmissionColor.Z] : null,
+            DiffuseTransmissionTexture = m.DiffuseTransmission > 0f ? map(m.DiffuseTransmissionTexture, TextureKind.Data) : null,
         };
     }
 
@@ -456,6 +459,9 @@ internal static class CellMaterials
                 HeightTexture = Slot(m.HeightTexture), HeightScale = m.HeightTexture is null ? 0f : m.HeightScale,
                 Foliage = m.Foliage is not null, Translucency = m.Foliage?.Translucency ?? 0f, Wind = m.Foliage?.Wind ?? 0f,
                 Tiling = GltfTilings.Load(m.Tiling, Slot),
+                Transmission = Math.Clamp(m.TransmissionFactor, 0f, 1f), TransmissionTexture = Slot(m.TransmissionTexture),
+                DiffuseTransmission = Math.Clamp(m.DiffuseTransmissionFactor, 0f, 1f), DiffuseTransmissionTexture = Slot(m.DiffuseTransmissionTexture),
+                DiffuseTransmissionColor = m.DiffuseTransmissionColorFactor is [var r, var g, var b] ? new Vector3(r, g, b) : Vector3.One,
             });
         }
         return (scene, files);

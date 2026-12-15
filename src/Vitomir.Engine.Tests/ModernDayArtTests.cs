@@ -6,7 +6,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The panes' modern-day art**: a modern-day chronicle that is
+/// The panes' modern-day art: a modern-day chronicle that is
 /// not a multiplayer one (info bits 1 set, 2 clear) has the seven panes loaded with the
 /// flag, which renames every quad's material — its extension cut and `md` added
 /// — and the character sheet's soak pie takes its `%s%dMD` frames. London and New York

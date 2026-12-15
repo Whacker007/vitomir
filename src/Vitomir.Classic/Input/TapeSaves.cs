@@ -7,20 +7,20 @@ using Vitomir.Engine.Diagnostics;
 namespace Vitomir;
 
 /// <summary>
-/// **The saves a recording started with, kept beside its tape** (ours — the replay harness's, as
+/// The saves a recording started with, kept beside its tape (Vitomir's own — the replay harness's, as
 /// <see cref="InputTape"/> is). A run reads the
 /// player's save folder wherever it lists the slots, loads one from the menus or by the quick load, or hosts
 /// a network game's save — and a save the run makes itself is read back from there too. So a recording that
 /// loaded a slot replayed only until the player saved over it, and one that saved and loaded its own save
 /// replayed against whatever the folder held by then.
 ///
-/// - **A recording** (<see cref="Keep"/>) copies the save folder's files as they stand when the tape is opened
+/// - <b>A recording</b> (<see cref="Keep"/>) copies the save folder's files as they stand when the tape is opened
 ///   — every file under it: the slots of both families (<c>SP&lt;n&gt;.vsave</c>, <c>MP&lt;n&gt;.vsave</c>), their
 ///   <c>.previous</c> versions, a save named on a command line — into <c>&lt;tape&gt;.saves/</c>
 ///   (<see cref="Beside"/>), and the tape lists them: <c>saves &lt;count&gt; bytes=…</c>, then a
 ///   <c>savefile &lt;name&gt; bytes=… sha256=…</c> each. A file copy and a hash of the copy: no save is opened as a
 ///   save, so nothing of the game is started by it. An empty folder makes no folder, and the line says 0.
-/// - **A replay** (<see cref="Seed"/>) of a tape with that line copies the listed files into a scratch folder,
+/// - <b>A replay</b> (<see cref="Seed"/>) of a tape with that line copies the listed files into a scratch folder,
 ///   which is the run's save folder from then on (<see cref="InputTape.SaveFolder"/>) for reads and writes
 ///   alike, and goes at the end of the run. A file listed and not beside the tape, or not the one recorded,
 ///   is said by name, and the replay carries on without it.
@@ -127,7 +127,7 @@ static class TapeSaves
         return scratch;
     }
 
-    /// <summary>Whether <paramref name="path"/> is <paramref name="folder"/> or a file under it.</summary>
+    /// <summary>Returns whether <paramref name="path"/> is <paramref name="folder"/> or a file under it.</summary>
     public static bool Under(string path, string folder)
     {
         var how = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;

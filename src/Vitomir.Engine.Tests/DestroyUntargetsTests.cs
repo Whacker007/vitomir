@@ -10,7 +10,7 @@ namespace Vitomir.Engine.Tests;
 /// The destroy tells whoever is aiming at the thing, which a comparison with 1.1
 /// of the game library found missing. A thing somebody's action is
 /// aimed at carries <c>THING_FLAG_TARGETTED</c> (0x2000000); when it is destroyed, every actor and
-/// player of its world whose action target is it has the action cancelled, and the bit is cleared
+/// player of its world whose action target is it has the action canceled, and the bit is cleared
 /// (the same loop as the pick-up's). Vitomir untargeted on a
 /// pick-up only, so somebody walking to or swinging at a thing another had just broken or a script
 /// had just removed kept at it.

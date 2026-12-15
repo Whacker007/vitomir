@@ -7,7 +7,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **What a mod's scripts change that a save must keep** (1.2.0, found by the story sweep's save check over Age of
+/// What a mod's scripts change that a save must keep (1.2.0, found by the story sweep's save check over Age of
 /// Redemption's 124 scenes): a body a script resized (1.1's thing record keeps the whole collision block, radius and height
 /// with the shape), and a thing of the place riding a party member (1.1 keeps the party in the place's own list, so such a
 /// link is one like any other). Each is saved, written, read and loaded as the game does it (<see cref="SaveTests"/>).

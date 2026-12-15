@@ -8,7 +8,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Scripting.Tests;
 
 /// <summary>
-/// **Entering a place makes the scripts its characters' effects and disciplines are missing, and starts them**, and a
+/// Entering a place makes the scripts its characters' effects and disciplines are missing, and starts them, and a
 /// script that changes the place as it starts — a thing spawned, an effect put on or taken off — does not stop the
 /// entering. 1.2.0's network test: Age of Redemption's effect script put another effect on the character it started on
 /// while the entering walked that character's effects, and the host's game ended (*Collection was modified*) at the exit

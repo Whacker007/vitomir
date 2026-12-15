@@ -79,7 +79,7 @@ public sealed class Actor
 
     /// <summary>
     /// How well this character notices others, and how hard it is to notice.
-    /// The engine's actor constructor writes **zero into both**, and the
+    /// The engine's actor constructor writes <b>zero into both</b>, and the
     /// only things that move them are the <c>SENSE</c> and <c>HIDE</c> effects, which write them
     /// directly. No template tag sets either. So every character starts able
     /// to see every other, and stealth is something a discipline or an item does to you.
@@ -102,7 +102,7 @@ public sealed class Actor
     public string AuraName { get; set; } = "";
 
     /// <summary>
-    /// Health and its maximum. The engine's actor constructor writes **100** into both before any
+    /// Health and its maximum. The engine's actor constructor writes <b>100</b> into both before any
     /// template tag is applied, so the six templates that set no ACTOR_HEALTH and the
     /// seven that set no ACTOR_MAXHEALTH get 100, not nothing.
     /// </summary>
@@ -112,14 +112,14 @@ public sealed class Actor
     public const float DefaultHealth = 100f;
 
     /// <summary>
-    /// **Lifetime** experience — the figure the rank ladder walks, so
+    /// Lifetime experience — the figure the rank ladder walks, so
     /// spending cannot demote anyone. The experience award adds to this and to
     /// <see cref="SpendableExperience"/> together and clamps each to 100,000,000.
     /// </summary>
     public long Experience { get; set; }
 
     /// <summary>
-    /// The **unspent** pool, which is what a point costs out of. The character
+    /// The <b>unspent</b> pool, which is what a point costs out of. The character
     /// pane draws it in the box called `charEarnedExp`, whose name reads like the opposite of what
     /// it holds — see `Ui.CharacterPane`.
     /// </summary>
@@ -146,7 +146,7 @@ public sealed class Actor
     /// <summary>
     /// A multiplier on how fast the character moves and how fast it attacks — effect types
     /// MOVESPEED (17) and ATTACKSPEED (18), which write these directly.
-    /// Both start at 1. The move multiplier is read when an **order** is issued rather than every
+    /// Both start at 1. The move multiplier is read when an <b>order</b> is issued rather than every
     /// frame, so Celerity cast mid-walk does not take hold until the next order.
     /// </summary>
     public float MoveSpeedScale { get; set; } = 1f;
@@ -186,7 +186,7 @@ public sealed class Actor
 
     /// <summary>
     /// What is in the off hand — a shield, usually (set by
-    /// the off-hand wear, which asserts the item is armour). It is here for the same reason
+    /// the off-hand wear, which asserts the item is armor). It is here for the same reason
     /// <see cref="Weapon"/> is: something has to say which model hangs on that arm.
     /// </summary>
     public Rpg.Item? Offhand { get; set; }
@@ -209,14 +209,14 @@ public sealed class Actor
     public Rpg.Item? PrevOffhand { get; set; }
 
     /// <summary>
-    /// The model standing in for its body in sub-model slot 0 — its armour (`christof_plate`), a
+    /// The model standing in for its body in sub-model slot 0 — its armor (`christof_plate`), a
     /// script's (`SetActorNoItemArmor`) or its headless body (`Skeleton_nohead`) — or "" for its own
     /// (<see cref="BodyModels"/>).
     /// </summary>
     public string BodyModel { get; set; } = "";
 
     /// <summary>
-    /// The model standing in for a player character's **portrait head** — the head's own sub-model
+    /// The model standing in for a player character's <b>portrait head</b> — the head's own sub-model
     /// slot 0, loaded by the same call as <see cref="BodyModel"/> with an `H` on the end
     /// (`christof_plateH`) — or "" for the head's own (<see cref="BodyModels"/>).
     /// </summary>
@@ -229,8 +229,8 @@ public sealed class Actor
     public string TalkingHands { get; set; } = "";
 
     /// <summary>
-    /// The armour it is wearing (set by `SetArmor`). What
-    /// it changes about the character's model is not modelled yet; what it changes about the
+    /// The armor it is wearing (set by `SetArmor`). What
+    /// it changes about the character's model is not modeled yet; what it changes about the
     /// <b>sound</b> of a blow that did no harm is.
     /// </summary>
     public Rpg.Item? Armor { get; set; }
@@ -249,13 +249,13 @@ public sealed class Actor
     public Rpg.Inventory Inventory { get; } = new();
 
     /// <summary>
-    /// What is **in his hand** — on the cursor, between one grid and the next — the engine's
+    /// What is <b>in his hand</b> — on the cursor, between one grid and the next — the engine's
     /// the engine's hand. The hold puts an item there (and writes him back into the item as its
     /// owner), the release takes it out, and the hold refuses outright when it is already
     /// full, so a hand holds one item or none.
     ///
     /// It lives on the actor rather than on the pane on purpose: that is where the original keeps
-    /// it, and it is why **an item in hand survives a level change** — the UI is rebuilt and the
+    /// it, and it is why <b>an item in hand survives a level change</b> — the UI is rebuilt and the
     /// actor is not, so the first cursor update on the new level finds it still held. The base game
     /// does exactly that.
     /// </summary>
@@ -276,7 +276,7 @@ public sealed class Actor
 
     /// <summary>
     /// The shape change in force (built by the shift, reverted by its end), or null.
-    /// While one is on, **no discipline can be cast at all** (the cast test's step 3). <see cref="Rpg.ShapeShift"/>.
+    /// While one is on, <b>no discipline can be cast at all</b> (the cast test's step 3). <see cref="Rpg.ShapeShift"/>.
     /// </summary>
     public Rpg.ShapeChange? ShapeChange { get; set; }
 
@@ -314,7 +314,7 @@ public sealed class Actor
 
     /// <summary>
     /// The modifier keys the order was given with. The engine packs them once per click
-    /// and hands the same mask to every order handler, which is how **alt** reaches a pick-up that
+    /// and hands the same mask to every order handler, which is how <b>alt</b> reaches a pick-up that
     /// only happens a second later, after the walk (`Rpg.GroundOrders.ToCursor`).
     /// </summary>
     public InputModifier OrderMods { get; set; }
@@ -338,21 +338,21 @@ public sealed class Actor
     public bool WeaponHidden { get; set; }
 
     /// <summary>
-    /// The same bit on the **off hand's** sub-model: a shield or
+    /// The same bit on the <b>off hand's</b> sub-model: a shield or
     /// a torch is hidden and still held. Nothing but a conversation sets it — `EnableActorWeapon`
     /// reaches only the weapon.
     /// </summary>
     public bool OffhandHidden { get; set; }
 
     /// <summary>
-    /// The suffix `SetActorNoItemArmor` gave for the body shown with no armour item on;
+    /// The suffix `SetActorNoItemArmor` gave for the body shown with no armor item on;
     /// "" is the model's own. Not drawn yet — body-armour models are on the deferred list.
     /// </summary>
     public string NoItemArmor { get; set; } = "";
     public string HeadMotionSet { get; set; } = "";
 
     /// <summary>
-    /// What the portrait head is playing on its **action** channel, when gameplay has put something
+    /// What the portrait head is playing on its <b>action</b> channel, when gameplay has put something
     /// there: the bite at a kiss, the feeding loop, the frenzy snarl. Stopping the head's
     /// action channel is setting this back to none; the head then rests on its motion
     /// channel again (<see cref="Ui.PartyHeads.ModeFor"/>).
@@ -373,8 +373,8 @@ public sealed class Actor
     public float[] BaseSoak { get; } = new float[Soaks];
 
     /// <summary>
-    /// The per-stat bounds every base-stat write is clamped into. **The engine clamps and Vitomir
-    /// did not**, which is how a frenzy reached −184 (`Simulation.StatDrift` caught it at
+    /// The per-stat bounds every base-stat write is clamped into. <b>The engine clamps and Vitomir
+    /// did not</b>, which is how a frenzy reached −184 (`Simulation.StatDrift` caught it at
     /// −2 every two seconds, which is `ef_decreasefrenzy` doing exactly what it is authored to do).
     ///
     /// The stat set, read out in full:
@@ -416,8 +416,8 @@ public sealed class Actor
 
     /// <summary>
     /// The bounds one stat write is held to, before blood and mana get their second clamp — the
-    /// shared head of the base and the current stat sets. A **player** thing (`THING_TYPE_PLAYER`)
-    /// is held to its own two rows, <see cref="StatMin"/> and <see cref="StatMax"/>; **anyone else**
+    /// shared head of the base and the current stat sets. A <b>player</b> thing (`THING_TYPE_PLAYER`)
+    /// is held to its own two rows, <see cref="StatMin"/> and <see cref="StatMax"/>; <b>anyone else</b>
     /// to 0 .. its clan's cap for the stat, or the global ceiling when there is no clan or the cap is
     /// −1. A non-player's rows are never read — the engine has no such rows on a plain actor.
     /// </summary>
@@ -436,7 +436,7 @@ public sealed class Actor
     }
 
     /// <summary>
-    /// Blood and mana are clamped a second time, **from the value asked for** rather than from the
+    /// Blood and mana are clamped a second time, <b>from the value asked for</b> rather than from the
     /// first clamp: at least the player's own minimum (or 0) and at most the pool — the *current*
     /// pool, `Stat[BloodPool]` / `Stat[ManaPool]` (the same cases in the current set).
     /// </summary>
@@ -450,8 +450,8 @@ public sealed class Actor
 
     /// <summary>
     /// Write a base stat the way the engine writes one: into <see cref="Bound"/>, and
-    /// blood and mana into their pools as well. **Everything that changes a base stat goes through
-    /// here**; assigning <see cref="BaseStat"/> directly skips the clamp, which is the bug this exists
+    /// blood and mana into their pools as well. <b>Everything that changes a base stat goes through
+    /// here</b>; assigning <see cref="BaseStat"/> directly skips the clamp, which is the bug this exists
     /// to make impossible (a frenzy at −184).
     /// </summary>
     public float SetBaseStat(int index, float value)
@@ -480,11 +480,11 @@ public sealed class Actor
     /// Take this character's numbers from its player-character file. The template has already been
     /// applied; this replaces what the `.NPC` names and leaves the rest.
     ///
-    /// **The file's own comment says** *"bloodpool MUST come before blood!!!"*, as if a blood write were
-    /// held to the pool the line before set. It is not: the stat set holds blood to the pool's **current**
+    /// <b>The file's own comment says</b> *"bloodpool MUST come before blood!!!"*, as if a blood write were
+    /// held to the pool the line before set. It is not: the stat set holds blood to the pool's <b>current</b>
     /// value, and the pool line writes only the base, so blood is held to the reset's 100 (see below).
     ///
-    /// The disciplines and starting items are read and **not** applied: both need layers this does
+    /// The disciplines and starting items are read and <b>not</b> applied: both need layers this does
     /// not own — the discipline definitions and the template set — so whoever calls this reports
     /// them rather than pretending. Returns how many stats were taken from the file.
     /// </summary>
@@ -591,7 +591,7 @@ public sealed class Actor
     public int FadingFrom { get; set; }
 
     /// <summary>
-    /// How solid the body still looks: 1 until the fade starts, then down to 0 over
+    /// Returns how solid the body still looks: 1 until the fade starts, then down to 0 over
     /// <see cref="Rpg.Damage.Corpse.FadeDurationMs"/> — or over
     /// <see cref="Rpg.Damage.Corpse.DustFadeMs"/> for one that is dusting, which is five times
     /// faster. What is drawn is the model's own alpha (<see cref="WorldThing.ModelAlpha"/>), which the
@@ -689,7 +689,7 @@ public sealed class Actor
         /// Keeping formation. One of the bits above the ten `Codex.java` names, and the engine is
         /// clear about it: `InParty` is this bit and the member's own party slot pointing
         /// back at it, `SetInParty` is what flips it, and the status bar's `statusParty`
-        /// pip is what shows it. It is **not** party membership — that is
+        /// pip is what shows it. It is <b>not</b> party membership — that is
         /// <see cref="Flag.Party"/> in the first word — so a companion can be told to stop following
         /// without leaving the party.
         /// </summary>
@@ -754,7 +754,7 @@ public sealed class Actor
 
     /// <summary>
     /// What the `gameActor` constructor writes into all nineteen stats, base and current,
-    /// before a template's tags are read: **20**. A template that does not set a stat leaves it there —
+    /// before a template's tags are read: <b>20</b>. A template that does not set a stat leaves it there —
     /// humanity, frenzy, generation, frenzy rating, mana and mana pool for most of the cast, since the
     /// root `_actor` sets none of them. 1.1 has it on every character (a Monastery monk at
     /// 20 in all six; a rat at 20 but for the humanity its template sets to 0); Vitomir once had 0.

@@ -7,7 +7,7 @@ using Vitomir.Formats.L2;
 namespace Vitomir.Formats.Tests;
 
 /// <summary>
-/// The L2 format's streaming parts (ours, Phase 3): <c>MESH</c> version 2's GPU-ready
+/// The L2 format's streaming parts (Vitomir's own, Phase 3): <c>MESH</c> version 2's GPU-ready
 /// buffers written and read back and refused when wrong, the version 2 manifest's grid and far versions,
 /// material definitions, and a cell file read for some of its chunks only.
 /// </summary>
@@ -99,6 +99,22 @@ public class L2StreamFormatTests
         Assert.Equal(("textures/opuka_normal.ktx2", false), (back.NormalTexture!.File, back.NormalTexture.RepeatV));
         Assert.Equal(("MASK", true, false), (back.AlphaMode, back.Ground, back.Passable));
         Assert.Equal([("textures/opuka_color.ktx2", true), ("textures/opuka_normal.ktx2", false)], back.Maps().Select(x => (x.Map.File, x.Srgb)));
+    }
+
+    [Fact]
+    public void A_glass_materials_transmission_and_its_map_round_trip_and_a_material_without_writes_neither()
+    {
+        var glass = new L2Material
+        {
+            Name = "lancet", AlphaMode = "OPAQUE", TransmissionFactor = 0.9f,
+            TransmissionTexture = new L2MaterialMap { File = "textures/lancet_transmission.ktx2", TexCoord = 1 },
+        };
+        var back = L2Material.Read(glass.Write());
+        Assert.Equal((0.9f, "textures/lancet_transmission.ktx2", 1), (back.TransmissionFactor, back.TransmissionTexture!.File, back.TransmissionTexture.TexCoord));
+        Assert.Equal([("textures/lancet_transmission.ktx2", false)], back.Maps().Select(x => (x.Map.File, x.Srgb)));
+        var stone = new L2Material { Name = "stone" }.Write();
+        Assert.DoesNotContain("transmission", stone);
+        Assert.Equal((0f, null), (L2Material.Read(stone).TransmissionFactor, L2Material.Read(stone).TransmissionTexture));
     }
 
     [Fact]

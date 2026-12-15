@@ -36,11 +36,10 @@ public sealed unsafe partial class WorldRenderer
         foreach (var b in ordered)
         {
             var m = Transform(b, viewProj);
-            if (m != viewProj) SDL_PushGPUVertexUniformData(cmd, 0, (nint)(&m), (uint)sizeof(Matrix4x4));
+            UseMatrix(cmd, m);
             DrawBatch(cmd, pass, b);
-            if (m != viewProj) SDL_PushGPUVertexUniformData(cmd, 0, (nint)(&viewProj), (uint)sizeof(Matrix4x4));
         }
-        // Last, what is seen through, and its outline (ours, WorldRenderer.SeeThrough.cs).
+        // Last, what is seen through, and its outline (Vitomir's own, WorldRenderer.SeeThrough.cs).
         DrawFaded(cmd, pass, viewProj, eye);
     }
 

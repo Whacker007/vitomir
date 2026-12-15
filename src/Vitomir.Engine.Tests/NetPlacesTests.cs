@@ -8,11 +8,12 @@ using Vitomir.Engine.Save;
 using Vitomir.Engine.Ui;
 using Vitomir.Engine.Vfs;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Players in different places** (`Net.HostPlaces`, `GameServer.Places.cs`, `Campaign.Visit`;
+/// Players in different places (`Net.HostPlaces`, `GameServer.Places.cs`, `Campaign.Visit`;
 /// 1.1's mover, its revive and the chronicle's loading and unloading). The
 /// host keeps several of the chronicle's places loaded, each player is in whichever one they went to,
 /// and each player's machine has only its own place: an exit taken, the Storyteller's jump or a revive
@@ -196,7 +197,7 @@ public class NetPlacesTests
     }
 
     /// <summary>
-    /// **An exit is the character's own place's**: a player in the first
+    /// An exit is the character's own place's: a player in the first
     /// catacomb takes its exit 1 and arrives alone in the second; a closed exit is refused as the single
     /// player's is.
     /// </summary>
@@ -228,7 +229,7 @@ public class NetPlacesTests
     }
 
     /// <summary>
-    /// **A frenzied player is still frenzied where the mover took him** (the mover's mind reset
+    /// A frenzied player is still frenzied where the mover took him (the mover's mind reset
     /// skips the mind's reset for mode 9; `MoverMinds`). Bob, frenzied in the inn, is moved to the
     /// catacombs: his character is made again there from his sheet, `ef_frenzy` with it, and its new mind
     /// is put back in frenzy — so the frenzy's end (which asks for mode 9) still finds it. Anna,
@@ -263,7 +264,7 @@ public class NetPlacesTests
     }
 
     /// <summary>
-    /// **A revive moves the character to the chronicle's revive location** (the revive → the mover, the
+    /// A revive moves the character to the chronicle's revive location (the revive → the mover, the
     /// location `SetReviveLocation` moves): Anna dies in the inn with the revive location moved to the
     /// cottage, asks to come back, and wakes there at full health.
     /// </summary>
@@ -289,7 +290,7 @@ public class NetPlacesTests
 
     /// <summary>
     /// A revive where the revive location is the place the character is in stands it on the entrance
-    /// there (ours: see `GameServer.RevivedAt`) — its machine loads nothing again.
+    /// there (Vitomir's own: see `GameServer.RevivedAt`) — its machine loads nothing again.
     /// </summary>
     [Fact]
     public void A_revive_in_the_revive_location_itself_loads_nothing()
@@ -309,7 +310,7 @@ public class NetPlacesTests
     }
 
     /// <summary>
-    /// **The host's own exit takes the host alone** (slot 0's own journey): the host's place
+    /// The host's own exit takes the host alone (slot 0's own journey): the host's place
     /// becomes the cottage and Anna stays in the inn — her machine loads nothing, the inn goes on being
     /// stepped for her by the host's places, and her clicks still walk her there.
     /// </summary>
@@ -341,7 +342,7 @@ public class NetPlacesTests
     }
 
     /// <summary>
-    /// **A newcomer starts at the revive location**, wherever
+    /// A newcomer starts at the revive location, wherever
     /// the host is: with the revive location moved to the cottage, Bob joins and arrives there.
     /// </summary>
     [Fact]
@@ -360,7 +361,7 @@ public class NetPlacesTests
     }
 
     /// <summary>
-    /// **`TeleportPartyToConversation` for one player** (the native's network branch): with a remote
+    /// `TeleportPartyToConversation` for one player (the native's network branch): with a remote
     /// player's GUID only that character goes to the conversation start (group n, the first) — the other
     /// player stays where she is; and nobody's character but a player's is left to the party's move.
     /// </summary>
@@ -399,7 +400,7 @@ public class NetPlacesTests
     // ---- the teleporters ------------------------------------------------------------------------
 
     /// <summary>
-    /// **Walk the Abyss for one player** (`TeleportsNetwork.cs`).
+    /// Walk the Abyss for one player (`TeleportsNetwork.cs`).
     /// Bob, alone in the first catacomb, opens a pair: its far end stands on his own start of
     /// the portal entrance (Temesvar 15, the third — his slot is 2); he goes through alone and lands beside
     /// it while Anna stays in the inn; his way back closes the pair behind him. A pair he opens again is
@@ -459,7 +460,7 @@ public class NetPlacesTests
     }
 
     /// <summary>
-    /// **A character nobody plays through a teleporter's end** (the teleport's network branch → the mover's last
+    /// A character nobody plays through a teleporter's end (the teleport's network branch → the mover's last
     /// branch with entrance −2; `HostPlaces.CarryThrough`). Anna opens a pair in the inn; a townsman the
     /// Storyteller steers uses its near end and is put beside the far end in the town (flags 3), its
     /// sheet carried and the town told (`Came`); one nobody steers uses it and goes nowhere — and neither use asks
@@ -514,10 +515,10 @@ public class NetPlacesTests
     }
 
     /// <summary>
-    /// **The rollover names a teleporter's end's owner in a network game** (the rollover's prop branch:
+    /// The rollover names a teleporter's end's owner in a network game (the rollover's prop branch:
     /// `(%s)` of the thing its owner field names). Anna's pair (opened in the catacomb) has ends carrying her GUID, so
     /// on the host each reads *(Anna)* under its name — the far end too, once she has gone through and stands
-    /// by it with a new body (ours: Vitomir's body is made again; the pair's creator is found by her slot); her
+    /// by it with a new body (Vitomir's own: Vitomir's body is made again; the pair's creator is found by her slot); her
     /// machine is told the owner with the thing (protocol 19) and names it the same; the
     /// same end with no network game names nobody.
     /// </summary>
@@ -596,7 +597,7 @@ public class NetPlacesTests
     }
 
     /// <summary>
-    /// **A place a player is in is never let go** (the unload's slot walk on a host): with the smithy
+    /// A place a player is in is never let go (the unload's slot walk on a host): with the smithy
     /// loaded first for a player alone and six more after it, the one let go is the next earliest.
     /// And a place loaded for a player (`Campaign.Visit`) leaves the party where it is.
     /// </summary>
@@ -619,7 +620,7 @@ public class NetPlacesTests
     }
 
     /// <summary>
-    /// **Every other player is told where a player goes** (the mover sends its 0x3f to every
+    /// Every other player is told where a player goes (the mover sends its 0x3f to every
     /// client): Bob goes alone to the cottage, and Anna's machine in the
     /// inn is told where, and takes his character out of its world at once — stopped, not waiting for
     /// the inn's next snapshot. Bob's own machine is not told of himself.
@@ -650,7 +651,7 @@ public class NetPlacesTests
     }
 
     /// <summary>
-    /// **The host's own journey goes alone, always** (slot 0's own journey): with Bob
+    /// The host's own journey goes alone, always (slot 0's own journey): with Bob
     /// alone in the cottage and Anna in the inn, the host's exit to the first catacomb leaves both where
     /// they are and tells both where the host went (its 0x3f goes to every client too); then with nobody
     /// left in the catacomb, its next exit still moves nobody else — earlier that one was taken as the
@@ -694,7 +695,7 @@ public class NetPlacesTests
 
     /// <summary>
     /// The Storyteller's Jump to Location of the host's own character is
-    /// the host's journey **alone**, as its exit is: the request the jump puts on the chronicle is the
+    /// the host's journey <b>alone</b>, as its exit is: the request the jump puts on the chronicle is the
     /// one <see cref="GameServer.Alone"/> answers for, and a script's own `Jump` to the same place is not
     /// once the host has moved.
     /// </summary>
@@ -716,7 +717,7 @@ public class NetPlacesTests
     }
 
     /// <summary>
-    /// **A character nobody plays, moved between places** (the mover's last branch): only the one
+    /// A character nobody plays, moved between places (the mover's last branch): only the one
     /// being steered goes (the Storyteller's possessed body). A townsman of the inn, possessed,
     /// is jumped to the cottage where Anna is: it leaves the inn, stands at the cottage's first start with
     /// its own sheet, the cottage's scripts are told (`Came`) and Anna's machine is sent it;
@@ -757,7 +758,7 @@ public class NetPlacesTests
     }
 
     /// <summary>
-    /// **The camera goes with it**: the body a carry made is known
+    /// The camera goes with it: the body a carry made is known
     /// (`Carried`), and the place the camera then looks into (`Watched`) is kept — the unload passes over
     /// the camera's place, as over a player's — and stepped though nobody plays there, by the simulation
     /// a view of it draws from (`Stepper`). Let go of, it is no longer kept, but it is still stepped: a
@@ -795,9 +796,9 @@ public class NetPlacesTests
     }
 
     /// <summary>
-    /// **Nothing is cancelled at an entrance**: the mover's last branch calls neither the cancel nor
+    /// Nothing is canceled at an entrance: the mover's last branch calls neither the cancel nor
     /// the stop — those are the player branch's — so a steered body carried to another
-    /// place in mid-swing arrives still swinging, busy for the same time. Vitomir cancelled it, forced,
+    /// place in mid-swing arrives still swinging, busy for the same time. Vitomir canceled it, forced,
     /// until then.
     /// </summary>
     [Fact]

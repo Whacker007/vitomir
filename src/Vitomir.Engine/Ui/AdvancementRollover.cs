@@ -8,18 +8,18 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Ui;
 
 /// <summary>
-/// **The rollovers over the advancement screen**, as one answer for whoever draws the boxes — the game's own
+/// The rollovers over the advancement screen, as one answer for whoever draws the boxes — the game's own
 /// screen and Create's in the front end. 1.1 runs a control's
-/// rollover from its UI update when the game is in state 3 or 4 **or the advancement screen
-/// is open** (`vuiAdvancement bOpen`), and the status bar's boxes come up for it
+/// rollover from its UI update when the game is in state 3 or 4 <b>or the advancement screen
+/// is open</b> (`vuiAdvancement bOpen`), and the status bar's boxes come up for it
 /// then whatever the bar is doing (the bar passes on the same flag) — so Create's advancement, in the front end
 /// (state 2, whose frame flags 0x19 include the UI update), shows exactly the game's:
 /// <list type="bullet">
-/// <item>a **raise button**: its price in the small box, white or red (<see cref="CharacterPane.RaiseCost"/>);</item>
-/// <item>a **discipline's row** (its icon, name or learn button): the discipline's description in both boxes at
+/// <item>a <b>raise button</b>: its price in the small box, white or red (<see cref="CharacterPane.RaiseCost"/>);</item>
+/// <item>a <b>discipline's row</b> (its icon, name or learn button): the discipline's description in both boxes at
 /// once (mode 2), the learn button adding its price — `UI_ADVANCEMENT_DISCCOST`, white or red;</item>
-/// <item>a **tab**: its group's name;</item>
-/// <item>the bar's **OK** and **Revert**: their hints, `UI_ADVANCEMENT_DONE` and `UI_ADVANCEMENT_REVERTCHAR`
+/// <item>a <b>tab</b>: its group's name;</item>
+/// <item>the bar's <b>OK</b> and <b>Revert</b>: their hints, `UI_ADVANCEMENT_DONE` and `UI_ADVANCEMENT_REVERTCHAR`
 /// (`statusBarADV.nui`'s `hintstring`, which the dispatcher copies to the small box) —
 /// <see cref="Hint"/>.</item>
 /// </list>

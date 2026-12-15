@@ -13,8 +13,8 @@ namespace Vitomir.Engine.Tests;
 /// Christof's track through Vitomir with Wilhem following put Wilhem within fifty units of where
 /// 1.1 has him the whole way — except on one staircase, where he stood at the foot for twelve
 /// seconds; and the rat's two dashes came out a different shape. Both were the same thing: a walker
-/// on a route in 1.1 **never asks about the ground**, and one made at run time
-/// **stands on no ground at all** until its first step finds some.
+/// on a route in 1.1 <b>never asks about the ground</b>, and one made at run time
+/// <b>stands on no ground at all</b> until its first step finds some.
 /// </summary>
 public class MonasteryWalkerTests
 {
@@ -38,7 +38,7 @@ public class MonasteryWalkerTests
     /// <summary>
     /// The staircase by the first cloister, climbed from the floor beside it. The route runs along
     /// the treads' side edge — x = −1272, where the floor's surface ends and the treads' begin. In
-    /// 1.1 Wilhem walks it **at the floor's height**: at
+    /// 1.1 Wilhem walks it <b>at the floor's height</b>: at
     /// (−1272.0, −506 … −433, −252), over ground that is not there, and then on the tread at −204
     /// as the next leg begins (other walks of the same line are on the treads — see the next test). Vitomir called the edge a wall and he stood at the foot
     /// of the stairs until Christof came back down.
@@ -70,16 +70,16 @@ public class MonasteryWalkerTests
     }
 
     /// <summary>
-    /// The step underneath that: the position's set keeps the surface it had while the point is over it **by
-    /// the engine's own inside test** (an edge counting as inside), casts **the engine's
-    /// ray** straight down from fifty above when it is not, and **keeps the old surface
-    /// when the ray finds nothing**, taking the height off that surface's plane. The keyboard, which
-    /// is ours, still stops where the ground runs out.
+    /// The step underneath that: the position's set keeps the surface it had while the point is over it <b>by
+    /// the engine's own inside test</b> (an edge counting as inside), casts <b>the engine's
+    /// ray</b> straight down from fifty above when it is not, and <b>keeps the old surface
+    /// when the ray finds nothing</b>, taking the height off that surface's plane. The keyboard, which
+    /// is Vitomir's own, still stops where the ground runs out.
     ///
     /// Recalibrated on 1.1's walkers when the ray replaced the walk map's own search.
     /// The floor beside the stairs ends at y −488 and the treads' side edge is the line x = −1272.
     /// Past the floor's end and off that line there is no ground: 1.1 has Wilhem at the floor's
-    /// height there (−1261.9, −470, −252). **On** the line, the
+    /// height there (−1261.9, −470, −252). <b>On</b> the line, the
     /// engine's test puts the point over a tread, and 1.1 has walkers at x −1272.0 at the
     /// treads' heights — Wilhem at (−1272.0, −467.5, −220), Wilhem and Christof
     /// at −236 and −220 — and once at the floor's: a tenth of a unit
@@ -142,7 +142,7 @@ public class MonasteryWalkerTests
     }
 
     /// <summary>
-    /// **The barrel rat's first dash is a straight line** — from the barrel to where its script
+    /// The barrel rat's first dash is a straight line — from the barrel to where its script
     /// sent it, across a gap in the floor. In 1.1 it ran from (1488, −310) to
     /// (1612, −144) on one heading in a second, at the barrel's height of −270 over no ground at
     /// all, and dropped to −286 as it reached the far floor. A thing made at run time stands on no

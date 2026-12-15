@@ -6,7 +6,7 @@ using Vitomir.Platform.Windowing;
 namespace Vitomir.Platform.Tests;
 
 /// <summary>
-/// **The window's settings kept by the platform, per game**:
+/// The window's settings kept by the platform, per game:
 /// the file's place, a first start (nothing kept: the start the old program's first start was,
 /// borderless full screen at the desktop's own size), the keys written and kept with every other key in its place, a file that
 /// does not read, a replay's settings that never write; and the developer switch's rule.

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 // The hover glow on screen. `GlowTests` proves what the glow is; this proves it is drawn, and in
-// the colour the reference build shows rather than the one 1.1 asks for.
+// the color the reference build shows rather than the one 1.1 asks for.
 using System.Numerics;
 using Vitomir.Engine.Ui;
 using Vitomir.Engine.World;

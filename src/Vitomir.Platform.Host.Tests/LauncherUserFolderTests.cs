@@ -7,11 +7,11 @@ using Vitomir.Platform.Setup;
 namespace Vitomir.Platform.Host.Tests;
 
 /// <summary>
-/// **The launcher and the user folder**, with fakes: the Play page's checklist (each item its mark, its line and the page that fixes it;
+/// The launcher and the user folder, with fakes: the Play page's checklist (each item its mark, its line and the page that fixes it;
 /// Play disabled until every item a start needs is ready, its reason the first that is not); a first start's choices (the usual place,
 /// an existing one, portable; the last two disabled, saying why, when the Vitomir folder cannot be written), nothing written before
 /// one is made and the launcher moving onto it; a bad ini named with its line and mended; the Folders page's Move… (done, the old folder
-/// kept or removed, cancelled, refused while the game runs, refused with why); the launcher's log kept in memory until a folder is chosen.
+/// kept or removed, canceled, refused while the game runs, refused with why); the launcher's log kept in memory until a folder is chosen.
 /// </summary>
 public sealed class LauncherUserFolderTests : IDisposable
 {
@@ -137,7 +137,7 @@ public sealed class LauncherUserFolderTests : IDisposable
         Assert.False(launcher.CanPlay);
         launcher.Fill();
         Assert.True(launcher.Data.Flag("askFolder"));
-        Assert.Equal("Not ready: your user folder (below).", launcher.Data.Text("playWhy"));
+        Assert.Equal("Not ready: Your User Folder (below).", launcher.Data.Text("playWhy"));
         Drawn(launcher);
         Assert.Equal(launcher.Data.Text("playWhy"), Button(launcher, "play").WhyNot);
         var rows = launcher.Data.Items("ready");
@@ -169,7 +169,7 @@ public sealed class LauncherUserFolderTests : IDisposable
         Assert.Equal(ReadyState.Failed, launcher.Ready["gamefiles"]!.State);            // next: the game's files
         launcher.Fill();
         Assert.False(launcher.Data.Flag("askFolder"));
-        Assert.Equal("Not ready: the original game's files (below).", launcher.Data.Text("playWhy"));
+        Assert.Equal("Not ready: Original Game Files (below).", launcher.Data.Text("playWhy"));
         Assert.Contains(launcher.Data.Items("ready"), r => r.Text("key") == "gamefiles" && r.Flag("hasFix") && r.Text("fixLabel") == "Go to Setup" && r.Text("fixPage") == "setup");
     }
 
@@ -253,7 +253,7 @@ public sealed class LauncherUserFolderTests : IDisposable
         Assert.True(launcher.CanPlay, string.Join("; ", launcher.Ready.Items.Select(i => i.Line)));
         Assert.True(launcher.Ready.Ready);
         launcher.Fill();
-        Assert.Equal("Ready to play", launcher.Data.Text("readyTitle"));
+        Assert.Equal("Ready to Play", launcher.Data.Text("readyTitle"));
         // All well folds to one line with Details (D2); an item that warns (FFmpeg not found, on a machine without it) opens it by itself.
         bool allWell = launcher.Ready.Items.All(i => i.State == ReadyState.Ready);
         Assert.Equal(allWell, launcher.Data.Flag("readyFolds"));
@@ -264,7 +264,7 @@ public sealed class LauncherUserFolderTests : IDisposable
             launcher.Act("readydetails");
             launcher.Fill();
             Assert.True(launcher.Data.Flag("readyOpen"));
-            Assert.Equal("Hide details", launcher.Data.Text("readyDetailsWord"));
+            Assert.Equal("Hide Details", launcher.Data.Text("readyDetailsWord"));
             launcher.Act("readydetails");
             launcher.Fill();
             Assert.False(launcher.Data.Flag("readyOpen"));
@@ -286,7 +286,7 @@ public sealed class LauncherUserFolderTests : IDisposable
         Write(Path.Combine(photos, "a.jpg"), "a picture");
         launcher.Act("moveuserfolder");
         Assert.Equal("move", launcher.Notice!.Kind);
-        Assert.Equal(["Choose a folder\u2026", "Make portable", "Cancel"], launcher.Notice.Buttons.Select(b => b.Label));
+        Assert.Equal(["Choose Folder\u2026", "Make Portable", "Cancel"], launcher.Notice.Buttons.Select(b => b.Label));
         launcher.Act("notice", "c");
         launcher.Act("moveto", photos);
         Assert.Contains("is not empty and is not a user folder of Vitomir's", launcher.Notice!.Lines[0].Text, StringComparison.Ordinal);
@@ -310,7 +310,7 @@ public sealed class LauncherUserFolderTests : IDisposable
         launcher.Fill();
         Assert.Contains(launcher.Data.Items("moveResult"), l => l.Text("line").StartsWith($"Moved to {to}.", StringComparison.Ordinal) && l.Text("line").Contains("The old folder was kept.", StringComparison.Ordinal));
 
-        // Cancelled at once: the folder in use stays; then portable, the old one removed.
+        // Canceled at once: the folder in use stays; then portable, the old one removed.
         launcher.Act("keepold", "off");
         launcher.Act("moveto", "portable");
         launcher.Act("cancelmove");
@@ -318,7 +318,7 @@ public sealed class LauncherUserFolderTests : IDisposable
         launcher.Poll();
         if (launcher.UserData == to)
         {
-            // Cancelled before it was done (it nearly always is: Cancel came at once): said, and the folder in use is the same.
+            // Canceled before it was done (it nearly always is: Cancel came at once): said, and the folder in use is the same.
             Assert.StartsWith("Move cancelled", Assert.Single(launcher.UserFolder.Result).Text, StringComparison.Ordinal);
             Assert.Equal(to, VitomirIni.Read(Place.IniPath).User);
             launcher.Act("moveto", "portable");

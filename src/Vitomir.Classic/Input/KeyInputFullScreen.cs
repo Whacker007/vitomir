@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Alt+Enter, anywhere (ours, `Engine.Ui.FullScreen`): the one command read before the menus, the text
+// Alt+Enter, anywhere (Vitomir's own, `Engine.Ui.FullScreen`): the one command read before the menus, the text
 // fields and the binding layer hear the event (`KeyBindings.HostFirst`).
 using Vitomir.Engine.Ui;
 using Vitomir.Platform.Modules;
@@ -13,7 +13,7 @@ static partial class KeyInput
     static int fullScreenDown = -1;
 
     /// <summary>
-    /// Whether <paramref name="e"/> is <see cref="KeyCommand.FullScreen"/>'s — Alt+Enter unless moved —
+    /// Returns whether <paramref name="e"/> is <see cref="KeyCommand.FullScreen"/>'s — Alt+Enter unless moved —
     /// and so eaten: its press toggles the window and full screen (<see cref="FullScreenHost.Toggle"/>; a
     /// repeat only eaten; the host's toggle, <see cref="IInputHost.ToggleFullScreen"/>), and its release goes nowhere either, so plain Enter's readers (the chat line,
     /// the key handler; the console; a text box; a conversation) never hear half of it. Not while the key page

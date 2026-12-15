@@ -6,11 +6,12 @@ using System.Net.Sockets;
 using Vitomir.Engine.Net;
 using Vitomir.Engine.Rpg;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A reliable message of any size** (ours): the
+/// A reliable message of any size (Vitomir's own): the
 /// transport cuts a long reliable message into pieces, sends them as reliable messages of their own — at most a
 /// window's worth unacknowledged — and joins them again at the far end, so nothing above it has a ceiling but the
 /// bound (<see cref="NetPeer.MaxReliableMessage"/>), which is refused where the message is sent and, should pieces

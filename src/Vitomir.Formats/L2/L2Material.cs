@@ -18,9 +18,9 @@ public sealed class L2MaterialMap
 }
 
 /// <summary>
-/// **Ours: a foliage material's extras** — leaves, grass, weeds and ivy, cut out (<c>MASK</c>) and
+/// Vitomir's own: a foliage material's extras — leaves, grass, weeds and ivy, cut out (<c>MASK</c>) and
 /// two-sided: how much of the sun's light comes through a leaf (0..1) and how much the wind sways it
-/// (0..1, times each vertex's sway weight, its colour's alpha).
+/// (0..1, times each vertex's sway weight, its color's alpha).
 /// </summary>
 public sealed class L2Foliage
 {
@@ -30,7 +30,7 @@ public sealed class L2Foliage
 }
 
 /// <summary>
-/// **Ours: how a material's maps tile** — the glTF material's <c>extras.tiling</c>. Absent, the maps
+/// Vitomir's own: how a material's maps tile — the glTF material's <c>extras.tiling</c>. Absent, the maps
 /// repeat plainly. <c>hex</c>: hex-tile stochastic sampling (Mikkelsen 2022, after Heitz and Neyret 2018) — the
 /// surface is cut into hexagonal cells, each showing the maps at a random offset (and, with <see cref="Rotate"/>,
 /// a random rotation), blended across the cells' edges, so a large surface shows no repeat.
@@ -41,7 +41,7 @@ public sealed class L2Tiling
     [JsonPropertyName("mode")] public string Mode { get; set; } = "hex";
     /// <summary>Whether each cell also turns the maps by a random angle (and the normals back with it).</summary>
     [JsonPropertyName("rotate")] public bool Rotate { get; set; }
-    /// <summary>The distance between neighbouring cells' centres, as a fraction of the maps' tile (about ½).</summary>
+    /// <summary>The distance between neighboring cells' centers, as a fraction of the maps' tile (about ½).</summary>
     [JsonPropertyName("scale")] public float Scale { get; set; } = 0.5f;
     /// <summary>The texture coordinate set the cells are laid out in; only maps read through it are tiled (a decal's borrowed maps are on 1).</summary>
     [JsonPropertyName("texCoord")] public int TexCoord { get; set; }
@@ -56,9 +56,9 @@ public sealed class L2Tiling
 }
 
 /// <summary>
-/// **Ours (Phase 3): a material definition**, <c>materials/&lt;name&gt;.json</c> — the
+/// Vitomir's own (Phase 3): a material definition, <c>materials/&lt;name&gt;.json</c> — the
 /// glTF metallic-roughness model's factors and maps, with the maps cooked to KTX2 (<see cref="Ktx2"/>:
-/// base colour and emission BC7 sRGB, metal-roughness and occlusion BC7 linear, normals BC5, height BC4), and what
+/// base color and emission BC7 sRGB, metal-roughness and occlusion BC7 linear, normals BC5, height BC4), and what
 /// the cook made of the surface (ground, passable). The manifest's <c>materialFiles</c> lists them in
 /// the order of its <c>materials</c>, so a draw's material number finds its file.
 /// </summary>
@@ -78,18 +78,37 @@ public sealed class L2Material
     [JsonPropertyName("emissiveTexture")] public L2MaterialMap? EmissiveTexture { get; set; }
     [JsonPropertyName("emissiveStrength")] public float EmissiveStrength { get; set; } = 1f;
     [JsonPropertyName("specularFactor")] public float SpecularFactor { get; set; } = 1f;
-    /// <summary>A height map (ours; the glTF material's <c>extras.height</c>): 1 the highest, drawn with parallax occlusion.</summary>
+    /// <summary>A height map (Vitomir's own; the glTF material's <c>extras.height</c>): 1 the highest, drawn with parallax occlusion.</summary>
     [JsonPropertyName("heightTexture")] public L2MaterialMap? HeightTexture { get; set; }
-    /// <summary>The metres the height map's full range spans (0: no relief).</summary>
+    /// <summary>The meters the height map's full range spans (0 for no relief).</summary>
     [JsonPropertyName("heightScale")] public float HeightScale { get; set; }
-    /// <summary>Leaves and grass (ours; the glTF material's <c>extras.foliage</c>); null for anything else.</summary>
+    /// <summary>Leaves and grass (Vitomir's own; the glTF material's <c>extras.foliage</c>); null for anything else.</summary>
     [JsonPropertyName("foliage")] public L2Foliage? Foliage { get; set; }
-    /// <summary>How the maps tile (ours; the glTF material's <c>extras.tiling</c>); null for a plain repeat, as every older package's.</summary>
+    /// <summary>How the maps tile (Vitomir's own; the glTF material's <c>extras.tiling</c>); null for a plain repeat, as every older package's.</summary>
     [JsonPropertyName("tiling")] public L2Tiling? Tiling { get; set; }
     /// <summary><c>OPAQUE</c>, <c>MASK</c> or <c>BLEND</c>, as glTF's.</summary>
     [JsonPropertyName("alphaMode")] public string AlphaMode { get; set; } = "OPAQUE";
     [JsonPropertyName("alphaCutoff")] public float AlphaCutoff { get; set; } = 0.5f;
     [JsonPropertyName("doubleSided")] public bool DoubleSided { get; set; }
+    /// <summary>
+    /// Glass: <c>KHR_materials_transmission</c>'s factor, how much of the light behind the surface passes through it
+    /// (0..1, times its map's red, tinted by the base color). Left out when 0, as every older package's materials are.
+    /// </summary>
+    [JsonPropertyName("transmissionFactor"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public float TransmissionFactor { get; set; }
+    /// <summary>The transmission's map (its red channel), cooked as data (BC7 linear); null without one.</summary>
+    [JsonPropertyName("transmissionTexture")] public L2MaterialMap? TransmissionTexture { get; set; }
+    /// <summary>
+    /// Wax and thin cloth: <c>KHR_materials_diffuse_transmission</c>'s factor, the share of the light not reflected by the
+    /// specular layer that passes through the surface diffusely (0..1, times its map's alpha). Left out when 0, as every older
+    /// package's materials are.
+    /// </summary>
+    [JsonPropertyName("diffuseTransmissionFactor"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public float DiffuseTransmissionFactor { get; set; }
+    /// <summary>The color the light through it takes (r, g, b); null for white.</summary>
+    [JsonPropertyName("diffuseTransmissionColorFactor")] public float[]? DiffuseTransmissionColorFactor { get; set; }
+    /// <summary>The diffuse transmission's map (its alpha channel), cooked as data (BC7 linear); null without one.</summary>
+    [JsonPropertyName("diffuseTransmissionTexture")] public L2MaterialMap? DiffuseTransmissionTexture { get; set; }
     /// <summary>Whether the cook took the surface for ground (walkable when it faces up) and for passable (no collision).</summary>
     [JsonPropertyName("ground")] public bool Ground { get; set; }
     [JsonPropertyName("passable")] public bool Passable { get; set; }
@@ -99,7 +118,7 @@ public sealed class L2Material
     public static L2Material Read(string text, string name = "material") =>
         JsonSerializer.Deserialize<L2Material>(text, L2Manifest.Json) ?? throw new NodFormatException($"{name}: empty material");
 
-    /// <summary>The material's maps and whether each is colour (sRGB).</summary>
+    /// <summary>The material's maps and whether each is color (sRGB).</summary>
     public IEnumerable<(L2MaterialMap Map, bool Srgb)> Maps()
     {
         if (BaseColorTexture is { } b) yield return (b, true);
@@ -109,5 +128,7 @@ public sealed class L2Material
         if (EmissiveTexture is { } e) yield return (e, true);
         if (HeightTexture is { } h) yield return (h, false);
         if (Tiling?.Weights is { } w) yield return (w, false);
+        if (TransmissionTexture is { } t) yield return (t, false);
+        if (DiffuseTransmissionTexture is { } dt) yield return (dt, false);
     }
 }

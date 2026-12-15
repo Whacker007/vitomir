@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Modern/CellStreamScene.cs at b4185ef, reworked for the platform.
+// Adapted from the earlier build's modern renderer (its CellStreamScene.cs), reworked for the platform; the only copy since 2.0 (the tools draw with it too).
 using System.Diagnostics;
 using System.Globalization;
 using System.Numerics;
@@ -13,21 +13,21 @@ using static SDL.SDL3;
 namespace Vitomir.Platform.Render.Modern;
 
 /// <summary>
-/// How far a streamed level is drawn and what it may hold (ours; graphics options). There is no far
+/// How far a streamed level is drawn and what it may hold (Vitomir's own; graphics options). There is no far
 /// clip and no fog wall: <see cref="ViewDistanceMetres"/> is how far the far versions are drawn, and
 /// "whole map" (<see cref="WholeMap"/>) draws every one of them, the town to its last roof.
 /// </summary>
 internal sealed class ModernStreamSettings
 {
-    /// <summary>How far (metres) the blocks' far versions are drawn. Ignored with <see cref="WholeMap"/>.</summary>
+    /// <summary>How far (meters) the blocks' far versions are drawn. Ignored with <see cref="WholeMap"/>.</summary>
     public float ViewDistanceMetres { get; set; } = 800f;
     /// <summary>Draw every far version however far (a big machine's setting).</summary>
     public bool WholeMap { get; set; }
-    /// <summary>Blocks whose box is within this (metres) have their cells loaded and drawn instead of their far version.</summary>
+    /// <summary>Blocks whose box is within this (meters) have their cells loaded and drawn instead of their far version.</summary>
     public float NearMetres { get; set; } = 120f;
-    /// <summary>A cell's second level of detail is drawn from this far (metres) from its box.</summary>
+    /// <summary>A cell's second level of detail is drawn from this far (meters) from its box.</summary>
     public float Lod1Metres { get; set; } = 90f;
-    /// <summary>The margin (metres) a block or a level of detail keeps before it changes back.</summary>
+    /// <summary>The margin (meters) a block or a level of detail keeps before it changes back.</summary>
     public float HysteresisMetres { get; set; } = 24f;
     /// <summary>The geometry arena's size (MB): every loaded cell's and far version's vertices and indices.</summary>
     public int GeometryBudgetMB { get; set; } = 512;
@@ -35,21 +35,21 @@ internal sealed class ModernStreamSettings
     public int TextureBudgetMB { get; set; } = 256;
     /// <summary>How much geometry (MB) is copied to the GPU in one frame at most, so a load does not stall a frame.</summary>
     public int UploadMBPerFrame { get; set; } = 64;
-    /// <summary>Whether a level's skyline is drawn (ours, <see cref="CellSkylineDraws"/>); off for measuring what it costs.</summary>
+    /// <summary>Whether a level's skyline is drawn (Vitomir's own, <see cref="CellSkylineDraws"/>); off for measuring what it costs.</summary>
     public bool Skyline { get; set; } = true;
-    /// <summary>How near the camera (metres) a skyline draw's box must come for it to cast the sun's shadow (ours; 0: never).</summary>
+    /// <summary>How near the camera (meters) a skyline draw's box must come for it to cast the sun's shadow (Vitomir's own; 0: never).</summary>
     public float SkylineShadowMetres { get; set; } = 150f;
     /// <summary>
-    /// The skyline's level of detail (ours): a scale on the distance at which its parts change to their far
+    /// The skyline's level of detail (Vitomir's own): a scale on the distance at which its parts change to their far
     /// version — 1 as built, 0.5 far versions twice as near (a laptop's low quality), 2.5 near versions two and
     /// a half times as far (ultra). Set by the quality presets (<see cref="ModernQualityPreset.SkylineDetail"/>).
     /// </summary>
     public float SkylineDetail { get; set; } = 1f;
-    /// <summary>How far off (metres) a skyline part's far version is drawn; null: the level's own (ours; 0: never).</summary>
+    /// <summary>How far off (meters) a skyline part's far version is drawn; null: the level's own (Vitomir's own; 0: never).</summary>
     public float? SkylineFarMetres { get; set; }
 
     /// <summary>
-    /// The settings from the environment, for harnesses: <c>VITOMIR_VIEW_DISTANCE</c> (metres or
+    /// The settings from the environment, for harnesses: <c>VITOMIR_VIEW_DISTANCE</c> (meters or
     /// <c>whole</c>), <c>VITOMIR_STREAM_NEAR</c>, <c>VITOMIR_LOD1</c>, <c>VITOMIR_GEOMETRY_MB</c>, <c>VITOMIR_SKYLINE=0</c>.
     /// </summary>
     public static ModernStreamSettings FromEnvironment() => FromEnvironment(null);
@@ -75,7 +75,7 @@ internal sealed class ModernStreamSettings
 }
 
 /// <summary>
-/// **Ours (Phase 3): a streamed cell level's drawing.** The cells' <c>MESH</c>
+/// Vitomir's own (Phase 3): a streamed cell level's drawing. The cells' <c>MESH</c>
 /// buffers (two levels of detail each) and the blocks' far versions are read and decoded on a background
 /// thread, copied into one geometry arena on the GPU a few megabytes a frame (<see cref="ArenaAllocator"/>),
 /// and given back when they fall out of reach. Each frame (<see cref="Update"/>) the draws are chosen:
@@ -92,8 +92,9 @@ internal sealed unsafe class CellStreamScene : IDisposable
     readonly float scale;
     readonly SDL_GPUBuffer* vertexBuffer, indexBuffer;
     readonly ArenaAllocator vertexArena, indexArena;
-    readonly SDL_GPUTransferBuffer* transfer;
-    readonly uint transferBytes;
+    SDL_GPUTransferBuffer* transfer;
+    /// <summary>The transfer buffer's size: <see cref="ModernStreamSettings.UploadMBPerFrame"/>, grown to the level's largest cell when one needs more.</summary>
+    uint transferBytes;
 
     public ModernStreamSettings Settings { get; }
     public ModernScene Scene { get; }
@@ -127,7 +128,7 @@ internal sealed unsafe class CellStreamScene : IDisposable
     readonly Dictionary<int, Item> blockFar = [];
     readonly List<(int Block, Vector2 Min, Vector2 Max)> blocks = [];
     Item? resident;
-    /// <summary>The skyline's parts: always wanted, drawn at any distance (ours, <see cref="CellSkylineDraws"/>).</summary>
+    /// <summary>The skyline's parts: always wanted, drawn at any distance (Vitomir's own, <see cref="CellSkylineDraws"/>).</summary>
     readonly List<Item> skyline = [];
     HashSet<int> nearBlocks = [];
     readonly List<(long VStart, long VLen, long IStart, long ILen, int Frame)> quarantine = [];
@@ -148,10 +149,10 @@ internal sealed unsafe class CellStreamScene : IDisposable
     public int DrawnCellsLod0 { get; private set; }
     public int DrawnCellsLod1 { get; private set; }
     public int DrawnFar { get; private set; }
-    /// <summary>The skyline's parts and draws in the last frame's draw list (ours).</summary>
+    /// <summary>The skyline's parts and draws in the last frame's draw list (Vitomir's own).</summary>
     public int DrawnSkylineParts { get; private set; }
     public int DrawnSkylineDraws { get; private set; }
-    /// <summary>Of those parts, how many were drawn as their far version (ours).</summary>
+    /// <summary>Of those parts, how many were drawn as their far version (Vitomir's own).</summary>
     public int DrawnSkylineFar { get; private set; }
     /// <summary>The skyline's parts, and how many are in.</summary>
     public int SkylineParts => skyline.Count;
@@ -159,7 +160,7 @@ internal sealed unsafe class CellStreamScene : IDisposable
     public long DrawnTriangles { get; private set; }
     public int Loads { get; private set; }
     public int Unloads { get; private set; }
-    /// <summary>Bytes of cells' geometry sent to the GPU since the stream began (ours: the frame log's).</summary>
+    /// <summary>Bytes of cells' geometry sent to the GPU since the stream began (Vitomir's own: the frame log's).</summary>
     public long UploadedBytes { get; private set; }
     public double LoadMilliseconds { get; private set; }
     public double LastUploadMilliseconds { get; private set; }
@@ -214,17 +215,17 @@ internal sealed unsafe class CellStreamScene : IDisposable
             foreach (var image in materials.Images) image.Rgba = null;
             materials.Primitives.Clear();
         }
-        materialImages = [.. materials.Materials.Select(m => new[] { m.BaseColorTexture, m.MetallicRoughnessTexture, m.NormalTexture, m.OcclusionTexture, m.EmissiveTexture, m.HeightTexture }
+        materialImages = [.. materials.Materials.Select(m => new[] { m.BaseColorTexture, m.MetallicRoughnessTexture, m.NormalTexture, m.OcclusionTexture, m.EmissiveTexture, m.HeightTexture, m.TransmissionTexture, m.DiffuseTransmissionTexture }
             .Where(slot => slot.Present && slot.Texture < materials.Textures.Count).Select(slot => materials.Textures[slot.Texture].Image).Distinct().ToArray())];
         var b = level.Manifest.Bounds;
         Scene.SetBounds(new Vector3(b.Min[0], b.Min[1], b.Min[2]) * scale, new Vector3(b.Max[0], b.Max[1], b.Max[2]) * scale);
-        // The level's baked light probes, when its package has them (ours): always resident, a few MB.
+        // The level's baked light probes, when its package has them (Vitomir's own): always resident, a few MB.
         if (L2ProbeGrid.ReadPackage(level.Package, level.Manifest) is { } probeGrid)
         {
             Probes = new ModernProbes(probeGrid) { Rooms = ModernProbeRoom.From(level.Manifest.Areas) };
             Scene.Probes = Probes;
         }
-        Scene.Lights.AddRange(level.Lights.Select(l => new ModernPointLight(l.Position * scale, l.Colour * l.Intensity, l.Range * scale)));
+        Scene.Lights.AddRange(level.Lights.Select(l => new ModernPointLight(l.Position * scale, l.Colour * l.Intensity, l.Range * scale, CastsShadows: l.Shadows)));
 
         var grid = level.Manifest.Grid;
         int bc = grid?.BlockCells ?? 1;
@@ -345,7 +346,7 @@ internal sealed unsafe class CellStreamScene : IDisposable
         foreach (var f in fars)
         {
             float d = CellStreamPlan.Distance(focus, f.Min2, f.Max2);
-            // With a skyline round the level its far versions go as far as the skyline does: no hole where the level stands (ours).
+            // With a skyline round the level its far versions go as far as the skyline does: no hole where the level stands (Vitomir's own).
             f.Wanted = Settings.WholeMap || skyline.Count > 0 || d <= Settings.ViewDistanceMetres || (f.Resident && d <= Settings.ViewDistanceMetres + hyst);
         }
         if (resident is not null) resident.Wanted = true;
@@ -381,7 +382,7 @@ internal sealed unsafe class CellStreamScene : IDisposable
         var draws = frameDraws;
         draws.Clear();
         // The sun's casters are chosen apart from the camera's frustum: a house behind the camera still
-        // shades the street ahead, and each cascade keeps only what its own frustum meets (ours).
+        // shades the street ahead, and each cascade keeps only what its own frustum meets (Vitomir's own).
         var casters = frameCasters;
         casters.Clear();
         int lod0 = 0, lod1 = 0, far = 0;
@@ -400,7 +401,7 @@ internal sealed unsafe class CellStreamScene : IDisposable
                 if (!seen) continue;
                 draws.Add(draw);
                 triangles += d.IndexCount / 3;
-                // The maps this draw's surface wants at its distance: the screen's pixels a metre there.
+                // The maps this draw's surface wants at its distance: the screen's pixels a meter there.
                 if (Textures is null || d.Material >= materialImages.Length || !ModernMath.BoxVisible(planes, min, max)) continue;
                 float metres = Vector3.Distance(Vector3.Clamp(camera, min, max), camera) / scale;
                 float ppm = pixelsPerRadian / MathF.Max(metres, 0.25f);
@@ -409,7 +410,7 @@ internal sealed unsafe class CellStreamScene : IDisposable
         }
         foreach (var c in cells) c.DrawnAs = -1;
         if (resident is { Resident: true }) Add(resident, 0);
-        // The skyline, at any distance: each part the frustum meets, each of its draws it meets (ours).
+        // The skyline, at any distance: each part the frustum meets, each of its draws it meets (Vitomir's own).
         int skyParts = 0, skyDraws = draws.Count, skyFar = 0;
         float farFrom = (Settings.SkylineFarMetres ?? level.Manifest.Skyline?.FarFrom ?? 0f) * Settings.SkylineDetail * scale;
         float shadowReach = Settings.SkylineShadowMetres * scale;
@@ -465,7 +466,7 @@ internal sealed unsafe class CellStreamScene : IDisposable
         EnsureWorker();
     }
 
-    /// <summary>What the cell under a point (engine units) was drawn as in the last frame: <c>lod0</c>, <c>lod1</c>, <c>far</c> or <c>none</c>.</summary>
+    /// <summary>Returns what the cell under a point (engine units) was drawn as in the last frame: <c>lod0</c>, <c>lod1</c>, <c>far</c> or <c>none</c>.</summary>
     public string Describe(Vector3 point)
     {
         var p = new Vector2(point.X, point.Y) / scale;
@@ -517,6 +518,24 @@ internal sealed unsafe class CellStreamScene : IDisposable
         Unloads++;
     }
 
+    /// <summary>
+    /// The transfer buffer made big enough for <paramref name="need"/> bytes (a whole MB more), for a cell more than a frame's copy;
+    /// false, the cell left out, when the GPU gives no buffer that big. Asked only before anything of the frame is in it.
+    /// </summary>
+    bool Grow(long need, string file)
+    {
+        long size = (need + (1L << 20) - 1) & ~((1L << 20) - 1);
+        if (size > uint.MaxValue) { Console.Error.WriteLine($"stream: {file}: {need / 1048576.0:0.0} MB is more than a transfer buffer can hold; it is not drawn"); return false; }
+        var tinfo = new SDL_GPUTransferBufferCreateInfo { usage = SDL_GPUTransferBufferUsage.SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, size = (uint)size };
+        var bigger = SDL_CreateGPUTransferBuffer(gpu.Device, &tinfo);
+        if (bigger == null) { Console.Error.WriteLine($"stream: {file}: no transfer buffer of {size >> 20} MB for it ({SDL_GetError()}); it is not drawn"); return false; }
+        SDL_ReleaseGPUTransferBuffer(gpu.Device, transfer);
+        Console.Error.WriteLine($"stream: {file}: {need / 1048576.0:0.0} MB, more than a frame's {transferBytes >> 20} MB: copied in alone, the transfer buffer {size >> 20} MB from now");
+        transfer = bigger;
+        transferBytes = (uint)size;
+        return true;
+    }
+
     void Upload(SDL_GPUCommandBuffer* cmd)
     {
         var watch = Stopwatch.StartNew();
@@ -534,7 +553,9 @@ internal sealed unsafe class CellStreamScene : IDisposable
             // What it takes in the transfer buffer, each part on its 16-byte boundary.
             long need = mesh.Lods.Sum(l => Align((long)l.Vertices.Length * L2Vertex.Size) + Align(l.Indices.Length * 4L));
             if (used > 0 && used + need > transferBytes) break;
-            if (need > transferBytes) { lock (gate) { loaded.Dequeue(); queued.Remove(item); waitingBytes -= item.WaitingBytes; Monitor.PulseAll(gate); } item.TooBig = true; continue; }   // too big to ever copy in
+            // A cell bigger than a frame's copy (St Thomas' east end, 71 MB in 48 m cells) is copied in alone, the transfer buffer
+            // grown to it once and kept so (it was never drawn before: its block's far version stood near the camera); one line says so.
+            if (need > transferBytes && !Grow(need, item.File)) { lock (gate) { loaded.Dequeue(); queued.Remove(item); waitingBytes -= item.WaitingBytes; Monitor.PulseAll(gate); } item.TooBig = true; continue; }
             // Room in the arena, letting go of far-off things this frame does not draw if need be.
             var ranges = new (long, long, long, long)[mesh.Lods.Count];
             bool fits = true;
@@ -640,7 +661,7 @@ internal sealed unsafe class CellStreamScene : IDisposable
         }
     }
 
-    /// <summary>The level's light probes (ours), or null when its package has none.</summary>
+    /// <summary>The level's light probes (Vitomir's own), or null when its package has none.</summary>
     public ModernProbes? Probes { get; }
 
     public void Dispose()

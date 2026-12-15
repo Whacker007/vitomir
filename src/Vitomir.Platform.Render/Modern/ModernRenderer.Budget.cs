@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Modern/ModernRenderer.Budget.cs at b4185ef, reworked for the platform.
-// Ours: the frame about to be drawn, counted for SDL's Direct3D 12 sampler heap
+// Adapted from the earlier build's modern renderer (its ModernRenderer.Budget.cs), reworked for the platform; the only copy since 2.0 (the tools draw with it too).
+// Vitomir's own: the frame about to be drawn, counted for SDL's Direct3D 12 sampler heap
 // (D3D12SamplerBudget has the rule and its source). Each loop here is the loop of the pass it counts, in
 // the pass's own order, with the draws left out: change a pass's order or its culling and change it here.
 using System.Numerics;
@@ -21,7 +21,7 @@ internal sealed unsafe partial class ModernRenderer
     public bool CountSamplers { get; set; }
 
     /// <summary>
-    /// Whether the frame fits Direct3D 12's one heap of sampler descriptors. A frame that does not is not
+    /// Returns whether the frame fits Direct3D 12's one heap of sampler descriptors. A frame that does not is not
     /// drawn, and the run is stopped with the reason, once (<see cref="D3D12SamplerBudget.Stop"/>). Always
     /// true on any other driver.
     /// </summary>
@@ -42,9 +42,9 @@ internal sealed unsafe partial class ModernRenderer
     }
 
     /// <summary>
-    /// A harness aid (ours): <c>VITOMIR_SAMPLER_LIMIT=&lt;n&gt;</c> in the environment holds every driver to
+    /// A harness aid (Vitomir's own): <c>VITOMIR_SAMPLER_LIMIT=&lt;n&gt;</c> in the environment holds every driver to
     /// <c>n</c> counted descriptors, so the stop — the world not drawn, the line, the exit code — can be
-    /// tried on a machine without Direct3D 12 (the cloud's software Vulkan). Null when not set.
+    /// tried on a machine without Direct3D 12 (a software Vulkan device). Null when not set.
     /// </summary>
     static readonly int? HarnessLimit =
         int.TryParse(Environment.GetEnvironmentVariable("VITOMIR_SAMPLER_LIMIT"), out int n) && n > 0 ? n : null;
@@ -103,7 +103,7 @@ internal sealed unsafe partial class ModernRenderer
                 foreach (var d in scene.Draws)
                 {
                     var mat = scene.Material(d.Material);
-                    if (mat.AlphaMode == GltfAlphaMode.Blend || Glows(mat) || !ModernMath.BoxVisible(within, d.Min, d.Max)) continue;
+                    if (mat.SeenThrough || Glows(mat) || !ModernMath.BoxVisible(within, d.Min, d.Max)) continue;
                     budget.Draw(d.Material);
                 }
             }
@@ -142,6 +142,14 @@ internal sealed unsafe partial class ModernRenderer
             bool? bound = null;
             foreach (var d in order.Blended)
             {
+                if (scene.Material(d.Material).Transmission > 0f)
+                {
+                    // Glass's two draws (ModernTransmission.hlsli), each binding a pipeline of its own.
+                    budget.Pipeline(GlassFilterSamplers); budget.Draw(d.Material);
+                    budget.Pipeline(SurfaceSamplers); budget.Draw(d.Material);
+                    bound = null;
+                    continue;
+                }
                 bool two = TwoSided(d);
                 if (bound != two) { budget.Pipeline(SurfaceSamplers); bound = two; }
                 budget.Draw(d.Material);

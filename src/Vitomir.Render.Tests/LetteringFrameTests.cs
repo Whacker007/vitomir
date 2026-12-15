@@ -8,8 +8,8 @@ using static SDL.SDL3;
 namespace Vitomir.Render.Tests;
 
 /// <summary>
-/// **Our own lettering, drawn** (ours): a face's distance-field atlas through the lettering
-/// shader. The words land where the face's measures say, filled with the colour asked, with the outline and the
+/// Vitomir's own lettering, drawn (Vitomir's own): a face's distance-field atlas through the lettering
+/// shader. The words land where the face's measures say, filled with the color asked, with the outline and the
 /// shadow round them, and nothing elsewhere; and one atlas draws them sharp small and large.
 /// </summary>
 [Collection("headless")]
@@ -40,7 +40,7 @@ public unsafe class LetteringFrameTests(Headless gpu)
         return pixels;
     }
 
-    /// <summary>A pixel, (x, y) in the picture's pixels with y running **up** from its bottom, as the sheet's does.</summary>
+    /// <summary>A pixel, (x, y) in the picture's pixels with y running <b>up</b> from its bottom, as the sheet's does.</summary>
     static (int R, int G, int B) At(byte[] rgba, int w, int h, int x, int y)
     {
         int row = (h - 1 - y) * w * 4 + x * 4;
@@ -61,7 +61,7 @@ public unsafe class LetteringFrameTests(Headless gpu)
         const float size = 80f, x0 = 100f, y0 = 200f;
         var shot = Draw(640, 480, ui => ui.Letters(face, x0, y0, size, "HOLM", Bone, LetterStyle.Plain), Save("letters-holm"));
 
-        // The H's left stem, a third of the way up: its first painted pixel near the pen's start, and the fill colour
+        // The H's left stem, a third of the way up: its first painted pixel near the pen's start, and the fill color
         // three pixels in.
         int midY = (int)(y0 + 0.30f * size);
         int stem = -1;
@@ -135,7 +135,7 @@ public unsafe class LetteringFrameTests(Headless gpu)
     }
 
     /// <summary>
-    /// **A menu option's tip** (ours, <c>MenuTips</c>), drawn by the menu pass: on the Controls screen, the pointer rested on
+    /// A menu option's tip (Vitomir's own, <c>MenuTips</c>), drawn by the menu pass: on the Controls screen, the pointer rested on
     /// *auto repeat attack*'s box, a dark panel with a gold rim by the pointer, its words in it — and none before the rest.
     /// </summary>
     [Fact]
@@ -182,8 +182,8 @@ public unsafe class LetteringFrameTests(Headless gpu)
     }
 
     /// <summary>
-    /// **1.1's Options screen in our lettering** (<c>MenuLettering</c>), drawn by the menu pass: the seven words are
-    /// on the screen in 1.1's bone colour, and the row under the pointer — keybinds — in 1.1's red.
+    /// 1.1's Options screen in Vitomir's lettering (<c>MenuLettering</c>), drawn by the menu pass: the seven words are
+    /// on the screen in 1.1's bone color, and the row under the pointer — keybinds — in 1.1's red.
     /// </summary>
     [Fact]
     public void The_options_screen_s_words_are_drawn_and_the_one_under_the_pointer_is_red()

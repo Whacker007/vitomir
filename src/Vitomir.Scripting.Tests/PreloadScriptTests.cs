@@ -8,12 +8,12 @@ using Vitomir.Engine.World;
 namespace Vitomir.Scripting.Tests;
 
 /// <summary>
-/// **The scripts of a place loaded before the party goes there** (`CodexScenes.Preloads.cs`). 1.1's
+/// The scripts of a place loaded before the party goes there (`CodexScenes.Preloads.cs`). 1.1's
 /// chronicle start loads Prague's haven before the convent, and reading its scene
 /// makes every script and tells it `created` — but no scene
 /// begins until the party arrives. So the haven's scripts are made at the start,
 /// wait while the party is in the convent without the chronicle's current location moving, and the
-/// first visit begins **the same objects** rather than making them again.
+/// first visit begins <b>the same objects</b> rather than making them again.
 /// </summary>
 [Collection("scripts")]
 public class PreloadScriptTests(Scripts s)
@@ -70,7 +70,7 @@ public class PreloadScriptTests(Scripts s)
     }
 
     /// <summary>
-    /// **An early place whose chapter changes before the first visit** (the join of `z-early`'s
+    /// An early place whose chapter changes before the first visit (the join of `z-early`'s
     /// preload and `z-swap`'s swap). `OLDT_7_4` changes the haven to `HAVN_7_4` while the party is
     /// in Old Town, and the haven has been loaded since the chronicle's start: the swap frees the scripts
     /// of the old chapter's things it destroys and leaves the new chapter's to be made as the party

@@ -40,7 +40,7 @@ public interface ITeleportNetwork
 
     /// <summary>
     /// The character a slot's creator key (<see cref="Key"/>) names now — the player's body wherever it is, which
-    /// Vitomir makes again at each arrival (ours; 1.1's keeps the GUID an end holds). Null for nobody.
+    /// Vitomir makes again at each arrival (Vitomir's own; 1.1's keeps the GUID an end holds). Null for nobody.
     /// </summary>
     WorldThing? Who(string key);
 }
@@ -65,7 +65,7 @@ public sealed partial class Teleports
     }
 
     /// <summary>
-    /// **One player arriving through a pair** on a host (the network half of the arrival with entrance
+    /// One player arriving through a pair on a host (the network half of the arrival with entrance
     /// −2): the character is put beside the end its way leads to (flags 3, as the party is)
     /// and stood on the ground; and on its creator's way back through a used pair the near end goes and
     /// the slot is freed, as the host's own does (the mover's tail: the near end's close). False when the
@@ -92,7 +92,7 @@ public sealed partial class Teleports
         (uint)slot >= Max ? null : Find(place, way != 0 ? slots[slot].InThing : slots[slot].OutThing);
 
     /// <summary>
-    /// **The owner of a teleporter's end** for the network rollover (the rollover's prop branch, on the
+    /// The owner of a teleporter's end for the network rollover (the rollover's prop branch, on the
     /// end's owner, <see cref="PropOwners"/>) when its GUID is not in the end's place: on a host, the creator of
     /// the pair the end belongs to, found by its key wherever it is (<see cref="ITeleportNetwork.Who"/>) — a
     /// player's body, made again at each arrival — or, for anybody else, by the GUID in the other places the host

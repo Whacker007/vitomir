@@ -33,13 +33,13 @@ public struct Particle
 /// An emitter: a prototype's numbers (<see cref="Settings"/>), the thing it rides, the frame it
 /// emits in and its particles.
 ///
-/// **How one lives**. It is made when a thing's template applies
+/// <b>How one lives</b>. It is made when a thing's template applies
 /// `PARTICLENAME` (tag 119), as a copy of the named prototype, and
 /// hangs off the thing (and keeps its thing). It does nothing until it is
-/// **registered** in the list of 128 live emitters, which happens when its thing is
+/// <b>registered</b> in the list of 128 live emitters, which happens when its thing is
 /// drawn — a rain emitter registers the moment it is made. Once a frame, at
-/// the end of drawing the world, every registered emitter is **updated and
-/// then drawn**: the frame is copied from its thing, the kind's own update spawns and
+/// the end of drawing the world, every registered emitter is <b>updated and
+/// then drawn</b>: the frame is copied from its thing, the kind's own update spawns and
 /// moves (<see cref="Update"/>), and the kind's own draw hands its live particles to the renderer
 /// (<see cref="Collect"/>). An emitter whose thing has not been drawn for 60 frames drops out of
 /// the list (and keeps its particles, frozen, until it is drawn again). When its thing is
@@ -94,8 +94,8 @@ public abstract class Emitter
     public uint Flags { get; set; }
     /// <summary>
     /// <c>DisableEmitter</c> sets it and <c>EnableEmitter</c> clears it. The
-    /// draw loop tests it — and nothing else does, so a disabled emitter **goes on
-    /// spawning and moving unseen** and is back at full strength the moment it is enabled.
+    /// draw loop tests it — and nothing else does, so a disabled emitter <b>goes on
+    /// spawning and moving unseen</b> and is back at full strength the moment it is enabled.
     /// </summary>
     public const uint FlagHidden = 0x10000;
     public bool Hidden => (Flags & FlagHidden) != 0;
@@ -113,7 +113,7 @@ public abstract class Emitter
 
     /// <summary>
     /// The kind's update (its virtual update): births, then every live particle moved and aged by
-    /// <paramref name="dt"/> seconds. Answers false when the emitter is finished — dying, with
+    /// <paramref name="dt"/> seconds. Returns false when the emitter is finished — dying, with
     /// nothing left alive — which is the only time any of the built kinds says so.
     /// </summary>
     public abstract bool Update(float dt);
@@ -219,7 +219,7 @@ public abstract class Emitter
             }
             default:
                 // The shape switch has eight entries; any other shape leaves the caller's point
-                // as it was, which in every caller is uninitialised stack. Ours: the emitter.
+                // as it was, which in every caller is uninitialized stack. Vitomir's own: the emitter.
                 return Origin;
         }
         return a * AxisX + b * AxisY + c * AxisZ + Origin;
@@ -239,7 +239,7 @@ public abstract class Emitter
     }
 
     /// <summary>
-    /// A particle's colour: each byte of <c>endcolor</c> towards <c>startcolor</c> by its life,
+    /// A particle's color: each byte of <c>endcolor</c> towards <c>startcolor</c> by its life,
     /// rounded to the nearest (the float-to-int by 1.5 × 2²³, so halves go to even) —
     /// as the original's three kinds do.
     /// </summary>
@@ -273,7 +273,7 @@ public abstract class Emitter
     /// <summary>
     /// The head of every birth loop: nothing while dying or before the next birth is due; a
     /// backlog older than one lifespan is forgotten (the next birth is moved up to
-    /// <c>now − lifespan</c>). Answers false when there is nothing to do.
+    /// <c>now − lifespan</c>). Returns false when there is nothing to do.
     /// </summary>
     protected bool Due(uint now)
     {
@@ -283,7 +283,7 @@ public abstract class Emitter
     }
 
     /// <summary>
-    /// Where a birth that fell <paramref name="late"/> milliseconds before now started: the spawn
+    /// Returns where a birth that fell <paramref name="late"/> milliseconds before now started: the spawn
     /// point moved back along the thing's movement by the share of the last frame that
     /// <paramref name="late"/> is. The share is <c>late / (now − last update)</c>, and the frame an
     /// emitter registers in has <c>now − last update = 0</c> — so its first births divide by zero

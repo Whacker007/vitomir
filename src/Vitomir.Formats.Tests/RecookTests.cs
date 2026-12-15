@@ -5,9 +5,9 @@ using System.Numerics;
 namespace Vitomir.Formats.Tests;
 
 /// <summary>
-/// **The recooked text gives back what the engine reads, file for file** (ours): every shipped template, scene and camera path written
+/// The recooked text gives back what the engine reads, file for file (Vitomir's own): every shipped template, scene and camera path written
 /// as text, read back, written as the engine's binary and read again comes out the original — every tag's bytes the engine reads, every
-/// keyframe, parameter, brush model, sector and colour, every sound, start and spot; and every path's curve, worked out again, plays the
+/// keyframe, parameter, brush model, sector and color, every sound, start and spot; and every path's curve, worked out again, plays the
 /// original's to within float rounding.
 /// </summary>
 public class RecookTests

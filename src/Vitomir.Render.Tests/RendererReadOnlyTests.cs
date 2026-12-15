@@ -8,7 +8,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Render.Tests;
 
 /// <summary>
-/// **The old renderer only reads the game**. Everything a frame does to
+/// The old renderer only reads the game. Everything a frame does to
 /// the game around its picture is the frame's own game side (<see cref="WorldFrame"/>), run before the draw; the renderer
 /// draws what it left. The proof chosen: the game taken after the frame's game side, the frame then drawn twice, and the game
 /// taken again — the replay harness's own digest (<see cref="SimDigest"/>: the clock, every stream's draws, every thing's row)

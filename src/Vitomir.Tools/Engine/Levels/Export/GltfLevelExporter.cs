@@ -12,8 +12,8 @@ namespace Vitomir.Engine.Levels.Export;
 
 /// <summary>What the exporter is asked to do.</summary>
 /// <param name="Scale">
-/// Metres per NOD unit. Ours: 1/72, chosen so that Christof, 128 units tall, stands 1.78 m. The
-/// engine itself has no metre; nothing in 1.1 says what a unit is.
+/// Meters per NOD unit. Vitomir's own: 1/72, chosen so that Christof, 128 units tall, stands 1.78 m. The
+/// engine itself has no meter; nothing in 1.1 says what a unit is.
 /// </param>
 /// <param name="MaterialPerLightmapPage">
 /// Write one glTF material per NIL material and lightmap page, each naming its page in
@@ -27,7 +27,7 @@ public sealed record GltfExportResult(string GltfPath, string BinPath, string Wa
                                       int Images, int LightmapPages, int SkippedGroups);
 
 /// <summary>
-/// **A 1.1 level as a glTF 2.0 scene** (ours). Reads the level's
+/// A 1.1 level as a glTF 2.0 scene (Vitomir's own). Reads the level's
 /// <c>.nil</c> and its materials the way the engine does (<see cref="MaterialCache"/>, the same
 /// <c>materials/</c> + name path <see cref="SceneMesh.AddLevel"/> uses, so a missing material is
 /// the default one as in 1.1) and writes a <c>.gltf</c>, one <c>.bin</c> buffer, a PNG per texture
@@ -40,7 +40,7 @@ public sealed record GltfExportResult(string GltfPath, string BinPath, string Wa
 /// </summary>
 public static class GltfLevelExporter
 {
-    /// <summary>A NIL (Z-up, right-handed, NOD units) point as glTF's (Y-up, right-handed, metres).</summary>
+    /// <summary>A NIL (Z-up, right-handed, NOD units) point as glTF's (Y-up, right-handed, meters).</summary>
     public static Vector3 ToGltf(Vector3 p, float scale) => new(p.X * scale, p.Z * scale, -p.Y * scale);
 
     /// <summary>A direction, converted without scaling.</summary>
@@ -334,7 +334,7 @@ public static class GltfLevelExporter
     /// <summary>
     /// One sector's vertex attributes, shared by all its primitives: position, the surface plane's
     /// normal (every sector vertex belongs to exactly one surface), both coordinate sets and the
-    /// baked colour, which the file stores B, G, R, A (<see cref="SceneVertex.FromBgra"/>).
+    /// baked color, which the file stores B, G, R, A (<see cref="SceneVertex.FromBgra"/>).
     /// </summary>
     static (int Pos, int Nrm, int Uv0, int Uv1, int Col) SectorAttributes(NilSector s, GltfBuffer buffer, float scale)
     {
@@ -362,7 +362,7 @@ public static class GltfLevelExporter
     /// A light as a node: a KHR_lights_punctual point or spot light where the type has one (box
     /// lights have none, and keep only their extras), with the record's raw fields in extras.
     /// The punctual light's intensity is left at 1: 1.1's light is baked into the lightmaps and
-    /// vertex colours, and its LIGHT value has no physical unit to convert.
+    /// vertex colors, and its LIGHT value has no physical unit to convert.
     /// </summary>
     static int LightNode(NilLight l, string name, JsonArray nodes, JsonArray lights, float scale, bool directional = false)
     {
@@ -425,7 +425,7 @@ public static class GltfLevelExporter
 
     /// <summary>
     /// The walk data, beside the glTF: each path node's walkable surface (sector, surface, group
-    /// and its polygon in glTF metres) and its links, with the half-planes kept raw in NIL units
+    /// and its polygon in glTF meters) and its links, with the half-planes kept raw in NIL units
     /// (they are 2-D, over the NIL's x and y).
     /// </summary>
     static JsonObject WalkJson(NilLevel level, string levelName, float scale)

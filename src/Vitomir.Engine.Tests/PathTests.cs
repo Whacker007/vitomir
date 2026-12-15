@@ -224,8 +224,8 @@ public class PathTests
 
     /// <summary>
     /// The one that matters, and the one that was missing: a ray cast through a pixel has to come
-    /// back to **that pixel** when its hit point is projected through the camera again. Without it
-    /// the vertical was inverted for a whole batch — every click landed mirrored about the middle
+    /// back to <b>that pixel</b> when its hit point is projected through the camera again. Without it
+    /// the vertical was once inverted — every click landed mirrored about the middle
     /// of the screen — and every other test here still passed, because they only ever asked whether
     /// the hit was on the surface it claimed, which a wrong ray answers just as well.
     /// </summary>
@@ -273,7 +273,7 @@ public class PathTests
 
     /// <summary>
     /// The camera has to stay out of the level, because a click's ray starts where the camera is.
-    /// The engine pulls it in with a fat ray; ours with a thin one and the same 10 units
+    /// The engine pulls it in with a fat ray; Vitomir's with a thin one and the same 10 units
     /// of clearance. Left free it sits inside geometry 14% of the time with the player out of sight
     /// half the time, and then half of all clicks land on the inside of a wall.
     /// </summary>
@@ -359,8 +359,8 @@ public class PathTests
     /// The whole thing end to end, over every level: pick two places, click on the second, and see
     /// whether the character gets there. 868 of 1,262 clicks are accepted and 755 of those arrive.
     ///
-    /// The refusals are the point as much as the arrivals. **394** are refused outright because no
-    /// route inside the engine's cost cap exists, and **none** because something is already standing
+    /// The refusals are the point as much as the arrivals. <b>394</b> are refused outright because no
+    /// route inside the engine's cost cap exists, and <b>none</b> because something is already standing
     /// on the spot — the walker's own `WalkTo` never asks, and the no-route
     /// refusal is the original saying no rather than trying and failing.
     /// </summary>
@@ -417,7 +417,7 @@ public class PathTests
         //
         // **And one moved**, when the walker's body test started its flood from the sector
         // the new feet are in rather than from one looked up sixteen
-        // units above them (ours): in the warehouse (N1_WAR3, node 117 to 31) a swinging door the old
+        // units above them (Vitomir's own): in the warehouse (N1_WAR3, node 117 to 31) a swinging door the old
         // lookup met now stays out of the flood as it does in 1.1, and the walk gets there. Eight
         // others take a little longer or shorter round a door or an `exit_message` and end where
         // they did.
@@ -437,7 +437,7 @@ public class PathTests
         //   between the two middles, which for a box is not the face he is against, so the slid-to
         //   point is often inside it: the old test, asked along the slide's own direction, found the
         //   box behind and let him through; 1.1's finds it ahead. He goes to the detour instead, and
-        //   a walker that runs out of detours gives up after six half-second waits — which is ours
+        //   a walker that runs out of detours gives up after six half-second waits — which is Vitomir's own
         //   (`Player.GiveUpAfter`); 1.1's retries for ever.
         // - **11 end against a barrel, a vase or a cart**, having gone round it another way, and
         //   **15 now circle on past the two minutes** (detour, resume, blocked, detour).
@@ -469,7 +469,7 @@ public class PathTests
         // level's edge either way, but coming off a slope it now keeps the lower of two touching
         // surfaces where the walk map took the upper, meets the thing on a slightly different line,
         // and circles on past the two minutes instead of tripping the give-up count at 14.9 s —
-        // which is ours; the engine never gives up. Every other walk ends as it did (seven a few
+        // which is Vitomir's own; the engine never gives up. Every other walk ends as it did (seven a few
         // units from where they ended before).
         Assert.Equal(48L, gaveUp);                                    // 2 until then, 50 until then (above)
         // Still going when the two minutes are up: the long hauls across a level, and the walks that
@@ -504,8 +504,8 @@ public class PathTests
     }
 
     /// <summary>
-    /// **A walk a script ordered never gives up.** The engine has no give-up at all — a walker that
-    /// cannot get through stands and retries for ever — and Vitomir's six half-second tries are ours
+    /// A walk a script ordered never gives up. The engine has no give-up at all — a walker that
+    /// cannot get through stands and retries for ever — and Vitomir's six half-second tries are Vitomir's own
     /// (<see cref="Player.GiveUpAfter"/>). For a click or an AI walk that is harmless, because the
     /// player or the mind simply orders another; for a patrol it is not, because nothing will ever
     /// order that walk again. So `SendActorToPos` asks for <c>persist</c>. Since the engine step
@@ -572,8 +572,8 @@ public class PathTests
         Assert.True(player.Position.Z - started > 100f, $"only climbed {player.Position.Z - started:0}");
     }
     /// <summary>
-    /// **A walker faces each leg all at once as it starts it, and keeps that heading to the end of
-    /// the leg.** `StartWalk` calls the engine's instant turn and the walker's
+    /// A walker faces each leg all at once as it starts it, and keeps that heading to the end of
+    /// the leg. `StartWalk` calls the engine's instant turn and the walker's
     /// update never turns anybody. In 1.1's Old Town by day nearly
     /// every turn its walkers make is over within a tenth of a second.
     /// Vitomir used to swing them round at 540° a second, spreading a turn over as many as 25 looks.
@@ -662,4 +662,41 @@ public class PathTests
         Assert.Equal(floor, player.Position.Z, 1f);
     }
 
+    /// <summary>
+    /// The developer window's Reachable Ground means what it shows (Vitomir's own): over every level, from sampled pieces of ground, the
+    /// click's own search never finds a route to a piece the walk map's flood (<see cref="WalkMap.Reachable"/>) leaves out, and the
+    /// flood always holds the piece it starts on and its ground neighbors.
+    /// </summary>
+    [Fact]
+    public void No_route_reaches_ground_the_reachability_flood_leaves_out()
+    {
+        using var files = Install.Open();
+        long islands = 0, tried = 0;
+        foreach (var name in Levels(files))
+        {
+            var level = NilLevel.Read(files.Read($"levels/{name}.nil"), name);
+            var map = new WalkMap(level);
+            var finder = new PathFinder(level);
+            var ground = Enumerable.Range(0, map.Nodes.Length).Where(map.IsGround).ToArray();
+            if (ground.Length < 2) continue;
+            var random = new Random(23);
+            for (int k = 0; k < 8; k++)
+            {
+                int a = ground[random.Next(ground.Length)];
+                var reach = map.Reachable(a);
+                Assert.True(reach[a]);
+                Assert.All(map.Nodes[a].Neighbours.Where(map.IsGround), n => Assert.True(reach[n]));
+                var cut = ground.Where(b => !reach[b]).ToArray();
+                islands += cut.Length;
+                foreach (int b in cut.OrderBy(_ => random.Next()).Take(6))
+                {
+                    tried++;
+                    Assert.True(finder.Find(Middle(map.Nodes[a]), a, Middle(map.Nodes[b]), b, 32f, isActor: false, out _) == PathResult.None,
+                                $"{name}: a route from {a} to {b}, which the flood leaves out");
+                }
+            }
+        }
+        Assert.True(tried > 0, "no level has ground the flood leaves out from any sampled start");
+        Assert.True(islands > 0);
+    }
 }

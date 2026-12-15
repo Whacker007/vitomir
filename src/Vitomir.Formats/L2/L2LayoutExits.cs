@@ -7,7 +7,7 @@ using System.Text.Json.Nodes;
 namespace Vitomir.Formats.L2;
 
 /// <summary>
-/// **Ours: a cell level's exits and entrances, from a generator's <c>layout.json</c>**.
+/// Vitomir's own: a cell level's exits and entrances, from a generator's <c>layout.json</c>.
 /// A cell level that stands for
 /// one of a chronicle's places keeps that place's exit numbers: the layout's <c>exits</c> name each one (its
 /// number, where 1.1's chronicle sends it, the door or gate of the new level it is at), and its <c>start</c>
@@ -17,15 +17,15 @@ namespace Vitomir.Formats.L2;
 /// the matching door exactly as it does in a 1.1 level, whose starts are grouped the same way
 /// (each member stands at the entrance's start one past its slot).
 ///
-/// Where an exit leads is **not** read from here when the game runs: the chronicle is the map,
+/// Where an exit leads is <b>not</b> read from here when the game runs: the chronicle is the map,
 /// and a script may shut or re-point an exit. What the manifest adds
 /// is geometry: where the exit's sign stands, and for an exit at a gate a volume to walk into.
 /// </summary>
 public static class L2LayoutExits
 {
-    /// <summary>Half the side of a gate's walk-in volume, metres (ours: the ground a body can stand on stops about a metre short of a shut gate's sign, and 1.1's starts at the Old Town's gates are 3.9 m or more from it).</summary>
+    /// <summary>Half the side of a gate's walk-in volume, meters (Vitomir's own: the ground a body can stand on stops about a meter short of a shut gate's sign, and 1.1's starts at the Old Town's gates are 3.9 m or more from it).</summary>
     public const float VolumeHalfSide = 2.0f;
-    /// <summary>How far below and above its sign a gate's walk-in volume reaches, metres (ours).</summary>
+    /// <summary>How far below and above its sign a gate's walk-in volume reaches, meters (Vitomir's own).</summary>
     public const float VolumeBelow = 2.5f, VolumeAbove = 2.0f;
     /// <summary>What a layout calls the door of an exit that is a gate in the town's wall (the Old Town generator's <c>gate_N</c>).</summary>
     public const string GatePrefix = "gate_";
@@ -94,7 +94,7 @@ public static class L2LayoutExits
     /// <summary>
     /// Puts the layout's starts, exits, areas and ground lifts (<see cref="L2Lift"/>) into a cooked
     /// level's <paramref name="manifest"/> in place of its own, each only when the layout has some, every start filed under the grid cell it stands in
-    /// (<c>vitomir --relayout-l2</c>); answers what it did, for the log.
+    /// (<c>vitomir --relayout-l2</c>); returns what it did, for the log.
     /// </summary>
     public static string Relay(L2Manifest manifest, JsonNode? layout)
     {
@@ -122,7 +122,7 @@ public static class L2LayoutExits
             manifest.Areas = areas;
             said.Add($"{areas.Count} area{(areas.Count == 1 ? "" : "s")}: {string.Join("; ", areas)}");
         }
-        // Where the new ground departs from 1.1's (ours; L2Lift): a patch that is not sound is said and left out.
+        // Where the new ground departs from 1.1's (Vitomir's own; L2Lift): a patch that is not sound is said and left out.
         var faults = new List<string>();
         if (L2Lift.FromLayout(layout, faults) is { } lifts)
         {

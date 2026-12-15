@@ -21,7 +21,7 @@ public sealed class Rng(int seed = 1)
 
     uint state = (uint)seed;
 
-    /// <summary>How many numbers it has handed out — for a test to see whether a path rolled (ours).</summary>
+    /// <summary>How many numbers it has handed out — for a test to see whether a path rolled (Vitomir's own).</summary>
     public long Draws { get; private set; }
 
     public int Next()
@@ -49,7 +49,7 @@ public sealed partial class Minds
     readonly HashSet<AiMode> announced = [];
 
     /// <summary>
-    /// Every mind in the place. **An array, replaced rather than grown**: `Awaken` builds it, and a
+    /// Every mind in the place. <b>An array, replaced rather than grown</b>: `Awaken` builds it, and a
     /// character that enters the world afterwards (<see cref="Adopt"/>) joins at the start of the
     /// next <see cref="Tick"/>, never in the middle of one — several walks of this run per frame and
     /// a callback inside one can spawn, which is the shape of fault that crashed
@@ -181,8 +181,8 @@ public sealed partial class Minds
     /// <summary>
     /// The disciplines an AI file gives its character, as the mind's set-up gives them:
     /// each `discipline` line is set at its level (<see cref="Rpg.DisciplineBook.SetLevel"/>, which
-    /// also opens the next of its group at −1). Then — **for a character that is not player-type
-    /// only** — the first six it knows at a real level, newest first as the list runs, go into the
+    /// also opens the next of its group at −1). Then — <b>for a character that is not player-type
+    /// only</b> — the first six it knows at a real level, newest first as the list runs, go into the
     /// quick slots 0, 1, 2… in that order, and the first of them is selected. A player-type
     /// character keeps the slots it has.
     /// </summary>
@@ -237,10 +237,23 @@ public sealed partial class Minds
         return Enabled;
     }
 
+    /// <summary>
+    /// The frame's AI clock <b>put at the game's</b> (<paramref name="clockMs"/>, the simulation's), and the minds that joined
+    /// since the last: one clock, as 1.1 has. Until 2.0 the AI counted its own milliseconds beside the world's float of
+    /// seconds, and the two parted by seconds a minute hours into a game (GitHub #13). False when the AI is off.
+    /// </summary>
+    public bool Begin(float seconds, int clockMs)
+    {
+        Now = clockMs;
+        carry = 0;
+        if (joining.Count > 0) { All = [.. All, .. joining]; joining.Clear(); }
+        return Enabled;
+    }
+
     /// <summary>One character's think, from its own tick.</summary>
     public void ThinkOne(Mind mind) => Think(mind);
 
-    /// <summary>The frame's end of the AI: the oscillation check (ours).</summary>
+    /// <summary>The frame's end of the AI: the oscillation check (Vitomir's own).</summary>
     public void Finish() => Flapping();
 
     /// <summary>
@@ -258,7 +271,7 @@ public sealed partial class Minds
     /// <summary>
     /// Says once, per character, when its targeting is oscillating.
     ///
-    /// **This exists because the only way the last one was found was a 60-frames-a-second video.**
+    /// <b>This exists because the only way the last one was found was a 60-frames-a-second video.</b>
     /// Two unarmed cast members in the University take against a party member, the enemy mode drops
     /// the target for want of anything to fight with, and the enemy search hands it straight back —
     /// every frame, because letting a target go schedules the next think immediately. Nothing in a
@@ -294,7 +307,7 @@ public sealed partial class Minds
         if (actor is null) return;
         // A thing that has left the world stops. The engine frees the AI record with the thing;
         // here the mind stays in the array and simply never runs again, which is the same
-        // behaviour with none of the lifetime. A character that arrives after the place woke — a
+        // behavior with none of the lifetime. A character that arrives after the place woke — a
         // spawn, a companion carried through an exit — gets its mind from `Adopt`.
         if (mind.Thing.Removed) return;
         // Before any gate the think clears the mind's per-think flags whole, and its lowest bit is what
@@ -334,6 +347,9 @@ public sealed partial class Minds
         // in the game brackets itself with AIOff/AIOn, so this is what stops the room while
         // people talk. A character already walking finishes its step: only the thinking stops.
         if ((MainFlags & (AiMainFlag.Paused | AiMainFlag.Unnamed4)) != 0) return;
+        // **Another module's scene** (Vitomir's own): one holding the place's minds, or directing this character, stops its thinking as
+        // the off switch does (PlatformWorld.MindHeldByScene). The game's own scenes are its own word's, tested just above.
+        if (where?.Guids.PlatformIfMade is { } platform && platform.MindHeldByScene(where, mind.Thing)) return;
 
         if (mind.NextThink > Now) return;
         Dispatch(mind);
@@ -392,7 +408,7 @@ public sealed partial class Minds
             default:
                 if (Idle(mind.Mode)) { mind.NextThink = Now + (int)Rules.GameRules.Current.Ai.Idle[3]; break; }
                 // Everything else is decoded but not written yet. Say so once and stand still,
-                // rather than inventing behaviour that is not the original's.
+                // rather than inventing behavior that is not the original's.
                 if (announced.Add(mind.Mode))
                     log.LogInformation("AI mode {Mode} ({Number}) is not implemented yet; {Name} waits",
                                        AiModes.Name(mind.Mode), (int)mind.Mode, mind.Thing.Template);
@@ -415,7 +431,7 @@ public sealed partial class Minds
 
     void Wander(Mind mind)
     {
-        // Parked: whatever it is doing cancelled, unforced, its walk stopped, a second.
+        // Parked: whatever it is doing canceled, unforced, its walk stopped, a second.
         if (WanderingOff) { Rpg.Actions.Cancel(mind.Thing); mind.Walker.Stop(); mind.NextThink = Now + (int)Rules.GameRules.Current.Ai.Idle[3]; return; }
 
         bool hurried = (mind.Class.MindFlags & MindHurry) != 0;
@@ -472,12 +488,12 @@ public sealed partial class Minds
     public Formats.NilLevel? Level { get; init; }
 
     /// <summary>
-    /// **Whether a flier can see the perch it has picked — as the engine asks it, fault and all.**
+    /// Returns whether a flier can see the perch it has picked — as the engine asks it, fault and all.
     /// Both eyes are 50 above their feet, each in the sector found from its own hint (the flier's
     /// sector; the spot's), and the trace (<see cref="World.Collision.Clear"/>) is run from
     /// each end with a reach of 0.975 of the distance between them.
     ///
-    /// What the engine passes as the ray's **direction is the other end's position** (a quirk of the original, kept: it takes
+    /// What the engine passes as the ray's <b>direction is the other end's position</b> (a quirk of the original, kept: it takes
     /// the address of the spot's point, and forwards it as the line test's third argument, which is
     /// used only as a direction — and the reverse call passes the flier's). So the ray does not run
     /// towards the perch at all: it runs from the eye along the perch's coordinates as a vector from
@@ -505,7 +521,7 @@ public sealed partial class Minds
     // --- what both of them share ---------------------------------------------------------------
 
     /// <summary>
-    /// Whether a ped may be given a new place to go: it must be standing still, off its busy timer,
+    /// Returns whether a ped may be given a new place to go: it must be standing still, off its busy timer,
     /// alive, and somewhere with interest spots.
     /// </summary>
     bool Ready(Mind mind) => !mind.Moving && mind.BusyUntil <= Now && !mind.Paused && PedFree(mind);
@@ -541,19 +557,19 @@ public sealed partial class Minds
 
     /// <summary>
     /// `rpgAction::MoveTo` as the minds use it — every AI walk goes through it but the
-    /// flier's (the fear, the daze, the enemy's manoeuvres, the searches, following, the party, the
+    /// flier's (the fear, the daze, the enemy's maneuvers, the searches, following, the party, the
     /// wanderer). Two things it does that a bare walk does not:
     /// <list type="bullet">
-    /// <item>**not now** (false) while the character is busy, dead, or held —
+    /// <item><b>not now</b> (false) while the character is busy, dead, or held —
     /// `THING_AF2_RESTRAINED`, which is what keeps a victim with teeth in its neck where it is;</item>
-    /// <item>**refused** (false) when somebody else stands at the point, unless the
+    /// <item><b>refused</b> (false) when somebody else stands at the point, unless the
     /// caller passes flag `0x100` (<paramref name="anyoneThere"/>) — which only the approach does
     /// (<see cref="Rpg.MoveOrder.Head"/> lists who pushes what);</item>
-    /// <item>whatever it was doing cancelled first, unless it was already walking under a move
-    /// order, and the walk that starts is **ACTION 1** until it stops
+    /// <item>whatever it was doing canceled first, unless it was already walking under a move
+    /// order, and the walk that starts is <b>ACTION 1</b> until it stops
     /// (<see cref="Rpg.MoveOrder"/>);</item>
     /// <item>the speed: the run for <paramref name="run"/> true, the walk for false, and by the
-    /// distance (300) when it is not said — **times the character's MOVESPEED** at this moment,
+    /// distance (300) when it is not said — <b>times the character's MOVESPEED</b> at this moment,
     /// so a limp slows the AI down and Celerity speeds it up.</item>
     /// </list>
     /// </summary>
@@ -608,7 +624,7 @@ public sealed partial class Minds
     /// <summary>
     /// Looking for somebody to fight. Two styles, and the AI file picks: style 0 takes the nearest
     /// character that is not a friend, style 1 — the guards, and only two of the game's AI files —
-    /// takes the nearest it **catches in the act** (<see cref="IsCriminal"/>), and marks everybody
+    /// takes the nearest it <b>catches in the act</b> (<see cref="IsCriminal"/>), and marks everybody
     /// it catches <c>ef_wanted</c> for two minutes.
     ///
     /// Everything about the shape is the engine's: the range comes from the AI file
@@ -616,7 +632,7 @@ public sealed partial class Minds
     /// to where it was placed. It looks again in half a second either way.
     ///
     /// <para>
-    /// **The wanted mark does nothing, and that is the engine's.** The guard's "already wanted"
+    /// The wanted mark does nothing, and that is the engine's. The guard's "already wanted"
     /// test is the effect fold of kind 22, and <c>ef_wanted</c> composes by
     /// <i>multiplying</i> from a starting value of 0 — so the fold is 0 whatever is on the
     /// character, nobody ever counts as wanted, and every catch marks again. 1.1 shows both
@@ -676,7 +692,7 @@ public sealed partial class Minds
 
     /// <summary>
     /// A guard taking the one it caught: take it as a target — reacting, if this mind
-    /// has not reacted to anybody yet — go into the enemy mode, **shout** (<c>vox_alert</c>, every
+    /// has not reacted to anybody yet — go into the enemy mode, <b>shout</b> (<c>vox_alert</c>, every
     /// time, where the ordinary search shouts only once it has reacted before), and play
     /// <c>awaken</c> on the motion channel if the set has it. It then stands for the longer of that
     /// and the AI file's <c>wakeupDelay</c>, and thinks again after the delay — or on the very next
@@ -699,15 +715,15 @@ public sealed partial class Minds
     }
 
     /// <summary>
-    /// Whether a guard has caught this character in the act. The whole crime system is
-    /// **this one test** — nothing else in 1.1 ever applies <c>ef_wanted</c>, and no
+    /// Returns whether a guard has caught this character in the act. The whole crime system is
+    /// <b>this one test</b> — nothing else in 1.1 ever applies <c>ef_wanted</c>, and no
     /// script does either:
     ///
     /// > the character is in one of five action states — 2, 5, 6, 7 or 8: closing to attack,
     /// > swinging, 6, walking up to feed, feeding — and the thing it is acting on resolves to an
     /// > actor or the player.
     ///
-    /// In other words, a guard makes you wanted by **seeing you attack somebody**. In
+    /// In other words, a guard makes you wanted by <b>seeing you attack somebody</b>. In
     /// play: if Christof or his party actively attack a civilian, the guards on patrol
     /// come after him. That is exactly what this is, and the guard does not care who you are
     /// attacking — it cares that you are attacking, which is why a knight swinging at you is caught
@@ -739,11 +755,11 @@ public sealed partial class Minds
     /// the cheap ones come first.
     /// </summary>
     /// <param name="guard">
-    /// Style 1's chain, which is **shorter**, and the difference is the engine's not ours. The
+    /// Style 1's chain, which is <b>shorter</b>, and the difference is the engine's not Vitomir's own. The
     /// enemy search runs the gather, then the sight test, then the friendly test,
     /// then the enemy qualifier. The guard search
     /// runs the gather and the sight test and then goes straight to the wanted
-    /// test — it calls **neither** the friendly test nor the qualifier, and so does not test the mind pointer,
+    /// test — it calls <b>neither</b> the friendly test nor the qualifier, and so does not test the mind pointer,
     /// the team, or the neutral/talk-to mask at all. A guard takes against whoever it catches in
     /// the act, friend or not — which is how one knight catches another swinging at you.
     /// </param>
@@ -776,11 +792,11 @@ public sealed partial class Minds
     }
 
     /// <summary>
-    /// **Where a search actually looks — and it is not the whole level.** Both `enemysearch`
-    /// handlers gather through the sphere query, which gets its candidates from **the sector flood**: a
-    /// **portal flood out of the searcher's own sector**, stamped so no sector is visited twice
+    /// Returns where a search actually looks — and it is not the whole level. Both `enemysearch`
+    /// handlers gather through the sphere query, which gets its candidates from <b>the sector flood</b>: a
+    /// <b>portal flood out of the searcher's own sector</b>, stamped so no sector is visited twice
     /// (a global counter), crossing a portal only when the searcher is in front of
-    /// its plane by less than the search radius, and capped at **256** entries. Only things in the
+    /// its plane by less than the search radius, and capped at <b>256</b> entries. Only things in the
     /// sectors that flood reaches are ever offered to the tests in <see cref="Candidates"/>.
     ///
     /// This tree walked every character in the place instead, and the symptom showed
@@ -791,7 +807,7 @@ public sealed partial class Minds
     /// eliminated one at a time. A Cappadocian in the crypt is never *offered* a
     /// monk in the cloister, whatever the flags say, because the flood does not reach him.
     ///
-    /// `Bodies.SectorsNear` is the same flood, written for collision in an earlier batch and
+    /// `Bodies.SectorsNear` is the same flood, written for collision earlier and
     /// already carrying the engine's portal rule; it simply had no second caller until now. With
     /// no sector index, or a thing that is in no sector, this falls back to the flat walk — which
     /// is what every test that builds a place without a level gets.
@@ -803,7 +819,7 @@ public sealed partial class Minds
     }
 
     /// <summary>
-    /// **The query is a collision query, and it meets only bodies** (the query's filter and its
+    /// The query is a collision query, and it meets only bodies (the query's filter and its
     /// shape tests): a thing with no collide shape (`THING_COLLIDE_NONE`) or with `DISABLECOLLIDE` is
     /// never among its answers, so no search is offered it and no shout reaches it. That is how the
     /// scripts put a character away until its scene — `FLS1_Main` keeps Vukodlak unrendered, bodiless
@@ -818,7 +834,7 @@ public sealed partial class Minds
     /// <summary>The place these minds belong to, for the sector index the search gathers through.</summary>
     readonly Location? where;
 
-    /// <summary>Whether a character is on the move, which is what makes it easier to spot.</summary>
+    /// <summary>Returns whether a character is on the move, which is what makes it easier to spot.</summary>
     bool Moving(WorldThing thing)
     {
         foreach (var m in All) if (ReferenceEquals(m.Thing, thing)) return m.Walker.Speed > 0f;
@@ -835,7 +851,7 @@ public sealed partial class Minds
     public const float AwakenRate = 30f;
 
     /// <summary>
-    /// Mode **257**, `hidden` — the last entry in the engine's table of body modes, one past
+    /// Mode <b>257</b>, `hidden` — the last entry in the engine's table of body modes, one past
     /// `MOTION_STAKED`, and not one the scripts have a name for. The mind set-up ends by
     /// playing it on the action channel at rate 30 for any character that is START HIDDEN.
     /// In `corpseMinion.nms` it is `ZombuLieDown.nad`, nine frames, `noloop endpause
@@ -882,10 +898,10 @@ public sealed partial class Minds
     /// `SetTarget` as the engine has it: take the target, and — for a mind that has not
     /// yet reacted to anybody (the reacted bit clear) — react to it: wake, say so, play
     /// the awakening if it was lying hidden, and tell the scripts. The mind-altering modes take
-    /// their target this way, so a monk mesmerised before he ever saw you still wakes up to it.
+    /// their target this way, so a monk mesmerized before he ever saw you still wakes up to it.
     /// </summary>
     /// <remarks>
-    /// What is stored is checked first: a character, **alive**, in this place — otherwise
+    /// What is stored is checked first: a character, <b>alive</b>, in this place — otherwise
     /// nobody. The react still goes by what was asked for, so a script's `AISetTarget` on a corpse
     /// wakes a sleeper and leaves it with no one to fight.
     /// </remarks>
@@ -940,7 +956,7 @@ public sealed partial class Minds
     }
 
     /// <summary>
-    /// **A searcher with nobody to fight goes back to its post** (the tail of both
+    /// A searcher with nobody to fight goes back to its post (the tail of both
     /// searches, the same twelve lines in both): with a home node known and no
     /// <c>THING_AF_AI_NORETURNHOME</c>, more than 40 units from home it is ordered to walk there
     /// (the move order with flag 0x20, walking whatever the distance); within 40 it takes the spawn
@@ -984,10 +1000,10 @@ public sealed partial class Minds
     /// <list type="number">
     /// <item>nothing to swing: the target goes;</item>
     /// <item>a target that has become a friend goes too;</item>
-    /// <item>if the target can be **made out** — alive, here, its stealth within this character's
-    /// perception and a clear line to it, but **at any range** (the sight test with its range flag off) —
-    /// <see cref="Fight"/> is asked. If it ordered an attack or cast something, **that is the whole
-    /// turn**;</item>
+    /// <item>if the target can be <b>made out</b> — alive, here, its stealth within this character's
+    /// perception and a clear line to it, but <b>at any range</b> (the sight test with its range flag off) —
+    /// <see cref="Fight"/> is asked. If it ordered an attack or cast something, <b>that is the whole
+    /// turn</b>;</item>
     /// <item>otherwise, a target that cannot be made out sends the character into
     /// <see cref="AiMode.Approach"/> for up to ten seconds (<see cref="Approaching"/>);</item>
     /// <item>a character that is busy — mid-swing, mid-reload, getting up — waits until it is not;</item>
@@ -996,12 +1012,12 @@ public sealed partial class Minds
     /// <item>and everybody else repositions (<see cref="Manoeuvre"/>).</item>
     /// </list>
     ///
-    /// **Why the order matters: the archer.** In play, *"the skeleton archer ... did this
+    /// <b>Why the order matters: the archer.</b> In play, *"the skeleton archer ... did this
     /// odd slide while shooting when coming at me ... the skeleton seemed to want to get to within
     /// melee distance. The archers don't do that, they just get into range where they can use their
     /// bows and attack while standing still."* Two of this function's steps were wrong. The fight
     /// answered "nothing happened" whenever the attack order was refused — and it is always refused
-    /// while the last shot's reload is running — so a bowman in range manoeuvred on every think in
+    /// while the last shot's reload is running — so a bowman in range maneuvered on every think in
     /// between shots, which walked it at its target with the bow still drawn. The engine never
     /// looks at the order's answer: in reach, the attack was *ordered*, and a character
     /// that has ordered an attack does not reposition. And the busy test that stops a manoeuvre
@@ -1064,9 +1080,9 @@ public sealed partial class Minds
     }
 
     /// <summary>
-    /// Whether a character can make out its target at all (the sight test with its range flag clear): the
+    /// Returns whether a character can make out its target at all (the sight test with its range flag clear): the
     /// target is a character, alive and here, its stealth is within this character's perception, and
-    /// there is a clear line to it. **No distance** — the search looks only as far as
+    /// there is a clear line to it. <b>No distance</b> — the search looks only as far as
     /// <c>searchDist</c>, but once a character has somebody it keeps them however far they go.
     /// </summary>
     bool MadeOut(Mind mind, WorldThing target) =>
@@ -1082,11 +1098,11 @@ public sealed partial class Minds
     public const float ApproachStop = 10f;
 
     /// <summary>
-    /// **`AiMode.Approach`**, which the enemy mode drops into when it
+    /// `AiMode.Approach`, which the enemy mode drops into when it
     /// cannot make its target out — round a corner, behind a pillar — and which this tree had
     /// decoded and never written: a character in it stood still and said so once. It walks straight
     /// at the target's own position and walk node, every half second, and hands back to
-    /// <see cref="AiMode.Enemy"/> the moment the target can be made out **and** is within the
+    /// <see cref="AiMode.Enemy"/> the moment the target can be made out <b>and</b> is within the
     /// current attack's reach. Ten seconds of that and the target is dropped.
     ///
     /// The walk is the move order with flag `0x100` — which skips the move order's "is anybody
@@ -1134,7 +1150,7 @@ public sealed partial class Minds
 
     /// <summary>
     /// Whether to attack, and the attack itself. Returns true when the
-    /// caller should **not** reposition — the mind's two flags, cast something and
+    /// caller should <b>not</b> reposition — the mind's two flags, cast something and
     /// ordered an attack, cleared before every think. An attack counts as
     /// ordered the moment the reach test passes, whatever the order itself answered.
     ///
@@ -1142,19 +1158,19 @@ public sealed partial class Minds
     /// <list type="number">
     /// <item>the think is pushed out by a plain <c>attackRate</c> — and only when an
     /// attack is actually ordered is it rolled again with up to a fifth more
-    /// (<c>now + rate + trunc(rand01 × 0.2 × rate)</c>). So a character that has just **cast**
+    /// (<c>now + rate + trunc(rand01 × 0.2 × rate)</c>). So a character that has just <b>cast</b>
     /// thinks again after exactly <c>attackRate</c>: a Szlachta's heal is followed by half a second
     /// standing where it was stopped, never more;</item>
     /// <item>a target that is gone, dead or in another level is dropped;</item>
     /// <item>a target that is friendly, neutral, being talked to, or has no mind of its own is
-    /// **dropped**, and the character goes back to its base mode;</item>
+    /// <b>dropped</b>, and the character goes back to its base mode;</item>
     /// <item>a discipline may be cast instead, and if one is the character is busy;</item>
     /// <item><c>AIMAIN_FLAG_NOENEMYCOMBAT</c> stops the attack without dropping the target;</item>
     /// <item>no weapon, no fight — and the target goes (the engine drops it rather than closing in
     /// empty-handed, which is also the first test in <see cref="Enemy"/>);</item>
-    /// <item>and finally the reach test, which is **body to body across the ground, the heights
-    /// overlapping**, against the chosen attack's <c>MAXDISTANCE</c> (the reach test,
-    /// <see cref="World.Bodies.InReach"/>), not centre to centre.</item>
+    /// <item>and finally the reach test, which is <b>body to body across the ground, the heights
+    /// overlapping</b>, against the chosen attack's <c>MAXDISTANCE</c> (the reach test,
+    /// <see cref="World.Bodies.InReach"/>), not center to center.</item>
     /// </list>
     ///
     /// Which of the weapon's two attacks is used is a roll against the AI file's <c>attackAlt</c>:
@@ -1207,11 +1223,11 @@ public sealed partial class Minds
     /// The ammo gate that stands in front of an attack, and the reason the
     /// party handler could not be finished until items existed. In order: if the attack in use needs
     /// ammo and has none, try to reload from what the character is carrying; failing that, a
-    /// **player** looks through its own inventory for another weapon it could actually use and
+    /// <b>player</b> looks through its own inventory for another weapon it could actually use and
     /// switches to it; failing *that*, it says so — once every
     /// <see cref="OutOfAmmoMessage"/> milliseconds, not once a think — and does nothing this turn.
     ///
-    /// Two things here are the original's and neither is obvious. The **switch is player-only**,
+    /// Two things here are the original's and neither is obvious. The <b>switch is player-only</b>,
     /// gated on the holder's thing type, so an enemy never rummages for a spare. And because
     /// <see cref="Rpg.Weapon.Spend"/> is player-only as well, an enemy never runs out in the first
     /// place — this whole path is the party's, and everybody else walks straight through it.
@@ -1303,7 +1319,7 @@ public sealed partial class Minds
     /// The engine sweeps a sphere around the sender and delivers to every
     /// thing in it that has a mind of its own and is not the sender.
     ///
-    /// **The sphere is gathered through the sector flood**, the one the
+    /// <b>The sphere is gathered through the sector flood</b>, the one the
     /// searches use (<see cref="Nearby"/>): out of the sender's own sector, across a portal only when
     /// the sender stands in front of its plane by less than the range. So a shout carries along
     /// corridors that face the one shouting and not round corners that do not, whatever the straight
@@ -1350,13 +1366,13 @@ public sealed partial class Minds
 
     // The rally is Rally.cs.
 
-    /// <summary>Whether a character is hurt enough to override "I already have a target".</summary>
+    /// <summary>Returns whether a character is hurt enough to override "I already have a target".</summary>
     static bool Hurting(World.Actor me) =>
         me.MaxHealth > 0f && me.Health <= me.MaxHealth * Rules.GameRules.Current.Ai.HurtShare * FightLeashHealth(me.Stance);
 
     /// <summary>
     /// The `verylowhealth` key, which every shipped file leaves at its 0.30 default,
-    /// and the stance scale that goes with it — **1.2 / 1.0 / 0.75**, which is a *third* set of
+    /// and the stance scale that goes with it — <b>1.2 / 1.0 / 0.75</b>, which is a *third* set of
     /// numbers and not either leash's.
     /// </summary>
     public const float HurtShare = 0.30f;
@@ -1380,7 +1396,7 @@ public sealed partial class Minds
 
     /// <summary>
     /// A walker has been stopped by something and could not slide round it. Its
-    /// whole body is one test: **only a character in `party` mode asks**.
+    /// whole body is one test: <b>only a character in `party` mode asks</b>.
     /// Everybody else simply stays stuck, which is faithful and is why a jammed enemy stays jammed.
     /// Asking also resets its own think to *now*, so it re-decides at once rather than waiting out
     /// the party's 800 ms.
@@ -1394,7 +1410,7 @@ public sealed partial class Minds
 
     /// <summary>
     /// Being asked to shift (the event switch's case 7). Four gates, and together they
-    /// say something simple: **only the playable cast shoves the playable cast.**
+    /// say something simple: <b>only the playable cast shoves the playable cast.</b>
     ///
     /// <list type="bullet">
     /// <item>the asker's thing carries <see cref="World.Actor.Flag.Party"/>;</item>
@@ -1405,7 +1421,7 @@ public sealed partial class Minds
     /// way, at either end of it.</item>
     /// </list>
     ///
-    /// All it then does is write down **who asked** and think again on the next tick; the stepping
+    /// All it then does is write down <b>who asked</b> and think again on the next tick; the stepping
     /// itself is the party handler's first job (<see cref="StepAside"/>).
     /// </summary>
     void MakeWay(Mind me, Mind asker)
@@ -1420,7 +1436,7 @@ public sealed partial class Minds
     }
 
     /// <summary>
-    /// Get out of the way: walk <see cref="StepAsideReach"/> units **directly away** from whoever
+    /// Get out of the way: walk <see cref="StepAsideReach"/> units <b>directly away</b> from whoever
     /// asked, flattened to the ground, halving the distance each time the order is refused and
     /// giving up below <see cref="StepAsideFloor"/>. A step that is accepted buys
     /// <see cref="StepAsideWait"/> ms of quiet before the character thinks about anything else.
@@ -1451,17 +1467,17 @@ public sealed partial class Minds
     public const int StepAsideWait = 500;
 
     /// <summary>
-    /// **Event 9, somebody attacked something**. It is not the general "a fight pulls the
+    /// Event 9, somebody attacked something. It is not the general "a fight pulls the
     /// room in" that it looks like from the outside. It has exactly two halves, and which one runs
     /// is decided by the *sender's* AI file:
     ///
     /// <list type="bullet">
-    /// <item>a sender whose <c>searchStyle</c> is **1** — a **guard**, and only two of the game's 136
+    /// <item>a sender whose <c>searchStyle</c> is <b>1</b> — a <b>guard</b>, and only two of the game's 136
     /// AI files are — rallies other guards: a listener that is also `searchStyle 1`, has no target of
     /// its own, and is not stopped by <c>AIMAIN_FLAG_NOGUARDSEARCH</c>, takes the sender's target and
     /// goes to <see cref="AiMode.Enemy"/>;</item>
-    /// <item>any other sender, if its **home** mode is <see cref="AiMode.EnemySearch"/> and its target
-    /// is the player, runs the **listener's party logic** — which is how the
+    /// <item>any other sender, if its <b>home</b> mode is <see cref="AiMode.EnemySearch"/> and its target
+    /// is the player, runs the <b>listener's party logic</b> — which is how the
     /// player's companions pile in when something goes for him. Written — <see cref="Rally"/>.</item>
     /// </list>
     ///
@@ -1513,7 +1529,7 @@ public sealed partial class Minds
     /// Not a target to swing at: it has no mind of its own, or it is friendly, or it is
     /// <c>THING_AF_NEUTRAL</c> or <c>THING_AF_TALKTO</c>, or a friend is feeding on it
     /// (<see cref="FedOnByAFriend"/>), or — for a party member — Mesmerize holds it for a friend
-    /// (<see cref="HeldForAFriend"/>); the last two were read. **The fight drops it**
+    /// (<see cref="HeldForAFriend"/>); the last two were read. <b>The fight drops it</b>
     /// and goes back to the base mode; this page called it a pause until then,
     /// which the original does not do — `SetTarget` is pushed a zero.
     /// </summary>
@@ -1530,11 +1546,11 @@ public sealed partial class Minds
     /// <summary>
     /// How fast a character closes on something it is fighting. The engine builds the move order's
     /// flags from the AI file's own <c>attackFlags</c> — (attackFlags bit 0 chosen between 0x10 and 0x20)
-    /// — so bit 0 set gives **0x10** and bit 0 clear gives **0x20**, and the move order
+    /// — so bit 0 set gives <b>0x10</b> and bit 0 clear gives <b>0x20</b>, and the move order
     /// reads those as run and walk (`0x11` runs, `0x20` walks, neither runs only past
     /// <see cref="Player.RunBeyond"/>).
     ///
-    /// **Every shipped `.nai` sets `attackFlags` to 0x01**, so in the game as it ships an enemy
+    /// <b>Every shipped `.nai` sets `attackFlags` to 0x01</b>, so in the game as it ships an enemy
     /// always *runs* at you. Vitomir reads the flag rather than assuming it, because a mod's AI file
     /// could clear it — and then the same character would walk.
     /// </summary>
@@ -1633,17 +1649,16 @@ public sealed partial class Minds
     public AiChoice LastReach { get; private set; }
 
     /// <summary>
-    /// <summary>
-    /// The hunt an **Attack**-stance party member runs on its own — the thing
+    /// The hunt an <b>Attack</b>-stance party member runs on its own — the thing
     /// that makes a companion pick fights nobody asked it to. It is why an aggressive party
     /// "will absolutely go after the villagers without prompting or provocation".
     ///
-    /// It thinks on a **300 ms** clock rather than the party's usual 800, sweeps for everyone it
-    /// could take against, and aims at the **nearest**. Finding somebody sets the next think to
+    /// It thinks on a <b>300 ms</b> clock rather than the party's usual 800, sweeps for everyone it
+    /// could take against, and aims at the <b>nearest</b>. Finding somebody sets the next think to
     /// *now*, so the combat decision runs on the very next tick rather than a third of a second
     /// later. <c>AIMAIN_FLAG_NOPARTYSEARCH</c> switches it off and costs a full second.
     ///
-    /// **Its reach is the AI file's own `searchDist`, not the 2,500 units the sphere query uses.**
+    /// <b>Its reach is the AI file's own `searchDist`, not the 2,500 units the sphere query uses.</b>
     /// That query is a broad phase; the per-candidate test behind it (the sight test, called with
     /// the range flag set) then rejects anything past the class's range. An earlier note in this tree had
     /// the hunt reaching *further* than an ordinary search, which is backwards — the broad phase is
@@ -1684,19 +1699,19 @@ public sealed partial class Minds
     /// ways that are each worth knowing:
     ///
     /// <list type="bullet">
-    /// <item>the think delay is a plain <c>attackRate</c> with **no jitter**, where an enemy's is
+    /// <item>the think delay is a plain <c>attackRate</c> with <b>no jitter</b>, where an enemy's is
     /// <c>attackRate</c> plus up to a fifth again;</item>
-    /// <item>it opens with a **leash** on how far the fight may take it from the player
+    /// <item>it opens with a <b>leash</b> on how far the fight may take it from the player
     /// (<see cref="BreakLeash"/>);</item>
-    /// <item>it runs the **ammo gate** (<see cref="Loaded"/>), which the enemy version has no trace
+    /// <item>it runs the <b>ammo gate</b> (<see cref="Loaded"/>), which the enemy version has no trace
     /// of — because an enemy never spends ammo in the first place;</item>
-    /// <item>and a ranged attacker that is in range but has **no clear shot** sidesteps instead of
+    /// <item>and a ranged attacker that is in range but has <b>no clear shot</b> sidesteps instead of
     /// firing (<see cref="Sidestep"/>, not the enemy's manoeuvre), rather than firing into whatever
     /// is in the way.</item>
     /// </list>
     ///
     /// It is also gated by <c>AIMAIN_FLAG_NOPARTYCOMBAT</c> rather than the enemy flag, and — unlike
-    /// <see cref="Fight"/> — it does **not** test reach before ordering the attack or drop the target
+    /// <see cref="Fight"/> — it does <b>not</b> test reach before ordering the attack or drop the target
     /// for want of a weapon. The order layer decides both, which is what the engine does here.
     /// </summary>
     bool PartyFight(Mind mind, WorldThing target)
@@ -1771,9 +1786,9 @@ public sealed partial class Minds
     /// whoever is leading a formation — and the allowance is the AI file's <c>breakDist</c> scaled by
     /// the member's stance.
     ///
-    /// **No shipped `.nai` sets `breakDist`**, so in practice everybody uses the engine's default of
-    /// 500 and the three stances come out as **1,250 / 500 / 200** units. That is a third
-    /// stance-scaled quantity with a third set of numbers (2.5 / 1.0 / **0.4**); it is *not* the
+    /// <b>No shipped `.nai` sets `breakDist`</b>, so in practice everybody uses the engine's default of
+    /// 500 and the three stances come out as <b>1,250 / 500 / 200</b> units. That is a third
+    /// stance-scaled quantity with a third set of numbers (2.5 / 1.0 / <b>0.4</b>); it is *not* the
     /// follow leash (2.5 / 1.0 / 0.8) and *not* the health and blood thresholds (1.2 / 1.0 / 0.75),
     /// and merging any two of them would produce a plausible wrong answer.
     /// </summary>
@@ -1789,8 +1804,8 @@ public sealed partial class Minds
     public static float FightLeash(PartyStance stance) => ByStance(Rules.GameRules.Current.Ai.StanceFightLeash, stance);
 
     /// <summary>
-    /// Whether a ranged attack has a clear line: **bodies block it and
-    /// walls do not** — the query is cast for characters only, the shooter excluded, dead or alive
+    /// Returns whether a ranged attack has a clear line: <b>bodies block it and
+    /// walls do not</b> — the query is cast for characters only, the shooter excluded, dead or alive
     /// (<see cref="Rpg.ClearShot"/>). So a companion standing in the way makes the
     /// shooter sidestep rather than shoot a friend in the back, and a pillar does not. Earlier, this
     /// asked <see cref="Rpg.Sight.Sees"/>, which is the other way round.
@@ -1801,11 +1816,11 @@ public sealed partial class Minds
     /// Walking after the leader. Returns false when the member did not need
     /// to move, or could not find anywhere to stand.
     ///
-    /// **The slot is chosen by a query of its own** (the free-spot query,
+    /// <b>The slot is chosen by a query of its own</b> (the free-spot query,
     /// <see cref="World.FreeSpot.Fits"/>): six slots at most, from the member's own round the fan
     /// (it gives up after the sixth); the first where the member's body touches nothing but
-    /// itself is ordered (flags 0) and the follow answers **"followed" whatever the move
-    /// order says** — refused by somebody standing there (its own free-spot test), busy, or
+    /// itself is ordered (flags 0) and the follow answers <b>"followed" whatever the move
+    /// order says</b> — refused by somebody standing there (its own free-spot test), busy, or
     /// no route. A slot with no ground under it sends the member at the leader himself instead
     /// (flags 0), and answers "followed" too — though with the leader standing on that point
     /// the move order's test refuses it every time. Earlier, Vitomir asked the move order to choose,
@@ -1815,7 +1830,7 @@ public sealed partial class Minds
     {
         // The stance's scale and the member's own slot are a companion's only: a player-type party
         // member after a player-type leader. Anybody else — a pet, a summoned
-        // thing, a mesmerised follower — keeps 1.0 and the first slot (Vitomir gave a pet the
+        // thing, a mesmerized follower — keeps 1.0 and the first slot (Vitomir gave a pet the
         // slot after the companions and its stance's scale).
         bool companion = mind.Thing.Actor!.IsPlayerThing && mind.Thing.Actor.Has(World.Actor.Flag.Party)
                          && leader.Actor?.IsPlayerThing == true;
@@ -1833,7 +1848,7 @@ public sealed partial class Minds
         if (away.LengthSquared() < 1e-6f) away = new Vector3(1f, 0f, 0f);
         away = Vector3.Normalize(away);
 
-        // Never past the fan's end (ours): 1.1's roster is four long, so its slot never is either.
+        // Never past the fan's end (Vitomir's own): 1.1's roster is four long, so its slot never is either.
         int slot = companion ? PartyOrdinal(mind) % Rules.GameRules.Current.Ai.FormationAngle.Length : 0;
         for (int tries = 0; tries < Rules.GameRules.Current.Ai.FormationAngle.Length; tries++, slot = (slot + 1) % Rules.GameRules.Current.Ai.FormationAngle.Length)
         {
@@ -1866,7 +1881,7 @@ public sealed partial class Minds
     }
 
     /// <summary>
-    /// **A member's slot in the formation** (the loop over the party's members): its place in the
+    /// A member's slot in the formation (the loop over the party's members): its place in the
     /// party roster, one less when the selected member came before it, and 0 when it is not in the
     /// roster at all. The roster is the party now in the place (<see cref="Location.PartyMembers"/>).
     /// Earlier, Vitomir counted over every mind the place had ever held, and a place kept loaded keeps
@@ -1894,7 +1909,7 @@ public sealed partial class Minds
         leader.Mind?.Walker.Node ?? walk?.Find(leader.Position, World.WalkMap.Reach) ?? -1;
 
     /// <summary>
-    /// Reposition around the target (the enemy mode's tail). The direction is the **three-dimensional** one
+    /// Reposition around the target (the enemy mode's tail). The direction is the <b>three-dimensional</b> one
     /// to the target (kept in the mind), turned about the vertical — so the
     /// spot climbs or drops as the line to the target does — and the ground under the spot is found
     /// the engine's way (<see cref="World.WalkMap.Beneath"/>). Once the spot was

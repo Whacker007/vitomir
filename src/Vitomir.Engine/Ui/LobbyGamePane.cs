@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 // The lobby's game pane — `mpChatGameStatus`, the lower right of `mpChat` (given
-// it by the lobby's modes) — as 1.1 draws it, and (ours) the game's players in the room's players' box. It is cleared
+// it by the lobby's modes) — as 1.1 draws it, and (Vitomir's own) the game's players in the room's players' box. It is cleared
 // and drawn afresh each time: in a game, whether the game is forming or under way and what it is; in the join screen, what the games list's
 // chosen row is (the list's select hook, outside a game, makes the row's
 // game the chosen one, and redraws). 1.1 redraws it on every change it
@@ -17,15 +17,15 @@ public static class LobbyGamePane
 {
     /// <summary>
     /// In a game's room: `UI_NET_FORMING` while the game is forming (stage 1, from the session's making until the place is
-    /// loaded in a started game, which sets 2), else `UI_NET_INPROGRESS` — 1.1's first line — and then (ours) what the game is,
+    /// loaded in a started game, which sets 2), else `UI_NET_INPROGRESS` — 1.1's first line — and then (Vitomir's own) what the game is,
     /// as the join screen describes a chosen game (<see cref="Chosen"/>): its name, chronicle and options, which the host's Game
-    /// Setup may change. 1.1's pane lists the players here; ours lists them in the room's players' box (<see cref="Players"/>).
+    /// Setup may change. 1.1's pane lists the players here; Vitomir's lists them in the room's players' box (<see cref="Players"/>).
     /// </summary>
     public static List<string> InGame(bool forming, GameInfo? game, Func<string, string> text) =>
         [text(forming ? "UI_NET_FORMING" : "UI_NET_INPROGRESS"), .. Chosen(game, text)];
 
     /// <summary>
-    /// The game's players (ours, in the room's players' box): `UI_NET_PLAYERSINGAME`, then every slot in use of the eight as
+    /// The game's players (Vitomir's own, in the room's players' box): `UI_NET_PLAYERSINGAME`, then every slot in use of the eight as
     /// 1.1's game pane writes one, `"%s %d : %s"` — `UI_NET_PLAYER`, the slot counted from 1, the name — the name being the
     /// character's, or <see cref="MpSetup.Choosing"/> while its player has none, and <see cref="MpSetup.NoChronicle"/> after a
     /// player whose install lacks the game's chronicle.
@@ -76,7 +76,7 @@ public static class LobbyGamePane
 
     /// <summary>
     /// A games-list row chosen: a row from 0 to the count makes that game the chosen one, any
-    /// other none. (1.1 lets the row equal to the count through — `param_2 &lt;= count` — and so takes
+    /// other none. (1.1 lets the row equal to the count through, and so takes
     /// the empty place after the last game, which is no game; the same here.)
     /// </summary>
     public static FoundGame? Choose(IReadOnlyList<FoundGame> games, int row) =>

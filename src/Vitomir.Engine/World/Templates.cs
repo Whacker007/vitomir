@@ -12,6 +12,9 @@ public static class Tags
                       RenderFlags = 8, MotionSet = 9, ModelFlags = 10, Script = 11, Type = 16,
                       DescriptionId = 82, ModelScale = 235;
 
+    /// <summary>A template's class (tag 5): what 1.1's Storyteller object pane sorts its templates into Items, Actors and Props by.</summary>
+    public const uint Class = 5;
+
     /// <summary>
     /// `FOLEY` (tag 6), the thing's `.nag`, and `SOUNDTYPE` (tag 110), what a blow on it sounds like.
     /// </summary>
@@ -35,10 +38,10 @@ public static class Tags
     /// <summary>
     /// The five physics tags, and the guard that decides whether any of them means anything.
     /// `gameThing`'s physics setter tests the move type *first* and
-    /// answers 0 to every one of these unless the thing is already <see cref="WorldThing.MovePhysics"/>
+    /// returns 0 to every one of these unless the thing is already <see cref="WorldThing.MovePhysics"/>
     /// — so a template that gives a gravity or an elasticity to anything else has it silently
-    /// dropped. The shipped data lives inside that rule: **no item, weapon or armour template in the
-    /// game sets `MOVETYPE` or any `PHYSICS_*` tag at all**, which is why a dropped sword does not
+    /// dropped. The shipped data lives inside that rule: <b>no item, weapon or armor template in the
+    /// game sets `MOVETYPE` or any `PHYSICS_*` tag at all</b>, which is why a dropped sword does not
     /// fall.
     ///
     /// They go to five consecutive fields in that order, which is
@@ -55,7 +58,7 @@ public static class Tags
                       PhysicsElasticity = 232, PhysicsGravity = 243;
 
     /// <summary>
-    /// `TIMER` — how long the thing lives, in milliseconds. The applier turns it into an **absolute**
+    /// `TIMER` — how long the thing lives, in milliseconds. The applier turns it into an <b>absolute</b>
     /// stamp on the spot (the tag setter's case 0x53: `expiry = value + now`), and that is the same field
     /// the corpse expiry writes, so the clock starts when the thing is *made* rather than when
     /// anything happens to it. A value of 0 is explicitly no timer.
@@ -65,7 +68,7 @@ public static class Tags
     /// <summary>
     /// The projectile tags. The applier is gated on thing type 4 exactly as the physics
     /// setter is gated on `MOVETYPE 3`, so a template that gives a `PROJECT_*` to anything else has
-    /// it dropped. `EXPLOSION` (128) is a **template name**, resolved when the thing detonates
+    /// it dropped. `EXPLOSION` (128) is a <b>template name</b>, resolved when the thing detonates
     /// rather than at load, and 114 of the 155 projectile templates leave it unset — a projectile
     /// with no explosion is an ordinary thing, and every gib chunk is one.
     /// </summary>
@@ -87,10 +90,10 @@ public static class Tags
 
     /// <summary>
     /// The item tags Vitomir reads. The names are the engine's own, from its tag table;
-    /// which offset each one writes is **not** confirmed from the applier, so what justifies these
+    /// which offset each one writes is <b>not</b> confirmed from the applier, so what justifies these
     /// three is the shipped data agreeing with the reload's use of them — every `WEAPON_AMMOTYPE` in
     /// the game resolves to an <see cref="ItemId"/>, and an ammo item's <see cref="ItemAmount"/>
-    /// matches the magazine it fills. `item_flags` (tag 21) is deliberately **not** here: the field
+    /// matches the magazine it fills. `item_flags` (tag 21) is deliberately <b>not</b> here: the field
     /// the reload tests is runtime state the inventory writes, not a template value.
     /// </summary>
     public const uint ItemType = 20, ItemAmount = 22, ItemId = 24;
@@ -112,14 +115,14 @@ public static class Tags
     public const uint ItemIconSize = 17, ItemIconType = 18, ItemIcon = 19;
 
     /// <summary>
-    /// <c>ITEM_TAG</c> (tag 25, `ENUM_ITEM_TAG`): the motion-set tag a **utility** item is carried
+    /// <c>ITEM_TAG</c> (tag 25, `ENUM_ITEM_TAG`): the motion-set tag a <b>utility</b> item is carried
     /// on — `LFINGERS` (30) for every shipped one. The utility's wear reads it and bounds
     /// it below 0x2c, the size of the enum.
     /// </summary>
     public const uint ItemTag = 25;
 
     /// <summary>
-    /// `ITEM_TEXT` — the `.ntx` entry a **BOOK** opens, and `DESCRIPTIONID` — the `.nls` key for
+    /// `ITEM_TEXT` — the `.ntx` entry a <b>BOOK</b> opens, and `DESCRIPTIONID` — the `.nls` key for
     /// its title. The two agree on every shipped document: `CuthbertLetter` names an entry in
     /// `prague.ntx` whose own `&lt;TITLE&gt;` is what `CUTHBERTLETTER` says in `game.nls`.
     /// </summary>
@@ -138,8 +141,8 @@ public static class Tags
     /// <summary>
     /// The ten effect slots. Each is four consecutive tags — name, level, value, time — so slot
     /// <c>n</c> starts at <c>EffectName0 + n * 4</c>. An item names an effect from
-    /// <c>misc/effects.ned</c> and then either sets a **level**, which indexes that effect's row of
-    /// six values, or a **value**, which overrides it outright. The shipped data uses both: the
+    /// <c>misc/effects.ned</c> and then either sets a <b>level</b>, which indexes that effect's row of
+    /// six values, or a <b>value</b>, which overrides it outright. The shipped data uses both: the
     /// buckler sets level 0, the rags set value 5.
     /// </summary>
     public const uint EffectName0 = 166, EffectStride = 4, EffectSlots = 10;
@@ -148,7 +151,7 @@ public static class Tags
     /// The ten restrictions, two consecutive tags each — type then value — so restriction
     /// <c>n</c> starts at <c>RestrictionType0 + n * 2</c>. The type is
     /// <see cref="Rpg.RestrictionType"/>. Of the forty-nine shipped wearables that carry effects,
-    /// fifteen gate on a creature type and **none** on a stat, so the stat half of the enum is
+    /// fifteen gate on a creature type and <b>none</b> on a stat, so the stat half of the enum is
     /// authored capability the original never exercises — implemented anyway, because a mod can.
     /// </summary>
     public const uint RestrictionType0 = 206, RestrictionStride = 2, RestrictionSlots = 10;
@@ -173,8 +176,8 @@ public static class Tags
     public const uint SkeletonId = 118;
 
     /// <summary>
-    /// `ARMOR_MODEL` (tag 79). What a shield or a suit of armour is called when it is on the
-    /// character: a shield becomes `ARMOR_MODEL_SKELETONID` in the off hand and armour
+    /// `ARMOR_MODEL` (tag 79). What a shield or a suit of armor is called when it is on the
+    /// character: a shield becomes `ARMOR_MODEL_SKELETONID` in the off hand and armor
     /// replaces the character's own model with `character_ARMOR_MODEL`. Eleven distinct
     /// values ship — `chain`, `plate`, `leather`, `upgrade`, and the shields. The tag applier
     /// sets this alongside `ARMOR_TYPE` (tag 80), which nothing ever
@@ -219,14 +222,14 @@ public enum ThingType : uint
 
 /// <summary>
 /// The body a thing presents to collision (tag 12, THING_COLLIDE_*). Which one it is decides the
-/// test, and each shape stands on the thing's own position: a sphere is centred there, a cylinder
+/// test, and each shape stands on the thing's own position: a sphere is centered there, a cylinder
 /// and a box rise from it.
 /// </summary>
 public enum CollideShape : uint
 {
     /// <summary>Nothing collides with it. This is what a thing with no <c>collide</c> tag gets.</summary>
     None = 0,
-    /// <summary>A sphere centred on the thing, of its RADIUS.</summary>
+    /// <summary>A sphere centered on the thing, of its RADIUS.</summary>
     Sphere = 1,
     /// <summary>A cylinder of its RADIUS standing on it, HEIGHT tall.</summary>
     Cylinder = 2,
@@ -237,7 +240,7 @@ public enum CollideShape : uint
 /// <summary>
 /// The template table. Like the engine, it loads global.not, darkAges.not, modernDay.not and
 /// multiplayer.not, then every "_"-prefixed .not in misc/templates, into one namespace.
-/// **The first loaded wins:** each file's templates go into one
+/// <b>The first loaded wins:</b> each file's templates go into one
 /// hash table whose insert refuses a name it already holds, so of the two
 /// names the four files share, global.not's copy is the one found. A scene
 /// may name files of its own: a file already loaded is simply found again,

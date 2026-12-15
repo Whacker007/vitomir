@@ -8,7 +8,7 @@ namespace Vitomir.Render.Tests;
 
 /// <summary>
 /// The camera's fade and flash, actually drawn: the fade multiplies what is on screen by
-/// <c>level / 255</c> (the <c>subblend</c> of `fade.nam`), and the flash adds its colour scaled by
+/// <c>level / 255</c> (the <c>subblend</c> of `fade.nam`), and the flash adds its color scaled by
 /// <c>intensity / 255</c> (the <c>addblend</c> of `whiteFlash.nam`). The pass reads the frame's snapshot
 /// (<see cref="ClassicScreen"/>), filled from the engine's effects as the producer fills it.
 /// </summary>

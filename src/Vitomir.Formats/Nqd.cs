@@ -21,7 +21,7 @@ namespace Vitomir.Formats;
 /// <param name="Short">The string key for its name.</param>
 /// <param name="Long">The string key for its description.</param>
 /// <param name="Icon">
-/// The icon the line names — **which the engine never loads**: the item's texture is made from the
+/// The icon the line names — <b>which the engine never loads</b>: the item's texture is made from the
 /// quest's own icon name, so this field is parsed and dropped.
 /// </param>
 /// <param name="Xp">What completing it is worth, to every living member of the party.</param>
@@ -29,7 +29,7 @@ public sealed record NqdItem(int Steps, int Flags, string Short, string Long, st
 
 /// <summary>A quest file, as its lines said it.</summary>
 /// <param name="Found">
-/// Whether a `quest` line was read at all. The loader does **not** fail without one (it succeeds
+/// Whether a `quest` line was read at all. The loader does <b>not</b> fail without one (it succeeds
 /// once the file has opened): the quest goes in the log nameless and blank.
 /// </param>
 /// <param name="ItemCount">How many items the `quest` line asked for: the size of the item array.</param>
@@ -68,7 +68,7 @@ public static class Nqd
     /// <summary>Reads a whole file the way the game does.</summary>
     /// <param name="iconLoads">
     /// Whether an icon texture loads. The loader counts a `qitem` as read only once the texture it
-    /// makes for it has loaded — and that texture is the **quest's** icon — so with the
+    /// makes for it has loaded — and that texture is the <b>quest's</b> icon — so with the
     /// quest's icon missing every `qitem` lands in the first slot, each overwriting the last.
     /// Null is "everything loads".
     /// </param>
@@ -79,7 +79,7 @@ public static class Nqd
         string shortKey = "", longKey = "", icon = "";
         uint xp = 0;
         NqdItem[] items = [];
-        int read = 0;                                                     // `local_4a8`: never reset
+        int read = 0;                                                     // never reset
         foreach (var (word, a, b, s, l, i, x) in Lines(data))
         {
             if (word == "quest")

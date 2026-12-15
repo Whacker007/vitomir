@@ -8,7 +8,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A party back in a place still loaded** (a crash seen in play). A journey rebuilds each
+/// A party back in a place still loaded (a crash seen in play). A journey rebuilds each
 /// companion from its template, and a place kept loaded keeps the minds of the ones who left it: out
 /// of the world, but still in the place's list and still marked as the party's. Vitomir counted a
 /// member's slot in the formation (the follow's party slot) over that list, so every return to the Old
@@ -26,7 +26,7 @@ public class ReturnedPartyTests
     }
 
     /// <summary>
-    /// **A fallen companion carried through a door still lies there** (seen in play: a chapter skip with two in torpor stood
+    /// A fallen companion carried through a door still lies there (seen in play: a chapter skip with two in torpor stood
     /// them up, out of reach). 1.1's thing crosses with its model and the pose it holds; Vitomir builds the body again, and
     /// now plays the held pose again from its end, as a load does.
     /// </summary>
@@ -125,7 +125,7 @@ public class ReturnedPartyTests
     }
 
     /// <summary>
-    /// **The leader steered again in a place still loaded** ("Christof would
+    /// The leader steered again in a place still loaded ("Christof would
     /// move forward but have the standing still animation"). Leave the Old Town steering Wilhem, take
     /// Christof back in the Jewish Quarter, and come home: the Old Town's minds still named the Wilhem
     /// who left it, out of the world, and took the Christof the keys were driving for his follower, so

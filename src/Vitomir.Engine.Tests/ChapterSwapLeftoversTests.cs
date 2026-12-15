@@ -8,7 +8,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **What the first chapter swap left undone** (`World/ChapterSwap.cs`, `Render/SkySwap.cs`). The end
+/// What the first chapter swap left undone (`World/ChapterSwap.cs`, `Render/SkySwap.cs`). The end
 /// of the frame swaps a flagged location on the flag alone, so a chapter changed
 /// away and back in one frame is loaded afresh; a new chapter whose file is there but will not load
 /// leaves the place with none and its scene named `__INVALID__`; a chapter character the

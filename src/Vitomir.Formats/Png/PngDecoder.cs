@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Copied from src/Vitomir.Platform.Render/Modern/PngDecoder.cs at 388106d (which stays where it is), made
-// public and made fast for the large maps (the models repository's bodies are three 4096² maps each).
+// The one PNG decoder: the formats', public and fast for the large maps (the models repository's bodies are three
+// 4096² maps each). The renderer, its overlays and its glTF reader decode with it too.
 using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Numerics;
@@ -11,7 +11,7 @@ using System.Runtime.InteropServices;
 namespace Vitomir.Formats.Png;
 
 /// <summary>
-/// A general PNG reader: every colour type (grey, RGB, palette, grey with alpha, RGBA), every bit depth (1, 2, 4,
+/// A general PNG reader: every color type (gray, RGB, palette, gray with alpha, RGBA), every bit depth (1, 2, 4,
 /// 8 and 16, the last cut to its high byte), the palette's transparency chunk, all five row filters and Adam7
 /// interlacing. It answers 8-bit RGBA, top row first. The IDAT chunks are inflated as one stream and read a row at a
 /// time; each row is unfiltered in place against the one above (Sub, Average and Paeth with the left pixel in locals, Up a
@@ -20,12 +20,12 @@ namespace Vitomir.Formats.Png;
 /// </summary>
 public static class PngDecoder
 {
-    /// <summary>Whether <paramref name="bytes"/> start with the PNG signature.</summary>
+    /// <summary>Returns whether <paramref name="bytes"/> start with the PNG signature.</summary>
     public static bool IsPng(ReadOnlySpan<byte> bytes) =>
         bytes.Length >= 8 && bytes[0] == 0x89 && bytes[1] == (byte)'P' && bytes[2] == (byte)'N' && bytes[3] == (byte)'G'
         && bytes[4] == 0x0D && bytes[5] == 0x0A && bytes[6] == 0x1A && bytes[7] == 0x0A;
 
-    /// <summary>The size, bit depth and colour type in the header, without decoding; false when it is not a PNG.</summary>
+    /// <summary>The size, bit depth and color type in the header, without decoding; false when it is not a PNG.</summary>
     public static bool TryReadHeader(ReadOnlySpan<byte> bytes, out int width, out int height, out int bitDepth, out int colourType)
     {
         width = height = bitDepth = colourType = 0;
@@ -288,7 +288,7 @@ public static class PngDecoder
 
     /// <summary>
     /// One unfiltered row (<paramref name="buffer"/> from its second byte, four spare bytes after it) into the picture's row
-    /// <paramref name="py"/> at x0 + x·dx: 8-bit RGB, RGBA, grey and grey-alpha without <c>tRNS</c> a word a pixel, the rest
+    /// <paramref name="py"/> at x0 + x·dx: 8-bit RGB, RGBA, gray and gray-alpha without <c>tRNS</c> a word a pixel, the rest
     /// a sample at a time.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]   // a cold load decodes once: no slow first tier

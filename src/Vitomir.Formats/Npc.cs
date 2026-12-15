@@ -40,7 +40,7 @@ public readonly record struct NpcStat(float Min, float Max, float Current, bool 
 
 /// <summary>
 /// A discipline the character begins with. <paramref name="Quick"/> is the power slot it sits in,
-/// **0 to 5**, or −1 for one that is known but not slotted — which is where the status bar's six
+/// <b>0 to 5</b>, or −1 for one that is known but not slotted — which is where the status bar's six
 /// discipline slots get their contents, and is a third independent source for there being six.
 /// </summary>
 public readonly record struct NpcDiscipline(string Name, int Level, int Quick);
@@ -72,12 +72,12 @@ public sealed class NpcFile
     public int Cash { get; private set; }
 
     /// <summary>
-    /// The **lifetime** figure, which is what the rank ladder walks. Seventeen of
+    /// The <b>lifetime</b> figure, which is what the rank ladder walks. Seventeen of
     /// the eighteen files name it.
     /// </summary>
     public int TotalExperience { get; private set; }
     /// <summary>
-    /// The **spendable** pool — the character pane draws it in the box called
+    /// The <b>spendable</b> pool — the character pane draws it in the box called
     /// `charEarnedExp`, whose name reads like the opposite of what it holds. Nine files name it,
     /// and in every one of those it equals <see cref="TotalExperience"/>, which is what an unspent
     /// pool looks like before anything has been spent.
@@ -200,8 +200,8 @@ public sealed class NpcFile
     public const string Folder = "misc/";
 
     /// <summary>
-    /// The file a template's `ACTOR_RPGSTATS` names. **Half the templates write the extension and
-    /// half do not** — `darkAges.not`'s `Christof` says `Christof`, `Multiplayer.not`'s
+    /// The file a template's `ACTOR_RPGSTATS` names. <b>Half the templates write the extension and
+    /// half do not</b> — `darkAges.not`'s `Christof` says `Christof`, `Multiplayer.not`'s
     /// `MP_Christof_DA` says `MP_Christof.NPC`, and `MP_Serena` and `MP_Kazi` disagree with each
     /// other about the same file. So the tag is a *name*, and an extension already on it is not a
     /// second one to add.

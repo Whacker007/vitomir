@@ -5,11 +5,12 @@ using System.Numerics;
 using Vitomir.Engine.Net;
 using Vitomir.Engine.Rpg;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The cancel's stop from a player's machine** (the cancel's tail; the
+/// The cancel's stop from a player's machine (the cancel's tail; the
 /// orders). On a player's machine a cancel that found its character doing something, not asked by a feed's
 /// release, of the character the machine steers, sends the host order 0, which the host carries
 /// out as a cancel and a stop of the walk. The character is doing something there because the host's

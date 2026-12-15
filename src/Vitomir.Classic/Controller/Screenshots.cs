@@ -6,12 +6,12 @@ using Vitomir.Engine.Diagnostics;
 namespace Vitomir;
 
 /// <summary>
-/// 1.1's F12 writes **`SHOT%04d.BMP`** — the first number from a counter that
+/// 1.1's F12 writes <b>`SHOT%04d.BMP`</b> — the first number from a counter that
 /// lives for the whole process and gives up at 10,000 — as an uncompressed Windows bitmap at the
 /// screen's own depth (16 or 32 bits; 1.1 allows no other) and the screen's size,
-/// 2,834 pixels a metre, into the folder the game runs in. Vitomir writes the same name and the same
+/// 2,834 pixels a meter, into the folder the game runs in. Vitomir writes the same name and the same
 /// kind of file, 32 bits, but into <c>%LOCALAPPDATA%\Vitomir\Screenshots</c>: it never writes into
-/// the game's own folder (ours).
+/// the game's own folder (Vitomir's own).
 /// </summary>
 static class Screenshots
 {
@@ -32,7 +32,7 @@ static class Screenshots
     }
 
     /// <summary>
-    /// The pixels a render handed back, as RGBA (ours). A window's frames are drawn in the swapchain's
+    /// The pixels a render handed back, as RGBA (Vitomir's own). A window's frames are drawn in the swapchain's
     /// format, which is B8G8R8A8 on every driver Vitomir runs on, and a download of one is in that
     /// order — so an in-game shot and <c>--shot</c> came out with red and blue exchanged (a torch's
     /// flame blue) until then. A headless run draws R8G8B8A8 and is handed back as it is.
@@ -61,7 +61,7 @@ static class Screenshots
             }
     }
 
-    /// <summary>A shot of <paramref name="rgba"/> into the next free name; answers the path, or null.</summary>
+    /// <summary>A shot of <paramref name="rgba"/> into the next free name; returns the path, or null.</summary>
     public static string? Take(int width, int height, byte[] rgba)
     {
         try

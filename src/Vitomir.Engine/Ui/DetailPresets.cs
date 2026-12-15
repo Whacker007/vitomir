@@ -100,7 +100,7 @@ public static class DetailPresets
     ];
 
     /// <summary>
-    /// **What Vitomir renders with, always** — every one of the twenty fields at its top (by design:
+    /// What Vitomir renders with, always — every one of the twenty fields at its top (by design:
     /// the graphics settings are presentation, not rules, and
     /// "maxed out" is the faithful look; the Display screen's detail level, the Advanced screen's
     /// boxes and bars, <c>masquerade.ini</c>'s <c>[render]</c>/<c>[renderCustom]</c> and our
@@ -167,9 +167,9 @@ public static class DetailPresets
     }
 
     /// <summary>
-    /// What the Advanced screen shows of a preset — its show hook and both detail arrows, **the show hook**,
+    /// Returns what the Advanced screen shows of a preset — its show hook and both detail arrows, <b>the show hook</b>,
     /// box by box and bar by bar (the element each call is made on is the one the set-up cached it
-    /// in). Most boxes are a <c>detailFlags</c> bit **inverted**: a set bit turns a feature off.
+    /// in). Most boxes are a <c>detailFlags</c> bit <b>inverted</b>: a set bit turns a feature off.
     /// </summary>
     public static Dictionary<string, int> Controls(DetailPreset p)
     {

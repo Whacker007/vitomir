@@ -5,7 +5,7 @@ using System.Globalization;
 namespace Vitomir;
 
 /// <summary>
-/// **Ours, a harness.** <c>--frame-dump &lt;folder&gt; [--frame-dump-fps n]</c>: every frame at <c>n</c> a second (30
+/// Vitomir's own, a harness. <c>--frame-dump &lt;folder&gt; [--frame-dump-fps n]</c>: every frame at <c>n</c> a second (30
 /// unless given) of the game's clock is drawn and written as <c>frame00000.png</c> onwards, for a film to be made of them
 /// (<c>ffmpeg -framerate 30 -i frame%05d.png walk.mp4</c>). The world steps at its own rate in between. A headless walk
 /// (<c>--walk-to</c>, <c>--click</c>, <c>--walk</c>) dumps its frames; so does a windowed run, a replay of a tape above all
@@ -55,12 +55,12 @@ sealed class FrameDump
     {
         if (!Due(seconds)) return false;
         aim();
-        Png.Write(Path.Combine(folder, $"frame{written++:00000}.png"), width, height, draw());
+        Vitomir.Formats.Png.PngFile.Write(Path.Combine(folder, $"frame{written++:00000}.png"), width, height, draw());
         return true;
     }
 
     /// <summary>
-    /// Whether a frame falls due as the clock moves on by <paramref name="seconds"/>: the first at once, then one every
+    /// Returns whether a frame falls due as the clock moves on by <paramref name="seconds"/>: the first at once, then one every
     /// <c>1/n</c> of a second, so a run stepped at 144 frames a second dumps 60 of them a second at <c>n</c> = 60, and one
     /// stepped at 30 dumps each of its frames once (a film's frame is never written twice to make up the rate).
     /// </summary>
@@ -74,7 +74,7 @@ sealed class FrameDump
 
     /// <summary>A picture already drawn written as the next frame (a window's dump, read back from the screen's own frame).</summary>
     public void Write(byte[] rgba, int width, int height) =>
-        Png.Write(Path.Combine(folder, $"frame{written++:00000}.png"), width, height, rgba);
+        Vitomir.Formats.Png.PngFile.Write(Path.Combine(folder, $"frame{written++:00000}.png"), width, height, rgba);
 
     /// <summary>The frames a second asked for.</summary>
     public float Fps => 1f / every;

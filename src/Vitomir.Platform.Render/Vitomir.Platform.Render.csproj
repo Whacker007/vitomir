@@ -2,8 +2,8 @@
   <!-- The platform's renderer, and the only platform project
        that knows SDL exists. It draws what the program hands it — a level package loaded once, then each
        frame's FrameView (the view, the characters posed, the reticle) — and decides nothing about the
-       world. Taken from the earlier build's modern renderer (src/Vitomir.Render/Modern), each file marked with where it
-       came from; it references nothing of the old engine.
+       world. Taken from the earlier build's modern renderer, each file marked with where it came from; it references nothing
+       of the old engine. The one copy of the modern look since 2.0: the developer's tools draw with it too.
 
        Shaders are HLSL, compiled at build time by DXC to SPIR-V (Vulkan) and DXIL (Direct3D 12) and
        embedded in this assembly, as the old renderer's are. On Windows DXC comes from the
@@ -23,6 +23,14 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Vitomir.Platform.Render.Tests" />
+    <!-- The developer's tools draw with this renderer's modern look (one copy, 2.0): vitomir-tools, its cell-level passes
+         (Vitomir.Render) and their tests. No module reaches it: the boundary tests keep modules on the API. -->
+    <InternalsVisibleTo Include="vitomir-tools" />
+    <InternalsVisibleTo Include="Vitomir.Render" />
+    <InternalsVisibleTo Include="Vitomir.Render.Tests" />
+    <!-- The renderer's people drawn with the enhanced game's people (its character batch, its skinning on helper threads, the first
+         person's mesh): those tests are the enhanced game's repository's since 2.0 (Q392), where its people are. -->
+    <InternalsVisibleTo Include="Vitomir.Enhanced.Render.Tests" />
   </ItemGroup>
   <!-- Our lettering (made by tools/ui/font), copied from src/Vitomir.Engine/Fonts at b4185ef:
        the book face for the status line and the banner; the uncial and the capitals' atlases for the interface,
@@ -40,7 +48,9 @@
   <ItemGroup>
     <HlslShader Include="Shaders\*.hlsl" />
     <HlslInclude Include="Shaders\*.hlsli" />
-    <None Include="@(HlslShader);@(HlslInclude)" />
+    <!-- Compute shaders (ours, 2.0): each Shaders/Compute/*.hlsl provides CSMain. -->
+    <HlslCompute Include="Shaders\Compute\*.hlsl" />
+    <None Include="@(HlslShader);@(HlslInclude);@(HlslCompute)" />
   </ItemGroup>
   <PropertyGroup>
     <DxcExe Condition="'$(DxcExe)' == '' and '$(OS)' == 'Windows_NT'">$(PkgMicrosoft_Direct3D_DXC)\build\native\bin\x64\dxc.exe</DxcExe>
@@ -65,7 +75,13 @@
     <Exec Command="&quot;$(DxcExe)&quot; -nologo -Wno-ignored-attributes -T vs_6_0 -E VSMain -Fo &quot;$(ShaderOutDir)%(HlslShader.Filename).vert.dxil&quot; &quot;%(HlslShader.FullPath)&quot;" />
     <Exec Command="&quot;$(DxcExe)&quot; -nologo -Wno-ignored-attributes -T ps_6_0 -E PSMain -Fo &quot;$(ShaderOutDir)%(HlslShader.Filename).frag.dxil&quot; &quot;%(HlslShader.FullPath)&quot;" />
   </Target>
-  <Target Name="EmbedShaders" AfterTargets="CompileHlsl" BeforeTargets="BeforeBuild">
+  <Target Name="CompileHlslCompute" BeforeTargets="BeforeBuild" AfterTargets="ProbeDxc" Condition="'$(SkipShaderCompile)' != 'true' and '@(HlslCompute)' != ''" Inputs="@(HlslCompute);@(HlslInclude)"
+          Outputs="@(HlslCompute->'$(ShaderOutDir)%(Filename).comp.spv');@(HlslCompute->'$(ShaderOutDir)%(Filename).comp.dxil')">
+    <MakeDir Directories="$(ShaderOutDir)" />
+    <Exec Command="&quot;$(DxcExe)&quot; -nologo -T cs_6_0 -E CSMain -spirv -fspv-target-env=vulkan1.0 -Fo &quot;$(ShaderOutDir)%(HlslCompute.Filename).comp.spv&quot; &quot;%(HlslCompute.FullPath)&quot;" />
+    <Exec Command="&quot;$(DxcExe)&quot; -nologo -Wno-ignored-attributes -T cs_6_0 -E CSMain -Fo &quot;$(ShaderOutDir)%(HlslCompute.Filename).comp.dxil&quot; &quot;%(HlslCompute.FullPath)&quot;" />
+  </Target>
+  <Target Name="EmbedShaders" AfterTargets="CompileHlsl;CompileHlslCompute" BeforeTargets="BeforeBuild">
     <ItemGroup>
       <_CompiledShader Include="$(ShaderOutDir)*.spv;$(ShaderOutDir)*.dxil" />
       <EmbeddedResource Include="@(_CompiledShader)" LogicalName="Shaders/%(_CompiledShader.Filename)%(_CompiledShader.Extension)" />

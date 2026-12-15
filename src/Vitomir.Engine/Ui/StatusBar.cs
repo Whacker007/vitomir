@@ -45,7 +45,7 @@ public sealed class UiControl(NuiElement element)
     /// <summary>A button's state while the mouse is held on it, which puts its `depressed` art up.</summary>
     public bool Pressed { get; set; }
 
-    /// <summary>Drawn greyed: up, but with nothing to do (ours; the multiplayer bar's Storyteller button in a game made without
+    /// <summary>Drawn grayed: up, but with nothing to do (Vitomir's own; the multiplayer bar's Storyteller button in a game made without
     /// Storyteller moderation). Its click still says why.</summary>
     public bool Greyed { get; set; }
 
@@ -60,7 +60,7 @@ public sealed class UiControl(NuiElement element)
 
     /// <summary>
     /// Whether the control has a bitmap of its own, which is what a blink and a draw
-    /// both test. A `bitmap` (or the art its state picks) gives it one; so does **flag 0x2**, with
+    /// both test. A `bitmap` (or the art its state picks) gives it one; so does <b>flag 0x2</b>, with
     /// no file at all: the base setup copies the parent's artwork under the control into
     /// a texture of its own, and a checkbox keeps that copy as its unchecked
     /// look. Every button on the status bar carries flag 0x2.
@@ -186,57 +186,57 @@ public sealed class StatusBar
     /// One cell of any grid in the game, in the UI's 640x480 space. Every `icongrid` and `weargrid`
     /// in every shipped pane agrees on it: the backpack is `size=270,128 gridsize=10,4`, the body
     /// slot `54,96` over `2,3`, the neck `27,32` over `1,1`, and the status bar's quick-use strip
-    /// `135,32` over `5,1`. **27 x 32, everywhere.**
+    /// `135,32` over `5,1`. <b>27 x 32, everywhere.</b>
     ///
     /// The art does not match it — `swordBroadIcon` is 64 x 128 for an item that is 2 x 3 cells,
-    /// which is 32 x 42.7 a cell — so an icon is drawn **stretched into its cells** rather than at
+    /// which is 32 x 42.7 a cell — so an icon is drawn <b>stretched into its cells</b> rather than at
     /// its own size. That falls out of the panes' own numbers rather than being a choice.
     /// </summary>
     public const int CellWidth = 27, CellHeight = 32;
 
     /// <summary>
     /// The row layout: the first row starts at <c>320 − width/2 − (count−1) × 40</c>
-    /// and each row after it is 80 further right, which centres the block of rows on the screen. The
+    /// and each row after it is 80 further right, which centers the block of rows on the screen. The
     /// indicator sits at y = 2 and the hotspot above it at y = 4. All four rows declare the same
     /// `pos` in the file precisely because this formula is what places them.
     /// </summary>
     public const int RowStep = 80, RowHalfStep = 40, RowY = 2, HotspotY = 4;
 
     /// <summary>
-    /// **A portrait's click reaches its whole head** (ours, under <c>partyorder</c>): 1.1's hotspot is 64 x 70 from y = 4, but
+    /// A portrait's click reaches its whole head (Vitomir's own, under <c>partyorder</c>): 1.1's hotspot is 64 x 70 from y = 4, but
     /// the head drawn over it stands up to y = 90 (the heads' viewport, <see cref="PartyHeads.ViewY"/>), so a click on the top
     /// of a head missed it. With the switch on, a hotspot answers up to y = 92, just under the bar's text box (y = 94), and
     /// 4 pixels further either side — still 8 short of the next row's. The ring round a carried portrait is drawn round the
-    /// same, and the drop's places are measured by it. Whacker007, 2026-11-21: *"the area that the box covers to 'click' on
-    /// the head needs to be a bit larger, mainly taller"*.
+    /// same, and the drop's places are measured by it. The heads were too small a target to click, mainly in
+    /// height.
     /// </summary>
     public const int HeadReach = 4, HeadReachUp = 18;
 
     /// <summary>
-    /// The row of the interface's 480 below which **the world is not drawn** while the bar is up,
+    /// The row of the interface's 480 below which <b>the world is not drawn</b> while the bar is up,
     /// and the share of the height that leaves it.
     ///
-    /// **Measured, not read.** Two 1.1 screenshots of the same spot, one with the bar and one
-    /// without, taken at 1600x900: the whole picture sits **108.9 pixels higher** with the bar up,
-    /// at **exactly the same scale** (a scale fit returns 1.00, a horizontal fit returns 0) and the
-    /// two agree to within 0.8 grey levels everywhere above row 642. A pure translation with no
+    /// <b>Measured, not read.</b> Two 1.1 screenshots of the same spot, one with the bar and one
+    /// without, taken at 1600x900: the whole picture sits <b>108.9 pixels higher</b> with the bar up,
+    /// at <b>exactly the same scale</b> (a scale fit returns 1.00, a horizontal fit returns 0) and the
+    /// two agree to within 0.8 gray levels everywhere above row 642. A pure translation with no
     /// scaling is what a shorter viewport gives when the pixels-per-unit is pinned by the width,
     /// which is the convention the head camera's projection states outright for the head camera. Solving for it:
-    /// the viewport's centre moves from 450 to 341.1, so the viewport is 682.3 of 900 rows, which
-    /// is **364 of 480**.
+    /// the viewport's center moves from 450 to 341.1, so the viewport is 682.3 of 900 rows, which
+    /// is <b>364 of 480</b>.
     ///
-    /// **It also explains the other half of the evidence, which is why it is believed.** The head
+    /// <b>It also explains the other half of the evidence, which is why it is believed.</b> The head
     /// rectangle is the one place the bar's artwork is transparent, and in 1.1 what shows through
     /// it is black — not because anything paints it, but because the world stops 364 rows down
     /// and the frame's own clear is what is left. Two measurements from two different screenshots,
     /// one mechanism.
     ///
-    /// **The consequence is not cosmetic**: with the bar up, 1.1 shows *less* of every scene than a
+    /// <b>The consequence is not cosmetic</b>: with the bar up, 1.1 shows *less* of every scene than a
     /// full-window view does — a quarter of the height less, cropped evenly top and bottom rather
     /// than hidden behind the bar. This tree showed the whole window until it was measured.
     ///
     /// The number is 23 rows below the bar's own top edge (480 − 139 = 341), which nothing yet
-    /// explains; the world's own canvas is set somewhere in the world's renderer and is **not** the
+    /// explains; the world's own canvas is set somewhere in the world's renderer and is <b>not</b> the
     /// camera class the interface uses — that class's `SetCanvas` has five callers and all
     /// five are in the interface and its heads. Reading it is on the deferred list.
     /// </summary>
@@ -278,7 +278,7 @@ public sealed class StatusBar
     /// out), so the head over a row is the character on it by construction rather than by two
     /// separate walks agreeing.
     ///
-    /// **It is the same list object every frame**, rewritten in place by <see cref="Update"/>, so a
+    /// <b>It is the same list object every frame</b>, rewritten in place by <see cref="Update"/>, so a
     /// caller can hold it once and see the party change.
     /// </summary>
     public IReadOnlyList<WorldThing> PartyThings => partyThings;
@@ -305,14 +305,14 @@ public sealed class StatusBar
     /// <summary>An item in a grid cell: where to draw it, and what it is.</summary>
     /// <param name="X">The cell's left edge in the pane's space.</param>
     /// <param name="Y">Its bottom edge.</param>
-    /// <param name="Item">What is in it, or **null** for an empty cell — the strip has all five.</param>
+    /// <param name="Item">What is in it, or <b>null</b> for an empty cell — the strip has all five.</param>
     public readonly record struct UiCell(int X, int Y, int Width, int Height, Rpg.Item? Item);
 
     /// <summary>
-    /// **All five** quick-use cells (`sbQuickuse`, `5 x 1`), in order, each carrying whatever is in
+    /// All five quick-use cells (`sbQuickuse`, `5 x 1`), in order, each carrying whatever is in
     /// it or null. The strip is the simple case of a grid: every quick item is one cell, so the items in
     /// <see cref="Rpg.Slot.QuickUse"/> fill it in inventory order — and the inventory pushes on the
-    /// front, so the most recently put there is leftmost. How the **backpack** packs items of
+    /// front, so the most recently put there is leftmost. How the <b>backpack</b> packs items of
     /// different sizes into its 10 x 4 is a different problem and is not read.
     /// </summary>
     public IReadOnlyList<UiCell> QuickUse => quick;
@@ -373,7 +373,7 @@ public sealed class StatusBar
     public UiControl? this[string name] => byName.GetValueOrDefault(name);
 
     /// <summary>
-    /// **A control of a player module's** (1.2.0, the module SDK's status bar buttons) added after the pane's own, so it draws over the
+    /// A control of a player module's (1.2.0, the module SDK's status bar buttons) added after the pane's own, so it draws over the
     /// bar's artwork and is found under the pointer before what it covers. False, and nothing added, when the bar has a control of that
     /// name (1.1's own are never replaced).
     /// </summary>
@@ -389,7 +389,7 @@ public sealed class StatusBar
     /// <summary>
     /// A window pixel in the pane's own space: 640 x 480 with the origin at the bottom left. The
     /// engine's own conversion is the pane's hit test, which subtracts the pane's position and flips y
-    /// against **479** rather than 480 — that one-pixel detail is the engine's, not a slip.
+    /// against <b>479</b> rather than 480 — that one-pixel detail is the engine's, not a slip.
     /// </summary>
     public static (int X, int Y) FromWindow(float px, float py, int width, int height) =>
         FromWindow(px, py, width, height, UiLayout.Mode, UiLayout.Seat);
@@ -406,7 +406,7 @@ public sealed class StatusBar
         if (UiLayout.Stretched(width, height, mode))
             return ((int)(px * UiAssets.Width / Math.Max(1, width)),
                     (UiAssets.Height - 1) - (int)(py * UiAssets.Height / Math.Max(1, height)));
-        // Ours: the sheet fitted in its own proportions, the 16:9 stretch centred on a wider picture, or
+        // Vitomir's own: the sheet fitted in its own proportions, the 16:9 stretch centered on a wider picture, or
         // the 16:9 stretch shorter than a narrower one (UiLayout). The same arithmetic about the sheet's own
         // corner, rounded down and not towards zero, so that a pixel just left of the sheet is off it (−1) and one
         // above it is too (480 and up: in play, the world's).
@@ -416,12 +416,12 @@ public sealed class StatusBar
     }
 
     /// <summary>
-    /// **A window pixel in the space of the panes that sit above the status bar** (ours): the same
+    /// A window pixel in the space of the panes that sit above the status bar (Vitomir's own): the same
     /// conversion through the panes' own map (<see cref="UiLayout.Panes(float, float)"/>). The same unit as
     /// <see cref="FromWindow(float, float, int, int)"/> wherever the panes ride the sheet — every layout and picture but
-    /// the 16:9 stretch narrower than 16:9 in play, where the panes are centred above the bar and the bar is not.
-    /// **Every hit test of the pack, the character sheet, the quests, the disciplines, the vault and the shop takes
-    /// this one; the status bar's, the menus' and the boxes' take the sheet's.**
+    /// the 16:9 stretch narrower than 16:9 in play, where the panes are centered above the bar and the bar is not.
+    /// <b>Every hit test of the pack, the character sheet, the quests, the disciplines, the vault and the shop takes
+    /// this one; the status bar's, the menus' and the boxes' take the sheet's.</b>
     /// </summary>
     public static (int X, int Y) PaneFromWindow(float px, float py, int width, int height) =>
         PaneFromWindow(px, py, width, height, UiLayout.Mode, UiLayout.Seat, UiLayout.BarTop);
@@ -442,8 +442,8 @@ public sealed class StatusBar
     }
 
     /// <summary>
-    /// Whether the cursor is on this pane at all, which is the whole of the question "does the world
-    /// get this click". The hit test walks the panes and tests **the quads** when a pane has any and
+    /// Returns whether the cursor is on this pane at all, which is the whole of the question "does the world
+    /// get this click". The hit test walks the panes and tests <b>the quads</b> when a pane has any and
     /// its controls when it has none; `statusBarSP` has seven quads, so the bar's shape is those
     /// seven rectangles and nothing else — a click in the top corners of the bar's own row, above
     /// the 128-pixel art, reaches the ground, and that is correct.
@@ -501,19 +501,19 @@ public sealed class StatusBar
     public Func<string, string?>? Panes { get; set; }
 
     /// <summary>
-    /// **Right**-clicking a quick-use item uses it, which is what an icon's second binding does
+    /// Right-clicking a quick-use item uses it, which is what an icon's second binding does
     /// everywhere. The handler is given the item under the point and answers what happened, so the
     /// using itself — the item code's path, `Rpg.Items.Use` — stays out of the UI.
     /// </summary>
     public Func<Rpg.Item, string>? UseQuick { get; set; }
 
     /// <summary>
-    /// **Left**-clicking a quick-use cell picks the item up, or puts down what is carried — because
+    /// Left-clicking a quick-use cell picks the item up, or puts down what is carried — because
     /// the belt is an ordinary icon grid. The status bar gives `sbQuickUse` grid id `0x200` and
     /// registers the inventory drop on binding 0, the same handler every inventory grid gets, so
     /// the icon click and the drop run on it exactly as they do on the pack.
     ///
-    /// **This was wrong until then and it was wrong the same way the right-click was.** Batch
+    /// <b>This was wrong until then and it was wrong the same way the right-click was.</b> Batch
     /// An earlier pass could not find the strip's handler, wired a left click to *use*, and that invented a
     /// gesture the original does not have while losing the one it does. The handler was there; it
     /// is registered two lines after the grid id.
@@ -564,7 +564,7 @@ public sealed class StatusBar
         // and the bar registers nothing on it).
         "sbtextbox" => "the message box (it has no click)",
         // The multiplayer bar's Storyteller button, when the click reaches the bar rather than the Storyteller's own hook (a
-        // pane up over the world): the same button (ours). And its head, which 1.1 hooks for the rollover alone.
+        // pane up over the world): the same button (Vitomir's own). And its head, which 1.1 hooks for the rollover alone.
         "sbstbutton" => Storyteller?.Invoke() ?? "the Storyteller button (a network game's host only)",
         "sbheadhotspot" => "the portrait (its rollover only; 1.1 gives it no click)",
         _ => Quick(hit, mods, right) ?? Power(hit, right) ?? Panes?.Invoke(hit.Name) ?? Hotspot(hit, mods, right)
@@ -572,7 +572,7 @@ public sealed class StatusBar
     };
 
     /// <summary>
-    /// **The player modules' interface bindings** in force (an element's name to one of Vitomir's own actions,
+    /// The player modules' interface bindings in force (an element's name to one of Vitomir's own actions,
     /// <see cref="Platform.PlayerModules.InterfaceActions"/>; the later module's binding where two bind one element), set by whoever starts
     /// the game from its modules' layers. An element the bar answers itself never reaches them; a binding of an element 1.1's bars have
     /// is left out (<see cref="Platform.PlayerModules.InterfaceActions.Effective"/>).
@@ -598,7 +598,7 @@ public sealed class StatusBar
         return $"{hit.Name}: {action.Name}: {did}";
     }
 
-    /// <summary>**Does one of Vitomir's interface actions** as the bar's element of it, the quick-use slot, or the game (<see cref="Perform"/>).</summary>
+    /// <summary>Does one of Vitomir's interface actions as the bar's element of it, the quick-use slot, or the game (<see cref="Perform"/>).</summary>
     public string Do(Platform.PlayerModules.InterfaceAction action)
     {
         if (action.BarElement is { } element)
@@ -619,7 +619,7 @@ public sealed class StatusBar
     }
 
     /// <summary>
-    /// The discipline slots on the **press**: nothing yet. A slot acts on the release over the
+    /// The discipline slots on the <b>press</b>: nothing yet. A slot acts on the release over the
     /// slot it was pressed on (the slot's event 1 — <see cref="SelectSlot"/>), so a
     /// press that turns into a drag does not select. `sbCurrentDiscipline` has no click at all, and
     /// the right button does nothing on either.
@@ -707,7 +707,7 @@ public sealed class StatusBar
 
     /// <summary>
     /// The message box (<c>sbTextbox</c>) given its log, laid out with the font it is drawn in (the box's <c>font</c>, else
-    /// <c>defaultFont10</c>), its scroll bar and slider: <see cref="Messages"/>, or null for no log or no box (ours; until
+    /// <c>defaultFont10</c>), its scroll bar and slider: <see cref="Messages"/>, or null for no log or no box (Vitomir's own; until
     /// the status bar pass's <c>Log</c> made it, a comparison with 1.1's section 1.3). CPU metrics only.
     /// </summary>
     public void ShowLog(MessageLog? log, UiAssets assets)
@@ -741,7 +741,7 @@ public sealed class StatusBar
 
     /// <summary>
     /// A plain left click on a portrait. On the one already steered,
-    /// nothing. With something on the cursor it is **handed over**: within 400 units it leaves the
+    /// nothing. With something on the cursor it is <b>handed over</b>: within 400 units it leaves the
     /// hand for their pack and makes its <c>wear</c> noise at them (event
     /// 0x14); when they have no room it goes back on the cursor with the red cross, and
     /// further away than that the red cross alone. With nothing on the cursor, the player takes
@@ -778,12 +778,12 @@ public sealed class StatusBar
 
     /// <summary>
     /// The right button on a party member's portrait: a scroll in the
-    /// hand whose discipline may be cast at a **head** (`TARGET HEAD`, 0x80 — Awaken's) is read at
+    /// hand whose discipline may be cast at a <b>head</b> (`TARGET HEAD`, 0x80 — Awaken's) is read at
     /// that member; else the current discipline, when it is one of those, is cast at them with
     /// Space held; else the red cross. The cast's own answer is not looked at, and there is no
-    /// frenzy gate here. Two gates a comparison with 1.1 found: **while a shop is up** the click does
-    /// nothing (the portrait tests the shop's flag, as the pack's icons do), and **a scroll
-    /// in the hand that names a discipline which cannot be cast at a head** is the red cross at once
+    /// frenzy gate here. Two gates a comparison with 1.1 found: <b>while a shop is up</b> the click does
+    /// nothing (the portrait tests the shop's flag, as the pack's icons do), and <b>a scroll
+    /// in the hand that names a discipline which cannot be cast at a head</b> is the red cross at once
     /// — the current discipline is only tried when the hand holds no such scroll.
     /// </summary>
     string OnHead(Actor who)
@@ -819,7 +819,7 @@ public sealed class StatusBar
     /// bound</b> in <see cref="Act"/> above — shift held, or the right button.
     /// <para>
     /// First the steered character calls it out — <c>vox_regroup</c> (order 0x84) when it
-    /// can speak and is not dead — and then every member's orders are cancelled (below).
+    /// can speak and is not dead — and then every member's orders are canceled (below).
     /// </para>
     /// </summary>
     public string Regroup()
@@ -832,10 +832,10 @@ public sealed class StatusBar
     }
 
     /// <summary>
-    /// **Ctrl + left click on the ground** — the manual's *"Party Regroup to Location"* and
+    /// Ctrl + left click on the ground — the manual's *"Party Regroup to Location"* and
     /// `Readme.rtf`'s *"cancel all the actions of your coterie members and they will regroup with the
     /// leader"*. The ground click calls the order-cancel with its first argument set,
-    /// The order cancel with 1, which cancels only the members **keeping formation** (flag `0x1000`),
+    /// The order cancel with 1, which cancels only the members <b>keeping formation</b> (flag `0x1000`),
     /// and then orders the walk as usual. No call-out and no change to the formation bits: the
     /// members, their orders gone, simply follow the leader to where he is now going.
     /// </summary>
@@ -851,7 +851,7 @@ public sealed class StatusBar
     /// on the right button. It is not in the manual's control list — the manual describes leaving
     /// the group one character at a time, by the pip or by <b>G</b>. The steered character says
     /// <c>vox_stopfollow</c> (order 0x86) first, on the same conditions as the regroup's line, and
-    /// the orders are cancelled the same way.
+    /// the orders are canceled the same way.
     /// </summary>
     public string Disperse()
     {
@@ -875,12 +875,12 @@ public sealed class StatusBar
 
     /// <summary>
     /// The order cancel with 0, the order-cancel regroup and disperse both run: every member's action is
-    /// cancelled, unforced (nothing for one busy, dead or held) and its walk stopped, and a member whose mind is not in one
+    /// canceled, unforced (nothing for one busy, dead or held) and its walk stopped, and a member whose mind is not in one
     /// of the four modes that must run out (frenzied, mesmerized, dazed, afraid — 9 to 12) and has
     /// neither of its mind's two hold bits (bits `0x4` and `0x10000000`) lets its
     /// target go and thinks again in a tenth of a second.
     /// <paramref name="formationOnly"/> is the first argument, which only the ground click sets:
-    /// then a member out of formation is passed over. Returns how many were cancelled.
+    /// then a member out of formation is passed over. Returns how many were canceled.
     /// </summary>
     int CancelOrders(bool formationOnly = false)
     {
@@ -906,7 +906,7 @@ public sealed class StatusBar
     }
 
     /// <summary>
-    /// Sets the party's stance. A stance is **per member**, and the button sets every
+    /// Sets the party's stance. A stance is <b>per member</b>, and the button sets every
     /// member's unless a modifier is held and the steered character is the player (type
     /// 7), in which case only the steered character's. The three radios are then checked
     /// to match, which is how exactly one of them is always down.
@@ -932,7 +932,7 @@ public sealed class StatusBar
     }
 
     /// <summary>
-    /// The stance keys — **A**, **N**, **E**: the whole party, and
+    /// The stance keys — <b>A</b>, <b>N</b>, <b>E</b>: the whole party, and
     /// not a word from anyone. The radios follow, as they do for the button.
     /// </summary>
     public string StanceKey(PartyStance stance)
@@ -1210,16 +1210,16 @@ public sealed class StatusBar
     }
 
     /// <summary>
-    /// **The order a dragged portrait would leave the party in** (ours, <see cref="PartyDrag"/>): the rows, and the heads
+    /// The order a dragged portrait would leave the party in (Vitomir's own, <see cref="PartyDrag"/>): the rows, and the heads
     /// drawn in them, are laid out in it while it is set. Null (the default) lays them out in the party's own order. Set by
     /// whoever has the drag; dropped by <see cref="Update"/> once it is not the party's members any more.
     /// </summary>
     public IReadOnlyList<WorldThing>? Preview { get; set; }
 
-    /// <summary>The member whose portrait is being dragged, which the bar rings (<see cref="CarriedLands"/> says in which colour).</summary>
+    /// <summary>The member whose portrait is being dragged, which the bar rings (<see cref="CarriedLands"/> says in which color).</summary>
     public WorldThing? Carrying { get; set; }
 
-    /// <summary>Whether letting the carried portrait go where it is now would change the order: gold if so, grey if not.</summary>
+    /// <summary>Whether letting the carried portrait go where it is now would change the order: gold if so, gray if not.</summary>
     public bool CarriedLands { get; set; }
 
     /// <summary>
@@ -1261,7 +1261,7 @@ public sealed class StatusBar
     public bool Shopping { get; set; }
 
     /// <summary>
-    /// The four pane buttons stay **down** while their pane is up, which is why the file declares
+    /// The four pane buttons stay <b>down</b> while their pane is up, which is why the file declares
     /// them as `checkbox` rather than `button` and gives each one a `checkedbitmap` ending in
     /// `Dep` — depressed. Nothing had to be inferred: `spsbInventoryButtonDep.tga` is named in
     /// `statusBarSP.nui` and `UiControl.Art` has always preferred it when the control is checked;
@@ -1277,7 +1277,7 @@ public sealed class StatusBar
     /// <summary>
     /// What the bar's hide hides with bit 1: the five pane buttons, and the Storyteller's when the bar has
     /// one. The shop's show hook and the vault's opener both call it with 5 —
-    /// bit 4 greys the pack's coin button too — and their closers undo it.
+    /// bit 4 grays the pack's coin button too — and their closers undo it.
     /// </summary>
     public static readonly string[] ShopAndVaultHide =
         ["sbInventoryButton", "sbCharacterButton", "sbMapButton", "sbQuestButton", "sbDisciplineButton", "sbSTButton"];

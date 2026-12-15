@@ -13,17 +13,17 @@ namespace Vitomir.Engine.Anim;
 ///
 /// This is the engine's <c>renderKey</c> mixer (made on the
 /// render model). A channel is <c>{ flags, mode, track, curFrame, rate, curBase[] }</c>; the maths that
-/// moves it is one line — <c>curFrame += rate × seconds</c> — so **the rate is frames a
-/// second**, and every gameplay caller passes 30 (see <see cref="Rate"/>).
+/// moves it is one line — <c>curFrame += rate × seconds</c> — so <b>the rate is frames a
+/// second</b>, and every gameplay caller passes 30 (see <see cref="Rate"/>).
 ///
-/// **Two channels, as the engine has** (<c>PlayMotionSetMode(mode, bMotion, speed)</c>): the
+/// <b>Two channels, as the engine has</b> (<c>PlayMotionSetMode(mode, bMotion, speed)</c>): the
 /// *motion* channel is what the character is doing with itself — standing, walking, running — and
 /// the *action* channel is what it is doing to the world, which plays over the top. An action that
-/// has run out gives the character back to its motion. **Only one of the two moves at a time**:
+/// has run out gives the character back to its motion. <b>Only one of the two moves at a time</b>:
 /// while an action plays, the motion under it is not advanced at all, so a walk picks up
 /// where it left off once a swing is over, and its footsteps are not heard during it.
 ///
-/// **And a change of animation is faded, over a fifth of a second**: the pose the
+/// <b>And a change of animation is faded, over a fifth of a second</b>: the pose the
 /// character was last drawn in is kept, and each frame's new pose is drawn that much towards it,
 /// the weight falling from 1 to 0 at five a second. It happens when the motion changes to another
 /// track with no action over it, when an action starts, and when an action runs out — unless the
@@ -32,7 +32,7 @@ namespace Vitomir.Engine.Anim;
 ///
 /// The two channels are played by *different* functions and they do not behave the same way:
 /// <list type="bullet">
-/// <item>the motion channel **does not restart an animation that is already playing** —
+/// <item>the motion channel <b>does not restart an animation that is already playing</b> —
 /// it only refreshes the flags and returns. That is what lets the engine ask for <c>walk</c> on
 /// every single frame of a walk, which is exactly what it does;</item>
 /// <item>the action channel always restarts, so asking twice for a swing swings twice;
@@ -61,7 +61,7 @@ public sealed partial class ThingAnimation
         public bool Held { get; internal set; }
 
         /// <summary>
-        /// Ours: the channel plays to its end and then holds its last frame there, as a mode with <c>endpause</c> does, though its
+        /// Vitomir's own: the channel plays to its end and then holds its last frame there, as a mode with <c>endpause</c> does, though its
         /// own mode does not ask to (<see cref="HoldActionAtEnd"/>).
         /// </summary>
         public bool HoldsAtEnd { get; internal set; }
@@ -170,7 +170,7 @@ public sealed partial class ThingAnimation
     /// motion set is attached (tag 9), and the finalize then plays mode 127,
     /// <c>create</c>, on the action channel at 30 fps (built as
     /// <c>Location.PlayCreate</c>). This order also puts <c>create</c> on the motion channel for the
-    /// ten sets that have nothing else (ours), which the action channel covers while it plays.
+    /// ten sets that have nothing else (Vitomir's own), which the action channel covers while it plays.
     /// </summary>
     public static readonly string[] Idle = [NmsMotionSet.Idle, "create", "head_idle"];
 
@@ -178,12 +178,12 @@ public sealed partial class ThingAnimation
     /// The animation state for a thing, or null when it has no skeleton or no motion set that
     /// loads.
     ///
-    /// **A set with none of <paramref name="modes"/> in it still gets one**, with nothing playing:
+    /// <b>A set with none of <paramref name="modes"/> in it still gets one</b>, with nothing playing:
     /// the thing stands in its rest pose, which is what its vertices are authored in, until
     /// something asks for a mode. That is the engine's own shape — the mixer is allocated when tag
     /// 9 is read and no mode is named there — and it is load-bearing rather than tidy.
     /// The five `skeleton_&lt;n&gt;` templates a vampire's death leaves behind carry sets that
-    /// contain **the four death modes and nothing else**; with no mixer there is nothing for
+    /// contain <b>the four death modes and nothing else</b>; with no mixer there is nothing for
     /// `Damage.Dust` to play the death on, and the skeleton stands up straight for ever.
     /// </summary>
     public static ThingAnimation? For(NodModel model, string motionSet, MotionSets motions,
@@ -212,7 +212,7 @@ public sealed partial class ThingAnimation
     }
 
     /// <summary>
-    /// Whether a mode stops at its last frame rather than looping. The engine tests
+    /// Returns whether a mode stops at its last frame rather than looping. The engine tests
     /// <c>endpause</c> *before* <c>noloop</c> when the frame reaches the duration, so
     /// either flag stops it — though no shipped mode sets <c>endpause</c> without <c>noloop</c>.
     /// </summary>
@@ -296,7 +296,7 @@ public sealed partial class ThingAnimation
             {
                 playing.Mode = mode;
                 playing.Flags = mode.Flags;
-                // Ours, and only ever a no-op on a faithful run: the engine cannot change a rate
+                // Vitomir's own, and only ever a no-op on a faithful run: the engine cannot change a rate
                 // once an animation is playing, but a fix that ties the rate to the character's
                 // speed has to be able to, or it goes stale the moment the speed changes under it.
                 if (rate != playing.Player.Rate && !mode.Has(NmsFlags.Variable))
@@ -324,8 +324,8 @@ public sealed partial class ThingAnimation
     /// <summary>
     /// How long an animation runs at a rate, in milliseconds:
     /// <c>(int)(duration × 1000 ÷ rate)</c>, truncated, which is what the engine returns
-    /// (whose only assertion is that the rate is not zero; its plain-seconds twin, for a motion set's
-    /// mode by index, ). Both lazily load the mode's track first if it is not already;
+    /// (whose only assertion is that the rate is not zero; it has a plain-seconds twin for a motion
+    /// set's mode by index). Both lazily load the mode's track first if it is not already loaded;
     /// Vitomir has none left to load by then, since a set's tracks are all read together
     /// when the set is (<see cref="MotionSets"/>).
     /// </summary>
@@ -333,8 +333,8 @@ public sealed partial class ThingAnimation
         rate <= 0f ? 0 : (int)(animation.Duration * 1000f / rate);
 
     /// <summary>
-    /// Drops whatever is on the action channel, giving the character back to its motion — **and
-    /// fades there**: the channel is cleared when it holds something, and then, whether
+    /// Drops whatever is on the action channel, giving the character back to its motion — <b>and
+    /// fades there</b>: the channel is cleared when it holds something, and then, whether
     /// it did or not, the fade starts from the pose last drawn at <see cref="FadeSpeed"/> (the
     /// engine's fade at rate 5), so the character eases back over a fifth of a second as it does
     /// when an action runs out. Every stop in 1.1 is this one — a script's <c>StopAction</c> and
@@ -354,7 +354,7 @@ public sealed partial class ThingAnimation
     public void StopMotion() => Motion = null;
 
     /// <summary>
-    /// Stops the action channel **where it is** and keeps it there — the mixer's "held" bit
+    /// Stops the action channel <b>where it is</b> and keeps it there — the mixer's "held" bit
     /// (<c>channel |= 0x1000</c>) set from outside, which only the `Throwdeath` tag does:
     /// a thrown body that is dead lies as it landed. A held channel is not advanced (the advance tests
     /// the bit first) and is not handed back to the motion either.
@@ -362,7 +362,7 @@ public sealed partial class ThingAnimation
     public void HoldAction() { if (Action is { } a) a.Held = true; }
 
     /// <summary>
-    /// Ours: the action channel plays on to its end and then holds its last frame and is not handed back, as an <c>endpause</c>
+    /// Vitomir's own: the action channel plays on to its end and then holds its last frame and is not handed back, as an <c>endpause</c>
     /// mode is held — for a one-shot that must not give way before what follows it starts (the portrait's bite before its feed,
     /// <see cref="Ui.HeadModels"/>). Playing another mode on the channel ends it.
     /// </summary>
@@ -518,14 +518,21 @@ public sealed partial class ThingAnimation
     /// </summary>
     public void Pose(Span<Vector3> positions)
     {
-        var verts = Model.Vertices;
+        PoseSkin();
+        SkinPositions(positions);
+    }
+
+    /// <summary>
+    /// <see cref="Pose"/>'s first half (Vitomir's own, split for the GPU poses): the bones at the current frame and their skin
+    /// matrices (<see cref="SkinMatrices"/>), the vertices left alone. Nothing playing leaves the rest pose
+    /// (<see cref="Skinned"/> false), with the bones still made, because something carried on them is not in it.
+    /// </summary>
+    public void PoseSkin()
+    {
         if (Current is not { } channel)
         {
-            // Nothing playing: the rest pose. The vertices are already in it,
-            // but the bones are still wanted, because something carried on them is not.
             PoseBones();
             skinned = false;
-            for (int i = 0; i < verts.Length; i++) positions[i] = verts[i].Position;
             return;
         }
         Skeleton.Sample(channel.Player.Animation, channel.Player.Frame, rotation, translation);
@@ -533,18 +540,35 @@ public sealed partial class ThingAnimation
         Skeleton.Pose(Model, rotation, translation, world);
         Skeleton.Skin(Model, world, skin);
         skinned = true;
+    }
+
+    /// <summary><see cref="Pose"/>'s second half: the model's vertices from the skin matrices <see cref="PoseSkin"/> left (the rest pose's when not <see cref="Skinned"/>).</summary>
+    public void SkinPositions(Span<Vector3> positions)
+    {
+        var verts = Model.Vertices;
+        if (!skinned)
+        {
+            for (int i = 0; i < verts.Length; i++) positions[i] = verts[i].Position;
+            return;
+        }
         for (int i = 0; i < verts.Length; i++) positions[i] = Skeleton.SkinPosition(Model, verts[i], skin);
     }
 
+    /// <summary>Whether the last <see cref="PoseSkin"/> found something playing (its <see cref="SkinMatrices"/> are the pose's), or left the rest pose.</summary>
+    public bool Skinned => skinned;
+
+    /// <summary>The model's skin matrices as the last <see cref="PoseSkin"/> left them: rest-pose model space to posed, a bone each; meaningful while <see cref="Skinned"/>.</summary>
+    public ReadOnlySpan<Matrix4x4> SkinMatrices => skin;
+
     /// <summary>
-    /// Whether <paramref name="carried"/> can ride this skeleton — the engine's own test before it
+    /// Returns whether <paramref name="carried"/> can ride this skeleton — the engine's own test before it
     /// puts a model in a sub-model slot (the slot model's bone count must be at least the
     /// carrier's). Every shipped pair has exactly the same count.
     /// </summary>
     public bool CanCarry(NodModel carried) => carried.Bones.Length >= Model.Bones.Length;
 
     /// <summary>
-    /// The current frame's positions for a model **carried on this skeleton** — a held weapon, a
+    /// The current frame's positions for a model <b>carried on this skeleton</b> — a held weapon, a
     /// shield — in the carrier's model space.
     ///
     /// The carried model has a skeleton of its own, the same one, and its own inverse rest
@@ -561,18 +585,35 @@ public sealed partial class ThingAnimation
     public void PoseCarried(NodModel carried, Span<Vector3> positions)
     {
         var verts = carried.Vertices;
-        if (!carriedSkin.TryGetValue(carried, out var bones))
-            carriedSkin[carried] = bones = new Matrix4x4[carried.Bones.Length];
-        // A carried model with more bones than the carrier has nothing to ride on past the
-        // carrier's last one; the engine would read off the end of the posed array there.
-        int n = Math.Min(bones.Length, world.Length);
-        for (int b = 0; b < n; b++) bones[b] = Skeleton.RestInverse(carried.Bones[b]) * world[b];
-        for (int b = n; b < bones.Length; b++) bones[b] = Matrix4x4.Identity;
+        var bones = CarriedSkin(carried);
+        int n = CarriedBones(carried);
         for (int i = 0; i < verts.Length; i++)
             positions[i] = verts[i].Bone < n
                 ? Skeleton.SkinPosition(carried, verts[i], bones)
                 : verts[i].Position;
     }
+
+    /// <summary>
+    /// <see cref="PoseCarried"/>'s skin matrices for a model carried on this skeleton, from the bones the last pose left (kept
+    /// between frames, one array a model): the carried model's inverse rest against the carrier's posed bone, the identity
+    /// past <see cref="CarriedBones"/>.
+    /// </summary>
+    public Matrix4x4[] CarriedSkin(NodModel carried)
+    {
+        if (!carriedSkin.TryGetValue(carried, out var bones))
+            carriedSkin[carried] = bones = new Matrix4x4[carried.Bones.Length];
+        int n = CarriedBones(carried);
+        for (int b = 0; b < n; b++) bones[b] = Skeleton.RestInverse(carried.Bones[b]) * world[b];
+        for (int b = n; b < bones.Length; b++) bones[b] = Matrix4x4.Identity;
+        return bones;
+    }
+
+    /// <summary>
+    /// Returns how many of a carried model's bones ride this skeleton: a carried model with more bones than the carrier has nothing
+    /// to ride on past the carrier's last one (the engine would read off the end of the posed array there), and a vertex on
+    /// one of those stays where its model has it.
+    /// </summary>
+    public int CarriedBones(NodModel carried) => Math.Min(carried.Bones.Length, world.Length);
 
     /// <summary>Skin matrices for the models this skeleton carries, one array each, kept between frames.</summary>
     readonly Dictionary<NodModel, Matrix4x4[]> carriedSkin = [];
@@ -584,7 +625,7 @@ public sealed partial class ThingAnimation
     public int BoneCount => Model.Bones.Length;
 
     /// <summary>
-    /// Which bone a motion tag names, or −1. As the engine finds it: a linear walk of the
+    /// Returns which bone a motion tag names, or −1. As the engine finds it: a linear walk of the
     /// motion set's tag table — five dwords a record, the tag first and the bone second — answering
     /// −1 when the tag is not in it. That −1 is what sends the gib kill to a random bone.
     /// </summary>
@@ -622,15 +663,6 @@ public sealed partial class ThingAnimation
         Skeleton.Pose(Model, rotation, translation, world);
     }
 
-    /// <summary>A bone's angles as the last pose left them, fade and all (ours: for the tests).</summary>
+    /// <summary>A bone's angles as the last pose left them, fade and all (Vitomir's own: for the tests).</summary>
     public Vector3 BoneRotation(int bone) => rotation[bone];
-
-    /// <summary>Where a tag's bone has got to, so an attachment can ride along with it.</summary>
-    public Matrix4x4 TagMatrix(NmsTag tag)
-    {
-        if (tag.Bone < 0 || tag.Bone >= world.Length) return Matrix4x4.Identity;
-        var m = world[tag.Bone];
-        m.Translation += Vector3.TransformNormal(tag.Offset, m);
-        return m;
-    }
 }

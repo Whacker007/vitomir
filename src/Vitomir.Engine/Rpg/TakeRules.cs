@@ -8,14 +8,14 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Rpg;
 
 /// <summary>
-/// **The take and the use, where they differ from the other approach orders.** Three rules, each a
+/// The take and the use, where they differ from the other approach orders. Three rules, each a
 /// small one in 1.1, which Vitomir's <see cref="Actions.Fetch"/> and <see cref="Actions.Use"/>
 /// did not have:
 ///
 /// <list type="number">
 /// <item><b>A repeat click is ignored</b> (the take and the use alike):
 /// a character already taking (mode 3) or using (mode 4) the very thing clicked answers 0 before
-/// anything is cancelled — the walk goes on along the route it has. Vitomir's take cancelled and
+/// anything is canceled — the walk goes on along the route it has. Vitomir's take canceled and
 /// ordered it again, a new route from wherever the character had got to. (The use already had it.)</item>
 /// <item><b>Shift does not make it run</b> (the take and the use alike): the take's
 /// and the use's speed is the distance's alone — within 300 units a walk, beyond them a run
@@ -23,8 +23,8 @@ namespace Vitomir.Engine.Rpg;
 /// (<see cref="GroundOrders.Walks"/>).</item>
 /// <item><b>Space gives it up where one stands</b> (the take and the use alike):
 /// after the order's own first tick — which takes or uses a thing already in reach — a take or use
-/// still waiting is cancelled, unforced, and the order answers 0. The two
-/// differ in what that leaves: the take's first tick has **already ordered the walk** out of reach
+/// still waiting is canceled, unforced, and the order answers 0. The two
+/// differ in what that leaves: the take's first tick has <b>already ordered the walk</b> out of reach
 /// and the cancel stops the order, not the walker, so the character walks to
 /// the item and stands there without picking it up; the use's first tick orders no walk (the use's tick
 /// only sets its retry), so a use or a talk with space held happens from where one stands or not
@@ -35,7 +35,7 @@ namespace Vitomir.Engine.Rpg;
 public static class TakeRules
 {
     /// <summary>
-    /// Whether an order for <paramref name="target"/> is the one already under way — the same action
+    /// Returns whether an order for <paramref name="target"/> is the one already under way — the same action
     /// on the same thing (action 3 and the action's target resolving to it).
     /// </summary>
     public static bool Repeat(Actor me, ActionMode action, WorldThing target) =>
@@ -53,8 +53,8 @@ public static class TakeRules
     }
 
     /// <summary>
-    /// <b>Space held</b>: the order still waiting after its first tick is cancelled, unforced
-    /// (the cancel with (0, 0)). Answers whether it was, which is the order
+    /// <b>Space held</b>: the order still waiting after its first tick is canceled, unforced
+    /// (the cancel with (0, 0)). Returns whether it was, which is the order
     /// answering 0 (<see cref="OrderResult.Ignored"/>).
     /// </summary>
     public static bool StandStill(WorldThing thing, InputModifier mods)

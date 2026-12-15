@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Modern/ModernProbes.cs at b4185ef, reworked for the platform.
+// Adapted from the earlier build's modern renderer (its ModernProbes.cs), reworked for the platform; the only copy since 2.0 (the tools draw with it too).
 using System.Numerics;
 using SDL;
 using Vitomir.Formats.L2;
@@ -9,14 +9,14 @@ using static SDL.SDL3;
 namespace Vitomir.Platform.Render.Modern;
 
 /// <summary>
-/// **Ours: a level's light probes at run time** (baked by
+/// Vitomir's own: a level's light probes at run time (baked by
 /// <see cref="ModernProbeBake"/>, kept as <see cref="L2ProbeGrid"/>). Whenever the sky changes (a look, the
 /// time of day, the clouds' cover) each probe's light is worked out again on the CPU from what it baked:
 /// <list type="bullet">
 /// <item><b>the sky it sees</b>: its sky visibility times the sky's radiance (both as nine spherical
 /// harmonics; the product by the harmonics' triple-product coefficients, worked out once by quadrature), so
-/// the shade under a blue sky is blue-grey and under a grey one grey;</item>
-/// <item><b>the sun's bounce</b>: what it baked for a sun of 1, times the sun's colour and strength;</item>
+/// the shade under a blue sky is blue-gray and under a gray one gray;</item>
+/// <item><b>the sun's bounce</b>: what it baked for a sun of 1, times the sun's color and strength;</item>
 /// <item><b>the sky's bounce</b>: what it baked per unit of the sky's average radiance, times the sky's;</item>
 /// </list>
 /// then convolved with the cosine (band 0 times π, band 1 times 2π/3) into irradiance and kept to bands 0 and
@@ -44,7 +44,7 @@ internal sealed unsafe class ModernProbes : IDisposable
 
     public ModernProbes(L2ProbeGrid grid) => Grid = grid;
 
-    /// <summary>The level's rooms (ours; <see cref="ModernProbeRoom"/>): inside one, the probes are read within its own air.</summary>
+    /// <summary>The level's rooms (Vitomir's own; <see cref="ModernProbeRoom"/>): inside one, the probes are read within its own air.</summary>
     public IReadOnlyList<ModernProbeRoom> Rooms { get; set; } = [];
 
     /// <summary>The GPU texture (null until <see cref="Update"/> made it).</summary>
@@ -53,7 +53,7 @@ internal sealed unsafe class ModernProbes : IDisposable
     /// <summary>Within this angle of the baked sun the baked bounce is used as it is; it is gone this far away (degrees).</summary>
     public const float SunFullDegrees = 10f, SunGoneDegrees = 25f;
 
-    /// <summary>How much of the baked sun's bounce a sun towards <paramref name="toSun"/> keeps: 1 within <see cref="SunFullDegrees"/>, 0 beyond <see cref="SunGoneDegrees"/>.</summary>
+    /// <summary>Returns how much of the baked sun's bounce a sun towards <paramref name="toSun"/> keeps: 1 within <see cref="SunFullDegrees"/>, 0 beyond <see cref="SunGoneDegrees"/>.</summary>
     public float SunShare(Vector3 toSun)
     {
         float a = MathF.Acos(Math.Clamp(Vector3.Dot(Vector3.Normalize(toSun), Grid.ToSun), -1f, 1f)) * 180f / MathF.PI;
@@ -115,7 +115,7 @@ internal sealed unsafe class ModernProbes : IDisposable
     /// Works every probe's light out for a sky of convolved coefficients <paramref name="sky"/> (the open sky and
     /// the ground below the horizon, <see cref="ModernAmbient.Sky"/>), the old model's surroundings
     /// <paramref name="bounce"/> (<see cref="ModernAmbient.Bounce"/>), a sun of <paramref name="sunLight"/>
-    /// (colour times strength) towards <paramref name="toSun"/>, and a sky of average radiance
+    /// (color times strength) towards <paramref name="toSun"/>, and a sky of average radiance
     /// <paramref name="skyAverage"/>; <paramref name="bounceScale"/> scales both bounces.
     /// </summary>
     public Vector4[] Compute(ReadOnlySpan<Vector3> sky, ReadOnlySpan<Vector3> bounce, Vector3 sunLight, Vector3 toSun, Vector3 skyAverage, float bounceScale)
@@ -160,7 +160,7 @@ internal sealed unsafe class ModernProbes : IDisposable
         return Vector3.Max(e, Vector3.Zero);
     }
 
-    /// <summary>The irradiance at a point (metres) facing <paramref name="normal"/>, trilinearly between the last <see cref="Compute"/>'s probes, as the shader reads them (the CPU's twin, for tests).</summary>
+    /// <summary>The irradiance at a point (meters) facing <paramref name="normal"/>, trilinearly between the last <see cref="Compute"/>'s probes, as the shader reads them (the CPU's twin, for tests).</summary>
     public Vector3 IrradianceAt(Vector4[] light, Vector3 metres, Vector3 normal)
     {
         var g = Grid;

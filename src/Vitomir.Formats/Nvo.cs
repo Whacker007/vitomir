@@ -27,7 +27,7 @@ public sealed class NvoStrings
     public IEnumerable<string> Keys => lines.Keys;
 
     /// <summary>
-    /// The words for an identifier, or null. **About one line in 150 resolves to nothing** — eleven
+    /// The words for an identifier, or null. <b>About one line in 150 resolves to nothing</b> — eleven
     /// of the 1,760 the shipped conversations use — so a caller has to cope rather than assume.
     /// </summary>
     public string? this[string id] => lines.TryGetValue(id, out var text) ? text : null;

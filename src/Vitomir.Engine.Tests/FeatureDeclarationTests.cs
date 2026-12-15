@@ -8,10 +8,10 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// The game's own thirty-two declarations (ours): that the registry holds the eleven Fixes,
+/// The game's own thirty-two declarations (Vitomir's own): that the registry holds the eleven Fixes,
 /// eleven quality-of-life switches and ten repairs in the Fixes page's order; that the three registers read
 /// their names, lines and defaults from it and from nowhere else — a property a declaration and a declaration a
-/// property, both ways; **the registry's check on itself** (a switchable feature that changes the rules is the
+/// property, both ways; <b>the registry's check on itself</b> (a switchable feature that changes the rules is the
 /// host's, and a feature that is each machine's is presentation); that every rules feature is sent by a host,
 /// and the one thing sent that is no rule is `soakedvoid`; that the only places two declarations meet are
 /// the three written down (`matchedgait` refines `movespeed`; `bodycollision` tolerates `driving`; `packcells`
@@ -24,17 +24,17 @@ public class FeatureDeclarationTests
     [Fact]
     public void The_registry_holds_the_three_registers_in_the_pages_order()
     {
-        Assert.Equal(39, Registry.All.Count);
+        Assert.Equal(40, Registry.All.Count);
         Assert.Equal(["movespeed", "matchedgait", "bodycollision", "glowcolours", "shapetorch", "liverollover", "soakedvoid", "netprops", "berserker", "wakeonhit", "gunreach", "heldattack"],
                      Registry.Of(FeatureKind.Fix).Select(f => f.Name));
         // `freecamera` fourth: the settings line names the switches that are off in this order (`off: freecamera, winkey`).
         Assert.Equal(["quickequip", "driving", "camera", "freecamera", "soakpie", "keys", "alttab", "winkey", "whisperecho", "filmvolume", "relock", "skipopening", "skipstoryfilms", "dropcells", "heldshift", "spawnwalls", "partyorder"],
                      Registry.Of(FeatureKind.Qol).Select(f => f.Name));
-        Assert.Equal(["droplanding", "closedround", "hostthrows", "memberstart", "keepcontrols", "packcells", "hoverpicture", "pendulumhome", "blastsight", "loadedeffects"],
+        Assert.Equal(["droplanding", "closedround", "hostthrows", "memberstart", "keepcontrols", "packcells", "repackkeeps", "hoverpicture", "pendulumhome", "blastsight", "loadedeffects"],
                      Registry.Of(FeatureKind.Repair).Select(f => f.Name));
         Assert.Equal(Registry.All, [.. Registry.Of(FeatureKind.Fix), .. Registry.Of(FeatureKind.Qol), .. Registry.Of(FeatureKind.Repair)]);
         // No two share a name, in any register: a name alone says which switch is meant.
-        Assert.Equal(39, Registry.All.Select(f => f.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.Equal(40, Registry.All.Select(f => f.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count());
     }
 
     [Fact]
@@ -53,7 +53,7 @@ public class FeatureDeclarationTests
     }
 
     /// <summary>
-    /// **The self-check.** Whose a switch is and which side of the line it falls on are declared separately — the
+    /// The self-check. Whose a switch is and which side of the line it falls on are declared separately — the
     /// one by hand, the other computed from what the feature takes and changes — so each is a check on the other:
     /// a switch that changes the rules and were each machine's own would let two machines in one game play by
     /// different rules.
@@ -71,12 +71,12 @@ public class FeatureDeclarationTests
     }
 
     /// <summary>
-    /// **Every rules feature is sent, and what is sent is the host's.** The two sets were one until `soakedvoid`
+    /// Every rules feature is sent, and what is sent is the host's. The two sets were one until `soakedvoid`
     /// was declared presentation (the white flash is purely visual; `SoakedHandlerTests` holds
     /// what makes it so): it changes no rule, so a save does not name it and it does not make a game modded — and
     /// the host still sends it, because the host runs the script that makes the flash.
     ///
-    /// **What is sent and what counts are two questions.** Three quality-of-life switches are on the rules axis
+    /// <b>What is sent and what counts are two questions.</b> Three quality-of-life switches are on the rules axis
     /// and the host's — the host carries them out — and none makes a game modded (<see cref="Feature.Counts"/>;
     /// the quality-of-life switches do not count towards a modded save): a save names
     /// the six gameplay Fixes and no more.
@@ -147,7 +147,7 @@ public class FeatureDeclarationTests
         Assert.Empty(Registry.Check(Registry.All));
         Assert.Empty(Registry.Check(Registry.All.Where(f => f.Default)));
         var refused = Registry.All.Where(f => f.Switchable).Select(f => Registry.Blocks(f, [])).OfType<Conflict>().ToList();
-        Assert.Equal("matchedgait needs movespeed: it refines it", Assert.Single(refused).Sentence);
+        Assert.Equal("matchedgait needs movespeed turned on", Assert.Single(refused).Sentence);
     }
 
     [Fact]
@@ -211,17 +211,17 @@ public class FeatureDeclarationTests
         // the way to an outcome and not the outcome: a game played as it comes is faithful, and names nothing.
         Assert.Equal("faithful", Registry.Profile(new Fixes(), new Qol()));
         Assert.Empty(Registry.RulesOn(new Fixes(), new Qol()));
-        Assert.Equal("faithful rules; 10 repairs always on", Registry.Line(new Fixes(), new Qol()));
+        Assert.Equal("faithful rules; 11 repairs always on", Registry.Line(new Fixes(), new Qol()));
         // The log's header and the console say the same of the run's own switches (no test writes those).
         Assert.Equal(Registry.Line(Fixes.Current, Qol.Current), Diagnostics.Diag.FeaturesInForce);
 
         var none = Qol.Parse(["--no-qol", "all"], Nowhere, userPath: NoUserSettings);
         Assert.Equal("faithful", Registry.Profile(new Fixes(), none));
-        Assert.Equal("faithful rules; 10 repairs always on", Registry.Line(new Fixes(), none));
+        Assert.Equal("faithful rules; 11 repairs always on", Registry.Line(new Fixes(), none));
         // One gameplay Fix, and it is modded and says by what — with the quality-of-life switches as they come or all off.
         var torch = new Fixes { ShapeTorch = true };
-        Assert.Equal("modded rules (fixes.shapetorch); 10 repairs always on", Registry.Line(torch, new Qol()));
-        Assert.Equal("modded rules (fixes.shapetorch); 10 repairs always on", Registry.Line(torch, none));
+        Assert.Equal("modded rules (fixes.shapetorch); 11 repairs always on", Registry.Line(torch, new Qol()));
+        Assert.Equal("modded rules (fixes.shapetorch); 11 repairs always on", Registry.Line(torch, none));
         // Presentation switches leave it faithful, whichever way they are set.
         var looks = new Fixes { MoveSpeed = true, MatchedGait = true, GlowColours = true, LiveRollover = true, SoakedVoid = true };
         none.Camera = none.SoakPie = none.Keys = none.WinKey = none.FreeCameraKey = true;
@@ -254,7 +254,7 @@ public class FeatureDeclarationTests
             var fixes = Fixes.Parse([], dir, complaints.Add, NoUserSettings);
             Assert.False(fixes.MatchedGait);
             Assert.True(fixes.GunReach);
-            Assert.Equal("[fixes] matchedgait is left off: matchedgait needs movespeed: it refines it", Assert.Single(complaints));
+            Assert.Equal("[fixes] matchedgait is left off: matchedgait needs movespeed turned on", Assert.Single(complaints));
 
             // The command line supplies what the ini's switch needed: nothing to complain of.
             complaints.Clear();

@@ -1,22 +1,23 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 using System.Numerics;
-using Vitomir.Engine.Levels.Cells;
+using Vitomir.LevelCook;
 using Vitomir.Engine.World;
 using Vitomir.Formats.L2;
-using Vitomir.Render.Modern;
+using Vitomir.Platform.Render.Modern;
 using static SDL.SDL3;
+using FreeCamera = Vitomir.Platform.Render.Modern.FreeCamera;
 
 namespace Vitomir.Render.Tests;
 
 /// <summary>
-/// The sun on a streamed cell level with a skyline round it (ours):
+/// The sun on a streamed cell level with a skyline round it (Vitomir's own):
 /// a small level cooked here — a 48 m floor in 15 m cells and a 6 m wall — with land and a house of the
 /// city beside it, drawn through <see cref="CellStreamScene"/> and <see cref="ModernRenderer"/> with the
 /// skyline and without. The skyline must change nothing on the level's own open ground: the same sunlit
 /// cobbles, the same wall's shadow. The wall stands in a cell behind the camera, wholly out of its view,
 /// and still shades the ground ahead. Asserts what a working sun must show, not the exact picture, so it
-/// holds on any device, the cloud's software Vulkan included.
+/// holds on any device, a software Vulkan device included.
 /// </summary>
 [Collection("headless")]
 public unsafe class CellSkylineFrameTests(Headless h)
@@ -26,7 +27,7 @@ public unsafe class CellSkylineFrameTests(Headless h)
 
     static L2Vertex Vertex(Vector3 p, Vector3 n) => new() { Position = p, Normal = n, Tangent = new(1, 0, 0, 1), Uv0 = new(p.X, p.Y), Color = 0xffffffff };
 
-    /// <summary>A floor of <paramref name="tile"/>-metre squares from <paramref name="from"/> to <paramref name="to"/> on both axes, at height 0, facing up.</summary>
+    /// <summary>A floor of <paramref name="tile"/>-meter squares from <paramref name="from"/> to <paramref name="to"/> on both axes, at height 0, facing up.</summary>
     static CookMesh Floor(string name, int material, float from, float to, float tile)
     {
         var v = new List<L2Vertex>(); var idx = new List<uint>();
@@ -96,10 +97,10 @@ public unsafe class CellSkylineFrameTests(Headless h)
     /// <summary>Standing 1 m past the wall's cell, 1.7 m up, looking along +X a little down: the wall is behind.</summary>
     static FreeCamera Camera() => new() { Position = new Vector3(1f, 0, 1.7f) * M, Yaw = 0, Pitch = -15 };
 
-    Func<Vector3, int> Render(CellLevel level, bool skyline, out int drawnSkyline)
+    Func<Vector3, int> Render(string package, L2Manifest manifest, bool skyline, out int drawnSkyline)
     {
         var settings = new ModernSettings { SunAzimuth = 180, SunElevation = 30, HazeVisibilityMetres = 0 };
-        using var stream = new CellStreamScene(h.Gpu!, level, 1f, new ModernStreamSettings { Skyline = skyline });
+        using var stream = new CellStreamScene(h.Gpu!, Vitomir.Platform.Render.Level.RenderLevel.Load(package), 1f, new ModernStreamSettings { Skyline = skyline });
         using var renderer = new ModernRenderer(h.Gpu!, settings, h.Gpu!.ColorFormat);
         var camera = Camera();
         var viewProj = ModernRenderer.ViewProjection(camera, (float)W / H);
@@ -112,7 +113,7 @@ public unsafe class CellSkylineFrameTests(Headless h)
         drawnSkyline = stream.DrawnSkylineDraws;
         // The precondition: the wall's cell is wholly out of the camera's view.
         var planes = ModernMath.FrustumPlanes(viewProj);
-        var wallCell = level.Manifest.Cells.Single(c => c.Bounds.Min[0] < -1 && c.Bounds.Max[0] > -1 && c.Bounds.Min[1] < 2 && c.Bounds.Max[1] > 2);
+        var wallCell = manifest.Cells.Single(c => c.Bounds.Min[0] < -1 && c.Bounds.Max[0] > -1 && c.Bounds.Min[1] < 2 && c.Bounds.Max[1] > 2);
         Assert.False(ModernMath.BoxVisible(planes, new Vector3(wallCell.Bounds.Min[0], wallCell.Bounds.Min[1], wallCell.Bounds.Min[2]) * M,
                                            new Vector3(wallCell.Bounds.Max[0], wallCell.Bounds.Max[1], wallCell.Bounds.Max[2]) * M), "the wall's cell is in view");
         var pixels = renderer.RenderToImage(stream.Scene, camera, W, H);
@@ -132,12 +133,13 @@ public unsafe class CellSkylineFrameTests(Headless h)
         var root = Path.Combine(Path.GetTempPath(), "vitomir-sun-" + Guid.NewGuid().ToString("N"));
         try
         {
-            var level = CellLevel.Load(Cook(root));
-            Assert.NotNull(level.Manifest.Skyline);
+            string package = Cook(root);
+            var manifest = L2Package.Open(package).Manifest;
+            Assert.NotNull(manifest.Skyline);
             // The sun from −X at 30°: the 6 m wall's shadow runs 10.4 m along +X from its foot, 2 m wide.
             var shade = new Vector3(6, 2, 0); var sun = new Vector3(6, -3, 0);
-            var with = Render(level, skyline: true, out int skylineDraws);
-            var without = Render(level, skyline: false, out int noSkylineDraws);
+            var with = Render(package, manifest, skyline: true, out int skylineDraws);
+            var without = Render(package, manifest, skyline: false, out int noSkylineDraws);
             Assert.True(skylineDraws > 0, "the skyline is drawn");
             Assert.Equal(0, noSkylineDraws);
             foreach (var (name, at) in new[] { ("with the skyline", with), ("without it", without) })
@@ -147,6 +149,43 @@ public unsafe class CellSkylineFrameTests(Headless h)
             }
             Assert.InRange(with(sun), without(sun) * 0.97f, without(sun) * 1.03f + 3);
             Assert.InRange(with(shade), without(shade) * 0.95f, without(shade) * 1.05f + 3);
+        }
+        finally { if (Directory.Exists(root)) Directory.Delete(root, recursive: true); }
+    }
+
+    /// <summary>
+    /// A cell bigger than a frame's copy is drawn (the levels' St Thomas' east end, 71 MB in 48 m cells against the 64 MB a
+    /// frame): it is copied in alone, the transfer buffer grown to it, where it was marked too big and never drawn, its block's far
+    /// version standing near the camera. Here a floor of 0.25 m squares, 47 m across, in one cell (some 3 MB) under a frame's copy
+    /// of 1 MB.
+    /// </summary>
+    [Fact]
+    public void A_cell_bigger_than_a_frame_s_copy_is_copied_in_alone_and_drawn()
+    {
+        Assert.SkipWhen(h.Skip is not null, h.Skip ?? "");
+        var root = Path.Combine(Path.GetTempPath(), "vitomir-bigcell-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var package = L2Package.PathFor(root, "bigcell");
+            var floor = Floor("floor", 0, 0.5f, 47.5f, 0.25f);   // within one cell (0 to 100 m)
+            CellCook.Cook(new CellCookInput
+            {
+                Name = "bigcell", Vertices = [.. floor.Vertices.Select(v => v.Position * M)], Indices = [.. floor.Indices.Select(i => (int)i)],
+                TriangleMaterials = new int[floor.Indices.Length / 3], Materials = ["ground"],
+                Ground = m => m == "ground", Passable = _ => false, Meshes = [floor], CellSize = 100,
+            }, package);
+            var settings = new ModernSettings { SunAzimuth = 180, SunElevation = 30, HazeVisibilityMetres = 0 };
+            using var stream = new CellStreamScene(h.Gpu!, Vitomir.Platform.Render.Level.RenderLevel.Load(package), 1f,
+                                                   new ModernStreamSettings { Skyline = false, UploadMBPerFrame = 1 });
+            var camera = new FreeCamera { Position = new Vector3(24, 24, 1.7f) * M, Yaw = 0, Pitch = -30 };
+            var viewProj = ModernRenderer.ViewProjection(camera, (float)W / H);
+            stream.LoadNow(camera.Position, viewProj);
+            var cmd = SDL_AcquireGPUCommandBuffer(h.Gpu!.Device);
+            stream.Update(cmd, camera.Position, viewProj);
+            var fence = SDL_SubmitGPUCommandBufferAndAcquireFence(cmd);
+            SDL_WaitForGPUFences(h.Gpu!.Device, true, &fence, 1);
+            SDL_ReleaseGPUFence(h.Gpu!.Device, fence);
+            Assert.Equal(1, stream.ResidentCells);
         }
         finally { if (Directory.Exists(root)) Directory.Delete(root, recursive: true); }
     }

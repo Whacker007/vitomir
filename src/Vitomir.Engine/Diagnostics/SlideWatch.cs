@@ -1,19 +1,19 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// A diagnostic of ours: a character that moves without walking, said in the log. 1.1 has nothing like it.
+// A diagnostic of Vitomir's: a character that moves without walking, logged. 1.1 has nothing like it.
 using System.Numerics;
 using Vitomir.Engine.World;
 
 namespace Vitomir.Engine.Diagnostics;
 
 /// <summary>
-/// **The slide watch** (ours, a diagnostic; the network test of 2026-12-04, where a player's character slid in its standing
+/// The slide watch (Vitomir's own, a diagnostic; a network test where a player's character slid in its standing
 /// pose on both machines and nothing in either log said why). Every half second of the place's clock it looks at the characters
 /// it is given — in a network game the players' characters — and a character that went more than <see cref="Distance"/> units
-/// while its body was **not walking** is said in the log once, when it starts, with what is on its two channels, the walk
+/// while its body was <b>not walking</b> is logged once, when it starts, with what is on its two channels, the walk
 /// animation's rate and whether its frame moved, and its walker's own word; and once more when it walks or stands again, with how
 /// long it lasted. Not walking means: the motion channel holds no walk, run or limp (`stand`, `idle`, `talk`…), or the walk there
-/// is frozen (its frame did not move), or an action is over it — **the same one for the whole half second** (the channel
+/// is frozen (its frame did not move), or an action is over it — <b>the same one for the whole half second</b> (the channel
 /// it began with is the one it ends with), so a character that stops during the look, whose stand began inside it, is not
 /// counted (the 1.2.0 test's first watch counted every stop). Nothing is changed; the line is the only effect.
 /// </summary>

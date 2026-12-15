@@ -42,8 +42,8 @@ public class ProgressNativeTests(Scripts s)
     object Quest(int guid) => s.Runtime!.NewScript("CodexQuest", guid, [java.lang.Integer.valueOf(guid)]);
 
     /// <summary>
-    /// **The scripts' console is the message box**. In single player the three print
-    /// natives post to the status bar's box, in the script's colour
+    /// The scripts' console is the message box. In single player the three print
+    /// natives post to the status bar's box, in the script's color
     /// plus <c>0xFF000000</c> — so "Christof uses Discipline Possession." is a white line in the log,
     /// as it is in 1.1 — and Clear empties it.
     /// </summary>

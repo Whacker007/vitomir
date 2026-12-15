@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// 1.1's words taken off its own art (ours). 1.1 draws the words
-// of its menus as pictures: in the tiles of a pane, or as a button's picture over them. To set them again in our own
+// 1.1's words taken off its own art (Vitomir's own). 1.1 draws the words
+// of its menus as pictures: in the tiles of a pane, or as a button's picture over them. To set them again in Vitomir's own
 // lettering they have to come off first, and they come off the player's own copy when the pane is built: nothing of
 // 1.1's is shipped, and nothing here is kept on disk.
 using Vitomir.Formats;
@@ -9,14 +9,14 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Ui;
 
 /// <summary>
-/// **A pane's art as one picture to take words off** (ours): its tiles laid out as the pane draws them, a pixel a
+/// A pane's art as one picture to take words off (Vitomir's own): its tiles laid out as the pane draws them, a pixel a
 /// unit of the 640x480 sheet, the top row first (the sheet's y runs up; this picture's rows run down). The tools are
 /// few and plain:
 /// <list type="bullet">
-/// <item>**a button's letters** are where its picture and its rollover picture differ (only the letters change colour);</item>
-/// <item>**words on a bar** are taken off by repeating an empty stretch of the same rows, since 1.1's bars and plates
+/// <item><b>a button's letters</b> are where its picture and its rollover picture differ (only the letters change color);</item>
+/// <item><b>words on a bar</b> are taken off by repeating an empty stretch of the same rows, since 1.1's bars and plates
 /// are even along their length;</item>
-/// <item>**anything else** is filled from what is round it (<see cref="Fill"/>: each pixel the mean of its neighbours,
+/// <item><b>anything else</b> is filled from what is round it (<see cref="Fill"/>: each pixel the mean of its neighbors,
 /// coarse to fine), leaning on the pixels above and below where the art's lines are upright.</item>
 /// </list>
 /// <see cref="Commit"/> cuts the picture back into the pane's tiles, registers each changed one with the assets under
@@ -123,7 +123,7 @@ public sealed class LiftedArt
             }
     }
 
-    /// <summary>A mask grown by <paramref name="steps"/> pixels, a step to each of a pixel's four neighbours at a time.</summary>
+    /// <summary>A mask grown by <paramref name="steps"/> pixels, a step to each of a pixel's four neighbors at a time.</summary>
     public bool[] Grown(bool[] mask, int steps)
     {
         var a = (bool[])mask.Clone();
@@ -142,9 +142,9 @@ public sealed class LiftedArt
     }
 
     /// <summary>
-    /// **Words on a bar taken off** (1.1's gold labels and titles): in the picture's rows <paramref name="top"/> to
+    /// Words on a bar taken off (1.1's gold labels and titles): in the picture's rows <paramref name="top"/> to
     /// <paramref name="bottom"/> (inclusive) and columns <paramref name="left"/> to <paramref name="right"/> (the bar),
-    /// the words are found by their colour (gold or bone: red well over blue) and their box, a little wider for their
+    /// the words are found by their color (gold or bone: red well over blue) and their box, a little wider for their
     /// dark rims, is filled from the longer empty stretch of the same rows beside them, repeated.
     /// </summary>
     public void LabelOff(int top, int bottom, int left, int right)
@@ -175,7 +175,7 @@ public sealed class LiftedArt
 
     /// <summary>
     /// Marks 1.1's gold lettering (and its dark rim, a little round it) inside rows <paramref name="top"/> to
-    /// <paramref name="bottom"/> and columns <paramref name="left"/> to <paramref name="right"/> − 1 (ours): the
+    /// <paramref name="bottom"/> and columns <paramref name="left"/> to <paramref name="right"/> − 1 (Vitomir's own): the
     /// words of a label on a panel, to be filled from round them (<see cref="Fill(bool[], float, int)"/>).
     /// </summary>
     public void MarkGold(bool[] mask, int top, int bottom, int left, int right)
@@ -209,7 +209,7 @@ public sealed class LiftedArt
     }
 
     /// <summary>
-    /// **The masked pixels filled from round them**: each the weighted mean of its four neighbours, the ones above
+    /// The masked pixels filled from round them: each the weighted mean of its four neighbors, the ones above
     /// and below counting <paramref name="upright"/> times the ones beside (a window's bars and a door's planks are
     /// upright: they carry across a gap), worked out first on the picture at half size, and that at half again, so a
     /// wide gap fills as quickly as a narrow one; then <paramref name="steps"/> rounds at full size.
@@ -265,7 +265,7 @@ public sealed class LiftedArt
     }
 
     /// <summary>
-    /// **The picture back into the pane's tiles**: each tile whose shown part changed is made again — the original's
+    /// The picture back into the pane's tiles: each tile whose shown part changed is made again — the original's
     /// canvas, the changed part over it, its alpha as it was — registered with the assets as
     /// <c><paramref name="prefix"/>/&lt;material&gt;</c>, and the pane's quad pointed at it. A tile that did not change
     /// is left as 1.1's.

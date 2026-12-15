@@ -7,7 +7,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The mouse's clicks in the free camera**: 1.1's input frame runs the click
+/// The mouse's clicks in the free camera: 1.1's input frame runs the click
 /// dispatcher there — twice — and hands the orders no thing,
 /// since only the game camera's pick fills the rollover's; the BLOCKSELECT swallow it
 /// tests first is the last game-camera pick's. Which button is a click is the bindings': with

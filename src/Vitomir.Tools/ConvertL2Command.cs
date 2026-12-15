@@ -8,7 +8,7 @@ using Vitomir.Engine.Vfs;
 namespace Vitomir;
 
 /// <summary>
-/// The L2 level format's two switches (ours):
+/// The L2 level format's two switches (Vitomir's own):
 ///
 /// - `vitomir --convert-l2 &lt;LEVEL|ALL&gt; &lt;out-folder&gt; [--no-anchors]` writes a 1.1 level as an
 ///   L2 package, <c>out-folder/LEVEL.l2/</c>. It only reads the game files.

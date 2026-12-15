@@ -8,7 +8,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Scene;
 
 /// <summary>
-/// **The thing lighting, every frame.** 1.1 lights each model in software every frame it draws it
+/// The thing lighting, every frame. 1.1 lights each model in software every frame it draws it
 /// (then `rlDirect.dll`'s vertex lighting on every mesh): the lights are chosen again
 /// at the thing's position, at this frame's intensity, with the lights other things carry among
 /// them — so a torch carried past a barrel lights it, a fireball lights the people it flies past,
@@ -16,13 +16,13 @@ namespace Vitomir.Engine.Scene;
 ///
 /// Vitomir keeps one vertex list for a place, so this works on it in two halves:
 /// <list type="bullet">
-/// <item>**A character that animates** is re-posed and uploaded every frame anyway; its colours are
+/// <item><b>A character that animates</b> is re-posed and uploaded every frame anyway; its colors are
 /// worked out again every frame too, from its posed normals, into the vertices that go up.</item>
-/// <item>**A thing standing still** is lit again only when something it is lit by has changed — its
+/// <item><b>A thing standing still</b> is lit again only when something it is lit by has changed — its
 /// chosen lights, their intensity or place, its base light, or where it is. The lights are chosen
 /// every frame (the picker is cheap); the vertices are lit and sent up only then. That is the one
 /// economy here, and it changes nothing on screen: a vertex lit from the same lights at the same
-/// place comes out the same colour.</item>
+/// place comes out the same color.</item>
 /// </list>
 /// The lights are taken into the frame the model's vertices were built in, rather than the other
 /// way round — which is what the renderer does too (it turns each light into each bone's
@@ -111,14 +111,14 @@ public sealed class ThingLighting
             var a = animated[i];
             if (a.Thing < 0 || a.Thing >= drawn.Count || drawn[a.Thing] is not { } thing || !Drawn(thing)) continue;
             if (mesh.LitAt(a.FirstVertex) is { } body)
-                jobs.Add(Job(a.Vertices, a.Animation.Model, a, body, Prepare(thing, place, body, glow)));
+                Take(a.Vertices, a.Animation.Model, a, body, Prepare(thing, place, body, glow));
             foreach (var part in a.Carried)
                 if (part.Shown && mesh.LitAt(part.FirstVertex) is { } held)
-                    jobs.Add(Job(part.Vertices, part.Model, a, held, Prepare(thing, place, held, glow)));
+                    Take(part.Vertices, part.Model, a, held, Prepare(thing, place, held, glow));
         }
         int work = 0;
         foreach (var job in jobs) work += job.Vertices.Length;
-        if (work >= ParallelFrom && jobs.Count > 1) Parallel.ForEach(jobs, Run);
+        if (work >= ParallelFrom && jobs.Count > 1) Parallel.ForEach(jobs, Workers.Options, Run);
         else foreach (var job in jobs) Run(job);
         VerticesLit += work;
 
@@ -140,7 +140,37 @@ public sealed class ThingLighting
     }
 
     /// <summary>
-    /// How many animating vertices a frame takes before they are lit on more than one core. **Ours**;
+    /// Whether the animating models' vertices are lit by the GPU (<see cref="ScenePoses.Gpu"/>): their lights are chosen
+    /// here as ever, in the engine's order, and handed on (<see cref="ForGpu"/>) rather than summed vertex by vertex.
+    /// </summary>
+    public bool OnGpu { get; set; }
+
+    /// <summary>An animating model's light this frame for the GPU: its lights in the frame it was built in, in their order, and its base.</summary>
+    public sealed class ModelLights
+    {
+        public readonly PickedLight[] Lights = new PickedLight[ModelLightPicker.Most];
+        public int Count;
+        public Vector3 Base;
+        internal int Frame = -1;
+    }
+
+    readonly Dictionary<SceneVertex[], ModelLights> forGpu = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>The light this frame gave an animating model (its <see cref="AnimatedThing.Vertices"/> or a part's), or null when it lit it not (<see cref="OnGpu"/>).</summary>
+    public ModelLights? ForGpu(SceneVertex[] vertices) => forGpu.TryGetValue(vertices, out var m) && m.Frame == frame ? m : null;
+
+    void Take(SceneVertex[] vertices, Formats.NodModel model, AnimatedThing a, SceneMesh.LitSlice slice, ThingState state)
+    {
+        if (!OnGpu) { jobs.Add(Job(vertices, model, a, slice, state)); return; }
+        if (!forGpu.TryGetValue(vertices, out var m)) forGpu[vertices] = m = new ModelLights();
+        m.Count = Local(state, m.Lights).Length;
+        m.Base = state.Base;
+        m.Frame = frame;
+        VerticesLit += Math.Min(vertices.Length, slice.Normals.Length);
+    }
+
+    /// <summary>
+    /// How many animating vertices a frame takes before they are lit on more than one core. <b>Vitomir's own</b>;
     /// the engine lit them one mesh at a time on its one thread.
     /// </summary>
     public const int ParallelFrom = 8_000;
@@ -190,7 +220,7 @@ public sealed class ThingLighting
         }
     }
 
-    /// <summary>Whether the draw would light it: in the world, and neither `DON'T RENDER` nor `REFLECTION ONLY`.</summary>
+    /// <summary>Returns whether the draw would light it: in the world, and neither `DON'T RENDER` nor `REFLECTION ONLY`.</summary>
     static bool Drawn(WorldThing thing) => thing.InWorld && !thing.ModelHidden;
 
     /// <summary>
@@ -281,8 +311,8 @@ public sealed class ThingLighting
     }
 
     /// <summary>
-    /// One vertex: a prelit model with no light on it keeps its baked colour exactly —
-    /// the base is not added; otherwise the lights are summed onto black or onto the baked colour,
+    /// One vertex: a prelit model with no light on it keeps its baked color exactly —
+    /// the base is not added; otherwise the lights are summed onto black or onto the baked color,
     /// and the base added and the whole packed.
     /// </summary>
     static uint Colour(ReadOnlySpan<PickedLight> lights, Vector3 p, Vector3 n, SceneMesh.LitSlice slice, int i,

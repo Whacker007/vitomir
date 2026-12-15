@@ -10,7 +10,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Named shapes, hidden and shown per instance** (a hide and a show, with a lookup
+/// Named shapes, hidden and shown per instance (a hide and a show, with a lookup
 /// into the sub-model slots). Pins the lookup's rules — whole name, case ignored, own table
 /// first, an index found in a slot applied to the carrier — and the three shipped uses: the arrow on
 /// a bow (shown by the `Project` tag, hidden by the shot and by an empty quiver), the fists under a

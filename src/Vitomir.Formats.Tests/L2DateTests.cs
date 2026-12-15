@@ -6,7 +6,7 @@ using Vitomir.Formats.L2;
 namespace Vitomir.Formats.Tests;
 
 /// <summary>
-/// A cell level's date (ours; <see cref="L2Date"/>): the manifest's
+/// A cell level's date (Vitomir's own; <see cref="L2Date"/>): the manifest's
 /// <c>date</c> written and read back with what this build does not know kept, a manifest without one standing
 /// on mid-May (day 135) as every cell level did before, and the generator's layout giving it to the cook.
 /// </summary>

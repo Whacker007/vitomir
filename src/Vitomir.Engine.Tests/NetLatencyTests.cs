@@ -6,11 +6,12 @@ using System.Numerics;
 using Vitomir.Engine.Net;
 using Vitomir.Engine.Rpg;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Latency, measured first** (measure, then predict): under the network-conditions simulator on the
+/// Latency, measured first (measure, then predict): under the network-conditions simulator on the
 /// player's machine at a round trip of 50, 100 and 150 ms, how long from a walk click on the player's machine to her own
 /// character answering there (its first step), against the host's (her character's first step on the host, and the host's own
 /// world turning: one frame). A timing test (left out of the plain run), paced at the wall clock's 30 frames a second, as a

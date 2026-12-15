@@ -7,7 +7,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Scripting.Tests;
 
 /// <summary>
-/// **A pack item's script keeps its words across a load.** 1.1 makes every thing's Codex object as its load reads the thing,
+/// A pack item's script keeps its words across a load. 1.1 makes every thing's Codex object as its load reads the thing,
 /// an item in a pack among them, and gives it back what it saved; Vitomir makes a pack item's script on demand, so a load
 /// never made it and its words were dropped. Found by the story sweep's save check over Age of Redemption: an archer's bow,
 /// whose `AoRAmmoOverhaulWeapon` keeps the arrows it shoots and how many, came back with none. The item here carries a

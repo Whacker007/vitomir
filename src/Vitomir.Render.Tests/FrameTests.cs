@@ -19,16 +19,16 @@ public class FrameTests(Headless h)
     /// <summary>
     /// Two draws of the same level are the same picture.
     ///
-    /// **This fails on the cloud container's software Vulkan (Mesa `lvp`), and the failure is
-    /// real rather than driver noise.** Measured, four frames in a row: the **first**
+    /// <b>This fails on Linux's software Vulkan (Mesa `lvp`), and the failure is
+    /// real rather than driver noise.</b> Measured, four frames in a row: the <b>first</b>
     /// differs from the other three in 0.19% of its pixels, and frames two, three and four are
     /// byte-identical to each other, in the same places every run. Each frame builds a fresh
     /// `Location` and `FrameRenderer` and only the `Gpu` is shared, so something that belongs to the
     /// device — most likely a texture upload — is not finished when the first frame is drawn. A
     /// missing wait of that kind can hide entirely on one driver and show on another, and that is
-    /// what is happening: the suite run on **Direct3D 12** the same day had all nineteen
+    /// what is happening: the suite run on <b>Direct3D 12</b> the same day had all nineteen
     /// tests pass, none skipped. So the difference is Vulkan-only, and the open question is whether
-    /// it is a barrier this tree owes and D3D12 happens to supply, or a Mesa `lvp` artefact. The
+    /// it is a barrier this tree owes and D3D12 happens to supply, or a Mesa `lvp` artifact. The
     /// upload path itself (`Gpu.Upload`) submits its copy pass on its own command buffer, which
     /// SDL_GPU orders against later submissions, so the suspect is narrower than "uploads": the one
     /// thing that happens once per device rather than once per frame.

@@ -63,7 +63,7 @@ public sealed class UiAssets(GameFiles files)
     /// given the flag, takes each quad's <c>mat=</c> token, cuts its extension
     /// (the last dot after the last backslash) and adds <c>md</c> — so `DisciplinePane01` becomes
     /// `DisciplinePane01md` and `InventoryPane01.tga` `InventoryPane01md`. Every one of the 48 quads
-    /// has its `MD` picture in `Local_Eng.nob`. **Ours in method:** the engine loads the panes again;
+    /// has its `MD` picture in `Local_Eng.nob`. <b>Vitomir's in method:</b> the engine loads the panes again;
     /// here the quads of the panes already loaded are renamed in place, so the controls built on
     /// them keep their state.
     /// </summary>
@@ -121,7 +121,7 @@ public sealed class UiAssets(GameFiles files)
     }
 
     /// <summary>
-    /// **A picture of ours under a name of its own** (ours): a pane's tile with 1.1's words taken off it
+    /// A picture of Vitomir's under a name of its own (Vitomir's own): a pane's tile with 1.1's words taken off it
     /// (<see cref="MenuLettering"/>), made from the player's own art when the pane is built and named after it
     /// (<c>lettered/options/options01.tga</c>), so the pane's quad can name it as it names any texture. Never a
     /// file: it lives as long as these assets do.
@@ -145,10 +145,10 @@ public sealed class UiAssets(GameFiles files)
     public List<string> FinerRefused { get; } = [];
 
     /// <summary>
-    /// **A finer picture of the same thing** (ours): a file beside the
+    /// A finer picture of the same thing (Vitomir's own): a file beside the
     /// original, or in a data folder laid over it, named as the original with <c>@6x</c>, <c>@5x</c>, <c>@4x</c>,
-    /// <c>@3x</c> or <c>@2x</c> before the extension (<c>StatusBarSP_01@6x.tga</c>) and **exactly that many times the
-    /// original's size**, with everything in the same place. The largest scale found is taken. Null when
+    /// <c>@3x</c> or <c>@2x</c> before the extension (<c>StatusBarSP_01@6x.tga</c>) and <b>exactly that many times the
+    /// original's size</b>, with everything in the same place. The largest scale found is taken. Null when
     /// there is none, which is every texture of 1.1's own.
     ///
     /// 1.1 copies a pane's art one texel to one unit of the sheet and has no scaling blit
@@ -180,7 +180,7 @@ public sealed class UiAssets(GameFiles files)
     readonly Dictionary<string, (int X0, int Y0, int X1, int Y1)> bounds = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// Where a texture's **artwork** actually is inside its file: the bounding box of everything
+    /// Returns where a texture's <b>artwork</b> actually is inside its file: the bounding box of everything
     /// that is not fully transparent, as (x0, y0) inclusive to (x1, y1) exclusive with row 0 at the
     /// top. Empty when the file has no alpha, which means "all of it".
     ///

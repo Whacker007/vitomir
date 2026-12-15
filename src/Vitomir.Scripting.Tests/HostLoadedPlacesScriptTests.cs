@@ -4,11 +4,12 @@ using Vitomir.Engine;
 using Vitomir.Engine.Net;
 using Vitomir.Engine.Vfs;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Scripting.Tests;
 
 /// <summary>
-/// **A host's early-loaded place runs its scripts with nobody in it** (`Net/HostPlaces.Loaded.cs`,
+/// A host's early-loaded place runs its scripts with nobody in it (`Net/HostPlaces.Loaded.cs`,
 /// `CodexScenes.Places.cs`; the place tick's and the timers' host branches). A place loaded early — made and told
 /// `created`, then put aside to wait for the party, as a chronicle change's start does (
 /// `CodexScenes.Preload`) — is, on a host, one of the worlds the tick walks: its scripts are woken

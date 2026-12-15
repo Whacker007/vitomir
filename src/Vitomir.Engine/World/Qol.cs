@@ -8,9 +8,9 @@ using Vitomir.Engine.Features;
 namespace Vitomir.Engine.World;
 
 /// <summary>
-/// **Not the same thing as a <see cref="Fixes">fix</see>, and the difference is the whole point.**
+/// Not the same thing as a <see cref="Fixes">fix</see>, and the difference is the whole point.
 /// A fix switches off something 1.1 got *wrong*, so it is off by default and a plain run is 1.1. A
-/// QoL is something 1.1 never had at all, and it is **on** by default.
+/// QoL is something 1.1 never had at all, and it is <b>on</b> by default.
 ///
 /// Decided, after the item pane was checked against 1.1 and the right-click shortcut turned out to be an
 /// invention rather than a reproduction:
@@ -19,7 +19,7 @@ namespace Vitomir.Engine.World;
 /// > the player is having in terms of gameplay; it only makes some things more accessible and
 /// > easier.
 ///
-/// **That sentence is also the test for what belongs here.** A QoL changes how you *reach* an
+/// <b>That sentence is also the test for what belongs here.</b> A QoL changes how you *reach* an
 /// outcome — input, camera, convenience. It does not change the outcome: nothing here may touch
 /// damage, the dice, the AI, what drops, what a script does or how long anything takes. The moment a
 /// switch would change any of those it is a fix, it goes in <see cref="Fixes"/>, and it defaults
@@ -38,7 +38,7 @@ namespace Vitomir.Engine.World;
 /// quickequip = off
 /// </code>
 ///
-/// **Each switch is a feature of the registry** (<see cref="GameFeatures.Qol"/>): its
+/// <b>Each switch is a feature of the registry</b> (<see cref="GameFeatures.Qol"/>): its
 /// name, its default, its one line, what it takes and changes and whose it is in a network game are declared
 /// there, once, and <see cref="All"/>, the indexer and <see cref="Known"/> are read from it. The registry also
 /// says which of these change the game's rules (<c>quickequip</c>, <c>driving</c>, <c>dropcells</c>: the host's
@@ -59,12 +59,12 @@ public sealed class Qol
     }
 
     /// <summary>
-    /// **quickequip** — <b>shift</b> + right-click on an inventory icon equips a packed item or
+    /// quickequip — <b>shift</b> + right-click on an inventory icon equips a packed item or
     /// takes off a worn one.
     ///
-    /// **It was plain right-click until then, and that was wrong.** The original *does* have
-    /// a right-click on an icon — it **uses** the item, which is how you read a letter or drink a
-    /// potion — so ours was not adding a gesture the original lacked, it was taking one away.
+    /// <b>It was plain right-click until then, and that was wrong.</b> The original *does* have
+    /// a right-click on an icon — it <b>uses</b> the item, which is how you read a letter or drink a
+    /// potion — so Vitomir's was not adding a gesture the original lacked, it was taking one away.
     /// The icon click is the only path for the first mouse binding; the second is registered separately
     /// and the icon's had not been read, which is what made it look absent.
     /// Right-click is faithful again and the shortcut took a modifier.
@@ -72,7 +72,7 @@ public sealed class Qol
     /// It still changes no rule — what happens once a slot is chosen is `Equipment`'s, which is the
     /// engine's — only how many clicks it takes to get there.
     ///
-    /// **While a shop is up** it does the same, and one thing more: 1.1 moves nothing while shopping (a
+    /// <b>While a shop is up</b> it does the same, and one thing more: 1.1 moves nothing while shopping (a
     /// click on your own item offers it for sale), so with this on a press on an item that is dragged a
     /// few pixels lifts it, and the release puts it on, takes it off or moves it by the pane's own rules
     /// (<see cref="Ui.InventoryHands.Press"/>). A click that does not move still offers it for sale.
@@ -80,16 +80,16 @@ public sealed class Qol
     [Switch("quickequip")] public bool QuickEquip { get; set; }
 
     /// <summary>
-    /// **driving** — steering a character with the keyboard.
+    /// driving — steering a character with the keyboard.
     ///
-    /// 1.1 is click-to-move and nothing else. Driving is ours, and it is the reason the
+    /// 1.1 is click-to-move and nothing else. Driving is Vitomir's own, and it is the reason the
     /// <see cref="Fixes.BodyCollision"/> question came up at all. It reaches the same places a click
     /// does, by the same walk graph, at the same speeds.
     /// </summary>
     [Switch("driving")] public bool Driving { get; set; }
 
     /// <summary>
-    /// **camera** — more ways onto the game camera's own controls.
+    /// camera — more ways onto the game camera's own controls.
     ///
     /// The game turns its camera with the keypad, zooms it with − and =, swivels it with X and
     /// looks through the character's eyes with Z. This adds the mouse wheel for
@@ -101,10 +101,10 @@ public sealed class Qol
     [Switch("camera")] public bool Camera { get; set; }
 
     /// <summary>
-    /// **soakpie** — a soak wedge on the character sheet fills in even steps from **0** and is full
-    /// at **100**, so the picture agrees with the number printed beside it.
+    /// soakpie — a soak wedge on the character sheet fills in even steps from <b>0</b> and is full
+    /// at <b>100</b>, so the picture agrees with the number printed beside it.
     ///
-    /// **The first QoL that corrects something rather than adding it**, and it is here by
+    /// <b>The first QoL that corrects something rather than adding it</b>, and it is here by
     /// design rather than by the rule above. 1.1 picks the wedge's frame as
     /// `clamp(soak, 0, 100) × 0.01 × 7` truncated — sevenths of a hundred squeezed into a
     /// wedge that has only six steps past empty — so a soak under 15 draws nothing at all and one of
@@ -119,7 +119,7 @@ public sealed class Qol
     [Switch("soakpie")] public bool SoakPie { get; set; }
 
     /// <summary>
-    /// **keys** — the key bindings: every command on whatever
+    /// keys — the key bindings: every command on whatever
     /// keys or buttons the <c>[keys]</c> section and the key page put it. The defaults are 1.1's own
     /// keys, so with nothing moved this changes nothing; off, 1.1's keys are in force whatever the
     /// file says. Decided and built.
@@ -127,7 +127,7 @@ public sealed class Qol
     [Switch("keys")] public bool Keys { get; set; }
 
     /// <summary>
-    /// **alttab** — Alt+Tab leaves the game even while it holds the keyboard (below). On is also how
+    /// alttab — Alt+Tab leaves the game even while it holds the keyboard (below). On is also how
     /// every window behaves without the hold. The pointer stays locked inside, but the
     /// player can Alt+Tab, with a game option for allowing Alt+Tab
     /// and for disabling the Windows key. (SDL's `SDL_HINT_ALLOW_ALT_TAB_WHILE_GRABBED`.)
@@ -135,18 +135,18 @@ public sealed class Qol
     [Switch("alttab")] public bool AltTab { get; set; }
 
     /// <summary>
-    /// **winkey** — the Windows key does nothing while the game window has the keyboard, so a stray
+    /// winkey — the Windows key does nothing while the game window has the keyboard, so a stray
     /// press mid-fight does not throw up the Start menu. Done by holding the keyboard (SDL's keyboard
     /// grab, which on Windows takes the system keys) while the window has the focus; let go the moment
     /// it loses it. With <see cref="AltTab"/> on, Alt+Tab still gets out. The same request as above.
     ///
-    /// **The one QoL that starts off.** Holding the keyboard takes every system key, not only the
+    /// <b>The one QoL that starts off.</b> Holding the keyboard takes every system key, not only the
     /// Windows key, so it waits to be asked for: *"Stay off."*
     /// </summary>
     [Switch("winkey")] public bool WinKey { get; set; }
 
     /// <summary>
-    /// **whisperecho** — the one who whispers sees their own whisper in the chat box ("Anna whispers to Bob,
+    /// whisperecho — the one who whispers sees their own whisper in the chat box ("Anna whispers to Bob,
     /// '…'", `MP_WHISPERALT`, the string 1.1 has for the moderated host's copy). 1.1 sends a whisper only to
     /// the one whispered to and shows its sender nothing; Vitomir echoed it from the first
     /// chat until a comparison with 1.1 found it was not 1.1's, and it is kept,
@@ -157,7 +157,7 @@ public sealed class Qol
     [Switch("whisperecho")] public bool WhisperEcho { get; set; }
 
     /// <summary>
-    /// **freecamera** — Ctrl+P takes the game camera into the free camera and back.
+    /// freecamera — Ctrl+P takes the game camera into the free camera and back.
     /// In 1.1 the way in is a developer's: the camera key reads Ctrl+P only with the options word's bit
     /// 0x80, which is <c>-devmode</c> on the command line, not on a player's machine in a network game
     /// and, on a host, only in a game made with Storyteller moderation (flag 0x400).
@@ -165,13 +165,13 @@ public sealed class Qol
     /// the player can press Ctrl+P and use that mode; off, that free camera mode does not work. So this switch
     /// stands where the developer switch stood, and <c>--devmode</c> still opens it as 1.1's does; the rest of
     /// 1.1's test is kept (<see cref="FreeCameraGate"/>). Ctrl+P out of the free camera is always read, as it is
-    /// in 1.1. **Off by default**, like <see cref="WinKey"/>: it is a way past what the game camera may show, so
+    /// in 1.1. <b>Off by default</b>, like <see cref="WinKey"/>: it is a way past what the game camera may show, so
     /// it waits to be asked for. Each machine's own (<c>Net.HostSwitches</c>).
     /// </summary>
     [Switch("freecamera")] public bool FreeCameraKey { get; set; }
 
     /// <summary>
-    /// **filmvolume** — the story films and the material films follow the Sound slider.
+    /// filmvolume — the story films and the material films follow the Sound slider.
     /// In 1.1 no slider reaches a film's sound: a story film's stream plays at full volume
     /// whatever the sliders say. How sounds are handled is to change
     /// slightly, to tell speech, sounds, music,
@@ -182,7 +182,7 @@ public sealed class Qol
     [Switch("filmvolume")] public bool FilmVolume { get; set; }
 
     /// <summary>
-    /// **relock** — the swivel lock (Ctrl and the middle button; the pointer held at the middle of the view,
+    /// relock — the swivel lock (Ctrl and the middle button; the pointer held at the middle of the view,
     /// <see cref="Ui.CentreLook"/>) is only set aside while a pane or a menu is open over the game camera — the inventory,
     /// the disciplines, the escape menu — and comes back on once everything opened is closed. Off, opening one ends it.
     /// A cutscene or the first-person look ends it either way. On by default; each machine's own.
@@ -190,24 +190,24 @@ public sealed class Qol
     [Switch("relock")] public bool Relock { get; set; }
 
     /// <summary>
-    /// **skipopening** — the logo and the trailer are not played before the title screen. 1.1 plays both every time
+    /// skipopening — the logo and the trailer are not played before the title screen. 1.1 plays both every time
     /// it starts, Escape or Space skipping each. Off by default (1.1's way). A film and nothing else, each machine's own.
     /// </summary>
     [Switch("skipopening")] public bool SkipOpening { get; set; }
 
     /// <summary>
-    /// **skipstoryfilms** — the story's films, a new game's opening one among them, end the moment they are asked for:
+    /// skipstoryfilms — the story's films, a new game's opening one among them, end the moment they are asked for:
     /// the script that asked hears `videoended` at once, as when the player presses Escape on a film's first frame, which
     /// is 1.1's own path (and its `-nocutscenes`). The scripted scenes played in the world are not films and are untouched.
-    /// Off by default. **Single player only**: in a network game the story's films are as they always were.
+    /// Off by default. <b>Single player only</b>: in a network game the story's films are as they always were.
     /// </summary>
     [Switch("skipstoryfilms")] public bool SkipStoryFilms { get; set; }
 
     /// <summary>
-    /// **dropcells** — an item put down in the pack, the vault or another item grid goes into the cells its
+    /// dropcells — an item put down in the pack, the vault or another item grid goes into the cells its
     /// picture covers most, at every edge of the grid (<see cref="Ui.DropCell"/>). 1.1 already puts it where
     /// its picture is — the drawn top-left rounded to the nearest cell — but rounds by truncating,
-    /// so at the **top and left** edges an item hanging off by more than half a cell (up to a cell and a
+    /// so at the <b>top and left</b> edges an item hanging off by more than half a cell (up to a cell and a
     /// half) is pulled in, where at the right and bottom one is refused. On, an item drops
     /// into the squares it mostly covers on screen, and only if it is a valid place to put it
     /// down: the nearest cell at every edge; off, 1.1's rounding. Everything else — the swap with one
@@ -216,20 +216,20 @@ public sealed class Qol
     [Switch("dropcells")] public bool DropCells { get; set; }
 
     /// <summary>
-    /// **heldshift** — holding Shift with the button down keeps swinging the weapon's second attack. 1.1 asks at the end
+    /// heldshift — holding Shift with the button down keeps swinging the weapon's second attack. 1.1 asks at the end
     /// of every swing whether the player is still asking (<see cref="Rpg.SwingRepeat"/>), and means a held Shift to ask
     /// for the second attack, but it tests Windows' `VK_LSHIFT` and `VK_RSHIFT` against the key-state array indexed by
     /// scan code — the Mute and Calculator keys — so a Shift+click swings the second attack once and the first after
     /// that. With this on, a held Shift goes on asking for the second.
     ///
-    /// On by default, a quality of life rather than a Fix (Whacker007, 2026-11-20: *"holding down shift will keep doing
-    /// the high accuracy spin attack, instead of just doing it once"*; and that it does not make a game modded). The middle
+    /// On by default, a quality of life rather than a Fix: holding Shift keeps doing the
+    /// high-accuracy spin attack instead of doing it once, and it does not make a game modded. The middle
     /// button held asks for the second attack in 1.1 already.
     /// </summary>
     [Switch("heldshift")] public bool HeldShift { get; set; }
 
     /// <summary>
-    /// **spawnwalls** — a creature made during play cannot walk through walls once it has found the ground. A thing made
+    /// spawnwalls — a creature made during play cannot walk through walls once it has found the ground. A thing made
     /// at run time has no surface until a step lands over ground (<see cref="WorldThing.Unsurfaced"/>), and a script's
     /// walk for such a thing is one straight leg at the point, with no route looked for (<see cref="Player"/>'s walk with
     /// no node). 1.1 walks the whole leg so, through whatever stands in the way, even after its first step has landed it
@@ -239,13 +239,13 @@ public sealed class Qol
     /// it finds its feet it walks as 1.1's does, so the silver mines' rats, made inside the rock of their holes, still come
     /// out (<see cref="SurfacelessStep"/>).
     ///
-    /// On by default, a quality of life rather than a Fix (Whacker007, 2026-11-20: *"those feeder rats can't run outside
-    /// of game level bounds, like through walls or other solid objects"*; and that it does not make a game modded).
+    /// On by default, a quality of life rather than a Fix: the feeder rats can't run outside the level's
+    /// bounds, through walls or other solid objects, and it does not make a game modded.
     /// </summary>
     [Switch("spawnwalls")] public bool SpawnWalls { get; set; }
 
     /// <summary>
-    /// **partyorder** — a companion's portrait can be dragged along the bar to put the party in a new order
+    /// partyorder — a companion's portrait can be dragged along the bar to put the party in a new order
     /// (<see cref="Ui.PartyDrag"/>): dropped over the middle of another companion's portrait the two swap places, dropped
     /// between two portraits it goes in between them, and anywhere else nothing happens. The bar shows the order the party
     /// will be in while the portrait is carried. The leader is always the first. 1.1 has no way to change the order: its
@@ -254,8 +254,8 @@ public sealed class Qol
     /// it is a drag. And a portrait's click reaches the whole head drawn over it, not just 1.1's hotspot below its top
     /// (<see cref="Ui.StatusBar.HeadReach"/>).
     ///
-    /// On by default, a quality of life rather than a Fix (Whacker007, 2026-11-20: *"Christof is always the party leader in
-    /// slot 1, but the party members can be swapped around"*). Not in a network game.
+    /// On by default, a quality of life rather than a Fix: Christof is always the party leader in
+    /// slot 1, but the other party members can be swapped around. Not in a network game.
     /// </summary>
     [Switch("partyorder")] public bool PartyOrder { get; set; }
 
@@ -282,15 +282,15 @@ public sealed class Qol
         }
     }
 
-    /// <summary>Whether a name is one of the switches (<c>all</c> counts). Read from the registry, as <see cref="All"/> is.</summary>
+    /// <summary>Returns whether a name is one of the switches (<c>all</c> counts). Read from the registry, as <see cref="All"/> is.</summary>
     public static bool Known(string name) =>
         name.Equals("all", StringComparison.OrdinalIgnoreCase) || Table.Find(name) is not null;
 
     static bool Truthy(string v) => v.Trim().ToLowerInvariant() is "1" or "on" or "true" or "yes";
 
     /// <summary>
-    /// Reads the settings chain and installs the result as <see cref="Current"/>. **A test must
-    /// call <see cref="Parse"/> instead** — see the same note on <see cref="Fixes.Configure"/>.
+    /// Reads the settings chain and installs the result as <see cref="Current"/>. <b>A test must
+    /// call <see cref="Parse"/> instead</b> — see the same note on <see cref="Fixes.Configure"/>.
     /// </summary>
     public static Qol Configure(string[]? args = null, string? installedDir = null,
                                 Action<string>? complain = null)
@@ -300,7 +300,7 @@ public sealed class Qol
     }
 
     /// <summary>
-    /// The same reading with **no side effect**. Unknown names are reported rather than ignored,
+    /// The same reading with <b>no side effect</b>. Unknown names are reported rather than ignored,
     /// for the same reason a misspelled fix is. Either flag takes one name, several with commas between,
     /// or <c>all</c>; and the reading ends by settling what it read, as <see cref="Fixes.Parse"/> does
     /// (<see cref="FeatureRegistry.Settle(Qol, Action{string}?)"/>).
@@ -311,8 +311,8 @@ public sealed class Qol
                             Action<string>? complain = null, string? userPath = null)
     {
         var qol = new Qol();
-        var installed = Path.Combine(installedDir ?? Diag.InstalledFolder, Diag.FileName);
-        qol.Apply(IniFile.Read(installed), complain);
+        var installed = Diag.InstalledSettings(installedDir);
+        if (installed is not null) qol.Apply(IniFile.Read(installed), complain);
         var user = userPath ?? Diag.UserSettingsPath;   // a test names its own (the player's own file leaked in)
         if (!string.Equals(user, installed, StringComparison.OrdinalIgnoreCase))
             qol.Apply(IniFile.Read(user), complain);
@@ -347,7 +347,7 @@ public sealed class Qol
         }
     }
 
-    /// <summary>What to print. Says which are **off**, because on is the default here (a plain run prints <c>off: freecamera, winkey</c>).</summary>
+    /// <summary>Returns what to print. Says which are <b>off</b>, because on is the default here (a plain run prints <c>off: freecamera, winkey</c>).</summary>
     public override string ToString()
     {
         var off = All.Where(q => !q.On).Select(q => q.Name).ToList();

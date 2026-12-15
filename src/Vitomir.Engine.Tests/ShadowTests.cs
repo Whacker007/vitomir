@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 using System.Numerics;
+using Vitomir.Engine.Particles;
 using Vitomir.Engine.Scene;
 using Vitomir.Engine.Ui;
 using Vitomir.Engine.World;
@@ -9,7 +10,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The characters' shadows**: what the shadow draw draws for a
+/// The characters' shadows: what the shadow draw draws for a
 /// thing's render flags under each shadow mode and at each distance, the shade a light gives and the
 /// budget the sun's shadow takes what is left of, where a point light is moved to, the light
 /// The thing draw makes up for a thing with none and its loop over a thing's lights, the surface search
@@ -381,5 +382,259 @@ public class ShadowTests
         Assert.Contains(his, p => p.Texture == ShadowTexture.Bitmap && shadows.Bitmaps[p.Bitmap].Count(b => b != 0) > 500);
         // On the floor he stands on, 0.3 above it.
         Assert.Contains(his, p => p.Points.All(q => MathF.Abs(q.Z - (christof.Position.Z + Shadows.Hover)) < 0.5f));
+    }
+
+    [Fact]
+    public void A_frame_of_many_casters_lays_what_casting_them_one_at_a_time_lays()
+    {
+        // Enough casters for the frame to work them out side by side; the same things cast one
+        // at a time in their order must come out the same — pieces, picture numbers and pictures.
+        using var files = Install.Open();
+        var place = Location.Load(files, "P1_MON1", sky: false, scene: "MON1_8_2", player: "Christof");
+        var settings = ShadowSettings.From(DetailPresets.Named[3]);
+        var christof = place.Drawn.First(t => t is not null && t.Template.Equals("christof", StringComparison.OrdinalIgnoreCase));
+        var eye = christof.Position + new Vector3(200, 0, 150);
+        var frame = new Shadows { Settings = settings };
+        frame.Frame(place, place.Mesh, place.Drawn, eye);
+
+        var turn = new Shadows { Settings = settings };
+        var picker = new ModelLightPicker();
+        var silhouette = new MeshSilhouette();
+        var animated = place.Mesh!.Animated.ToDictionary(a => a.Thing);
+        int casters = 0;
+        for (int i = 0; i < place.Drawn.Count; i++)
+        {
+            var thing = place.Drawn[i];
+            if (thing is null || !Shadows.Casts(thing)) continue;
+            if (Shadows.AtDistance(Shadows.Kind(thing.RenderFlags, settings.Mode), Vector3.Distance(thing.Position, eye), settings) == ShadowKind.None) continue;
+            ModelLight.Pick(picker, turn.MaxLights, thing, place.Level!, place.Styles, place.Lights,
+                            prelit: (thing.ModelFlags & ModelLight.PreLit) != 0);
+            turn.ThingShadows(place.Level!, thing, picker.Lights, eye, silhouette.For(place, place.Mesh, i, thing, animated.GetValueOrDefault(i)));
+            casters++;
+        }
+        Assert.True(casters >= Shadows.ParallelFrom, $"{casters} casters");
+        Assert.Equal((turn.Cast, turn.BitmapCount, turn.Polys.Count), (frame.Cast, frame.BitmapCount, frame.Polys.Count));
+        Assert.True(frame.Polys.Count > 0);
+        for (int k = 0; k < frame.Polys.Count; k++)
+        {
+            ShadowPoly a = turn.Polys[k], b = frame.Polys[k];
+            Assert.Equal((a.Texture, a.Bitmap, a.Sector, a.Surface), (b.Texture, b.Bitmap, b.Sector, b.Surface));
+            Assert.Equal(a.Points, b.Points);
+            Assert.Equal(a.Uvs, b.Uvs);
+            Assert.Equal(a.Shade, b.Shade);
+        }
+        for (int k = 0; k < frame.BitmapCount; k++) Assert.Equal(turn.Bitmaps[k], frame.Bitmaps[k]);
+    }
+
+    [Fact]
+    public void The_pictures_left_to_the_GPU_are_the_CPU_s_pictures_as_a_rasteriser_draws_them()
+    {
+        // With the pictures left to the renderer the frame lays the same pieces with the same picture numbers; each picture
+        // handed on, drawn here as a GPU draws it (each pixel's center in its triangles, the faces turned clockwise in the
+        // picture kept, the two-sided all kept) from the matrix it carries, is the CPU's picture but for its triangles' edges.
+        using var files = Install.Open();
+        var place = Location.Load(files, "P1_MON1", sky: false, scene: "MON1_8_2", player: "Christof");
+        var settings = ShadowSettings.From(DetailPresets.Named[3]);
+        var christof = place.Drawn.First(t => t is not null && t.Template.Equals("christof", StringComparison.OrdinalIgnoreCase));
+        var eye = christof.Position + new Vector3(200, 0, 150);
+        var cpu = new Shadows { Settings = settings };
+        cpu.Frame(place, place.Mesh, place.Drawn, eye);
+        var gpu = new Shadows { Settings = settings, GpuPictures = true };
+        gpu.Frame(place, place.Mesh, place.Drawn, eye);
+        Assert.Empty(cpu.Silhouettes);
+        Assert.Equal((cpu.Cast, cpu.BitmapCount, cpu.Polys.Count), (gpu.Cast, gpu.BitmapCount, gpu.Polys.Count));
+        for (int k = 0; k < cpu.Polys.Count; k++)
+        {
+            Assert.Equal((cpu.Polys[k].Bitmap, cpu.Polys[k].Sector, cpu.Polys[k].Surface), (gpu.Polys[k].Bitmap, gpu.Polys[k].Sector, gpu.Polys[k].Surface));
+            Assert.Equal(cpu.Polys[k].Points, gpu.Polys[k].Points);
+        }
+        Assert.NotEmpty(gpu.Silhouettes);
+        Assert.Equal(gpu.Silhouettes.Count, gpu.Silhouettes.Select(j => j.Bitmap).Distinct().Count());
+
+        var mesh = place.Mesh!;
+        var animated = mesh.Animated.ToDictionary(a => a.Thing);
+        const int size = Shadows.BitmapSize;
+        int covered = 0, differing = 0;
+        var px = new Vector2[3];
+        foreach (var job in gpu.Silhouettes)
+        {
+            Assert.InRange(job.Bitmap, 0, cpu.BitmapCount - 1);
+            var drawn = new byte[size * size];
+            var thing = place.Drawn[job.Thing]!;
+            animated.TryGetValue(job.Thing, out var moving);
+            foreach (var b in mesh.Batches)
+            {
+                if (b.Layer != BatchLayer.Thing || b.Thing != job.Thing || b.IndexCount < 3 || NamedShapes.IsHidden(thing, b.Slot, b.Mesh)) continue;
+                bool two = b.TwoSided || b.Material >= 0 && b.Material < place.Materials.Items.Count && place.Materials.Items[b.Material].Traits.TwoSided;
+                for (int k = 0; k + 2 < b.IndexCount; k += 3)
+                {
+                    for (int c = 0; c < 3; c++)
+                    {
+                        // Where the renderer's vertex buffer has the corner: the posed copy for a moving thing, the scene's for the rest.
+                        uint v = mesh.IndexAt((int)(b.FirstIndex + k + c));
+                        var p = mesh.PositionAt(v);
+                        if (moving is not null)
+                        {
+                            if (v >= moving.FirstVertex && v < moving.FirstVertex + (uint)moving.Vertices.Length) p = moving.Vertices[v - moving.FirstVertex].Position;
+                            foreach (var part in moving.Carried)
+                                if (v >= part.FirstVertex && v < part.FirstVertex + (uint)part.Vertices.Length) p = part.Vertices[v - part.FirstVertex].Position;
+                        }
+                        var q = Vector4.Transform(new Vector4(p, 1f), job.ToCell);
+                        px[c] = new Vector2((q.X / q.W + 1f) * size / 2f, (1f - q.Y / q.W) * size / 2f);   // pixels, rows down
+                    }
+                    Raster(drawn, px[0], px[1], px[2], two);
+                }
+            }
+            var want = cpu.Bitmaps[job.Bitmap];
+            for (int i = 0; i < want.Length; i++)
+            {
+                if (want[i] != 0 || drawn[i] != 0) covered++;
+                if ((want[i] != 0) != (drawn[i] != 0)) differing++;
+            }
+        }
+        Assert.True(covered > 1000, $"{covered} pixels");
+        // About one in eighteen differs (the CPU's filler gives a triangle's top row to the rounding); with the faces' turn the
+        // wrong way round, near one in five.
+        Assert.True(differing * 10 < covered, $"{differing} of {covered} pixels differ");
+    }
+
+    /// <summary>A triangle as a GPU fills it: every pixel whose center is inside, a face turned anticlockwise on the rows-down picture (clockwise as seen) kept, or any face if two-sided.</summary>
+    static void Raster(byte[] into, Vector2 a, Vector2 b, Vector2 c, bool twoSided)
+    {
+        const int size = Shadows.BitmapSize;
+        float area = (b.X - a.X) * (c.Y - a.Y) - (b.Y - a.Y) * (c.X - a.X);
+        if (area == 0f || !twoSided && area < 0f) return;
+        int x0 = Math.Max(0, (int)MathF.Floor(MathF.Min(a.X, MathF.Min(b.X, c.X)))), x1 = Math.Min(size - 1, (int)MathF.Ceiling(MathF.Max(a.X, MathF.Max(b.X, c.X))));
+        int y0 = Math.Max(0, (int)MathF.Floor(MathF.Min(a.Y, MathF.Min(b.Y, c.Y)))), y1 = Math.Min(size - 1, (int)MathF.Ceiling(MathF.Max(a.Y, MathF.Max(b.Y, c.Y))));
+        for (int y = y0; y <= y1; y++)
+            for (int x = x0; x <= x1; x++)
+            {
+                var p = new Vector2(x + 0.5f, y + 0.5f);
+                float w0 = (b.X - a.X) * (p.Y - a.Y) - (b.Y - a.Y) * (p.X - a.X);
+                float w1 = (c.X - b.X) * (p.Y - b.Y) - (c.Y - b.Y) * (p.X - b.X);
+                float w2 = (a.X - c.X) * (p.Y - c.Y) - (a.Y - c.Y) * (p.X - c.X);
+                if (area > 0f ? w0 >= 0f && w1 >= 0f && w2 >= 0f : w0 <= 0f && w1 <= 0f && w2 <= 0f) into[y * size + x] = 255;
+            }
+    }
+
+    [Fact]
+    public void The_surface_search_and_the_laying_give_what_they_give_as_written()
+    {
+        // The search and the laying read their sectors' surfaces laid out once; against both as
+        // written, surface by surface, at points across a whole level and beams every way.
+        using var files = Install.Open();
+        var level = Location.Load(files, "P1_MON1", sky: false, scene: "MON1_8_2", player: "Christof").Level;
+        var random = new Random(7);
+        List<ShadowHit> fast = [], slow = [];
+        int found = 0, laid = 0, missed = 0;
+        var scratch = new Shadows.Scratch();
+        Span<Vector3> corners = stackalloc Vector3[4];
+        Vector2[] uvs = [new(0, 0), new(0, 1), new(1, 1), new(1, 0)];
+        float[] shades = [40f, 200f, 200f, 40f];
+        for (int k = 0; k < 400; k++)
+        {
+            int si = random.Next(level.Sectors.Length);
+            var sector = level.Sectors[si];
+            if (sector.Vertices.Length == 0) continue;
+            var at = sector.Vertices[random.Next(sector.Vertices.Length)] + new Vector3(random.NextSingle() * 80 - 40, random.NextSingle() * 80 - 40, random.NextSingle() * 60);
+            var dir = Vector3.Normalize(new Vector3(random.NextSingle() * 2 - 1, random.NextSingle() * 2 - 1, -random.NextSingle()) + new Vector3(0, 0, -0.01f));
+            float radius = 50f + random.NextSingle() * 500f;
+            uint skip = k % 3 == 0 ? NilGroup.FlagReflect : 0u;
+            fast.Clear();
+            slow.Clear();
+            Shadows.FindSurfaces(level, si, at, dir, radius, fast, null, skip);
+            AsWritten(level, si, at, dir, radius, slow, [], skip | NilGroup.FlagNodraw);
+            Assert.Equal(slow, fast);
+            found += fast.Count;
+            // A rectangle across the beam a little way back up it, as a shadow's.
+            var frame = BeamEmitter.Basis(dir);
+            frame.Translation = at - dir * (100f + random.NextSingle() * 300f);
+            float half = 20f + random.NextSingle() * 60f, tall = 60f + random.NextSingle() * 120f;
+            corners[0] = Vector3.Transform(new(-half, -2 * half, tall), frame); corners[1] = Vector3.Transform(new(-half, -2 * half, -10f), frame);
+            corners[2] = Vector3.Transform(new(half, -2 * half, -10f), frame); corners[3] = Vector3.Transform(new(half, -2 * half, tall), frame);
+            var (mid, across) = Shadows.Beam(corners);
+            foreach (var hit in fast)
+            {
+                var a = LayAsWritten(level, hit, dir, corners, uvs, shades);
+                // A surface the beam misses by a clear way takes nothing, as written.
+                if (Shadows.Misses(level, hit, mid, dir, across)) { Assert.Null(a); missed++; }
+                var b = Shadows.Lay(level, hit, dir, corners, uvs, shades, ShadowTexture.Bitmap, 3, scratch);
+                Assert.Equal(a is null, b is null);
+                if (a is null || b is null) continue;
+                Assert.Equal(a.Value.Points, b.Points);
+                Assert.Equal(a.Value.Uvs, b.Uvs);
+                Assert.Equal(a.Value.Shade, b.Shade);
+                laid++;
+            }
+        }
+        Assert.True(found > 1000 && laid > 50 && missed > found / 2, $"{found} found, {laid} laid, {missed} missed");
+    }
+
+    static (Vector3[] Points, Vector2[] Uvs, float[] Shade)? LayAsWritten(NilLevel level, ShadowHit hit, Vector3 dir, ReadOnlySpan<Vector3> corners,
+                                                                          Vector2[] uvs, float[] shades)
+    {
+        var s = level.Sectors[hit.Sector];
+        var surface = s.Surfaces[hit.Surface];
+        var plane = s.SurfacePlanes[surface.Plane];
+        var n = plane.Normal;
+        var onto = BeamEmitter.Basis(n);
+        var back = Matrix4x4.Transpose(onto);
+        int room = Vitomir.Engine.Explosions.Decals.MaxPoints + 1;
+        var pts = new Vector3[room]; var tex = new Vector2[room]; var shade = new float[room];
+        float into = -Vector3.Dot(dir, n);
+        for (int i = 0; i < 4; i++)
+        {
+            float d = Vector3.Dot(corners[i], n) - plane.Dist;
+            if (MathF.Abs(d) <= Shadows.OnPlane) d = 0f;
+            else if (d < 0f || d > Shadows.Farthest) return null;
+            if (!(into > 0f)) return null;
+            float t;
+            if (d <= 0f) t = 0f;
+            else
+            {
+                if (into * Shadows.Farthest < d) return null;
+                t = d / into;
+                if (t < 0f) t = 0f;
+            }
+            pts[i] = Vector3.Transform(corners[i] + t * dir, back);
+            tex[i] = uvs[i];
+            shade[i] = shades[i];
+        }
+        var poly = new Vector3[surface.NumVerts];
+        for (int i = 0; i < poly.Length; i++)
+            poly[i] = Vector3.Transform(s.Vertices[s.SectorVertices[surface.FirstVertex + i].Vertex], back);
+        int count = Shadows.Clip(pts, tex, shade, 4, poly);
+        if (count < 3) return null;
+        float y = poly[0].Y + Shadows.Hover;
+        var world = new Vector3[count];
+        for (int i = 0; i < count; i++) world[i] = Vector3.Transform(new Vector3(pts[i].X, y, pts[i].Z), onto);
+        return (world, tex[..count], shade[..count]);
+    }
+
+    static void AsWritten(NilLevel level, int si, Vector3 c, Vector3 dir, float radius, List<ShadowHit> into, HashSet<int> seen, uint skip)
+    {
+        seen.Add(si);
+        var s = level.Sectors[si];
+        for (int fi = 0; fi < s.Surfaces.Length; fi++)
+        {
+            if (into.Count >= Shadows.MaxSurfaces) return;
+            var surface = s.Surfaces[fi];
+            if (surface.NumVerts < 3 || (s.Groups[surface.Group].SurfaceFlags & skip) != 0) continue;
+            var plane = s.SurfacePlanes[surface.Plane];
+            if (Vector3.Dot(plane.Normal, dir) > 0f) continue;
+            float d = Vector3.Dot(c, plane.Normal) - plane.Dist;
+            if (!(d <= radius) || !(d >= 0f)) continue;
+            var foot = c - d * plane.Normal;
+            if (Shadows.Within(s, surface, plane.Normal, foot, radius)) into.Add(new ShadowHit(si, fi, foot, d));
+        }
+        foreach (var portal in s.Portals)
+        {
+            int next = (int)portal.NeighbourSector;
+            if (next < 0 || next >= level.Sectors.Length || seen.Contains(next) || portal.Quad.Length == 0) continue;
+            float d = Vector3.Dot(c - portal.Quad[0], portal.Normal);
+            if (!(d >= 0f) || !(d < radius)) continue;
+            AsWritten(level, next, c, dir, radius, into, seen, skip);
+            if (into.Count >= Shadows.MaxSurfaces) return;
+        }
     }
 }

@@ -4,13 +4,14 @@
 // keeps what it keeps, and the game's log. Earlier, the window code asked the tape (`InputTape`), the engine's settings
 // path (`Diag.UserSettingsPath`) and its log (`Diag.For`) itself; now the game says so in its ask (`WindowAsk`), so the
 // window code needs nothing of the game's to be any program's.
+using Vitomir.Platform.Hosting;
 using Vitomir.Platform.Render.Classic;
 using Vitomir.Platform.Windowing;
 
 namespace Vitomir.Platform.Render.Windowing;
 
 /// <summary>
-/// **The run the window serves, as its ask said** (<see cref="WindowAsk"/>): set when the window is asked for
+/// The run the window serves, as its ask said (<see cref="WindowAsk"/>): set when the window is asked for
 /// (<see cref="From"/>), the same for every run of the process — a replay is a replay from its start to its end.
 /// </summary>
 static class WindowRun

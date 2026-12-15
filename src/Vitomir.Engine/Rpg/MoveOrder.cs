@@ -5,29 +5,29 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Rpg;
 
 /// <summary>
-/// **The move order's action** — `rpgAction::MoveTo` and ACTION 1's own tick.
+/// The move order's action — `rpgAction::MoveTo` and ACTION 1's own tick.
 /// The order itself, read end to end:
 /// <list type="number">
-/// <item>**not now** (2) while the character is busy, dead (`THING_AF_DEAD`) or held
+/// <item><b>not now</b> (2) while the character is busy, dead (`THING_AF_DEAD`) or held
 /// (`THING_AF2_RESTRAINED`);</item>
 /// <item>no ground (1) when no surface was named;</item>
-/// <item>flag **0x8** only turns the character to face the point and answers 0;</item>
-/// <item>without flag **0x100**, a body test at the point that hits anything but the
+/// <item>flag <b>0x8</b> only turns the character to face the point and answers 0;</item>
+/// <item>without flag <b>0x100</b>, a body test at the point that hits anything but the
 /// character itself refuses the order (1);</item>
 /// <item>the point is pulled inside its surface by the walker's radius;</item>
-/// <item>**the cancel** (unforced) — **unless the character is already moving** (action
+/// <item><b>the cancel</b> (unforced) — <b>unless the character is already moving</b> (action
 /// 1) — and the busy, dead and held questions again (2);</item>
 /// <item>a network client hands the order to the host instead;</item>
-/// <item>the speed: flag 0x1 or 0x10 **runs**, 0x20 **walks**, and neither runs from 300 units out
+/// <item>the speed: flag 0x1 or 0x10 <b>runs</b>, 0x20 <b>walks</b>, and neither runs from 300 units out
 /// — times MOVESPEED;</item>
 /// <item>the walk — or, for a character with no surface under it, the ground found and a
 /// straight leg — and a walk that finds no route refuses (1);</item>
-/// <item>**action 1**, the time, the next held-button look (now + 200) and the
+/// <item><b>action 1</b>, the time, the next held-button look (now + 200) and the
 /// speed;</item>
 /// <item>the ring, for the steered character without flag 0x200; answers 4.</item>
 /// </list>
 ///
-/// **The action lasts exactly as long as the walk.** ACTION 1's tick asks the walker
+/// <b>The action lasts exactly as long as the walk.</b> ACTION 1's tick asks the walker
 /// whether it is still going (bit 0 of the walker's flags) and, the moment it is not, puts the
 /// action, the target, the pending discipline and the busy time back to nothing. In 1.1 every
 /// one of Christof's walks goes `none → move` the
@@ -35,8 +35,8 @@ namespace Vitomir.Engine.Rpg;
 /// character standing still is `none`: the action does not outlast
 /// the walk.
 ///
-/// What the action changes is the **next** order's cancel. A character walking under a move order
-/// is ACTION 1, and the cancel's branch for it **stops the walk**, takes the ring away if it is
+/// What the action changes is the <b>next</b> order's cancel. A character walking under a move order
+/// is ACTION 1, and the cancel's branch for it <b>stops the walk</b>, takes the ring away if it is
 /// the party's selected member, and clears the target, the pending discipline and the
 /// busy time — so a flinch, a new attack, a use or a cast stops a walk in its tracks. A second move
 /// order skips the cancel altogether and simply re-routes.
@@ -44,11 +44,11 @@ namespace Vitomir.Engine.Rpg;
 /// A script's `SendActorToPos` and the flier call the walker straight, not
 /// this order, so neither sets the action — 1.1's crows are never `move`.
 ///
-/// **The held-button walk** is the rest of ACTION 1's tick: while the steered
+/// <b>The held-button walk</b> is the rest of ACTION 1's tick: while the steered
 /// character walks under a move order, is not being driven by its AI (a frenzy, a daze,
 /// a fear or a mesmerism has the controls), and the left button is still down on the world, every
 /// 200 ms (which the order itself sets to now + 200) the ground under the pointer is looked
-/// at, and once it is walkable and **more than 50 units** from the character itself,
+/// at, and once it is walkable and <b>more than 50 units</b> from the character itself,
 /// it is ordered again — flags `0x200` (no new ring) and `0x1` with shift held. So holding the button
 /// down and moving the mouse steers a walk, which is how 1.1 plays with the mouse alone. The viewer
 /// says what is under the pointer (<see cref="Pointer"/>); everything else is here.
@@ -73,7 +73,7 @@ public static class MoveOrder
 
     /// <summary>
     /// The cancel in the middle of the order: whatever the character is doing
-    /// is cancelled — **unless it is already walking under a move order** — and the order goes on
+    /// is canceled — <b>unless it is already walking under a move order</b> — and the order goes on
     /// only if that left it free. The head's own gate (busy, dead, held) comes first.
     /// </summary>
     public static bool Ready(WorldThing thing)
@@ -86,10 +86,10 @@ public static class MoveOrder
     }
 
     /// <summary>
-    /// The head of the order, before anything is touched: **not now** (2) while
+    /// The head of the order, before anything is touched: <b>not now</b> (2) while
     /// the character is busy, dead or held; then — unless the caller set flag <c>0x100</c>
     /// (<paramref name="anyoneThere"/>) — the free-spot test at the point
-    /// (<see cref="FreeSpot"/>): **refused** (1) when somebody else stands there, the walker's
+    /// (<see cref="FreeSpot"/>): <b>refused</b> (1) when somebody else stands there, the walker's
     /// <see cref="Player.Occupant"/> set to them. 0 goes on to the clamp and the cancel
     /// (<see cref="Ready"/>). A refused order leaves the character walking its last route and in its
     /// action.
@@ -118,7 +118,7 @@ public static class MoveOrder
         now < me.BusyUntil || me.Has(Actor.Flag.Dead) || me.Has2(Actor.Flag2.Restrained);
 
     /// <summary>
-    /// The walk was started: **ACTION 1**, the time and the speed
+    /// The walk was started: <b>ACTION 1</b>, the time and the speed
     /// — the walk or the run times MOVESPEED, as the walker was given it. The speed
     /// outlives the walk: an order that sets none of its own, such as the unstake, approaches at
     /// it. The held-button walk's next look is 200 ms off.
@@ -150,7 +150,7 @@ public static class MoveOrder
             if (Pointer?.Invoke(thing) is { } held) Again(thing, walker, me, held, now);
             return;
         }
-        // A player's machine's copy is in the move order by the host's word and does not walk itself (ours: its
+        // A player's machine's copy is in the move order by the host's word and does not walk itself (Vitomir's own: its
         // position is eased to the host's), so the host's snapshot ends it (`Net.WorldMirror`).
         if (Net.NetOrders.Mode(thing.Place) == Net.NetMode.Client) return;
         me.Action = ActionMode.None;

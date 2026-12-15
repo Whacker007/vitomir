@@ -22,33 +22,33 @@ public sealed class Halo(WorldThing thing, string material, float size, uint col
 }
 
 /// <summary>
-/// **The halos of a place.** A thing whose render flags carry `HALO` (0x1) and whose template names a
+/// The halos of a place. A thing whose render flags carry `HALO` (0x1) and whose template names a
 /// `HALOMATERIAL` is drawn with a glowing square over it: the lanterns of Prague and London
 /// (`lantern1_halo` … `oilLamp_halo`, 64 across), the free-standing `halo_*` effects, and the
 /// modern-day flashlight (0.1, and `FLUORO HALO`). Read end to end:
 /// <list type="bullet">
-/// <item>**Each frame it is drawn** a ray is cast from the eye to the thing
+/// <item><b>Each frame it is drawn</b> a ray is cast from the eye to the thing
 /// (from the camera's sector, with every thing ignored). Clear, the halo fades
-/// **in** at 500 a second to 255; blocked, it fades **out** at the same rate to
+/// <b>in</b> at 500 a second to 255; blocked, it fades <b>out</b> at the same rate to
 /// 0. So a lantern round a corner dims away in half a second rather than vanishing.</item>
-/// <item>**At most 32** are drawn a frame (`count &lt; 0x20`), in the order the
+/// <item><b>At most 32</b> are drawn a frame (`count &lt; 0x20`), in the order the
 /// things are drawn.</item>
-/// <item>**The colour** is the template's scaled by the fade (from black, by
+/// <item><b>The color</b> is the template's scaled by the fade (from black, by
 /// <c>alpha / 255</c>, alpha included).</item>
-/// <item>**The square** (slot 0x1c) is laid out on the screen: centred on the
+/// <item><b>The square</b> (slot 0x1c) is laid out on the screen: centered on the
 /// thing, `HALOSIZE` × the projection's scale across — divided by the depth for an ordinary halo, so
-/// it is `HALOSIZE` world units, and **not** for a `FLUORO HALO` (0x10), which stays the same size on
+/// it is `HALOSIZE` world units, and <b>not</b> for a `FLUORO HALO` (0x10), which stays the same size on
 /// screen however far away it is. Its depth is 0 — nearer than anything — so what hides a halo is the
 /// fade and nothing else; it is drawn in its material's own pass, every shipped halo material's being
 /// `glow` (mode 13: added, depth test off).</item>
-/// <item>**Last in the world draw** (the world draw's final loop), after the particles.</item>
+/// <item><b>Last in the world draw</b> (the world draw's final loop), after the particles.</item>
 /// </list>
 /// A thing with `DON'T RENDER` has none; `REFLECTION ONLY` leaves out its model but not its halo
-/// (the thing draw reaches the halo past the model's draw). **Ours:** the fade lives here rather than on
+/// (the thing draw reaches the halo past the model's draw). <b>Vitomir's own:</b> the fade lives here rather than on
 /// the thing, and a still with no time to fade (the harness's `--headless`) is drawn settled.
 ///
-/// **The twinkle** goes through the same square: every five seconds a half-second pulse, and while it
-/// lasts each thing with `TWINKLE` (0x20) that rides nothing and can be seen glints — a grey
+/// <b>The twinkle</b> goes through the same square: every five seconds a half-second pulse, and while it
+/// lasts each thing with `TWINKLE` (0x20) that rides nothing and can be seen glints — a gray
 /// `lensflare_object` square up to 28 across at its peak (the pulse at the end of the effects' tick).
 /// </summary>
 public sealed class Halos
@@ -75,7 +75,7 @@ public sealed class Halos
     public const string TwinkleMaterial = "lensflare_object";
     /// <summary>A pulse every five seconds, the first five seconds in, half a second long.</summary>
     public const int TwinkleEvery = 5000, TwinkleFor = 500;
-    /// <summary>The pulse's size at its peak, world units centre to edge.</summary>
+    /// <summary>The pulse's size at its peak, world units center to edge.</summary>
     public const float TwinkleSize = 28f;
     /// <summary>The pulse's phase: <c>ms × 0.002 × 180</c> degrees — half a turn of the sine in 500 ms.</summary>
     public const float TwinkleDegreesPerMs = 0.002f * 180f;
@@ -154,7 +154,7 @@ public sealed class Halos
     /// <summary>
     /// One frame of the halos seen from <paramref name="eye"/> in <paramref name="eyeSector"/>: each
     /// halo thing's fade stepped by whether the eye can see it, and the first <see cref="Most"/>
-    /// collected. <paramref name="seconds"/> of 0 settles every fade at once (ours, for a still).
+    /// collected. <paramref name="seconds"/> of 0 settles every fade at once (Vitomir's own, for a still).
     /// </summary>
     public void Step(Location place, Vector3 eye, int eyeSector, float seconds)
     {
@@ -191,7 +191,7 @@ public sealed class Halos
         return solid.Clear(eye, eyeSector, to / length, length - shortOf);
     }
 
-    /// <summary>A twinkle's colour: grey, every channel alpha included, the pulse × 255.</summary>
+    /// <summary>A twinkle's color: gray, every channel alpha included, the pulse × 255.</summary>
     public uint TwinkleColour()
     {
         uint v = Byte(Twinkle * Full);
@@ -199,7 +199,7 @@ public sealed class Halos
     }
 
     /// <summary>
-    /// The colour drawn: each channel of <see cref="Halo.Colour"/>, alpha included, scaled
+    /// The color drawn: each channel of <see cref="Halo.Colour"/>, alpha included, scaled
     /// from black by <c>fade / 255</c> and rounded the renderer's way. Packed `0xAARRGGBB`.
     /// </summary>
     public static uint Shown(Halo halo)

@@ -4,7 +4,7 @@
 namespace Vitomir.Engine.World;
 
 /// <summary>
-/// **Which bag dropped money comes in is the chronicle's.** The chronicle's metafile names its money
+/// Which bag dropped money comes in is the chronicle's. The chronicle's metafile names its money
 /// templates on a <c>CASH</c> line — <c>GoldBag goldCoins</c> in Prague and Vienna, <c>cashUK</c> in
 /// London, <c>cashUS</c> in New York — and its reader keeps up to three of them, each only
 /// when the template exists, in the chronicle with a
@@ -28,7 +28,7 @@ public static class ChronicleCash
     /// first three words (the metafile reader reads three and no more — <c>MP_Salon.nmf</c> names four and loses
     /// <c>cashUK</c>), each kept only when a template of that name exists. Empty with no chronicle,
     /// no metafile or no line. A second <c>CASH</c> line would write past the three slots in 1.1; none
-    /// ships, and here its names simply follow the first line's and are cut at three (ours).
+    /// ships, and here its names simply follow the first line's and are cut at three (Vitomir's own).
     /// </summary>
     public static IReadOnlyList<string> Templates(Chronicle? chronicle, TemplateSet? templates)
     {
@@ -45,8 +45,8 @@ public static class ChronicleCash
     /// entry; without one, <see cref="Fallback"/> and no roll. <b>The maximum roll lands one past the
     /// table</b> (<c>rand() = 32767</c> makes the factor 1.0000000240), where 1.1 finds an empty slot
     /// or the count itself and asserts (line 0x207); Vitomir takes the last entry there
-    /// instead (ours: one roll in 32,768). With no stream to roll on (a place never awakened), the
-    /// first entry (ours).
+    /// instead (Vitomir's own: one roll in 32,768). With no stream to roll on (a place never awakened), the
+    /// first entry (Vitomir's own).
     /// </summary>
     public static string Choose(IReadOnlyList<string> table, Ai.Rng? rng)
     {

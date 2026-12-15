@@ -9,23 +9,23 @@ namespace Vitomir.Engine.Rpg;
 /// Chests, barrels, crates — `THING_TYPE_CONTAINER`, and the branch the use order takes for them
 /// instead of clicking their script.
 ///
-/// **Opening one is a death.** That is not a metaphor: the open marks the container spent, stops
+/// <b>Opening one is a death.</b> That is not a metaphor: the open marks the container spent, stops
 /// it highlighting, plays <b>`MOTION_DEATHQUICK`</b> (mode 121, at rate 30 — `Codex.java`'s own
 /// name for that number), and calls the script method in slot 17, which the engine's callback
-/// table says is **`killed`**, not `clicked`. A barrel you smash and a chest you open
+/// table says is <b>`killed`</b>, not `clicked`. A barrel you smash and a chest you open
 /// are the same event to this engine.
 /// </summary>
 public static class Container
 {
     /// <summary>
     /// `THING_FLAGS`-adjacent: the container's own state word, bit 0 meaning
-    /// **already opened**. The open tests it first and returns 0 — so a container cannot be opened
+    /// <b>already opened</b>. The open tests it first and returns 0 — so a container cannot be opened
     /// twice, and there is no re-looting anything in this game.
     /// </summary>
     public const uint Opened = 0x1;
 
     /// <summary>
-    /// Bit 1 of the same word: **you break this one rather than open it**. Set by the container's
+    /// Bit 1 of the same word: <b>you break this one rather than open it</b>. Set by the container's
     /// own setter when its `CONTAINER_HEALTH` is above zero, and read by the cursor
     /// classifier, which offers *attack* instead of *use* for it — so a barrel
     /// glows red and draws the blade, and a chest glows yellow.
@@ -35,7 +35,7 @@ public static class Container
     /// <summary>
     /// A blow landing on a container. An open container and an
     /// unbreakable one take nothing — both answer 0 before they look at the damage — and a
-    /// breakable one loses health and **is opened when it reaches zero**, with no opener: the
+    /// breakable one loses health and <b>is opened when it reaches zero</b>, with no opener: the
     /// engine calls the open with a null second argument. Returns what health is left.
     ///
     /// So its script hears `killed(container, 0)` whoever broke it — a swing, a shot, a blast.
@@ -53,8 +53,8 @@ public static class Container
     }
 
     /// <summary>
-    /// What a melee blow does to a container (in the resolve): **no to-hit roll** — a crate
-    /// does not dodge — and the damage roll **plus one**. That extra point is why a barrel with a
+    /// What a melee blow does to a container (in the resolve): <b>no to-hit roll</b> — a crate
+    /// does not dodge — and the damage roll <b>plus one</b>. That extra point is why a barrel with a
     /// `CONTAINER_HEALTH` of 1 always breaks at the first swing, whatever the weapon rolled.
     /// </summary>
     public const float MeleeBonus = 1f;
@@ -66,14 +66,14 @@ public static class Container
 
     /// <summary>
     /// Opens <paramref name="container"/> for <paramref name="opener"/> — or, broken open, for
-    /// nobody. False when it was already open, which is the original's own first test: **one fill
-    /// per container, ever**.
+    /// nobody. False when it was already open, which is the original's own first test: <b>one fill
+    /// per container, ever</b>.
     ///
     /// The order is the original's: what is inside comes out first —
     /// its DROPITEM, else one roll of its class, put on the floor beside it (<see cref="Loot"/>) —
     /// so the loot is lying there before the lid moves or the barrel turns into debris. Then it is
-    /// marked spent, stops glowing and makes its noise; then one of two endings; and **then its
-    /// script hears `killed`, always** — with killer 0 when it was broken rather than opened
+    /// marked spent, stops glowing and makes its noise; then one of two endings; and <b>then its
+    /// script hears `killed`, always</b> — with killer 0 when it was broken rather than opened
     /// (the message reads the opener only when there is one).
     /// </summary>
     public static bool Open(WorldThing container, WorldThing? opener, Anim.MotionSets? motions = null)
@@ -93,7 +93,7 @@ public static class Container
         // outright — the destroy, which is what turns a barrel into its debris and a
         // volatile barrel into an explosion — and one without plays its quick death and stays.
         // The engine's destroy only marks the thing for removal at the start of the next frame, so
-        // its script still finds it when `killed` runs after; ours removes at once, so the script
+        // its script still finds it when `killed` runs after; Vitomir's removes at once, so the script
         // is told first. Nothing a script can see differs.
         if (container.DestroyTemplate.Length > 0 && container.Place is { } here)
         {

@@ -8,19 +8,19 @@ namespace Vitomir.Engine.Ui;
 
 /// <summary>
 /// The console: `ui\console.nui` — a 256 x 16 line at the top of the screen, a dialog — opened in
-/// 1.1 by the key left of 1 (DIK_GRAVE) and **only** when the game was
-/// started with `-console` (bit 0x40 of the options word). **Vitomir opens it in every game**
+/// 1.1 by the key left of 1 (DIK_GRAVE) and <b>only</b> when the game was
+/// started with `-console` (bit 0x40 of the options word). <b>Vitomir opens it in every game</b>
 /// (always available, with no launch switch) — one of the conveniences that are always on
 /// with no switch.
 ///
 /// What 1.1 does, and this does:
 ///
-/// - **Enter** runs the line: it goes to the top of a 32-line history (80 characters a
-///   line) unless it is the line already there; the console **closes**; the first word, lower-cased,
+/// - <b>Enter</b> runs the line: it goes to the top of a 32-line history (80 characters a
+///   line) unless it is the line already there; the console <b>closes</b>; the first word, lower-cased,
 ///   names the command and the rest are its arguments. A name that is not a command answers
 ///   "Unrecognized command" in the message log (single player; in multiplayer the line is chat).
-/// - **Escape** or the grave key again clears the line and closes it; **[** steps back through the
-///   history and **]** forward, each wrapping round; **Tab** completes a command name from what is
+/// - <b>Escape</b> or the grave key again clears the line and closes it; <b>[</b> steps back through the
+///   history and <b>]</b> forward, each wrapping round; <b>Tab</b> completes a command name from what is
 ///   typed.
 /// - What a command says goes to the status bar's message box.
 /// </summary>
@@ -63,7 +63,7 @@ public sealed class DevConsole(FrontEnd menus)
     /// <summary>Puts a line in the message box as a command's own print does.</summary>
     public void Say(string line) => Post(line);
 
-    /// <summary>The last line the console put out — a command's answer or its own complaint — which Ctrl+C copies from an empty line (ours, <see cref="TypedLine"/>).</summary>
+    /// <summary>The last line the console put out — a command's answer or its own complaint — which Ctrl+C copies from an empty line (Vitomir's own, <see cref="TypedLine"/>).</summary>
     public string? LastOutput { get; private set; }
 
     void Post(string line)
@@ -97,7 +97,7 @@ public sealed class DevConsole(FrontEnd menus)
         menus.Hide(Pane);
     }
 
-    /// <summary>Whether a pane is the console.</summary>
+    /// <summary>Returns whether a pane is the console.</summary>
     public bool Owns(MenuPane pane) => ReferenceEquals(pane, menus.Pane(File));
 
     /// <summary>Enter runs the line; Escape closes.</summary>
@@ -109,7 +109,7 @@ public sealed class DevConsole(FrontEnd menus)
 
     /// <summary>
     /// A typed character, before the field sees it: the grave key closes, [ and ] walk the
-    /// history, Tab completes. Answers whether it was the console's.
+    /// history, Tab completes. Returns whether it was the console's.
     /// </summary>
     public bool Char(char c)
     {
@@ -138,7 +138,7 @@ public sealed class DevConsole(FrontEnd menus)
 
     /// <summary>
     /// A line run: into the history, the console closed, the command found and called.
-    /// Answers whether a command ran.
+    /// Returns whether a command ran.
     /// </summary>
     public bool Run(string line)
     {

@@ -13,7 +13,7 @@ namespace Vitomir.Engine.Ai;
 public sealed partial class Minds
 {
     /// <summary>
-    /// **A target being fed on by a friend is left alone**. When the
+    /// A target being fed on by a friend is left alone. When the
     /// target's action is <see cref="ActionMode.FedOn"/> (9, at the neck) or
     /// <see cref="ActionMode.WristFedOn"/> (12, a donor at the wrist), its action target
     /// (the feeder: <see cref="Feeding"/> sets it at the bite) is looked up; if that
@@ -34,13 +34,13 @@ public sealed partial class Minds
     }
 
     /// <summary>
-    /// **A party member leaves alone what Mesmerize holds for a friend**.
+    /// A party member leaves alone what Mesmerize holds for a friend.
     /// Only for a looker with the party flag that is a player-type thing: when the
-    /// target's mind is mesmerised (mode 10), the mind's own target — which the way in
-    /// sets to the mesmeriser (<see cref="Mesmerize"/>) — is looked up; if it is an actor
+    /// target's mind is mesmerized (mode 10), the mind's own target — which the way in
+    /// sets to the mesmerizer (<see cref="Mesmerize"/>) — is looked up; if it is an actor
     /// or a player in the same world as the target and the looker counts it a friend,
     /// the qualifier answers yes. A companion does not shoot the Cappadocian Christof has just
-    /// mesmerised; an enemy's own party rule does not exist, so an enemy still would.
+    /// mesmerized; an enemy's own party rule does not exist, so an enemy still would.
     /// </summary>
     public static bool HeldForAFriend(WorldThing me, WorldThing target)
     {

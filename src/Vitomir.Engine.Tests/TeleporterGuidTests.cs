@@ -9,7 +9,7 @@ namespace Vitomir.Engine.Tests;
 public class TeleporterGuidTests
 {
     /// <summary>
-    /// **The teleporter numbers both ends before it loads the portal's place** (a GUID for the near end and then
+    /// The teleporter numbers both ends before it loads the portal's place (a GUID for the near end and then
     /// for the far end, then the placing, then the place's load). The
     /// far end's GUID is the one after the near end's, and a haven built fresh for it is numbered
     /// after both. Vitomir made the near end, built the haven, then made the far end.

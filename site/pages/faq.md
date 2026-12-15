@@ -102,14 +102,15 @@ overlay network such as Tailscale or ZeroTier, and the host gives that network's
 
 ## I stream. Will my address show?
 
-Not with **Streamer mode** on (the options page's last row): it hides every network address, your user name and join
+Not with **Streamer Mode** enabled (the last setting on the Fixes page in Options): it hides every network address, your user name and join
 details wherever text is on screen. Passwords are always starred.
 
 ## Something went wrong. How do I report it?
 
-On the launcher's **About** page, **Copy details for a bug report**, then open a
-[bug report](https://github.com/Whacker007/vitomir/issues) with it and what happened. In a network game, type `/bundle`
-on the chat line and attach the zip it names.
+On the launcher's **About** page, click **Make Bug Report…** and then **Make Package**. Open a
+[bug report](https://github.com/Whacker007/vitomir/issues), say what you did and what happened, and attach the zip file it made.
+Your user name, your computer's name and network addresses are removed from it, and the README.txt inside lists everything it
+holds.
 
 ## Is Vitomir official?
 
@@ -149,20 +150,20 @@ Please don't upload Vitomir itself anywhere: link to its [GitHub page](https://g
 official home. Modules that run on Vitomir (texture packs, models, sounds, chronicles) may be shared anywhere, free to
 everyone, as long as everything in them is yours to share. Someone else's mod, turned into a module, is still theirs: ask
 its author before sharing it. Nothing of the original game's files may ever be shared with Vitomir or with a module. The
-[licence](licence.md) says it all in plain words.
+[license](license.md) says it all in plain words.
 
 ## Can I stream or make videos of it?
 
-Yes, monetised or not. That is what streamer mode is for.
+Yes, monetized or not. That is what Streamer Mode is for.
 
 ## This is AI slop!
 
-\*sigh\* No. This is a labour of love that I've sunk hundreds of hours into. Yes, AI helped: in fact this would not be
+\*sigh\* No. This is a labor of love that I've sunk hundreds of hours into. Yes, AI helped: in fact this would not be
 possible without it. I've been fairly open about what my core skills are and where AI has helped. When it comes to
 writing code, anyone who doesn't use AI these days is hamstringing themselves, in my opinion. It's absolutely a force
 multiplier, and it can fill in skill gaps and extend what a person is able to do. That said, it is very much a
 double-edged sword: many are using it as a low-effort, throw-it-at-the-wall-until-something-sticks cash grab, or rushing
-to replace skilled labour in areas where it just isn't ready yet. The genie is out of the bottle, so to speak, and yes, I
+to replace skilled labor in areas where it just isn't ready yet. The genie is out of the bottle, so to speak, and yes, I
 used it and will keep using it to help me. But I make a very concerted and serious effort to use it ethically in
 everything I do, Vitomir included.
 

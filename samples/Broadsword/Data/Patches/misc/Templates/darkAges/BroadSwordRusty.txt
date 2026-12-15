@@ -1,0 +1,4 @@
+; The rusty broadsword: the items' broadsword at its rusty level.
+MODEL = vbsword_rusty.glb
+WEAPON_MODEL = vbsword_rusty
+ICON = vbswordRustyIcon

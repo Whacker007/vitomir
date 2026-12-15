@@ -97,7 +97,6 @@ unsafe sealed partial class ClassicGame
         // The level's sound starts before its scripts do (1.1 plays the music and the ambient,
         // then begins the scene).
         audio.Enter(location);
-        Vitomir.Engine.Levels.Cells.CellLevel.Arrived(location, campaign?.Chronicle);   // ours: a cell level's exits and areas (CellLevel.Play.cs)
         ChapterTitle();                                                         // before the scripts
         if (scenes is null && autosave && loaded is null) Autosave();
         // A network game is one before its scene begins (1.1's network-game flag, set as the game is made), so the
@@ -158,7 +157,6 @@ unsafe sealed partial class ClassicGame
         // scripts with it.
         if (campaign is not null && scenes is not null) campaign.Discarded += scenes.Forget;
         if (campaign is not null) campaign.Discarded += gone => files.Cache.Release(gone);   // and what was read ahead for it (FileCache.cs)
-        if (campaign is not null) campaign.Discarded += Vitomir.Engine.Levels.Cells.CellLevel.Gone;   // ours: a cell level's stream stopped (CellLevel.Play.cs)
 
         // `--take-exit N` asks for a journey at once, without finding the door first. It is the same
         // request `CodexSequence.TakeExit` records, so what it exercises is the real path and not a
@@ -196,7 +194,7 @@ unsafe sealed partial class ClassicGame
             {
                 var c = start.Split(',').Select(F).ToArray();
                 var at = new Vector3(c[0], c[1], c.Length > 2 ? c[2] : player.Position.Z);
-                // Given no height, stand on the ground there — the storey nearest the scene's start if
+                // Given no height, stand on the ground there — the floor nearest the scene's start if
                 // there is more than one — rather than at the start's own height, which left Christof
                 // hanging in the air over the monastery's stairs ("Christof has
                 // ascended").
@@ -272,7 +270,7 @@ unsafe sealed partial class ClassicGame
         frame.Game.Aim = stale.Game.Aim;
         frame.Sim.Camera = worldCam;
         frame.Sim.Talk = talk;
-        frame.Sim.Resume(stale.Sim.Seconds);
+        frame.Sim.ResumeAt(stale.Sim.Milliseconds);
         Journal.Current?.Write(frame.Sim.Milliseconds, JournalKind.Story, ("what", "travel"),
             ("from", arrival.From.Name), ("to", went.Name), ("exit", exitNumber), ("entrance", arrival.Entrance),
             ("party", arrival.Party), ("returned", arrival.Returned ? 1 : 0));
@@ -300,7 +298,6 @@ unsafe sealed partial class ClassicGame
         went.Audio = audio;
         if (minds is not null) audio.Random = minds.Random;
         audio.Enter(went);
-        Vitomir.Engine.Levels.Cells.CellLevel.Arrived(went, campaign?.Chronicle);   // ours: a cell level's exits and areas (CellLevel.Play.cs)
         player = went.Player;
         went.SteeredChanged += OnSteered;
         // The camera takes up its place in the new level before its scripts begin,

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Shaders/ModernWater.hlsli at b4185ef, reworked for the platform.
+// Taken from the earlier build's modern renderer (its ModernWater.hlsli at b4185ef), reworked for the platform; the one copy since 2.0 (the tools draw with it).
 // Open water (ours; Modern/ModernWater.cs): the normal of a calm river,
 // four deep-water wave trains (each moving at its own speed, w = sqrt(g k)) summed as slopes in metres,
 // fading with distance so the far water lies flat instead of shimmering. The lighting is the surface

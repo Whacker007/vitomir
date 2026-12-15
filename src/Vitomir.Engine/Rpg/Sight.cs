@@ -29,7 +29,7 @@ public static class Sight
     public const float EyeShare = 0.7f;
 
     /// <summary>
-    /// Whether two characters are on friendly terms. In the engine's own order:
+    /// Returns whether two characters are on friendly terms. In the engine's own order:
     ///
     /// <list type="number">
     /// <item><b>Pedestrians and lawmen never fight.</b> Teams 10 and 11 are friendly to each other
@@ -72,15 +72,15 @@ public static class Sight
     /// <summary>
     /// How hard a character is to notice right now. It starts from the character's own
     /// stealth — zero for everybody until a <c>HIDE</c> effect raises it — and then
-    /// **comes down for whatever the character is doing**, because doing something is conspicuous.
+    /// <b>comes down for whatever the character is doing</b>, because doing something is conspicuous.
     /// Read, for a character (type 0 or 7) with any stealth at all, first match wins:
     ///
     /// <list type="bullet">
-    /// <item>**feeding** — ACTION 8 or 11, the neck or the wrist — or **in a swing while busy**
+    /// <item><b>feeding</b> — ACTION 8 or 11, the neck or the wrist — or <b>in a swing while busy</b>
     /// (ACTION 5 and busy, dead or held): <b>five</b> easier, held at zero;</item>
-    /// <item>**casting while busy** (ACTION 13 and busy, dead or held): <b>three</b> easier, held at
+    /// <item><b>casting while busy</b> (ACTION 13 and busy, dead or held): <b>three</b> easier, held at
     /// zero;</item>
-    /// <item>**walking** (the walker's bit 0, a walk under way — waiting included):
+    /// <item><b>walking</b> (the walker's bit 0, a walk under way — waiting included):
     /// <b>one</b> easier;</item>
     /// <item>anything else: as it is.</item>
     /// </list>
@@ -112,9 +112,9 @@ public static class Sight
     public const int Walking = 1;
 
     /// <summary>
-    /// Whether one character can make out another at all, before anything is traced.
+    /// Returns whether one character can make out another at all, before anything is traced.
     /// The comparison is the looker's perception against the target's stealth, and the default for
-    /// both is **zero**, which the engine's own actor constructor writes — so out of the
+    /// both is <b>zero</b>, which the engine's own actor constructor writes — so out of the
     /// box everybody can see everybody and it is <c>HIDE</c> that changes it. <c>SENSE</c> is the
     /// other side of the same test: it is what raises a looker's perception.
     /// </summary>
@@ -122,7 +122,7 @@ public static class Sight
         looker.Actor is { } eyes && StealthOf(target, targetMoving) <= eyes.Perception;
 
     /// <summary>
-    /// **How far up a body the sight line attaches, and it is not the same at both ends.**
+    /// How far up a body the sight line attaches, and it is not the same at both ends.
     /// The sight line computes each end the same way apart from one constant: the size it uses is the
     /// thing's <b>height</b> when its collide shape is a cylinder (shape 2) and
     /// its <b>radius</b> otherwise — a sphere or a box has no separate
@@ -141,23 +141,23 @@ public static class Sight
                 + (thing.Collide == World.CollideShape.Cylinder ? thing.Height : thing.Radius) * share,
         };
 
-    /// <summary>Where a character's own sight line starts (0.7 of its body).</summary>
+    /// <summary>Returns where a character's own sight line starts (0.7 of its body).</summary>
     public static Vector3 Eye(WorldThing thing) => Eye(thing, Rules.GameRules.Current.Sight.SightLineHeights[0]);
 
     /// <summary>What a sight line aims at on the far end (0.5 of the target's body).</summary>
     public const float TargetShare = 0.5f;
 
     /// <summary>
-    /// **The sight line** — whether the world lets one character see another: the engine's sweep
+    /// The sight line — whether the world lets one character see another: the engine's sweep
     /// (`WorldSweep`) with things and surfaces, from the looker's eye (0.7 up) to halfway
     /// up the target (0.5), cast from the sector the eye is in (the looker's own when it holds the
     /// eye; otherwise the first that does). Then its results nearest first:
-    /// **a surface blocks unless its group is translucent** (`0x2000` or
-    /// `0x4000`, `Trans33`/`Trans66`), and **a thing blocks only when it carries
-    /// `THING_FLAG_VISBLOCK`** (`0x2000`, *"does block visibility for line-of-sight queries"*).
+    /// <b>a surface blocks unless its group is translucent</b> (`0x2000` or
+    /// `0x4000`, `Trans33`/`Trans66`), and <b>a thing blocks only when it carries
+    /// `THING_FLAG_VISBLOCK`</b> (`0x2000`, *"does block visibility for line-of-sight queries"*).
     /// Anything else is seen past. A line shorter than a tenth of a unit sees.
     ///
-    /// Read. Until then this was ours: a two-sided ray against every surface, with no
+    /// Read. Until then this was Vitomir's own: a two-sided ray against every surface, with no
     /// thing in the way ever — so a window, a detail brush and the back of a wall blocked sight and
     /// a `VISBLOCK` thing did not. Over every pair of characters within 2,000 units in five
     /// populated scenes (1,706 pairs) the two answer differently once, a back face in the first
@@ -184,7 +184,6 @@ public static class Sight
         {
             if (met.Kind == ContactKind.Surface)
             {
-                if (Levels.Cells.CellLevel.Of(level) is not null) return false;   // a cooked level's triangle (ours): solid, and none is translucent
                 var s = level.Sectors[met.Sector];
                 if ((s.Groups[s.Surfaces[met.Surface].Group].SurfaceFlags & SeenThrough) == 0) return false;
             }

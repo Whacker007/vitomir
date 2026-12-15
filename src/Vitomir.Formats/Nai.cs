@@ -65,7 +65,7 @@ public sealed class NaiFile
     /// <summary>Milliseconds. Stored and read by nothing in 1.1: the searches wait fixed times.</summary>
     public int SearchRate { get; set; } = 1000;
     /// <summary>
-    /// How far a fight may drag a **party member** from the player before it gives up and stops,
+    /// How far a fight may drag a <b>party member</b> from the player before it gives up and stops,
     /// scaled by the member's stance: 2.5 / 1.0 / 0.4 for attack, neutral and
     /// defense. No shipped file sets one, so everybody uses this default and the three come out as
     /// 1,250 / 500 / 200 units. It was recorded as unused until then; it is not — nothing
@@ -87,7 +87,7 @@ public sealed class NaiFile
     public float WanderRadius { get; set; }
     /// <summary>Milliseconds.</summary>
     public int WakeupDelay { get; set; }
-    /// <summary>Which of the two enemysearch behaviours it uses (0 or 1).</summary>
+    /// <summary>Which of the two enemysearch behaviors it uses (0 or 1).</summary>
     public int SearchStyle { get; set; }
 
     // --- thresholds, each clamped to 0..1 ---
@@ -121,7 +121,7 @@ public sealed class NaiFile
     public float ItemBloodPercent { get; set; } = 0.75f;
 
     /// <summary>
-    /// Mind flags (`AIMIND_FLAG_*`): 0x1 no fear, 0x2 no daze, 0x4 no mesmerise, 0x8 no possession
+    /// Mind flags (`AIMIND_FLAG_*`): 0x1 no fear, 0x2 no daze, 0x4 no mesmerize, 0x8 no possession
     /// and 0x10 no Majesty, each read by that mode's way in, and 0x1000, which makes a wanderer run and no file sets. 29 files set
     /// the word, 20 of them to 0x1f.
     /// </summary>
@@ -132,7 +132,7 @@ public sealed class NaiFile
     /// <summary>What the character is granted when its AI is attached, in file order.</summary>
     public NaiDiscipline[] Disciplines { get; private set; } = [];
 
-    /// <summary>Keys the engine would not have recognised either, in file order, for diagnostics.</summary>
+    /// <summary>Keys the engine would not have recognized either, in file order, for diagnostics.</summary>
     public string[] UnknownKeys { get; private set; } = [];
     /// <summary>Known keys written with no value, which the engine drops whole.</summary>
     public string[] ValuelessKeys { get; private set; } = [];
@@ -194,7 +194,7 @@ public sealed class NaiFile
     }
 
     /// <summary>
-    /// What the template's name becomes in the engine's cache: lower case, cut to 31 characters
+    /// Returns what the template's name becomes in the engine's cache: lower case, cut to 31 characters
     /// (a 32-byte buffer ending in a zero). Two AI files
     /// whose names agree in the first 31 characters would be the same entry; none do.
     /// </summary>

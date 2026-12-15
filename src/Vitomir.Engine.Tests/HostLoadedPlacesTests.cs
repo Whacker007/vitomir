@@ -3,11 +3,12 @@
 using Vitomir.Engine.Net;
 using Vitomir.Engine.Rpg;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A network host ticks every place it has loaded** (`Net/HostPlaces.Loaded.cs`; the place tick's host branch,
+/// A network host ticks every place it has loaded (`Net/HostPlaces.Loaded.cs`; the place tick's host branch,
 /// and the timers'). A place nobody is in — here Sorvena's cottage, loaded beside the inn
 /// the host plays in, as a chronicle change's early places or a place every player has left are — is
 /// adopted by the host and stepped with the rest, on the host's clock. Earlier, Vitomir's host stepped

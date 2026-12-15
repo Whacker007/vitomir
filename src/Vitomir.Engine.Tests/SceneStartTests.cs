@@ -7,7 +7,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A scene's start, the steps a comparison with 1.1 found unbuilt**: the far clip set from the
+/// A scene's start, the steps a comparison with 1.1 found unbuilt: the far clip set from the
 /// scene in force or to 10,000 on every start, not only when a camera is made; the frame
 /// clock started again, so the load is no frame's step; the game's pause cleared;
 /// and every floating text taken down, a fading chapter title with them,

@@ -8,12 +8,12 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The skeleton archer's duel, as in 1.1**.
+/// The skeleton archer's duel, as in 1.1.
 /// The Monastery's
 /// <c>skel_bow</c> at (1957, −82, −271) shooting at Christof while he walks back and forth
 /// 340–530 units away. What 1.1 does, and these pin: a draw of the bow's 1.333 s
 /// (<c>WEAPON_STRIKETIME</c>) with the arrow loosed 0.54–0.67 s into it, a new draw every
-/// 1.53–1.76 s (about 1.67 s on average), and every arrow aimed at where Christof **is** as it
+/// 1.53–1.76 s (about 1.67 s on average), and every arrow aimed at where Christof <b>is</b> as it
 /// leaves — the aim reads the target's position and nothing of its motion (it takes the target's
 /// position and half its height) — so the arrows at a walking Christof fly
 /// 18–104 units behind him, and only those at a Christof standing still reach him. The same walk
@@ -47,7 +47,7 @@ public class ArcherDuelTests
     }
 
     /// <summary>
-    /// **The rhythm.** Each draw is the bow's 1.333 s and looses its arrow about 0.6 s in (1.1,
+    /// The rhythm. Each draw is the bow's 1.333 s and looses its arrow about 0.6 s in (1.1,
     /// sampled every 110 ms: 0.54–0.67 s); the next draw starts when the archer's mind next thinks,
     /// 1.53–1.76 s after the last began. Stepped at 60 a second, as the original runs.
     /// </summary>
@@ -80,7 +80,7 @@ public class ArcherDuelTests
     }
 
     /// <summary>
-    /// **No lead.** With a steady hand (no scatter), an arrow at a Christof walking across the line
+    /// No lead. With a steady hand (no scatter), an arrow at a Christof walking across the line
     /// at 115 units a second leaves along the line to where he stood as it was loosed, and so passes
     /// behind him: in 1.1 every arrow at the walking Christof missed, by 18 to 54 units at a walk.
     /// </summary>

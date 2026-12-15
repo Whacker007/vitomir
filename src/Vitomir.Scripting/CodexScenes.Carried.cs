@@ -11,7 +11,7 @@ namespace Vitomir.Scripting;
 public sealed partial class CodexScenes
 {
     /// <summary>
-    /// **Every thing in the world with a script hears the scene begin** in 1.1: the scene's start walks the
+    /// Every thing in the world with a script hears the scene begin in 1.1: the scene's start walks the
     /// world's thing list (a comparison with 1.1; not every Codex object, as this said
     /// before). A worn utility item is on that list — it is put in the world and attached to the hand
     /// (`Rpg.Utility`) — and a pack's item is not. Vitomir makes an item's
@@ -24,16 +24,16 @@ public sealed partial class CodexScenes
     /// are told, and a script the live list already told is not told twice. The three shipped item
     /// classes that answer `beginscene` — `ItemUtilityTorch`, `ItemUtilityFlashlight`,
     /// `ItemGangrelEye` — are utility items and act only when worn, so this tells what 1.1 tells;
-    /// a worn weapon's or armour's script, which 1.1 does not tell, answers nothing.
+    /// a worn weapon's or armor's script, which 1.1 does not tell, answers nothing.
     /// </summary>
-    void BeginCarried()
+    void BeginCarried(int player)
     {
         foreach (var item in Worn())
         {
             if (item.Thing is not { } thing || OwnScripts(thing).Length > 0) continue;
             foreach (var (name, script) in Own(thing))
             {
-                try { runtime.Call(script, "beginscene", PlayerGuid, 0); }
+                try { runtime.Call(script, "beginscene", player, 0); }
                 catch (Exception e) { Engine.Log($"{name}.beginscene failed: {ScriptException.From(name, e).JavaType}"); }
             }
         }
@@ -56,10 +56,10 @@ public sealed partial class CodexScenes
     }
 
     /// <summary>
-    /// **The bodies a journey leaves behind** (ours). In 1.1 an item is one thing with one Codex
+    /// The bodies a journey leaves behind (Vitomir's own). In 1.1 an item is one thing with one Codex
     /// object, and it goes with the party: the torch's object hears `endscene` as the place is left
     /// and `beginscene` as the next begins, and lights one flame on the one torch. Vitomir carries the
-    /// item and makes it a **new body** in the place arrived at (<c>Campaign.Carry</c>); the old body
+    /// item and makes it a <b>new body</b> in the place arrived at (<c>Campaign.Carry</c>); the old body
     /// stays registered in the place left, out of the world, and its script stayed on that place's
     /// live list — so when the party came back to a place still loaded, the old torch's script heard
     /// `beginscene`, found its item worn (the item is the same object), and hung a flame on the old

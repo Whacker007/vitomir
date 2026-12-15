@@ -29,7 +29,7 @@ internal static class LogLayout
     /// <summary>
     /// Wraps <paramref name="text"/> to <paramref name="widthEms"/> (its later rows <paramref name="indentEms"/> narrower), each
     /// rune's advance in ems from <paramref name="advance"/>: at the last space that fits, or within a word too long for a row.
-    /// The rows go into <paramref name="starts"/> and <paramref name="lengths"/> (as many as they hold); answers how many.
+    /// The rows go into <paramref name="starts"/> and <paramref name="lengths"/> (as many as they hold); returns how many.
     /// </summary>
     public static int Wrap(ReadOnlySpan<char> text, float widthEms, float indentEms, Func<int, float> advance, Span<int> starts, Span<int> lengths)
     {
@@ -81,7 +81,7 @@ internal static class LogLayout
         return (new Vector2(x, y), new Vector2(x + width, y + height));
     }
 
-    /// <summary>A line's colour by its subject: the guard's steel blue, harm's pale red, a stagger's or stun's amber, a dodge's or cancel's green, a power's violet, the rest a warm white.</summary>
+    /// <summary>A line's color by its subject: the guard's steel blue, harm's pale red, a stagger's or stun's amber, a dodge's or cancel's green, a power's violet, the rest a warm white.</summary>
     public static Vector4 Colour(ReadOnlySpan<char> line)
     {
         int at = line.IndexOf(" s: ", StringComparison.Ordinal);
@@ -129,7 +129,7 @@ internal sealed unsafe partial class OverlayPass
 
     /// <summary>
     /// The combat log's window: the newest whole lines that fit its rows, the newest at the bottom, each faded by its
-    /// strength at <paramref name="now"/>, on a translucent plate in its corner; the time of each line fainter, a line's colour by
+    /// strength at <paramref name="now"/>, on a translucent plate in its corner; the time of each line fainter, a line's color by
     /// its subject (<see cref="LogLayout.Colour"/>). Nothing when no line is drawn.
     /// </summary>
     void LayLog(CombatLog log, double now, bool banner, int w, int h, float scale)

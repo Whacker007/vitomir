@@ -6,7 +6,7 @@ namespace Vitomir.Engine.World;
 /// <summary>
 /// The name of the model a character carries in one of its hands.
 ///
-/// **A held weapon is not an attachment.** The obvious guess — and the one this project carried in
+/// <b>A held weapon is not an attachment.</b> The obvious guess — and the one this project carried in
 /// its backlog for a long time — is that the engine hangs a sword off a `Weapon` attachment point
 /// on the skeleton, the way the NMS's <c>tag</c> lines and the attachment
 /// subsystem would let it. It does not. `SetWeapon` builds a **file
@@ -27,14 +27,14 @@ namespace Vitomir.Engine.World;
 /// <c>SKELETONID</c>. `scythe` on a Cappadocian is `scythe_0`; on the female Cappadocian,
 /// `scythe_3`.</item>
 /// <item><b>By character</b>, when the weapon carries `SPECIFIC MODELS`: the
-/// character's own model name, then the armour it is wearing if any, then <c>WEAPON_MODEL</c> —
+/// character's own model name, then the armor it is wearing if any, then <c>WEAPON_MODEL</c> —
 /// `christof_claws`, `Christof_plate_claws`, `christof_Leather_claws`. All six templates that use
 /// it are claws, which have to grow out of a particular pair of hands.</item>
 /// </list>
 ///
 /// The off-hand (slot 2) is named from `ARMOR_MODEL` the first way — a shield is
-/// `normanshield_0` — and body armour replaces the character's *own* model
-/// with `<model>_<ARMOR_MODEL>` in slot 0, `christof_plate` (<see cref="BodyModels"/>).
+/// `normanshield_0` — and body armor replaces the character's *own* model
+/// with `&lt;model&gt;_&lt;ARMOR_MODEL&gt;` in slot 0, `christof_plate` (<see cref="BodyModels"/>).
 ///
 /// **Of the 448 actor templates that name an `ACTOR_WEAPON`, 159 resolve to a held model and 158
 /// of those files ship** (the one miss is a multiplayer milkmaid's `bucket_0`). The other 289 hold
@@ -75,7 +75,7 @@ public static class HeldModel
 
     /// <summary>
     /// The model on the off arm — a shield, in practice. `SetOffhand` asserts the item
-    /// is armour and builds `ARMOR_MODEL_SKELETONID` the same way a weapon builds its name, with no
+    /// is armor and builds `ARMOR_MODEL_SKELETONID` the same way a weapon builds its name, with no
     /// per-character alternative: `normanshield_0`, `sunshield_3`, `woodbuckler_0`. An item with an
     /// empty `ARMOR_MODEL` clears the slot.
     /// </summary>
@@ -87,7 +87,7 @@ public static class HeldModel
         name.Length == 0 ? "" : Fit($"{Stem(name)}_{skeletonId}");
 
     /// <summary>
-    /// The per-character name: the character's own model, then `_` and the armour it is
+    /// The per-character name: the character's own model, then `_` and the armor it is
     /// wearing if it is wearing any, then `_` and the weapon's. Each piece is appended into the
     /// same 32-byte buffer, so the whole thing is cut at 32.
     /// </summary>

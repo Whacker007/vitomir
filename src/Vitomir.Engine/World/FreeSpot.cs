@@ -6,10 +6,10 @@ using System.Numerics;
 namespace Vitomir.Engine.World;
 
 /// <summary>
-/// **The move order's free-spot test** (`rpgAction::MoveTo`): unless the
+/// The move order's free-spot test (`rpgAction::MoveTo`): unless the
 /// caller set flag <c>0x100</c>, a body query is made at the order's point with the walker's own
-/// shape, and the order is **refused (1) when the nearest thing it meets is not the walker itself**
-/// (the closest hit not yet taken). It comes **before** the clamp,
+/// shape, and the order is <b>refused (1) when the nearest thing it meets is not the walker itself</b>
+/// (the closest hit not yet taken). It comes <b>before</b> the clamp,
 /// before the cancel and before the walker is touched, so a refused walk leaves the
 /// character exactly as it was: still walking its last route, still in its action.
 ///
@@ -19,8 +19,8 @@ namespace Vitomir.Engine.World;
 /// sectors round the point, and walks every thing in them, testing each by its own
 /// shape: a sphere, a cylinder or a model's mesh, each hit
 /// recorded with its distance. The move order sets two filters on the query first:
-/// **the type mask 2** (things of type 1, plain items, are passed over — a dropped weapon,
-/// type 5, is not) and **flag 4** (a dead character or player is passed over);
+/// <b>the type mask 2</b> (things of type 1, plain items, are passed over — a dropped weapon,
+/// type 5, is not) and <b>flag 4</b> (a dead character or player is passed over);
 /// and the query's filter always passes over a thing with flag <c>0x200</c> (DISABLECOLLIDE).
 /// The walker itself is not passed over — which is why the order asks whether the nearest hit is it.
 /// The geometry is the walker's own body query's (<see cref="Bodies.Hit"/>).
@@ -40,7 +40,7 @@ public static class FreeSpot
     }
 
     /// <summary>
-    /// **The follow's own question**: does the walker fit at
+    /// The follow's own question: does the walker fit at
     /// <paramref name="point"/> — nothing but itself touching its body there, the dead, the items and
     /// the <c>NOBLOCK</c> things counted, the flood started from the walker's own sector
     /// (<see cref="Bodies.Touches"/>). Stricter than the move order's test, which passes over plain

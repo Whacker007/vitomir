@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Engine/Vfs/GameFiles.cs (and the manifest of Vfs/GameData.cs) at b4185ef, reworked for the platform.
+// Adapted from src/Vitomir.Engine/Vfs/GameFiles.cs (and the manifest of Vfs/GameData.cs), reworked for the platform.
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Vitomir.Formats;
@@ -8,43 +8,39 @@ using Vitomir.Formats;
 namespace Vitomir.Platform.Assets;
 
 /// <summary>
-/// The player's 1.1 files, read only: either the 1.1 install itself — its <c>.nob</c>
-/// archives and its loose files — or a Vitomir game folder laid out from one (the
-/// files unpacked by kind, with a manifest, <c>vitomir-game.json</c>, naming the path 1.1 knows each by).
-/// Paths are 1.1's own (<c>3d/models/christof.nod</c>), with forward slashes, and case-insensitive
-/// everywhere, as on Windows.
+/// The player's 1.1 files, read-only: either the 1.1 install itself (its <c>.nob</c> archives and its loose files) or a Vitomir game folder
+/// laid out from one (the files unpacked by kind, with a manifest, <c>vitomir-game.json</c>, naming the path 1.1 knows each one by). Paths
+/// are 1.1's own (<c>3d/models/christof.nod</c>), with forward slashes, and case-insensitive everywhere, as on Windows.
 /// <para>
-/// As in 1.1 (and the old engine's <c>GameFiles</c>): every <c>.nob</c> in the install's folder is mounted,
-/// in the order Windows lists them (upper-cased names, ordinal), at most 64; a
-/// loose file of the install wins over an archive's entry of the same path (a texture pack dropped into
-/// the folder); a file is looked for in the archives in mount order, the first that has it winning.
-/// Materials and textures named without a folder are looked for along 1.1's search path
-/// (<see cref="MaterialSearchPath"/>). 1.1's <c>-user</c> folder and CD root are left out, as the
-/// old engine leaves them.
+/// As in 1.1 (and the old engine's <c>GameFiles</c>): every <c>.nob</c> in the install's folder is mounted, in the order Windows lists them
+/// (by upper-cased name, ordinal), up to 64; a loose file of the install wins over an archive's entry with the same path (a texture pack
+/// dropped into the folder); and a file is looked for in the archives in mount order, with the first that has it winning. Materials and
+/// textures named without a folder are looked for along 1.1's search path (<see cref="MaterialSearchPath"/>). 1.1's <c>-user</c> folder
+/// and CD root are left out, as the old engine leaves them.
 /// </para>
 /// <para>
-/// Reading is safe from several threads at once (assets load on worker threads): the
-/// archives are read under a lock.
+/// Reading is safe from several threads at once (assets load on worker threads): the archives are read under a lock.
 /// </para>
 /// </summary>
-public sealed class GameInstall : IDisposable
+public sealed class GameInstall : IDisposable, IOneOneFiles
 {
-    /// <summary>How many archives one folder mounts at most (the original stops at 64).</summary>
+    /// <summary>The most archives one folder mounts (the original stops at 64).</summary>
     public const int MaxArchives = 0x40;
 
     /// <summary>The manifest that makes a folder a Vitomir game folder.</summary>
     public const string ManifestName = "vitomir-game.json";
 
     /// <summary>
-    /// Where 1.1 looks for a material or a texture named without a folder, in order: the game's start-up
-    /// registers these nine folders for resource kind 1, and the open joins each to the
-    /// name in turn before trying the name on its own.
+    /// Where 1.1 looks for a material or a texture named without a folder, in order: the game's start-up registers these nine folders for
+    /// resource kind 1, and opening a file joins each one to the name in turn before trying the name on its own.
     /// </summary>
     public static readonly string[] MaterialSearchPath =
     [
         "ui/materials", "ui/icons", "materials", "3d/materials", "materials/general",
         "materials/prague", "materials/vienna", "materials/london", "materials/new_york",
     ];
+
+    IReadOnlyList<string> IOneOneFiles.MaterialSearchPath => MaterialSearchPath;
 
     readonly List<NobArchive> archives = [];
     readonly Dictionary<string, string>? looseIndex;     // the install's loose files: 1.1 path → file on disk
@@ -96,10 +92,9 @@ public sealed class GameInstall : IDisposable
     }
 
     /// <summary>
-    /// Finds the player's 1.1 files: <paramref name="explicitDir"/> when given (and then only it, so a folder
-    /// named by mistake is refused rather than swapped for another); else <c>VTMR_GAME_DIR</c>; else
-    /// <c>C:\Games\VTMR</c>. A folder counts when it is an install (it has <c>Resource.nob</c>) or a Vitomir
-    /// game folder (it has the manifest). Null when there is none.
+    /// Finds the player's 1.1 files: <paramref name="explicitDir"/> when given (and then only it, so that a folder named by mistake is refused
+    /// rather than swapped for another); or else <c>VTMR_GAME_DIR</c>; or else <c>C:\Games\VTMR</c>. A folder counts when it is an install (it
+    /// has <c>Resource.nob</c>) or a Vitomir game folder (it has the manifest). Returns null when there is none.
     /// </summary>
     public static string? Locate(string? explicitDir = null)
     {
@@ -110,20 +105,19 @@ public sealed class GameInstall : IDisposable
         return null;
     }
 
-    /// <summary><see cref="Locate"/> and <see cref="Open"/> together; null when nothing is found.</summary>
+    /// <summary>Runs <see cref="Locate"/> and <see cref="Open"/> together; returns null when nothing is found.</summary>
     public static GameInstall? TryOpen(string? explicitDir = null) => Locate(explicitDir) is { } d ? Open(d) : null;
 
-    /// <summary>Whether <paramref name="dir"/> is the 1.1 install (it has <c>Resource.nob</c>, looked for case-insensitively).</summary>
+    /// <summary>Returns whether <paramref name="dir"/> is the 1.1 install (it has <c>Resource.nob</c>, looked for ignoring case).</summary>
     public static bool IsInstall(string dir) =>
         Directory.Exists(dir) && Directory.EnumerateFiles(dir, "*.nob").Any(p => Path.GetFileName(p).Equals("Resource.nob", StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>Whether <paramref name="dir"/> is a finished Vitomir game folder (it has its manifest).</summary>
+    /// <summary>Returns whether <paramref name="dir"/> is a finished Vitomir game folder (it has its manifest).</summary>
     public static bool IsGameFolder(string dir) => File.Exists(Path.Combine(dir, ManifestName));
 
     /// <summary>
-    /// The archives a folder mounts, in the order a path is looked for in them: 1.1 lists <c>*.nob</c> in
-    /// the folder and opens each in the listing's order, skipping a name that starts with a dot;
-    /// Windows lists an NTFS folder by upper-cased name, ordinal.
+    /// Returns the archives a folder mounts, in the order a path is looked for in them: 1.1 lists <c>*.nob</c> in the folder and opens each in
+    /// the listing's order, skipping a name that starts with a dot, and Windows lists an NTFS folder by upper-cased name, ordinal.
     /// </summary>
     public static IEnumerable<string> MountOrder(string root) =>
         Directory.EnumerateFiles(root)
@@ -133,7 +127,7 @@ public sealed class GameInstall : IDisposable
 
     static string Normal(string path) => path.Replace('\\', '/').TrimStart('/');
 
-    /// <summary>Whether the file 1.1 knows as <paramref name="path"/> is there.</summary>
+    /// <summary>Returns whether the file 1.1 knows as <paramref name="path"/> is there.</summary>
     public bool Exists(string path)
     {
         path = Normal(path);
@@ -145,7 +139,7 @@ public sealed class GameInstall : IDisposable
         return false;
     }
 
-    /// <summary>Reads the file 1.1 knows as <paramref name="path"/>: the install's loose file, else the first archive that has it.</summary>
+    /// <summary>Reads the file 1.1 knows as <paramref name="path"/>: the install's loose file, or else the first archive that has it.</summary>
     public bool TryRead(string path, out byte[] data)
     {
         path = Normal(path);
@@ -163,12 +157,12 @@ public sealed class GameInstall : IDisposable
         return false;
     }
 
-    /// <summary>Reads a file; throws <see cref="FileNotFoundException"/> when it is not there.</summary>
+    /// <summary>Reads a file; throws <see cref="FileNotFoundException"/> when it isn't there.</summary>
     public byte[] Read(string path) => TryRead(path, out var d) ? d : throw new FileNotFoundException(path);
 
     /// <summary>
-    /// Reads a material or a texture named without a folder the way 1.1 resolves one: each folder of
-    /// <see cref="MaterialSearchPath"/> joined to the name, then the name on its own. Gives the path found.
+    /// Reads a material or a texture named without a folder, the way 1.1 resolves one: each folder of <see cref="MaterialSearchPath"/> joined
+    /// to the name, then the name on its own. Gives the path found.
     /// </summary>
     public bool TryReadMaterialFile(string name, out byte[] data, out string found)
     {
@@ -179,7 +173,7 @@ public sealed class GameInstall : IDisposable
         return TryRead(name, out data);
     }
 
-    /// <summary>The path <see cref="TryReadMaterialFile"/> would read for <paramref name="name"/>, without reading it; null when none.</summary>
+    /// <summary>Returns the path <see cref="TryReadMaterialFile"/> would read for <paramref name="name"/>, without reading it; null when there is none.</summary>
     public string? FindMaterialFile(string name)
     {
         name = Normal(name);
@@ -189,8 +183,8 @@ public sealed class GameInstall : IDisposable
     }
 
     /// <summary>
-    /// An archive entry found by its file name alone, in any folder (the old engine's last fallback for a
-    /// texture; no shipped model needs it): the first archive in mount order wins. Null when none has it.
+    /// Finds an archive entry by its file name alone, in any folder (the old engine's last fallback for a texture; no shipped model needs it):
+    /// the first archive in mount order wins. Returns null when none has it.
     /// </summary>
     public string? FindByFileName(string fileName)
     {
@@ -204,9 +198,9 @@ public sealed class GameInstall : IDisposable
     }
 
     /// <summary>
-    /// The 1.1 paths under <paramref name="folder"/> (for example <c>misc/templates/</c>), each once: the
-    /// install's loose files first (in ordinal order), then the archives' entries in mount order and each
-    /// archive's own order — or a game folder's manifest in its order.
+    /// Returns the 1.1 paths under <paramref name="folder"/> (for example <c>misc/templates/</c>), each once: the install's loose files first
+    /// (in ordinal order), then the archives' entries in mount order and in each archive's own order; or a game folder's manifest, in its
+    /// order.
     /// </summary>
     public IReadOnlyList<string> List(string folder)
     {

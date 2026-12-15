@@ -54,7 +54,7 @@ public class RatHoleTests
     }
 
     /// <summary>
-    /// **A rat ordered out of its hole walks out.** A move order finds no ground under it (the
+    /// A rat ordered out of its hole walks out. A move order finds no ground under it (the
     /// move order), so the walker walks straight at the point; each step is written with
     /// no surface until one lands over the floor, where the ray finds it and the rat
     /// stands on it from then on. Before this the rat stood where it was made while its walk ran out.

@@ -17,7 +17,7 @@
 //   --name <text>            the player's name   --player-template <t>  the character's model
 //   --settle <seconds>       stop after this long (otherwise run until /quit or Ctrl-C)
 //   --crypt <folder>         (the bot) join as the character of --name kept there (a `.vplayer`)
-//   --no-upnp                do not ask the router to map the port (UPnP; see Engine.Net.PortMapping)
+//   --no-upnp                do not ask the router to map the port (UPnP; the network's connector, INetwork.Connector)
 using System.Globalization;
 using System.Numerics;
 using Vitomir.Engine;
@@ -26,6 +26,7 @@ using Vitomir.Engine.Net;
 using Vitomir.Engine.Rpg;
 using Vitomir.Engine.Vfs;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 using Vitomir.Scripting;
 using Vitomir.Classic;
 
@@ -33,7 +34,7 @@ namespace Vitomir;
 
 public static class NetRuns
 {
-    /// <summary>Whether the command line asks for one of these runs.</summary>
+    /// <summary>Returns whether the command line asks for one of these runs.</summary>
     public static bool Wanted(string[] args) => args.Contains("--headless-server") || args.Contains("--net-bot");
 
     internal static string? Arg(string[] args, string name)
@@ -68,10 +69,10 @@ public static class NetRuns
     }
 
     /// <summary>
-    /// **The run these flags ask for, a frame at a time** (the network game under the
+    /// The run these flags ask for, a frame at a time (the network game under the
     /// platform): a state of the program's pushed frame on a host that opens no window, as the front end and the game are. Each frame
     /// is one turn of the loop the run had of its own until then (from one look at the clock to the next), and its sleep at the end of
-    /// a turn is the host's wait before the next frame (<see cref="RunStep.After"/>, the host's <c>LoopResult.NextFrameNs</c>), so no
+    /// a turn is the host's wait before the next frame (<see cref="RunStep.After"/>, the program's <c>IProgram.NotBefore</c>), so no
     /// frame holds the host's frame loop. The run starts in the frame its <see cref="RunStart"/> prepared it in.
     /// </summary>
     internal static ClassicRun Run(IClassicHost host, RunStart start, FrameInput input) =>
@@ -95,7 +96,7 @@ public static class NetRuns
         Location place = null!;
         Session session = null!;
         Simulation sim = null!;
-        NetPeer peer = null!;
+        INetPeer peer = null!;
         GameServer server = null!;
         CodexScenes? scenes;
         Campaign? campaign;
@@ -111,7 +112,7 @@ public static class NetRuns
 
         internal override int? Begin(ulong now)
         {
-            int port = int.TryParse(NetRuns.Arg(args, "--port"), out var p) ? p : NetPeer.DefaultPort;
+            int port = int.TryParse(NetRuns.Arg(args, "--port"), out var p) ? p : NetLimits.DefaultPort;
             // Somewhere to print and to type the host's lines: a console window of its own, named for the
             // game and its port, never the terminal it was started from; a redirect left as it is. What was done goes in the log.
             Said(host.TextConsole(ownWindow: true, $"Vitomir dedicated host: {NetRuns.Arg(args, "--game-name") ?? "Server's game"}, UDP {port}"));
@@ -133,7 +134,7 @@ public static class NetRuns
             session.Messages.Posted += m => Console.WriteLine($"  message: {m.Text}");
             sim = new Simulation(place);
 
-            try { peer = new NetPeer(port); }
+            try { peer = NetTape.Peer(port); }
             catch (PortTakenException taken)
             {
                 // One plain line, in the log as on the console, and the host ends (2) instead of throwing.
@@ -168,7 +169,7 @@ public static class NetRuns
             }
             server.Start();
             server.Enter(place, null);
-            if (!Flag("--no-upnp")) _ = Connectors.Current.Offer(peer.Port, Console.WriteLine);   // the router asked (the connector seam)
+            if (!Flag("--no-upnp")) _ = NetTape.Network.Connector.Offer(peer.Port, Console.WriteLine);   // the router asked (the connector seam)
             // The chronicle's journeys: an exit a script takes moves the whole game (`Campaign`, as the
             // single-player game's own does), and every player's machine is told to follow.
             var story = scenes?.Chronicle ?? chronicles[settings.Chronicle];
@@ -234,7 +235,7 @@ public static class NetRuns
                 place.Session = session;
                 session.Here = place;
                 sim = new Simulation(place) { Scripts = scenes ?? (ISceneScripts)NoScripts.Instance, Talk = was.Talk };
-                sim.Resume(was.Seconds);
+                sim.ResumeAt(was.Milliseconds);
                 scenes?.Enter(place);
                 server.Travel(place, null);
             }
@@ -257,9 +258,9 @@ public static class NetRuns
     }
 
     /// <summary>
-    /// `/talk &lt;slot&gt; &lt;file&gt; [conversation]` (ours, for trying the network conversations without a
+    /// `/talk &lt;slot&gt; &lt;file&gt; [conversation]` (Vitomir's own, for trying the network conversations without a
     /// chronicle's script to start one): the conversation started for that slot's character as a script's
-    /// `ExecuteConversation` would, with its callbacks said to the console. Answers true when it was
+    /// `ExecuteConversation` would, with its callbacks said to the console. Returns true when it was
     /// this command (the host keeps running).
     /// </summary>
     static bool Talk(GameServer server, Simulation sim, string line)
@@ -291,7 +292,7 @@ public static class NetRuns
         switch (line.Split(' ')[0].ToLowerInvariant())
         {
             case "/quit": return false;
-            case "/bundle": Console.WriteLine(Engine.Net.LogBundle.MakeHere(server.Identity)); return true;   // the tester's log bundle (item 6)
+            case "/bundle": Console.WriteLine(Engine.Net.LogBundle.MakeHere(server.Identity)); return true;   // the tester's log bundle
             case "/pause": server.SetPaused(!server.Paused); return true;
             case "/loadscreen": server.LoadScreen(!line.EndsWith(" off")); return true;   // the players' load screen by hand (a diagnostic)
             case "/players":
@@ -305,7 +306,7 @@ public static class NetRuns
             case "/kick" when int.TryParse(line.Split(' ').ElementAtOrDefault(1), out var slot):
                 server.Kick(slot);
                 return true;
-            // `/text <slot> <document>` (ours): the read pane opened on that player's machine, as a
+            // `/text <slot> <document>` (Vitomir's own): the read pane opened on that player's machine, as a
             // script's `ExecuteText(player, …)` does (message 0x26).
             case "/text" when int.TryParse(line.Split(' ').ElementAtOrDefault(1), out var slot)
                               && line.Split(' ', StringSplitOptions.RemoveEmptyEntries).ElementAtOrDefault(2) is { } document:
@@ -313,7 +314,7 @@ public static class NetRuns
                     Console.WriteLine($"  text: {document} for {server.Slots[slot]!.Name} — {server.Texts.Text(0, reader.Guid, 0, document)}");
                 else Console.WriteLine("  text: no such player");
                 return true;
-            // `/advance <slot> [experience]` (ours): that much experience given and the
+            // `/advance <slot> [experience]` (Vitomir's own): that much experience given and the
             // advancement screen opened on the player's machine, as a script's `Advance(player)` does.
             case "/advance" when int.TryParse(line.Split(' ').ElementAtOrDefault(1), out var slot):
                 if (server.Slots.ElementAtOrDefault(slot)?.Avatar is { Actor: not null } who)
@@ -324,7 +325,7 @@ public static class NetRuns
                 }
                 else Console.WriteLine("  advance: no such player");
                 return true;
-            // `/shop <slot> <file.nbs> [cash]` (ours): a shop built on the character nearest that player
+            // `/shop <slot> <file.nbs> [cash]` (Vitomir's own): a shop built on the character nearest that player
             // and opened on their machine, as a keeper's script's `AddBuySell` and `ExecuteBuySell`
             // would (message 0x42) — at the shipped scripts' 1.25 and 0.8, taking everything
             // — with that much money given first.
@@ -397,7 +398,7 @@ public static class NetRuns
         internal override int? Begin(ulong now)
         {
             Said(host.TextConsole(ownWindow: false));                             // the terminal it was started from, if any
-            var address = Connectors.Current.Find(NetRuns.Arg(args, "--join") ?? $"127.0.0.1:{NetPeer.DefaultPort}");
+            var address = NetTape.Network.Connector.Find(NetRuns.Arg(args, "--join") ?? $"127.0.0.1:{NetLimits.DefaultPort}");
             if (address is null) { Console.Error.WriteLine("net: --join wants host[:port]"); return 2; }
             name = NetRuns.Arg(args, "--name") ?? $"Bot{Environment.ProcessId % 100}";
             string template = NetRuns.Arg(args, "--player-template") ?? "MP_Erik";
@@ -405,7 +406,7 @@ public static class NetRuns
             var joining = new NetCharacter { Name = name, Template = template };
             if (NetRuns.Arg(args, "--crypt") is { } crypt && new Crypt(crypt).All().FirstOrDefault(c => NetJoin.SameName(c.Name, name)) is { } kept)
                 (joining, template) = (kept, kept.Template);                           // a kept character, whole
-            client = new GameClient(new NetPeer(0), address, joining)
+            client = new GameClient(NetTape.Peer(), address, joining)
             {
                 Find = strings.Find,
                 Identity = NetIdentity.Of(files),

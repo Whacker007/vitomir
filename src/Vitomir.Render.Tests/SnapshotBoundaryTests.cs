@@ -6,7 +6,7 @@ using System.Reflection;
 namespace Vitomir.Render.Tests;
 
 /// <summary>
-/// **Where the line falls** (in <c>Vitomir.Platform.Render.Classic</c>, a comparison with 1.1
+/// Where the line falls (in <c>Vitomir.Platform.Render.Classic</c>, a comparison with 1.1
 /// and <c>ClassicBoundaryTests</c> there checks its built code): the 1.1 renderer's 3D world — the world renderer, the
 /// sky, the shadows, the mirrors, the particles, the light blobs, the decals, the halos, the click ring, the brightness
 /// curve and the screen's fade and flash, and the frame's own drawer and the screen's (<see cref="ClassicFrameRenderer"/>,
@@ -24,17 +24,16 @@ public class SnapshotBoundaryTests
         typeof(LightBlobRenderer), typeof(DecalRenderer), typeof(HaloRenderer), typeof(WalkTargetRenderer), typeof(Presenter),
         typeof(ScreenEffectsPass),                                       // the screen's fade and flash
         // The glue's drawing half, the screen with no world, the developer overlay, what goes over a frame, the root.
-        typeof(ClassicFrameRenderer), typeof(ClassicScreenRenderer), typeof(DeveloperOverlay), typeof(ClassicOver), typeof(ClassicRenderer),
+        typeof(ClassicFrameRenderer), typeof(ClassicScreenRenderer), typeof(DeveloperOverlay), typeof(OverDrawers), typeof(ClassicRenderer),
     ];
 
     /// <summary>Their source files (the ring's glue constructor, WalkTargetRenderer.Engine.cs, is gone).</summary>
     static readonly string[] Files =
     [
-        "WorldRenderer.cs", "WorldRenderer.Translucent.cs", "WorldRenderer.Modern.cs", "WorldRenderer.Particles.cs",
+        "WorldRenderer.cs", "WorldRenderer.Translucent.cs", "WorldRenderer.Particles.cs",
         "WorldRenderer.Films.cs", "SkyRenderer.cs", "SkySwap.cs", "ShadowRenderer.cs", "ReflectionPass.cs", "ParticleRenderer.cs",
         "LightBlobRenderer.cs", "DecalRenderer.cs", "HaloRenderer.cs", "WalkTargetRenderer.cs", "ScreenEffectsPass.cs",
-        "ClassicFrameRenderer.cs", "ClassicScreenRenderer.cs", "DeveloperOverlay.cs", "OverlayFont.cs", "ClassicOver.cs", "ClassicRenderer.cs",
-        "IClassicRenderer.cs",
+        "ClassicFrameRenderer.cs", "ClassicScreenRenderer.cs", "DeveloperOverlay.cs", "OverDrawers.cs", "ClassicRenderer.cs",
         Path.Combine("..", "Device", "Presenter.cs"),                     // 1.1's present, merged into the platform's presenter
     ];
 

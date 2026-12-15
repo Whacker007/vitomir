@@ -6,7 +6,7 @@ using Vitomir.Platform.Setup;
 namespace Vitomir.Platform.Host.Tests;
 
 /// <summary>
-/// **The Desktop and Start menu shortcuts**: <see cref="Shortcuts"/> over a faked writer (the real one is the shell's COM
+/// The Desktop and Start Menu Shortcuts: <see cref="Shortcuts"/> over a faked writer (the real one is the shell's COM
 /// ShellLink, Windows' only), <c>--setup shortcut</c>, and the launcher's two switches and Update.
 /// </summary>
 public sealed class ShortcutsTests

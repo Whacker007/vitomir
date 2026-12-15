@@ -7,10 +7,10 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Every piece of state a saved thing carries has been decided on**. Each settable
+/// Every piece of state a saved thing carries has been decided on. Each settable
 /// member of the classes a save writes — a thing, a character, an item, an effect, a discipline, a
-/// weapon and its attacks — is on one of two lists here: **kept** by the save (`Save.SaveCapture` /
-/// `Save.SaveApply`), or **not kept, and why** — made again on load, 1.1 does not keep it either, or it
+/// weapon and its attacks — is on one of two lists here: <b>kept</b> by the save (`Save.SaveCapture` /
+/// `Save.SaveApply`), or <b>not kept, and why</b> — made again on load, 1.1 does not keep it either, or it
 /// only lives for a frame. A member added later and on neither list fails this test, so nobody adds
 /// state a play-through could lose without deciding what a save does with it.
 /// </summary>
@@ -69,7 +69,7 @@ public class SaveCoverageTests
          ("Unsurfaced", "a walk record, found again on the next step"),
          ("MovingSound", "a sound channel"),
          ("Walking", "last frame's footfall state"),
-         ("ShownLift", "ours, presentation only: a walker's eased height over a cell level's steps, paid back within a step (CellStepEase)")]);
+         ("Entity", "ours: its entity in the game's platform world, given again as a load's place takes it (its name is its GUID, kept)")]);
 
     [Fact]
     public void Every_piece_of_a_character_s_state_is_kept_or_left_out_on_purpose() => Decided(typeof(Actor),

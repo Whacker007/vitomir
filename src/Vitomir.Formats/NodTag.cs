@@ -9,7 +9,7 @@ namespace Vitomir.Formats;
 /// One tag of the engine's tag system (36 B on disk: u32 id + 32 value bytes). Used by NOT
 /// templates and NSD things. How the 32 bytes are read depends on the tag's datatype
 /// (the SDK's <c>noteditortags.txt</c>, or the engine's own table): numbers use the first 4 bytes,
-/// vectors/colours the first 12, strings are NUL-terminated.
+/// vectors/colors the first 12, strings are NUL-terminated.
 /// </summary>
 public readonly record struct NodTag(uint Id, byte[] Raw)
 {

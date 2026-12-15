@@ -5,7 +5,7 @@ using Vitomir.Engine.Features;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// The feature registry's rules (ours), pinned with **invented features** — a door, a lamp and
+/// The feature registry's rules (Vitomir's own), pinned with <b>invented features</b> — a door, a lamp and
 /// a lock — so that every rule is exercised whether or not one of the game's thirty-two declarations happens to
 /// meet it (only three do: `FeatureDeclarationTests`). What is pinned: two features on one switch point conflict
 /// unless one refines the other; a feature that changes what another reads is blocked unless either tolerates the
@@ -48,7 +48,7 @@ public class FeatureRegistryTests
         Assert.Same(SelfClosing, why.Feature);
         Assert.Same(OiledHinge, why.Other);
         Assert.Equal("Door.Opens", why.Between);
-        Assert.Equal("selfclosing and oiledhinge both decide how a door opens: only one can be on", why.Sentence);
+        Assert.Equal("selfclosing and oiledhinge both change how a door opens, so only one can be on", why.Sentence);
         // And the other way about: the rule has no first comer.
         Assert.Equal(FeatureRule.SwitchPoint, Registry.Blocks(OiledHinge, [SelfClosing])!.Rule);
     }
@@ -59,7 +59,7 @@ public class FeatureRegistryTests
         var alone = Registry.Blocks(SoftClose, []);
         Assert.Equal(FeatureRule.Refines, alone!.Rule);
         Assert.Same(SelfClosing, alone.Other);
-        Assert.Equal("softclose needs selfclosing: it refines it", alone.Sentence);
+        Assert.Equal("softclose needs selfclosing turned on", alone.Sentence);
 
         Assert.Null(Registry.Blocks(SoftClose, [SelfClosing]));
         Assert.Empty(Registry.Check([SelfClosing, SoftClose]));
@@ -213,7 +213,7 @@ public class FeatureRegistryTests
     }
 
     /// <summary>
-    /// **A quality-of-life switch never makes a game modded, whatever it takes** (<i>"i think
+    /// A quality-of-life switch never makes a game modded, whatever it takes (<i>"i think
     /// the QoL things should not count towards a modded save. Yes they change how the player can interact with the
     /// game, but it won't materially change things like combat or other outcomes."</i>). Its axis is computed as
     /// any feature's is — one that takes a rules switch point is on the rules axis, and the host's — and it is left
@@ -362,7 +362,7 @@ public class FeatureRegistryTests
         Assert.True(ticks.Tick(OiledHinge, true).Taken);
         var pressed = ticks.Tick(SelfClosing, true);
         Assert.False(pressed.Taken);
-        Assert.Equal("selfclosing and oiledhinge both decide how a door opens: only one can be on", pressed.Refused!.Sentence);
+        Assert.Equal("selfclosing and oiledhinge both change how a door opens, so only one can be on", pressed.Refused!.Sentence);
         Assert.False(ticks.On(SelfClosing));
         Assert.True(ticks.On(OiledHinge));
         Assert.True(ticks.On(Latch));                                     // a repair is on, and does not move

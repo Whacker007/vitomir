@@ -7,25 +7,25 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Rpg;
 
 /// <summary>
-/// **The hit reaction** — the start of the damage reaction, the effects of a blow that did harm, and the
+/// The hit reaction — the start of the damage reaction, the effects of a blow that did harm, and the
 /// flinch it can end in. In the engine's order, for a blow of more than one point
 /// (<see cref="Threshold"/>) to a character in the world, and only if it has not flinched in the
 /// last 3.5 s (<see cref="Damage.HurtQuietMs"/>):
 /// <list type="number">
 /// <item>the hurt noises, <c>damage_&lt;type&gt;</c> and <c>vox_damage_&lt;type&gt;</c>
 /// (<see cref="Damage.Hurt"/>);</item>
-/// <item>the **roll**: a chance of <c>damage × 8 − Stamina</c> percent, held between 5 and 95
+/// <item>the <b>roll</b>: a chance of <c>damage × 8 − Stamina</c> percent, held between 5 and 95
 /// (<see cref="Chance"/>), against <c>rand01 × 100</c> — drawn only when the character is not being
 /// thrown, throwing or staked (actions 17, 18 and 19);</item>
-/// <item>on a hit, whatever it is doing is cancelled — the ordinary, unforced cancel, which
-/// does nothing to a busy character — its walk is stopped, and it **flinches**
+/// <item>on a hit, whatever it is doing is canceled — the ordinary, unforced cancel, which
+/// does nothing to a busy character — its walk is stopped, and it <b>flinches</b>
 /// (<see cref="Play"/>).</item>
 /// </list>
 /// So the 3.5 s gate is not only on the noise: a character that has just flinched cannot flinch
 /// again, or cry out, until it has passed, however hard it is hit. Stamina is the only defence —
 /// a Cappadocian's 35 makes a blow of 5 or less a 5% flinch and one of 17 or more a 95% one.
 ///
-/// **As in 1.1**, a blow that costs health within 3.5 s of the victim's last flinch never
+/// <b>As in 1.1</b>, a blow that costs health within 3.5 s of the victim's last flinch never
 /// makes it flinch, and outside that time the victim flinches as often as the formula above
 /// says.
 /// Every flinch sets the action to 10 and plays <c>hurt</c> plus the weapon's carry at 30 frames a
@@ -65,7 +65,7 @@ public static class Flinch
     }
 
     /// <summary>
-    /// Whether a character can be made to flinch at all by the roll: not while it is
+    /// Returns whether a character can be made to flinch at all by the roll: not while it is
     /// being thrown, throwing somebody or staked.
     /// </summary>
     public static bool Interruptible(Actor actor) =>
@@ -73,7 +73,7 @@ public static class Flinch
 
     /// <summary>
     /// The roll after the noises. The caller has already made the gate's tests
-    /// (<see cref="Damage.Hurt"/>). Answers whether the character flinched.
+    /// (<see cref="Damage.Hurt"/>). Returns whether the character flinched.
     /// </summary>
     public static bool Roll(WorldThing thing, Actor actor, float damage, Rng rng, int nowMs)
     {
@@ -86,8 +86,8 @@ public static class Flinch
     }
 
     /// <summary>
-    /// **The flinch itself**. Only for a character that is free — not busy, dead or held
-    /// — **or one in the middle of a swing (5) or a cast (13)**, which it cuts short; and never a
+    /// The flinch itself. Only for a character that is free — not busy, dead or held
+    /// — <b>or one in the middle of a swing (5) or a cast (13)</b>, which it cuts short; and never a
     /// staked one. It plays <see cref="HurtMode"/> plus the carry on the action channel at thirty
     /// frames a second, falling back to plain `hurt` when the set has not got that one, and when
     /// something played the character's action becomes <see cref="ActionMode.Hurt"/> and it is busy

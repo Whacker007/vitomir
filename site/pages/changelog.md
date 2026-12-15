@@ -1,5 +1,97 @@
 # Changes
 
+## 2.0.0
+
+This is the platform release. The original game now runs entirely on Vitomir's own platform, the foundation that later
+games and modules will be built on, and it plays exactly as it did before. Your saves, settings, imported game files and
+modules from 1.0 through 1.2 carry over. This release also adds new graphics options, a developer window for modders and
+level makers, and the first SDK for writing modules for the platform itself.
+
+### The platform
+
+- **The original game is now the Classic module of Vitomir's platform.** Everything underneath was rebuilt on the
+  platform's services (the world, time, the story, dialogue, inventories, saves, sound, screens and network play) and
+  checked against the original at every step: the recorded play sessions, the story's scenes and the saves all come out
+  the same.
+- **Make Bug Report…** on the launcher's About page creates a single zip file to attach to a bug report. It holds a report
+  on your computer and Vitomir's settings, the five most recent logs of each kind and, if you choose, your most recent
+  save. Your user name, your computer's name and network addresses are removed from every file, and a README inside lists
+  everything it holds. The packages are kept in a Bug Reports folder in your user folder, and one can be copied to your
+  desktop. The log bundle from a network game (`/bundle`) has the same details removed.
+- **Streamer Mode is now saved with each game's other settings** in your user folder. If you had it enabled, it stays
+  enabled.
+- **Clearer wording** in the launcher, the Fixes page and the menu tips. Each fix's hint now says what the original v1.1
+  game does when the fix is disabled. When you cancel an import or adding a module, the message says that the files copied
+  so far are kept and which button resumes it, and the launcher names each button it asks you to click. The user folder's
+  usual location is now called the **default location**, and the launcher's buttons, checkboxes and headings read as
+  labels in Title Case: **Use Default Location**, **Add Module…**, **Skip Opening Movies**.
+- **Less work for the processor in busy areas.** Character shadows, and the poses and lighting of animated characters,
+  are now calculated on the graphics card, and the remaining work is spread across the processor's cores. None of this
+  changes how the game plays.
+
+### Graphics
+
+- **Advanced Graphical Settings.** The **Advanced** button is back on the Display screen and opens a page of new settings:
+  anisotropic filtering, multisampling, FXAA, sharpening, render scale, ambient occlusion, bloom and draw distance (up to
+  400%, so distant streets come out of the haze). Each setting is a drop-down list with the original game's value marked
+  **(Default)**, and changes take effect immediately, so each one can be tried before you keep it.
+- **The Display screen's lists are renamed** to **Display Mode** (Window, Borderless Window, Borderless Full Screen, Full
+  Screen) and **Resolution**.
+
+### Mods and modding
+
+- **A module can bring its own models** as glTF files (`.glb`). They are used wherever the original game names a model: on
+  the ground, in a character's hand and in the inventory, following the original game's rules.
+- **The Vitomir SDK** is now one download in two parts. **Classic** is the Classic SDK as it shipped with 1.2, now with a
+  second sample: Vitomir's own broadsword at its four quality levels (rusty, plain, fine and exquisite), made for the
+  original game with data files alone. **Platform** is for modules of the platform itself, with an API reference, a guide
+  to the platform's services, a template and a worked example. See the [Modding](modding.md) page.
+- **Remove Old Program Files…** on the launcher's Folders page. Unzipping a new version over an old one leaves behind
+  files the new version no longer uses. This finds them, listing only files that exactly match what an earlier release
+  shipped and that this version does not use, and removes them after you confirm. Any other file in the Vitomir folder is
+  left untouched.
+- **The rules file now lives in your user folder** (`%LOCALAPPDATA%\Vitomir\Modules\classic\rules.cfg`). It is created on
+  the first start with every rule listed and commented out. Nothing in the Vitomir program folder is read as a setting
+  anymore. If you changed the old copy in the Vitomir folder, your changes are carried over the first time 2.0 starts.
+- **A module that uses another module's code must list it as a dependency.** Vitomir refuses a module that does not, and
+  says why, so a module cannot break when the other one changes underneath it.
+
+### For modders and level makers
+
+- **A developer window.** Check **Developer Mode** at the bottom of the launcher's About page, or start Vitomir with
+  `--developer`, then press **F10** (it can be changed on the Keys screen like any other key). The window shows frame
+  times, the draw distance and fog, and overlays drawn in the world. It has an inspector for whatever is under the
+  pointer, the original game's console cheats as buttons, and capture pins (**Shift+F12**, or `note <text>` in the
+  console) that save a screenshot along with where it was taken, so you can come back to it. A save made in developer mode
+  is marked as one, and the main menu and the in-game menu show *(developer mode enabled)* under their last item.
+
+### Multiplayer and the Storyteller
+
+- **The Storyteller's six keys** (GitHub #12): in the Storyteller's seat, A, O, V, L and S open or close the actor,
+  object, controls, location and scene panes, and P presses Possess, as in the original game.
+- **Network game keys can be changed** on the Keys screen, under *The Chat Line* and *The Storyteller*. With driving
+  enabled, A and S drive in the seat, as W and D do.
+- **Typing in the chat line no longer moves your character** or the camera.
+
+### Fixes
+
+- **Characters no longer stop taking orders hours into a game** (GitHub #13, the likeliest cause). Over a long session the
+  game's clock and the characters' own clocks drifted apart, so an action could seem to last far longer than it did. The
+  game now keeps a single clock, in whole milliseconds, as the original does. When a character is busy and cannot take an
+  order, the game now says why.
+- **Every part of a model is drawn** in the character screen's portrait and the party portraits (GitHub #12). Parts that
+  are see-through by design were left out, so some mods' bodies or clothing, and the wraith, had missing pieces.
+- **A level's opening camera flight no longer shows your character through a gap in a wall** (the Old Town's stable).
+- **Items no longer overlap in the pack or disappear from it** (GitHub #16). Handing an item to a companion whose pack and
+  hand were full left a hidden copy of it with them: it showed on top of their items wherever you put it, and moved or
+  disappeared as either pack was rearranged. A save that has such a copy is corrected when it loads. With the pack full
+  and an item on the cursor, Shift + right-click to equip used to drop the item it took off onto the pack's first item; it
+  is now refused instead. And when a full pack is rearranged, which in the original game could leave an item hidden for
+  good, the pack is now left as it was if everything cannot fit.
+- **An item keeps one size everywhere** (GitHub #15). The quick-use slots drew items narrower than the pack does, and the
+  red-outlined image under the pointer was wider again, so an item changed shape as it moved between them. Items are now
+  drawn the same way in the quick-use slots, the pack, the equipment slots and on the cursor.
+
 ## 1.2.0
 
 The modding release: the original game's mods, including Age of Redemption, play on Vitomir, and a small Vitomir SDK is
@@ -28,12 +120,12 @@ game's own patch 1.1.
 - **Which module wins**: the Modules page shows, file by file or entry by entry, which module's version is used when
   more than one changes the same thing.
 - **More of what mods carry works now**: a mod's own string table (`_name.nls`), character packs' lists in multiplayer,
-  colour-mapped textures, and files a mod's scripts read. Mac and Windows litter in a pack (`__MACOSX`, `.DS_Store`,
+  color-mapped textures, and files a mod's scripts read. Mac and Windows litter in a pack (`__MACOSX`, `.DS_Store`,
   `Thumbs.db`) is passed over. A texture that is missing or unreadable is a warning, not a refusal.
 
 ### Writing mods with code
 
-- **The Vitomir Classic SDK 1.0**: build a module using C# code that recognises the game's events, adds console commands
+- **The Vitomir Classic SDK 1.0**: build a module using C# code that recognizes the game's events, adds console commands
   and status bar buttons, and writes custom data in your saves. It comes with a template and a sample, from the
   [Modding](modding.md) page. A module's code runs only after you agree to it when you add the module in the launcher.
   [What's next](roadmap.md) says what carries forward.

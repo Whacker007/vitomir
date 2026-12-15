@@ -8,7 +8,7 @@ using Vitomir.Tools;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **vitomir-tools**: the tools moved out of the old program as they were. The
+/// vitomir-tools: the tools moved out of the old program as they were. The
 /// program's list of commands names every command its tools answer (so none is left behind its gate), a command line that names
 /// none is refused with the list, and the tools print what they did (the program built in its own project's folder,
 /// <c>src/Vitomir.Tools/bin/&lt;config&gt;/&lt;tfm&gt;/</c>; skipped when it is not).
@@ -40,7 +40,7 @@ public class ToolsProgramTests
     }
 
     /// <summary>
-    /// **Every command the tools answer is behind vitomir-tools' gate**: each switch <c>ExeTools</c> tests for a command (the ones
+    /// Every command the tools answer is behind vitomir-tools' gate: each switch <c>ExeTools</c> tests for a command (the ones
     /// its <c>Flag(args, ...)</c> and <c>Arg(args, ...) is</c> lines and answers open with, and the switches its handlers take: the cook's, the
     /// convert's, the relayout's, the probes', the places'), <c>LevelReports</c>' reports and the replay folder.
     /// </summary>
@@ -56,7 +56,7 @@ public class ToolsProgramTests
         var opens = Regex.Matches(tools, @"(?:if \(|=> )(?:Flag\(args, ""(--[a-z0-9-]+)""\)|Arg\(args, ""(--[a-z0-9-]+)""\) is)")
             .Select(m => m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value)
             .Concat(Regex.Matches(reports, @"if \((?:Flag|Arg)\(""(--[a-z0-9-]+)""\)").Select(m => m.Groups[1].Value))
-            .Concat(["--relayout-l2", "--probes-at", "--place", "--cook-l2", "--level-l2", "--convert-l2", "--l2", "--replay-folder"])
+            .Concat(["--relayout-l2", "--probes-at", "--cook-l2", "--convert-l2", "--l2", "--replay-folder"])
             .Distinct().ToList();
         Assert.True(opens.Count >= 29, $"only {opens.Count} commands found in ExeTools.cs and LevelReports.cs: the scan no longer reads them");
         var missing = opens.Where(o => !named.Contains(o)).ToList();
@@ -66,7 +66,7 @@ public class ToolsProgramTests
     }
 
     /// <summary>
-    /// **The platform's program knows the tools' switches by name**: it refuses each, naming vitomir-tools, and keeps its own copy
+    /// The platform's program knows the tools' switches by name: it refuses each, naming vitomir-tools, and keeps its own copy
     /// of the list (<see cref="Vitomir.Platform.Modules.ToolSwitches"/>; it references nothing of vitomir-tools), which is the tools'
     /// own, in the same order.
     /// </summary>
@@ -97,9 +97,9 @@ public class ToolsProgramTests
     }
 
     /// <summary>
-    /// **A tool prints what it did**: a place refused before the install is looked for (<c>--place</c>, exit code 2), the saves of
-    /// an empty save folder (<c>--list-saves</c>), and with the install the animation rates (<c>--gait --verbose</c>, 1,284 lines in
-    /// the cloud) and a place's things (<c>--things</c>, which loads the level first). These once compared the old program's output
+    /// A tool prints what it did: a place refused before the install is looked for (<c>--place</c>, exit code 2), the saves of
+    /// an empty save folder (<c>--list-saves</c>), and with the install the animation rates (<c>--gait --verbose</c>, 1,284 lines on
+    /// a test install) and a place's things (<c>--things</c>, which loads the level first). These once compared the old program's output
     /// with this one's, byte for byte; it is retired, so each is held to what it says.
     /// </summary>
     [Fact]
@@ -108,7 +108,7 @@ public class ToolsProgramTests
         var tools = Tools();
         Assert.SkipWhen(tools is null, "vitomir-tools is not built beside the tests (build src/Vitomir.Tools/Vitomir.Tools.csproj in the same configuration)");
         var game = GameFiles.Locate();
-        var lines = new List<(string[] Line, int Code, string Says)> { (["--place", "NoSuchPlace"], 2, "NoSuchPlace"), (["--list-saves"], 0, "") };
+        var lines = new List<(string[] Line, int Code, string Says)> { (["--relayout-l2", "NoSuchPackage.l2", "--layout", "layout.json"], 2, "NoSuchPackage"), (["--list-saves"], 0, "") };
         if (game is not null)
         {
             lines.Add((["--gait", "--verbose", "--game", game], 0, "run"));

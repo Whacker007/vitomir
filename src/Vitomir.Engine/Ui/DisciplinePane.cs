@@ -66,7 +66,7 @@ public sealed class DisciplinePane(NuiPane pane)
     /// own disciplines in `game.ndd` order that the subject has, whatever the order it learnt them
     /// in. Each tab starts scrolled to its top.
     ///
-    /// **The new-discipline announcement rides on it**: every instance still flagged
+    /// <b>The new-discipline announcement rides on it</b>: every instance still flagged
     /// "unannounced" has the flag cleared — always — and when the pane is up and on top at that
     /// moment the group is answered, for a `NEWDISCIPLINE` and a line in the log. So a tome's new
     /// group is announced the next time the pane opens, and lost if a rebuild happens while it is
@@ -162,8 +162,8 @@ public sealed class DisciplinePane(NuiPane pane)
     }
 
     /// <summary>
-    /// How many entries the row scroll counts: all of them, one fewer when not advancing and the
-    /// **last** is at −1. Only the last is looked at, which is exact for the shipped unlock chain
+    /// Returns how many entries the row scroll counts: all of them, one fewer when not advancing and the
+    /// <b>last</b> is at −1. Only the last is looked at, which is exact for the shipped unlock chain
     /// (the one −1 in a group is its newest).
     /// </summary>
     int Counted(Tab tab) =>
@@ -176,7 +176,7 @@ public sealed class DisciplinePane(NuiPane pane)
 
     /// <summary>
     /// Scroll the rows to entry <paramref name="n"/>, held to the last countable one — and
-    /// **only taken when five entries still fit below it**, so a scroll that would leave fewer is
+    /// <b>only taken when five entries still fit below it</b>, so a scroll that would leave fewer is
     /// ignored.
     /// </summary>
     public void ScrollRows(int n)
@@ -194,7 +194,7 @@ public sealed class DisciplinePane(NuiPane pane)
 
     /// <summary>
     /// A tab, or the icon in it (on the button's press): it becomes the current tab —
-    /// remembered on a player-type subject — and a click on an **end** tab also moves the strip one
+    /// remembered on a player-type subject — and a click on an <b>end</b> tab also moves the strip one
     /// step that way.
     /// </summary>
     public void ClickTab(int visible)
@@ -248,7 +248,7 @@ public sealed class DisciplinePane(NuiPane pane)
     float Px => Pane.Pos.Length > 1 ? Pane.Pos[0] : 0;
     float Py => Pane.Pos.Length > 1 ? Pane.Pos[1] : 0;
 
-    /// <summary>Whether a point is on the pane's artwork at all — which is what swallows a click.</summary>
+    /// <summary>Returns whether a point is on the pane's artwork at all — which is what swallows a click.</summary>
     public bool Covers(float x, float y) =>
         Pane.Quads.Any(q => x >= Px + q.Pos[0] && x <= Px + q.Pos[0] + q.Size[0]
                             && y >= Py + q.Pos[1] && y <= Py + q.Pos[1] + q.Size[1]);
@@ -259,7 +259,7 @@ public sealed class DisciplinePane(NuiPane pane)
     // ---- what the description boxes say ------------------------------------------------------
 
     /// <summary>
-    /// The discipline rollover: the name in the small box — white, or **red** when the
+    /// The discipline rollover: the name in the small box — white, or <b>red</b> when the
     /// instance is not a scroll's and its owner does not meet the stat requirements — and four lines
     /// in the large one: the long description (`&lt;NAME&gt;_L`), an empty line, the level line, and the
     /// requirements.
@@ -312,7 +312,7 @@ public sealed class DisciplinePane(NuiPane pane)
     /// <summary>
     /// The requirements line: "Min %V %S" for a minimum, "Max %V %S" for a maximum (the
     /// value's negation), `%V` truncated, `%S` the stat's own `RPG_RESTRICT_` name — each one
-    /// **followed** by the two spaces, the last included: the description's builder appends them after
+    /// <b>followed</b> by the two spaces, the last included: the description's builder appends them after
     /// every check, where the item's restrictions put them only between rows. 1.1's
     /// Dread Gaze reads `Min 35 Charisma  `. A discipline with no
     /// checks has an empty line.

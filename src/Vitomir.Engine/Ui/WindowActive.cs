@@ -5,20 +5,20 @@
 namespace Vitomir.Engine.Ui;
 
 /// <summary>
-/// **A single-player game stands still behind an inactive window.** 1.1's window procedure keeps
+/// A single-player game stands still behind an inactive window. 1.1's window procedure keeps
 /// one flag: WM_ACTIVATE sets it when the window is activated and
 /// not minimised (the low word of wParam not <c>WA_INACTIVE</c>, the high word 0 — and takes the
 /// input devices back), and clears it on anything else. WinMain's loop runs a
 /// frame only when no message is waiting, and then: with the flag set,
-/// an ordinary frame; with it clear, **in a network session** a frame with
+/// an ordinary frame; with it clear, <b>in a network session</b> a frame with
 /// parameter 1 — the world ticks and the network pumps, but no key is read and nothing is drawn —
-/// and **in single player nothing at all**. So Alt+Tab out of a fight, or a minimised window, and
+/// and <b>in single player nothing at all</b>. So Alt+Tab out of a fight, or a minimised window, and
 /// the whole game waits: nobody walks, nothing burns, no clock moves; the music, which the sound
 /// card plays by itself, goes on. When the window comes back the next frame's clock takes the time
 /// that passed as one step, held to the frame's limit.
 ///
-/// Vitomir ran on regardless until then. This decides; the host hears SDL's focus and minimise
-/// events and asks <see cref="Runs"/> before each frame. Ours: the window counts as active until it
+/// Vitomir ran on regardless until then. This decides; the host hears SDL's focus and minimize
+/// events and asks <see cref="Runs"/> before each frame. Vitomir's own: the window counts as active until it
 /// is told otherwise (1.1 waits for its first WM_ACTIVATE), so a run with no window events at all
 /// — headless, a harness — is never held; and a network game's frame is drawn as usual.
 /// </summary>
@@ -40,7 +40,7 @@ public sealed class WindowActive
     public void Minimise(bool minimised) => Minimised = minimised;
 
     /// <summary>
-    /// Whether this pass of the loop runs a frame: always while the window is active;
+    /// Returns whether this pass of the loop runs a frame: always while the window is active;
     /// behind an inactive one only in a network session.
     /// </summary>
     public bool Runs(bool network) => Active || network;

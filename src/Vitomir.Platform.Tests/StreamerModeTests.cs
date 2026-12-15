@@ -5,7 +5,7 @@ using Vitomir.Platform.Presentation;
 namespace Vitomir.Platform.Tests;
 
 /// <summary>
-/// **Streamer mode, the platform's setting** (<c>Presentation/StreamerMode.cs</c>): what it hides
+/// Streamer mode, the platform's setting (<c>Presentation/StreamerMode.cs</c>): what it hides
 /// (every address with its port, IPv4, IPv6 and an IPv4 in IPv6; the user's folder in a path, either slash, any case; a secret a
 /// game said, a host's name as typed among them) and what it leaves (a port by itself, a clock, a version, a position); off, every
 /// text as it is; the setting's file, off by default, and <c>--streamer</c> for one run. The setting is process-wide, so the
@@ -88,6 +88,50 @@ public sealed class StreamerModeTests : IDisposable
         Assert.Equal("........", StreamerMode.Dots("10.1.2.3"));
         Assert.Equal("", StreamerMode.Shown(""));
         Assert.Null(StreamerMode.ShownOrNull(null));
+    }
+
+    /// <summary>
+    /// Each game keeps its own (Q366): two games' folders under one user folder each read their own file, and a game with no
+    /// file of its own yet takes the one setting kept for every game until 2.0 (the user folder's top), once, written into its
+    /// own; the shared file is left for the other games, and a game that has its own file is never changed by it.
+    /// </summary>
+    [Fact]
+    public void Each_game_keeps_its_own_setting_and_takes_the_earlier_shared_one_once()
+    {
+        string user = Path.Combine(Path.GetTempPath(), $"vitomir-streamer-{Guid.NewGuid():N}");
+        string classic = Path.Combine(user, "Modules", "classic"), other = Path.Combine(user, "Modules", "other");
+        try
+        {
+            // Nothing anywhere: off, nothing written.
+            Assert.Equal("streamer: off", StreamerMode.Start(classic, [], shared: user));
+            Assert.False(File.Exists(StreamerMode.PathIn(classic)));
+
+            // One game turns it on: the other game stays off (and keeps off as its own choice).
+            StreamerMode.Set(true);
+            Assert.True(StreamerMode.Read(StreamerMode.PathIn(classic)));
+            Assert.Equal("streamer: off", StreamerMode.Start(other, [], shared: user));
+            StreamerMode.Set(false);
+            Assert.Equal("streamer: on (kept)", StreamerMode.Start(classic, [], shared: user));
+
+            // The earlier shared setting, on: carried into a game with no file of its own, once; the shared file stays.
+            Directory.Delete(classic, recursive: true);
+            StreamerMode.Write(StreamerMode.PathIn(user), true);
+            Assert.Equal("streamer: on (kept, carried over from the setting for every game)", StreamerMode.Start(classic, [], shared: user));
+            Assert.True(StreamerMode.Read(StreamerMode.PathIn(classic)));
+            Assert.True(File.Exists(StreamerMode.PathIn(user)));
+            Assert.Equal("streamer: on (kept)", StreamerMode.Start(classic, [], shared: user));
+
+            // A game's own choice wins over the shared file after that: turned off, it stays off.
+            StreamerMode.Set(false);
+            Assert.Equal("streamer: off", StreamerMode.Start(classic, [], shared: user));
+
+            // The other game, which kept its own choice (off) before, is not changed by the shared one.
+            Assert.Equal("streamer: off", StreamerMode.Start(other, [], shared: user));
+        }
+        finally
+        {
+            if (Directory.Exists(user)) Directory.Delete(user, recursive: true);
+        }
     }
 
     [Fact]

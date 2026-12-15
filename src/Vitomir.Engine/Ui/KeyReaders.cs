@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Where every bindable command is read (ours): the sweep of `KeyBindings.All` against the host,
+// Where every bindable command is read (Vitomir's own): the sweep of `KeyBindings.All` against the host,
 // made a table so that a command declared with nothing to read it fails a test (`KeyReaderTests`).
 namespace Vitomir.Engine.Ui;
 
@@ -23,13 +23,13 @@ public enum KeyReading
 public readonly record struct KeyReader(KeyCommand Command, KeyReading How, string Host, string Token, string Where);
 
 /// <summary>
-/// **Every command the key bindings declare, and what reads it** (ours). The bindings hand a command
+/// Every command the key bindings declare, and what reads it (Vitomir's own). The bindings hand a command
 /// on as its 1.1 key (<see cref="KeyBindings.HandedOn"/>) and the host's handlers test 1.1's keys, so a
 /// command is live only when some handler tests its handed-on key; one declared with nothing to test it
 /// would sit on the key page, remappable, and do nothing. <c>KeyReaderTests</c> fails when a command has
 /// no row here, or when its row's <see cref="KeyReader.Token"/> is not in its host file.
 /// <para>
-/// The sweep found every command read; what it found wrong was **keys read beside them** — a
+/// The sweep found every command read; what it found wrong was <b>keys read beside them</b> — a
 /// status bar alias on F4 (a quick item's key), the harness's F1–F5 without Ctrl, run read off the
 /// secondary flag's Shift, and Shift+regroup read as ungroup wherever ungroup had gone (<see cref="HarnessKeys"/>,
 /// <see cref="KeyHandOn"/>).
@@ -44,6 +44,8 @@ public static class KeyReaders
     static KeyReader P(KeyCommand c, string token, string where) => new(c, KeyReading.Pressed, Program, token, where);
     static KeyReader H(KeyCommand c, string token, string where) => new(c, KeyReading.Polled, Program, token, where);
     static KeyReader F(KeyCommand c) => new(c, KeyReading.Fly, Fly, "KeyCommand." + c, "the free camera's keys");
+    // The network game's: the key as pressed, named by the binding layer and read by name (KeyInput.Command).
+    static KeyReader N(KeyCommand c, string where) => new(c, KeyReading.Pressed, "src/Vitomir.Classic/Net/NetPlay.cs", "KeyCommand." + c, where);
 
     /// <summary>One row a command, in <see cref="KeyBindings.All"/>'s order.</summary>
     public static readonly KeyReader[] All =
@@ -113,10 +115,23 @@ public static class KeyReaders
         H(KeyCommand.StepRight, "LoopScancode.D", "ours, [qol] driving"),
         H(KeyCommand.Run, "KeyInput.Held(KeyCommand.Run)", "ours, [qol] driving"),
         new(KeyCommand.StoryMove, KeyReading.Click, Story, "KeyInput.StoryMove", "the right-click handler"),
+        N(KeyCommand.Chat, "the key hook's chat keys (the main Enter)"),
+        N(KeyCommand.ChatEmote, "the key hook's chat keys (Shift and ;)"),
+        N(KeyCommand.ChatWhisper, "the key hook's chat keys (/)"),
+        N(KeyCommand.StorySeat, "the host's branch of the key hook (\\)"),
+        N(KeyCommand.StoryHome, "the host's branch of the key hook (.)"),
+        N(KeyCommand.StoryActors, "the seat's branch of the key hook (A)"),
+        N(KeyCommand.StoryObjects, "the seat's branch (O)"),
+        N(KeyCommand.StoryControls, "the seat's branch (V)"),
+        N(KeyCommand.StoryLocations, "the seat's branch (L)"),
+        N(KeyCommand.StoryScenes, "the seat's branch (S)"),
+        N(KeyCommand.StoryPossess, "the seat's branch (P)"),
         F(KeyCommand.FlyForward), F(KeyCommand.FlyBack), F(KeyCommand.FlyLeft), F(KeyCommand.FlyRight),
         F(KeyCommand.FlyUp), F(KeyCommand.FlyDown), F(KeyCommand.FlyTurnLeft), F(KeyCommand.FlyTurnRight),
         F(KeyCommand.FlyLookDown), F(KeyCommand.FlyLookUp), F(KeyCommand.FlyRollLeft), F(KeyCommand.FlyRollRight),
         F(KeyCommand.FlyLevel), F(KeyCommand.FlyCamera), F(KeyCommand.FlyLevelView), F(KeyCommand.FlyDrag),
+        P(KeyCommand.DeveloperWindow, "KeyCommand.DeveloperWindow", "ours: acted on by the host (the program's developer window)"),
+        P(KeyCommand.DeveloperCapture, "KeyCommand.DeveloperCapture", "ours: acted on by the host (the developer's capture)"),
     ];
 
     /// <summary>A command's reader, or null when it has none — which a test fails.</summary>

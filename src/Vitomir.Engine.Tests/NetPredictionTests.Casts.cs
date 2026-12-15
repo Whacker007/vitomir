@@ -6,11 +6,12 @@ using System.Numerics;
 using Vitomir.Engine.Net;
 using Vitomir.Engine.Rpg;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The start of her own discipline predicted** (<see cref="OwnCast"/>): a cast whose start is certain on her machine plays its
+/// The start of her own discipline predicted (<see cref="OwnCast"/>): a cast whose start is certain on her machine plays its
 /// spell animation there at the click, the host's answer bears it out without starting it again, and the host's refusals take it
 /// back cleanly; a discipline whose <c>cancast</c> her machine cannot judge is not guessed; off, as before. The script layers here are
 /// <see cref="Scripted"/> (the engine's tests have no Java): the host's answers its <c>cancast</c> as told, hers judges as told;
@@ -280,7 +281,7 @@ public sealed partial class NetPredictionTests
     sealed record Spells(double FirstFrameMs, double MeanMs, int Clicks, int Cast, OwnCast.Counts Counts);
 
     /// <summary>
-    /// **The start of her own discipline, measured**: as the swing's measure, Blood Healing on herself at each round trip, a few
+    /// The start of her own discipline, measured: as the swing's measure, Blood Healing on herself at each round trip, a few
     /// casts with prediction off (the spell animation comes back in the host's snapshot) and on: the time from the click to the spell
     /// animation's first frame on her machine, and how often a guessed start was taken back. Between clicks both machines wait until
     /// she is free and the recast over.

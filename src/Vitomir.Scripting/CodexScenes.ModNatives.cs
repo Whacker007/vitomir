@@ -26,7 +26,7 @@ public sealed partial class CodexScenes
     public Action? ClearFloatTexts { get; set; }
 
     /// <summary>
-    /// Where the last walk of a world's list stood (ours, for speed): the place, the thing last answered and its index in
+    /// Where the last walk of a world's list stood (Vitomir's own, for speed): the place, the thing last answered and its index in
     /// <see cref="Location.Things"/>. A script's walk asks for each thing's next in turn, so the next answer is one step on
     /// rather than a search; and a thing the script removed as it walked (which 1.1 leaves linked until the frame ends) is
     /// still where the walk goes on from.
@@ -89,7 +89,7 @@ public sealed partial class CodexScenes
         // IMMOBILIZE effect sets; false for anything else.
         Engine.On("CodexActor.IsActorRestrained", (self, _) =>
             CodexHost.Box(Character(self)?.Actor?.Has2(Actor.Flag2.Restrained) == true));
-        // `ActorActionPickup(item, controlMod)`: a character, an item, weapon or armour, and the take order
+        // `ActorActionPickup(item, controlMod)`: a character, an item, weapon or armor, and the take order
         // (<see cref="Actions.Fetch"/>): walk over and pick it up; true only when the order was taken (`== 4`).
         Engine.On("CodexActor.ActorActionPickup", (self, a) =>
         {

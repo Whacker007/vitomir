@@ -8,7 +8,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A network game's host marks its GUIDs** (<see cref="ThingGuids.HostBit"/>). In net state 2
+/// A network game's host marks its GUIDs (<see cref="ThingGuids.HostBit"/>). In net state 2
 /// every number 1.1 hands out — the take, the peek and every allocation inlined
 /// (…) — has 0x40000000 set, while the counter counts on bare (a save
 /// writes it bare). A joining machine numbers for itself bare, so its own things never share a

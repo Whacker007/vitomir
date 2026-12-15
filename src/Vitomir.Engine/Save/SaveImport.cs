@@ -10,12 +10,12 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Save;
 
 /// <summary>
-/// **1.1's save, read into Vitomir's** (roadmap item 6, its second half — the first part of it).
+/// 1.1's save, read into Vitomir's.
 /// What `!main.nsg` holds comes across whole: the party (who, where they stood, their type, stats,
 /// soaks, health, experience, every item in the pack, the strip, the vault and on the body, the
 /// live effects, the disciplines with their levels and quick slots), the purse, the quest log and
 /// the story (the chronicle's flags, every location's scene and exits, which location the party is
-/// in). And every place 1.1 kept a `location_&lt;n&gt;.nsw` for comes across **as it was left**
+/// in). And every place 1.1 kept a `location_&lt;n&gt;.nsw` for comes across <b>as it was left</b>
 /// (<see cref="NswImport"/>): the dead where they fell, the opened open, the taken gone,
 /// the things made in play made again, each script's own words, timers and captures. A place with no
 /// file was never visited and is built fresh when the party gets there, as in 1.1. The shops are not
@@ -119,7 +119,7 @@ public static class SaveImport
         game.Header.Description = nsg.Description.Length > 0 ? nsg.Description : game.Header.Description;
         game.Header.ClockMs = clock;
         // 1.1 has no switches: the game in its save was played with 1.1's rules, whatever is in force here
-        // (ours) — and the load that follows says what this run does differently.
+        // (Vitomir's own) — and the load that follows says what this run does differently.
         game.Header.Profile = Features.FeatureRegistry.Faithful;
         game.Header.Rules = [];
         game.Header.Notes = network ? $"Imported from 1.1's {source}, a network game's save: the story is 1.1's, and it has no party, as 1.1 writes none in a network game " +
@@ -140,12 +140,12 @@ public static class SaveImport
     }
 
     /// <summary>
-    /// **The chronicle's own words the story leaves in a save**, beyond its flags and locations:
+    /// The chronicle's own words the story leaves in a save, beyond its flags and locations:
     /// <list type="bullet">
-    /// <item>**Where Walk the Abyss leads and where a character revives** — the save's chronicle words 1 to 4, which `SetPortalLocation`
+    /// <item><b>Where Walk the Abyss leads and where a character revives</b> — the save's chronicle words 1 to 4, which `SetPortalLocation`
     /// and `SetReviveLocation` write. A West London save has the
     /// portal at London's location 9, which a script put there.</item>
-    /// <item>**Where the next advance goes** — the header's three words after the version
+    /// <item><b>Where the next advance goes</b> — the header's three words after the version
     /// (the location, the entrance and the scene), which a script's `SetupAdvance`
     /// sets and the advance itself spends (its state 0xf puts the scene on the location
     /// and clears it; state 0x10 makes the journey and sets both words back to −1). A save
@@ -168,7 +168,7 @@ public static class SaveImport
     }
 
     /// <summary>
-    /// **The teleport table** (tag 8): each slot in use — its creator word
+    /// The teleport table (tag 8): each slot in use — its creator word
     /// set — with its two ends found again among the imported places' things by 1.1's GUID,
     /// and its creator among the party. An end in a place with no `.nsw` is not there to find (the place
     /// is built as it was first made, portal-less), and is left unnamed. Three Prague saves

@@ -8,10 +8,10 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A feed on a Cappadocian on the monastery's stair, as in 1.1**.
+/// A feed on a Cappadocian on the monastery's stair, as in 1.1.
 /// On the monastery's
 /// stair Christof, at (−296.4, −587.2, −367.2) facing −127.3, bites a Cappadocian with 47 blood left:
-/// she is put 60 in front of him, facing his way, **on the step below** at −382.5 (the bite's
+/// she is put 60 in front of him, facing his way, <b>on the step below</b> at −382.5 (the bite's
 /// `SetPosition`); the first +3 comes a second after the bite (the bite sets
 /// the first drain 1,000 ms away), then one a second, sixteen in all; the sixteenth finds
 /// her at 2 and drains her to death — and still pays Christof his 3, 78 → 81 — 16.14 s after the bite.

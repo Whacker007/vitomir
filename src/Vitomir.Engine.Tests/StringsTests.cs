@@ -21,6 +21,27 @@ public class StringsTests
         Assert.True(strings.Count > 1500, $"only {strings.Count} strings loaded");
     }
 
+    /// <summary>
+    /// The game's tables in the program's strings (Q277 (a)): given the program's, the original's tables go in under the game's
+    /// own name, answer as they answer alone, and a module's screens reading the program's strings read them too; taken away (a
+    /// run's end), the next run's are put again.
+    /// </summary>
+    [Fact]
+    public void The_game_s_tables_go_into_the_program_s_strings_and_a_run_s_are_taken_away_again()
+    {
+        using var files = Install.Open();
+        var program = new Vitomir.Platform.Text.StringService();
+        var strings = new Strings(files, program);
+        Assert.Same(program, strings.Service);
+        Assert.Equal("Human", strings["UI_GENERAL_HUMAN"]);
+        Assert.Equal("Human", program["UI_GENERAL_HUMAN"]);
+        Assert.All(program.Tables, t => Assert.Equal(Strings.Owner, t.Owner));
+        Assert.Equal(new Strings(files).Count, strings.Count);
+        program.Withdraw(Strings.Owner);
+        Assert.Null(program.Find("UI_GENERAL_HUMAN"));
+        Assert.Equal("Human", new Strings(files, program)["UI_GENERAL_HUMAN"]);
+    }
+
     [Fact]
     public void A_key_the_tables_state_comes_back_as_english_and_an_unknown_one_comes_back_as_itself()
     {
@@ -36,7 +57,7 @@ public class StringsTests
     }
 
     /// <summary>
-    /// **Adding a table cannot overwrite what is already loaded.** The map refuses a key it
+    /// Adding a table cannot overwrite what is already loaded. The map refuses a key it
     /// already holds, so a chronicle's own strings extend the four rather than replace them — the
     /// opposite of the load-order override a mod loader wants, and the reason that is written down.
     /// </summary>
@@ -64,8 +85,8 @@ public class StringsTests
     }
 
     /// <summary>
-    /// The character sheet, end to end: a human Christof's generation box reads **Human** and his
-    /// status reads **Acolyte**, where before this they read the key names — which is exactly what
+    /// The character sheet, end to end: a human Christof's generation box reads <b>Human</b> and his
+    /// status reads <b>Acolyte</b>, where before this they read the key names — which is exactly what
     /// screenshots showed.
     /// </summary>
     [Fact]

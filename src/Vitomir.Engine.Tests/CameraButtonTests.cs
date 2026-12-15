@@ -6,7 +6,7 @@ using Vitomir.Engine.Ui;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The camera's mouse button**. `[qol] camera` swivelled on a right-button drag, so a
+/// The camera's mouse button. `[qol] camera` swiveled on a right-button drag, so a
 /// right click that moved more than four pixels was a swivel and not a cast. So the
 /// middle button moves the camera, and the right button stays the ordinary right click: the
 /// swivel's drag is a command of its own, <see cref="KeyCommand.DragSwivel"/> — the middle button,

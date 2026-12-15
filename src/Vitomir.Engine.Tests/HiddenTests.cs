@@ -10,7 +10,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// `THING_AF_STARTHIDDEN`, and the thing it is easy to get wrong about it: it is a **starting**
+/// `THING_AF_STARTHIDDEN`, and the thing it is easy to get wrong about it: it is a <b>starting</b>
 /// state. A corpse lies among the scenery until something rouses it, and the flag is what keeps
 /// the pointer off it while it does — so a corpse that never clears the flag can attack you and
 /// cannot be attacked back.

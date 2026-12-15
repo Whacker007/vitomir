@@ -5,7 +5,7 @@ using Vitomir.Platform.Windowing;
 namespace Vitomir.Platform.Tests;
 
 /// <summary>
-/// **The window's rules as the platform has them** (<c>Vitomir.Platform/Windowing</c>, the rules
+/// The window's rules as the platform has them (<c>Vitomir.Platform/Windowing</c>, the rules
 /// both programs' window code asks), pinned with the numbers of three real desktops — a 7680x1440 three-screen
 /// desktop (three 2560x1440 screens the system sees as one display, the task bar 213 wide at the far right), one 2560x1440
 /// screen alone, and a laptop's 1600x900 (the task bar 48 high along the bottom) — and plain ones. The cloud has no real
@@ -125,7 +125,7 @@ public class WindowingTests
     public void A_replay_nobody_watches_is_shown_small_on_any_desktop(int w, int h, int ww, int wh) =>
         Assert.Equal((ww, wh), Picture.ShrunkWindow(w, h));
 
-    // ---- the centred window with no title bar ----
+    // ---- the centered window with no title bar ----
 
     [Fact]
     public void The_borderless_window_is_centred_on_the_whole_desktop()
@@ -141,7 +141,7 @@ public class WindowingTests
         Assert.Equal(new DisplayRect(2560, 0, 2560, 1440), Borderless.Place(size, [side, surround], null));
         Assert.Equal(new DisplayRect(-1600, 0, 1600, 900), Borderless.Place(size, [side, surround], "Side"));
         Assert.Null(Borderless.Place(size, [], null));
-        // The Enhanced game's centred window (its own rules, the same arithmetic) lands in the same place.
+        // The Enhanced game's centered window (its own rules, the same arithmetic) lands in the same place.
         Assert.Equal(new Vitomir.Platform.Presentation.DisplayRect(2560, 0, 2560, 1440),
                      Vitomir.Platform.Presentation.WindowPlacement.Centre(new Vitomir.Platform.Presentation.DisplayRect(0, 0, 7680, 1440), 2560, 1440));
     }
@@ -175,7 +175,7 @@ public class WindowingTests
         Assert.True(gone.Width <= LaptopUsable.Width && gone.Height + 31 <= LaptopUsable.Height);
         Assert.InRange(gone.Width / (double)gone.Height, 16 / 9.0 - 0.01, 16 / 9.0 + 0.01);
         Assert.Equal(LaptopUsable.X + (LaptopUsable.Width - gone.Width) / 2, gone.Rect!.Value.X);
-        // Nothing kept on one screen: 1600x900 as it is, centred below its title bar.
+        // Nothing kept on one screen: 1600x900 as it is, centered below its title bar.
         var first = WindowPlacement.Resolve(null, [single], 1600, 900, 31);
         Assert.Equal((PlaceVerdict.NoneSaved, 1600, 900), (first.Verdict, first.Width, first.Height));
         Assert.Equal(new DisplayRect(480, 31 + (1392 - 31 - 900) / 2, 1600, 900), first.Rect);

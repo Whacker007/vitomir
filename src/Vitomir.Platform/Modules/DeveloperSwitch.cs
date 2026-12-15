@@ -1,15 +1,15 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The players' switches and the developer's.
+// The players' switches and the developers'.
 namespace Vitomir.Platform.Modules;
 
 /// <summary>
-/// **Which switches a game played by a module's own loop takes**: its command line is the module's (the program's own
-/// switches aside), and the module's <c>module.json</c> declares the players' switches (<see cref="ModuleManifest.Switches"/>);
-/// any other switch — a harness's, a developer's, a tool's — is taken only with <see cref="Flag"/> given, and without it the
-/// program refuses the start plainly, naming the switch and <see cref="Flag"/> (<see cref="Refusal"/>). The developer switch
-/// itself changes nothing in the game: the program takes it out of the module's command line. The enhanced game's command
-/// line is the platform's own and is not gated (its module's switches are its rules' choices).
+/// Which switches a game played by a module's own loop takes. Its command line is the module's (apart from the program's own
+/// switches), and the module's <c>module.json</c> declares the players' switches (<see cref="ModuleManifest.Switches"/>). Any other
+/// switch (a test harness's, a developer's, a tool's) is taken only with <see cref="Flag"/> given; without it, the program plainly
+/// refuses the start, naming the switch and <see cref="Flag"/> (<see cref="Refusal"/>). The developer switch itself changes nothing
+/// in the game: the program takes it out of the module's command line. A game with its own start reads its own command line and isn't
+/// gated (its module's switches are its rules' choices).
 /// </summary>
 public static class DeveloperSwitch
 {
@@ -20,9 +20,9 @@ public static class DeveloperSwitch
     public const string Flag = "--developer";
 
     /// <summary>
-    /// The switches in <paramref name="args"/> (each word that starts with <c>--</c> and has a name after it) that
-    /// <paramref name="declared"/> does not name, once each, in the order given. A value (a word after a switch that does not
-    /// start with <c>--</c>) is not a switch.
+    /// Returns the switches in <paramref name="args"/> (each word that starts with <c>--</c> and has a name after it) that
+    /// <paramref name="declared"/> doesn't name, once each, in the order given. A value (a word after a switch that doesn't start with
+    /// <c>--</c>) isn't a switch.
     /// </summary>
     public static IReadOnlyList<string> Undeclared(IEnumerable<ModuleSwitch> declared, IEnumerable<string> args)
     {
@@ -36,7 +36,7 @@ public static class DeveloperSwitch
         return undeclared;
     }
 
-    /// <summary>The one line a refused start says: the switches, whose they are not, and the developer switch.</summary>
+    /// <summary>Returns the one line a refused start shows: the switches, which game doesn't declare them, and the developer switch.</summary>
     public static string Refusal(string gameId, IReadOnlyList<string> undeclared) =>
         $"refused: {string.Join(", ", undeclared)} {(undeclared.Count == 1 ? "is not one of" : "are not among")} the game {gameId}'s "
         + $"players' switches (its module.json declares them; --check-modules lists them); a developer's switch needs {Flag}";

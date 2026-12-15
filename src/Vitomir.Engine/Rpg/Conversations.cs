@@ -9,8 +9,8 @@ namespace Vitomir.Engine.Rpg;
 
 /// <summary>
 /// Where a script's conversation comes from and goes to. The engine keeps exactly one running
-/// conversation; starting a new one while one runs **ends the old one without
-/// telling its script** (the start calls the teardown, not the finish that fires
+/// conversation; starting a new one while one runs <b>ends the old one without
+/// telling its script</b> (the start calls the teardown, not the finish that fires
 /// <c>convended</c>) and puts the new one in its place.
 ///
 /// The pieces a conversation needs that are not the engine's to own — the words, the display
@@ -40,7 +40,7 @@ public sealed class Conversations
     /// characters, and start it with <paramref name="flags"/> and <paramref name="id"/> — the id
     /// being what every callback hands back as its first argument, which the shipped scripts set to
     /// the starter's GUID. <paramref name="wire"/> attaches the calling script's callbacks before
-    /// anything is said. Answers false when the file or the conversation is not there, which is
+    /// anything is said. Returns false when the file or the conversation is not there, which is
     /// the native's own <c>false</c>.
     /// </summary>
     /// <remarks>
@@ -97,7 +97,13 @@ public sealed class Conversations
         wire?.Invoke(made);
         Started?.Invoke(made);
         Current = made;
-        made.Start(nowMs, place.Motions);
+        // Had through the platform's dialogue, in the place's own slot of the game's platform world, with 1.1's rules; the
+        // conversation's object its presentation and the script's callbacks its handlers' (Conversation.Heard).
+        var world = place.Guids.Platform;
+        made.MotionSets = place.Motions;
+        var at = world.PlaceOf(place);
+        var run = world.Dialogue.Start(at, NcoDialogue.Graph(talk), id, (int)flags, nowMs, tag: made);
+        made.Attach(world.Dialogue, at, run);
         return made;
     }
 
@@ -122,7 +128,7 @@ public sealed class Conversations
 
     /// <summary>
     /// `Codex.EndConversation`: the teardown on whatever is
-    /// running, and **no <c>convended</c>** — the script that ends a conversation this way is not
+    /// running, and <b>no <c>convended</c></b> — the script that ends a conversation this way is not
     /// told it ended. The engine does not free the instance either; here it is simply dropped.
     /// </summary>
     public bool End(Location place)
@@ -135,7 +141,7 @@ public sealed class Conversations
 
     /// <summary>
     /// The place changing under a running conversation: the same teardown as
-    /// <see cref="End"/>, but a script that asked for callbacks **is** told —
+    /// <see cref="End"/>, but a script that asked for callbacks <b>is</b> told —
     /// <c>convended(id, aborted, code)</c> with aborted true. A conversation does not travel.
     /// </summary>
     public bool Abandon(Location place)

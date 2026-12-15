@@ -1,13 +1,13 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 using System.Numerics;
-using Vitomir.Render.Modern;
+using Vitomir.Platform.Render.Modern;
 
 namespace Vitomir.Render.Tests;
 
 /// <summary>
-/// The modern path's arithmetic (<see cref="ModernMath"/>, ours), none of it needing a GPU: the tone
-/// curve and sRGB encoding, the sun's place and colour, the reversed-depth projection, and the cascade
+/// The modern path's arithmetic (<see cref="ModernMath"/>, Vitomir's own), none of it needing a GPU: the tone
+/// curve and sRGB encoding, the sun's place and color, the reversed-depth projection, and the cascade
 /// splits and fitting.
 /// </summary>
 public class ModernMathTests

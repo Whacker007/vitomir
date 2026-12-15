@@ -6,7 +6,7 @@
 namespace Vitomir.Engine.World;
 
 /// <summary>
-/// **A frame is taken as between one millisecond and one second of game time**. The first
+/// A frame is taken as between one millisecond and one second of game time. The first
 /// thing every frame does is step the engine's clock object:
 /// it reads <c>timeGetTime</c> until at least a millisecond has passed since the
 /// last frame (a <c>Sleep(0)</c> loop), then for each of its two clocks — the interface's
@@ -19,11 +19,11 @@ namespace Vitomir.Engine.World;
 /// such stall: the scene's start sets the clock's last frame to its own moment
 /// (<see cref="SceneStart"/>), so the next frame is measured from there.
 ///
-/// **Vitomir capped it at a tenth of a second** from its first build until then (ours, unlabelled), so
+/// <b>Vitomir capped it at a tenth of a second</b> from its first build until then (Vitomir's own, unlabelled), so
 /// below ten frames a second its game ran slower than the clock, and the step after a stall was a tenth
 /// of 1.1's. Vitomir keeps 1.1's bound. A step under a millisecond — which a vsynced Vitomir never
-/// takes — is raised to one here rather than waited out as 1.1 waits it (ours: the same step); and the
-/// step keeps its fraction of a millisecond, where 1.1's clock counts whole ones (ours: no difference
+/// takes — is raised to one here rather than waited out as 1.1 waits it (Vitomir's own: the same step); and the
+/// step keeps its fraction of a millisecond, where 1.1's clock counts whole ones (Vitomir's own: no difference
 /// that adds up, since each frame is measured from the last).
 /// </summary>
 public static class FrameStep
@@ -44,7 +44,7 @@ public static class FrameStep
     /// <summary>
     /// The game's clock for a frame of <paramref name="seconds"/> at the console's <c>timescale</c>
     /// <paramref name="rate"/> (never below 0): the clock's step scales the
-    /// frame's milliseconds by the rate **before** it clamps them, so the game's step is bounded too —
+    /// frame's milliseconds by the rate <b>before</b> it clamps them, so the game's step is bounded too —
     /// and a rate of 0 does not stop the game, it steps a millisecond a frame (the clamp's floor).
     /// The Pause key and the menus stop it; the caller answers 0 for those.
     /// </summary>

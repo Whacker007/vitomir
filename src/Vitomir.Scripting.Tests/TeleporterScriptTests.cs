@@ -11,12 +11,12 @@ using Vitomir.Engine.World;
 namespace Vitomir.Scripting.Tests;
 
 /// <summary>
-/// **Walk the Abyss, played** from a save (`SP3.vsave`: Monastery 1, vampire Christof and
+/// Walk the Abyss, played from a save (`SP3.vsave`: Monastery 1, vampire Christof and
 /// Wilhem) with the shipped scripts: `DisciplineWalkTheAbyss.cast` calls `CreateTeleporter`, the
 /// `Teleporter` script on each end calls `ActivateTeleporter` when it is used, and the main
 /// sequence's journey (state 6) carries the party through — to the haven and back — and a save
 /// taken with the portal open loads with it still working. And a lit torch in Christof's hand comes
-/// through the portal and back, or an exit and back, with **one** flame, on the torch: until then the
+/// through the portal and back, or an exit and back, with <b>one</b> flame, on the torch: until then the
 /// torch's old body, left in the monastery, relit itself there when the party came back
 /// (`CodexScenes.ForgetCarriedBodies`). The engine's rules on their own are
 /// `Vitomir.Engine.Tests.TeleportTests`.
@@ -26,7 +26,7 @@ public class TeleporterScriptTests(Scripts s)
 {
     /// <summary>
     /// The Monastery 1 save, wherever this machine keeps it: `VITOMIR_SP3` if set, the player's
-    /// own save folder (`%LOCALAPPDATA%\Vitomir\Saves` on Windows), or the cloud workspace's staged
+    /// own save folder (`%LOCALAPPDATA%\Vitomir\Saves` on Windows), or a test machine's staged
     /// copy. The first that exists; read only, never written. A slot 03 that is not the monastery any
     /// more is skipped by <see cref="BeginPlayed"/>.
     /// </summary>
@@ -285,14 +285,14 @@ public class TeleporterScriptTests(Scripts s)
     }
 
     /// <summary>
-    /// **Where the party lands, to the tenth of a unit, as in 1.1**:
+    /// Where the party lands, to the tenth of a unit, as in 1.1:
     /// Christof casting at (−1090, −632.3, −252) facing −82.7 with Wilhem at
     /// (−915.8, −610.1) facing −96. The near end goes beside him at the two radii apart × 1.1 (32 +
     /// 55 → 95.7): not ahead, where Wilhem stood, and not turned +45, whose floor is another
     /// sector's (the ground lookup looks only in the anchor's own sector and the one the point is in), but
     /// turned −45, facing out. In the haven Christof stood ahead of the far end and Wilhem at +45;
     /// and coming back, round a portal that stands on no surface, no direction found a floor, and
-    /// both came back **on the portal**, on one spot, facing its way.
+    /// both came back <b>on the portal</b>, on one spot, facing its way.
     /// </summary>
     [Fact]
     public void Walk_the_Abyss_lands_the_party_where_1_1_landed_it()

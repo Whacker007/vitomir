@@ -9,7 +9,7 @@ using Vitomir.Render;
 namespace Vitomir;
 
 /// <summary>
-/// **The interface art tool** (ours): a pane's art as one picture to
+/// The interface art tool (Vitomir's own): a pane's art as one picture to
 /// look at, the same as an outline to paint to, and a painted picture cut back into the files the engine
 /// reads (<see cref="PaneArt"/>, <see cref="UiAssets.Finer"/>). It writes only into the folder it is given.
 ///

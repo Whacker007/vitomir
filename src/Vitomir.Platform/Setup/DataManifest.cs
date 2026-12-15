@@ -7,36 +7,36 @@ using System.Text;
 
 namespace Vitomir.Platform.Setup;
 
-/// <summary>One file the manifest names: its part, its path as the install spells it (forward slashes), its size and its SHA-256.</summary>
+/// <summary>One file the manifest names: its part, its path as the install spells it (with forward slashes), its size and its SHA-256.</summary>
 public sealed record ManifestFile(string Part, string Path, long Size, string Sha256);
 
-/// <summary>A part of the manifest: the game's own files (<see cref="DataManifest.Game"/>, required) or the SDK's scripts' sources (optional, never imported).</summary>
+/// <summary>A part of the manifest: the game's own files (<see cref="DataManifest.Game"/>, required) or the SDK's script sources (optional, never imported).</summary>
 public sealed record ManifestPart(string Name, bool Required, string What);
 
 /// <summary>
-/// **The setup's manifest** (*"we look for correct copies of the actual files that we would use … I
-/// don't want this to be a full DRM check on the base game itself"*): the files of 1.1 Vitomir reads, each by its path, size and
-/// SHA-256, and nothing else of the install. Names, sizes and hashes only: it holds none of the game's data
-/// (<c>docs/ORIGINAL_CONTENT_POLICY.md</c>, item 6: what Vitomir ships may be keyed to the player's files, never made of them).
-/// <para>Two parts. <b>game</b> (required): the six archives, <c>classes.zip</c>, the films (<c>Video</c>), the loose sounds
-/// (<c>Sounds</c>) and <c>Chronicles</c> — what <c>GameFiles</c> reads (3,133 files, 1.26 GB in 1.1 as GOG and Steam ship it, byte for
-/// byte the same in both: the survey) — <c>Codex.nob</c> among them, whose compiled classes are the scripts the game runs.
-/// <b>scripts</b> (optional): the scripts' Java sources (<c>Codex</c>), Nihilistic's SDK's, not the stores' (neither GOG's nor
-/// Steam's copy has them). They are not imported: the part is the list that **knows the SDK's own files** — a source of a
-/// Codex folder that is one of them byte for byte is ignored, and the shipped class runs (<c>CodexCompiler</c>'s overlay); any other
-/// is a mod's.</para>
-/// <para>Its own name and version (<see cref="Name"/>, <see cref="Version"/>): a later change of 1.1's data is a new manifest, never an
-/// edit of this one. The file is text, one record a line, tab-separated, <c>#</c> a comment: <c>manifest</c>, <c>version</c>,
-/// <c>made</c>, <c>part</c> (name, required or optional, what), <c>overrides</c> (the folders whose loose files would override an
-/// archive's, as a texture pack installs) and <c>file</c> (part, size, SHA-256, path).</para>
+/// The setup's manifest: the files of 1.1 that Vitomir reads, each by its path, size and SHA-256, and nothing else of the install. It looks
+/// for correct copies of the actual files Vitomir uses, and is not a DRM check of the base game. It holds names, sizes and hashes only, and
+/// none of the game's data (<c>docs/ORIGINAL_CONTENT_POLICY.md</c>, item 6: what Vitomir ships may be keyed to the player's files, but
+/// never made of them).
+/// <para>It has two parts. <b>game</b> (required): the six archives, <c>classes.zip</c>, the movies (<c>Video</c>), the loose sounds
+/// (<c>Sounds</c>) and <c>Chronicles</c>: what <c>GameFiles</c> reads (3,133 files, 1.26 GB in 1.1 as GOG and Steam ship it, byte for byte
+/// the same in both, as a survey of real installs found), with <c>Codex.nob</c> among them, whose compiled classes are the scripts the game
+/// runs. <b>scripts</b> (optional): the scripts' Java sources (<c>Codex</c>) from Nihilistic's SDK, not from the stores (neither GOG's nor
+/// Steam's copy has them). They aren't imported: the part is the list that <b>knows the SDK's own files</b>, so a source in a Codex
+/// folder that matches one of them byte for byte is ignored and the shipped class runs (<c>CodexCompiler</c>'s overlay); any other is a
+/// mod's.</para>
+/// <para>It has its own name and version (<see cref="Name"/>, <see cref="Version"/>): a later change to 1.1's data gets a new manifest,
+/// never an edit of this one. The file is text, one record per line, tab-separated, with <c>#</c> starting a comment: <c>manifest</c>,
+/// <c>version</c>, <c>made</c>, <c>part</c> (name, required or optional, what), <c>overrides</c> (the folders whose loose files would
+/// override an archive's, as a texture pack installs them) and <c>file</c> (part, size, SHA-256, path).</para>
 /// </summary>
 public sealed class DataManifest
 {
     /// <summary>The required part: the game's own files.</summary>
     public const string Game = "game";
 
-    /// <summary>The optional part: the scripts' Java sources (<c>Codex</c>, Nihilistic's SDK), the list that knows them (never imported).</summary>
-    public const string Scripts = "scripts";
+    /// <summary>The optional part: the scripts' Java sources (<c>Codex</c>, from Nihilistic's SDK), the list that knows them (never imported).</summary>
+    public const string Scripts = ImportedGame.ScriptsPart;
 
     /// <summary>The manifest's resource in this assembly, and its file name in the source tree (<c>src/Vitomir.Platform/Setup/Manifests</c>).</summary>
     public const string BuiltinName = "vtmr-1.1-data-1.tsv";
@@ -44,7 +44,7 @@ public sealed class DataManifest
     /// <summary>Its name: what it is the manifest of.</summary>
     public string Name { get; init; } = "";
 
-    /// <summary>Its version: a new one for any change of the files it names.</summary>
+    /// <summary>Its version: a new one for any change to the files it names.</summary>
     public int Version { get; init; }
 
     /// <summary>What it was made from, for the reader.</summary>
@@ -52,18 +52,18 @@ public sealed class DataManifest
 
     public IReadOnlyList<ManifestPart> Parts { get; init; } = [];
 
-    /// <summary>The install's top folders (lower case) whose loose files 1.1 reads over its archives' (a texture pack's <c>materials</c>, <c>3d</c>).</summary>
+    /// <summary>The install's top folders (lower case) whose loose files 1.1 reads in preference to its archives' (a texture pack's <c>materials</c>, <c>3d</c>).</summary>
     public IReadOnlyList<string> OverrideFolders { get; init; } = [];
 
     public IReadOnlyList<ManifestFile> Files { get; init; } = [];
 
-    /// <summary>The files of one part.</summary>
+    /// <summary>Returns the files of one part.</summary>
     public IEnumerable<ManifestFile> Of(string part) => Files.Where(f => f.Part == part);
 
-    /// <summary>The bytes of one part (all of them with null).</summary>
+    /// <summary>Returns the bytes of one part (or of all of them, with null).</summary>
     public long Bytes(string? part = null) => Files.Where(f => part is null || f.Part == part).Sum(f => f.Size);
 
-    /// <summary>Its name and version as one word: <c>vtmr-1.1-data v1</c>.</summary>
+    /// <summary>Returns its name and version as one word: <c>vtmr-1.1-data v1</c>.</summary>
     public override string ToString() => $"{Name} v{Version.ToString(CultureInfo.InvariantCulture)}";
 
     // ---- which of the install's files Vitomir reads ------------------------------------------------------------------------
@@ -74,12 +74,12 @@ public sealed class DataManifest
     /// <summary>The install's loose folders the game reads (the game part).</summary>
     public static readonly string[] GameFolders = ["Chronicles", "Video", "Sounds"];
 
-    /// <summary>The scripts' sources' folder (the scripts part).</summary>
+    /// <summary>The scripts' sources folder (the scripts part).</summary>
     public const string ScriptsFolder = "Codex";
 
     /// <summary>
-    /// **The part a file of the install belongs to**, by its path relative to the install (either slash), or null for a file Vitomir
-    /// does not read (the programs, the store's and the installer's files, the SDK's other folders, the saves, <c>Extras</c>, <c>Miles</c>).
+    /// Returns the part a file of the install belongs to, by its path relative to the install (with either slash), or null for a file Vitomir
+    /// doesn't read (the programs, the store's and the installer's files, the SDK's other folders, the saves, <c>Extras</c>, <c>Miles</c>).
     /// </summary>
     public static string? PartOf(string relative)
     {
@@ -100,7 +100,7 @@ public sealed class DataManifest
         new(Scripts, false, "the scripts' Java sources (Codex), from Nihilistic's SDK: neither GOG's nor Steam's copy has them"),
     ];
 
-    /// <summary>The top folders of 1.1's six archives (as they hold them, lower case): a loose folder of one of these names overrides them.</summary>
+    /// <summary>The top folders of 1.1's six archives (as the archives hold them, in lower case): a loose folder with one of these names overrides them.</summary>
     public static readonly string[] StandardOverrideFolders =
         ["3d", "conversations", "levels", "materials", "misc", "paths", "quests", "scenes", "sounds", "stores", "strings", "ui"];
 
@@ -118,11 +118,11 @@ public sealed class DataManifest
         }
     }
 
-    /// <summary>A manifest from a file (<c>--manifest</c>, a developer's).</summary>
+    /// <summary>Reads a manifest from a file (<c>--manifest</c>, for developers).</summary>
     public static DataManifest Read(string path) => Parse(File.ReadAllText(path, Encoding.UTF8), path);
 
-    /// <summary>Reads the text; a line it does not understand is an error naming the line.</summary>
-    /// <exception cref="InvalidDataException">The text is not a manifest.</exception>
+    /// <summary>Reads the text; a line it doesn't understand is an error naming the line.</summary>
+    /// <exception cref="InvalidDataException">The text isn't a manifest.</exception>
     public static DataManifest Parse(string text, string source)
     {
         string name = "", made = "";
@@ -165,7 +165,7 @@ public sealed class DataManifest
         return new DataManifest { Name = name, Version = version, Made = made, Parts = parts, OverrideFolders = overrides, Files = files };
     }
 
-    /// <summary>The manifest as its file's text (the order kept: parts as declared, files by part then path, ordinal).</summary>
+    /// <summary>Returns the manifest as its file's text (in its order: the parts as declared, then the files by part and then path, ordinal).</summary>
     public string Text()
     {
         var b = new StringBuilder();
@@ -187,8 +187,8 @@ public sealed class DataManifest
     // ---- making one ----------------------------------------------------------------------------------------------------------
 
     /// <summary>
-    /// **A manifest of a known-good install** (<c>vitomir-tools --make-setup-manifest</c>): every file of <paramref name="install"/> that
-    /// Vitomir reads (<see cref="PartOf"/>), hashed. <paramref name="say"/> hears each tenth of the bytes.
+    /// Makes a manifest of a known-good install (<c>vitomir-tools --make-setup-manifest</c>): every file of <paramref name="install"/> that
+    /// Vitomir reads (<see cref="PartOf"/>), hashed. <paramref name="say"/> is told about each tenth of the bytes.
     /// </summary>
     public static DataManifest Make(string install, string name, int version, string made, Action<string>? say = null, CancellationToken cancel = default)
     {
@@ -211,9 +211,9 @@ public sealed class DataManifest
     }
 
     /// <summary>
-    /// **A manifest from a survey's lists** (a survey of real installs): <c>sha256sum</c>'s lines (<c>&lt;hash&gt;  ./path</c>)
-    /// and the sizes' (<c>&lt;size&gt;&lt;tab&gt;&lt;date&gt;&lt;tab&gt;./path</c>), each file Vitomir reads taken (<see cref="PartOf"/>); a file
-    /// in one list and not the other is an error naming it.
+    /// Makes a manifest from a survey's lists (a survey of real installs): <c>sha256sum</c>'s lines (<c>&lt;hash&gt;  ./path</c>) and the
+    /// sizes' lines (<c>&lt;size&gt;&lt;tab&gt;&lt;date&gt;&lt;tab&gt;./path</c>), taking each file Vitomir reads (<see cref="PartOf"/>); a
+    /// file in one list and not the other is an error naming it.
     /// </summary>
     public static DataManifest FromLists(string shaList, string sizeList, string name, int version, string made)
     {
@@ -244,7 +244,7 @@ public sealed class DataManifest
 
     // ---- hashing -------------------------------------------------------------------------------------------------------------
 
-    /// <summary>A file's SHA-256 in lower-case hex.</summary>
+    /// <summary>Returns a file's SHA-256 in lower-case hex.</summary>
     public static string Sha256Of(string path)
     {
         using var s = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 20);

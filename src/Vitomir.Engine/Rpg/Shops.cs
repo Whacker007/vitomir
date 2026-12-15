@@ -26,7 +26,7 @@ public sealed class StockLine
     public int Copies { get; init; }
     /// <summary>
     /// The item on the shelf, or null for an empty line — sold out, or a roll that gave
-    /// nothing. **One per line**: every copy of a line is made from the same record, so the three
+    /// nothing. <b>One per line</b>: every copy of a line is made from the same record, so the three
     /// copies of an `R 201 3` line are the same rolled scroll.
     /// </summary>
     public TreasureRecord? Treasure { get; set; }
@@ -47,14 +47,14 @@ public sealed class Store
 {
     /// <summary>The shopkeeper's GUID, which is what finds the store again.</summary>
     public int OwnerGuid { get; init; }
-    /// <summary>The `.nbs` it was built from. **Not saved**.</summary>
+    /// <summary>The `.nbs` it was built from. <b>Not saved</b>.</summary>
     public string File { get; init; } = "";
     /// <summary>`DESCRIPTIONID` and its text, which is what the pane's title says.</summary>
     public string DescriptionId { get; init; } = "";
     public string Name { get; set; } = "";
     /// <summary>
-    /// `AddBuySell`'s flags until the pane opens, then **overwritten by
-    /// `ExecuteBuySell`'s**. Only <see cref="Shops.WantFeedback"/> is ever tested.
+    /// `AddBuySell`'s flags until the pane opens, then <b>overwritten by
+    /// `ExecuteBuySell`'s</b>. Only <see cref="Shops.WantFeedback"/> is ever tested.
     /// </summary>
     public uint Flags { get; set; }
     /// <summary>What the player pays against value and gets back; 1.25 and 0.8 in every shipped script.</summary>
@@ -164,10 +164,10 @@ public sealed class Shops
     /// `AddBuySell` (the native). True when there is a store for the owner
     /// afterwards.
     ///
-    /// **The dedupe looks at one record only**: the first in the list with this owner's GUID. If it
+    /// <b>The dedupe looks at one record only</b>: the first in the list with this owner's GUID. If it
     /// was built from the same file (compared without case) its rates, mask and flags are refreshed
     /// and that is all — the stock is untouched. Anything else — a first visit, a different file,
-    /// or a record loaded from a save, which carries no file name — builds a **new** store, stocks
+    /// or a record loaded from a save, which carries no file name — builds a <b>new</b> store, stocks
     /// it from scratch and puts it in front. That is how Unorna's two lists coexist, and why every
     /// first visit after a load re-rolls the shelf.
     /// </summary>
@@ -227,9 +227,9 @@ public sealed class Shops
 
     /// <summary>
     /// The `.nbs` parse, line by line: a line starting `;`, `#` or `//` is a
-    /// comment; the rest is lower-cased; **a line starting with any white space is skipped**, blank
+    /// comment; the rest is lower-cased; <b>a line starting with any white space is skipped</b>, blank
     /// ones included (`strspn` of <c>" \r\t\n"</c>); then <c>%s %s %u</c> must give all three. A
-    /// type whose first letter is <c>d</c> is a template, which must exist; **any other letter** is a
+    /// type whose first letter is <c>d</c> is a template, which must exist; <b>any other letter</b> is a
     /// class number, which must not be above 256. Copies 0 means infinite.
     /// </summary>
     public static IEnumerable<StockLine> Parse(byte[] data, Func<string, bool> templateExists)
@@ -291,7 +291,7 @@ public sealed class Shops
 
     /// <summary>
     /// `ExecuteBuySell` (the native): open the owner's store. The shopper the
-    /// script names is **not used** in single player — the trader is whoever is being steered.
+    /// script names is <b>not used</b> in single player — the trader is whoever is being steered.
     /// False when there is no store, when it is already open, or when another is.
     /// </summary>
     public bool Execute(Location place, WorldThing owner, uint xflags, object? script)
@@ -313,7 +313,7 @@ public sealed class Shops
 
     /// <summary>
     /// The end — the Done button, Escape, and the modal close. The script is told
-    /// **before** the pane goes, and always with <c>bAborted = true</c>: the other end
+    /// <b>before</b> the pane goes, and always with <c>bAborted = true</c>: the other end
     /// (which passes false) has no callers.
     /// </summary>
     public void End(bool aborted = true)
@@ -353,9 +353,9 @@ public sealed class Shops
     // --- money ----------------------------------------------------------------------------------------
 
     /// <summary>
-    /// What <paramref name="who"/> has to spend: the party's purse for a party member,
-    /// the character's own cash for anyone else — the mirror of <see cref="Session.AddCash"/>. **In a
-    /// network game every character spends its own**: the party's purse is read
+    /// Returns what <paramref name="who"/> has to spend: the party's purse for a party member,
+    /// the character's own cash for anyone else — the mirror of <see cref="Session.AddCash"/>. <b>In a
+    /// network game every character spends its own</b>: the party's purse is read
     /// only outside a network game.
     /// </summary>
     public static int CashOf(WorldThing who)
@@ -377,9 +377,9 @@ public sealed class Shops
     static int AtLeastOne(int v) => Rules.GameRules.Current.Items.PriceFloor is var floor && (uint)v < (uint)floor ? floor : v;
 
     /// <summary>
-    /// What one effect adds to a price: its definition's permanent cost times the
+    /// Returns what one effect adds to a price: its definition's permanent cost times the
     /// record's value, or — for an effect with a duration — its duration cost times value, time
-    /// and the item's amount. The value is the record's **own** value, which is 0 for an effect
+    /// and the item's amount. The value is the record's <b>own</b> value, which is 0 for an effect
     /// given by level: only an effect given by value moves the price.
     /// </summary>
     public static int EffectCost(ItemEffect e, int amount, NedFile? effects)
@@ -405,8 +405,8 @@ public sealed class Shops
     }
 
     /// <summary>
-    /// An owned item's value: the same, except that **an unidentified item's effects
-    /// add nothing** — its value is its base cost.
+    /// An owned item's value: the same, except that <b>an unidentified item's effects
+    /// add nothing</b> — its value is its base cost.
     /// </summary>
     public static int Value(Item item, NedFile? effects)
     {
@@ -422,7 +422,7 @@ public sealed class Shops
         trader?.Actor is { } a ? a.Stat[(int)ActorStat.Manipulation] : 0f;
 
     /// <summary>
-    /// What the player pays: value, times the store's buy rate unless the item is
+    /// Returns what the player pays: value, times the store's buy rate unless the item is
     /// <see cref="ItemFlags.UniqueCost"/>, times <c>1.3 − 0.006 × Manipulation</c>, each step
     /// truncated, and never below 1. No trader, no price.
     /// </summary>
@@ -439,8 +439,8 @@ public sealed class Shops
     }
 
     /// <summary>
-    /// What the player gets (and inlined in the sale): value times the store's sell rate,
-    /// **a quarter of that when the item is not identified**, times <c>0.7 + 0.006 ×
+    /// Returns what the player gets (and inlined in the sale): value times the store's sell rate,
+    /// <b>a quarter of that when the item is not identified</b>, times <c>0.7 + 0.006 ×
     /// Manipulation</c>, each step truncated, never below 1. No unique-cost exemption on this side.
     /// </summary>
     public static int SellPrice(Store store, Item item, NedFile? effects)
@@ -462,8 +462,8 @@ public sealed class Shops
     /// engine's, in its order:
     /// <list type="number">
     /// <item>too dear — the trader says <c>vox_cannotafford</c> if free to speak, and the interface
-    /// plays **`AFTERPURCHASE`** (DA or MD by the chronicle);</item>
-    /// <item>otherwise the interface plays **`CANTBUY`** — on the way to a *successful* purchase.
+    /// plays <b>`AFTERPURCHASE`</b> (DA or MD by the chronicle);</item>
+    /// <item>otherwise the interface plays <b>`CANTBUY`</b> — on the way to a *successful* purchase.
     /// The two look swapped in 1.1 and are reproduced as they are;</item>
     /// <item>no room in the pack (10 x 4, first fit) — <c>vox_inventoryfull</c>, and nothing is
     /// taken;</item>
@@ -528,7 +528,7 @@ public sealed class Shops
 
     /// <summary>
     /// The host's word that a purchase went through, on the buyer's machine (kind 0 into
-    /// The shelf's line counted down and emptied at zero, as the host's was. **Ours**: the
+    /// The shelf's line counted down and emptied at zero, as the host's was. <b>Vitomir's own</b>: the
     /// item itself comes in the host's next sheet and the purse as the host has it, rather than being
     /// made and paid for here.
     /// </summary>
@@ -550,7 +550,7 @@ public sealed class Shops
         if (ReferenceEquals(Active, store)) Changed?.Invoke(store);
     }
 
-    /// <summary>Whether the pack has a place for it, asked without moving anything.</summary>
+    /// <summary>Returns whether the pack has a place for it, asked without moving anything.</summary>
     static bool Fits(Actor actor, Item item)
     {
         var (location, cell) = (item.Location, item.Cell);
@@ -562,9 +562,9 @@ public sealed class Shops
     // --- selling ---------------------------------------------------------------------------
 
     /// <summary>
-    /// Whether the shop will look at <paramref name="item"/> at all — the pane's own test when an
+    /// Returns whether the shop will look at <paramref name="item"/> at all — the pane's own test when an
     /// icon is clicked: not <see cref="ItemFlags.NoSell"/>, and one of its sell flags
-    /// in the store's mask. **The pane does not exempt a zero mask; the sale does** — so a shop with
+    /// in the store's mask. <b>The pane does not exempt a zero mask; the sale does</b> — so a shop with
     /// a mask of 0 refuses every click.
     /// </summary>
     public static bool Takes(Store store, Item item) =>
@@ -573,7 +573,7 @@ public sealed class Shops
     /// <summary>
     /// Sells <paramref name="itemThing"/>, which must be the trader's own. What happens is the
     /// engine's: the item comes off (a worn one is taken off first), the price goes into the purse,
-    /// and the item is **destroyed** — not put on the shelf. Then `AFTERSELL`, DA or MD.
+    /// and the item is <b>destroyed</b> — not put on the shelf. Then `AFTERSELL`, DA or MD.
     /// </summary>
     public bool Sell(Location place, Store store, WorldThing itemThing)
     {

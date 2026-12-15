@@ -10,7 +10,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The Storyteller's seat and multiplayer's remainder**.
+/// The Storyteller's seat and multiplayer's remainder.
 /// The seat's ground move is a key command (*"Let it be remappable"*), Alt and the right button
 /// by default as 1.1's bit 0x4; the plain right button on the ground with nothing in
 /// the control's hand puts the ghost there and never casts; a player's machine sends
@@ -26,7 +26,7 @@ public class StorySeatTests
         keys.Pressed(input, held, driving: false).Select(p => p.Command);
 
     /// <summary>
-    /// **The ground move is `storymove`**, a click command on the key page's sixth page, bound by default to 1.1's
+    /// The ground move is `storymove`, a click command on the key page's sixth page, bound by default to 1.1's
     /// own chord — Alt with the right button — and handed on as that chord (the right button with the Alt flag),
     /// so with 1.1's keys nothing changes. As the most specific chord it wins over the cast; bound elsewhere, the
     /// new chord is the move and Alt with the right button is a cast again.
@@ -39,7 +39,7 @@ public class StorySeatTests
         Assert.Equal(CommandKind.Click, info.Kind);
         Assert.Equal([KeyChord.Mouse(3, KeyMods.Alt)], info.Defaults);
         Assert.Equal("Alt+Right Click", info.Defaults[0].ToString());
-        Assert.Equal([KeyCommand.StoryMove], KeysPage.Groups[^1].Commands);
+        Assert.Equal(KeyCommand.StoryMove, KeysPage.Groups[^1].Commands[0]);                     // the Storyteller's group: his move, then the seat's keys
         Assert.Equal((3, InputModifier.Alt, false), KeyBindings.ClickAs(KeyCommand.StoryMove));
         Assert.Equal((3, InputModifier.None, false), KeyBindings.ClickAs(KeyCommand.Cast));
         Assert.Equal((1, InputModifier.Alt, true), KeyBindings.ClickAs(KeyCommand.AltClick));
@@ -62,7 +62,7 @@ public class StorySeatTests
     }
 
     /// <summary>
-    /// **The move is the command's, not Alt's** (the ground click's first branch, `StoryPowers.Ground`): the command puts
+    /// The move is the command's, not Alt's (the ground click's first branch, `StoryPowers.Ground`): the command puts
     /// the target at the spot whatever flags come with it, and a right click with the Alt flag that is not the
     /// command — the move bound elsewhere — is the seat's plain right button, the ghost's.
     /// </summary>
@@ -95,7 +95,7 @@ public class StorySeatTests
     }
 
     /// <summary>
-    /// **The seat's plain right button on the ground**: with nothing in the
+    /// The seat's plain right button on the ground: with nothing in the
     /// control's hand it never casts — the ghost, found or made, is stood at the spot in the spot's sector with
     /// its turn kept, made the control and the target, and a possession is over (1.1's
     /// possessed is the control). A miss spends the click; a hand holding something is used as
@@ -167,7 +167,7 @@ public class StorySeatTests
     }
 
     /// <summary>
-    /// **A player's shot at the ground** (a comparison with 1.1's gap 7): after its own tests and
+    /// A player's shot at the ground (a comparison with 1.1's gap 7): after its own tests and
     /// the cancel, a player's machine sends order 2 with no thing, the point, the click's mask and the attack
     /// and does nothing more — no turn, no swing; the host's arm of order 2 with no thing
     /// makes the attack on the point on its own copy. An earlier build forwarded nothing and the host refused it.
@@ -214,7 +214,7 @@ public class StorySeatTests
     }
 
     /// <summary>
-    /// **Who hears a left press in the seat**: the game's menu that is up — the
+    /// Who hears a left press in the seat: the game's menu that is up — the
     /// escape menu is `dialog=1` — before the Storyteller's panes, the thing under the pointer, or the world.
     /// Vitomir offered the press to the seat first, and the seat asked about the thing the pointer was over
     /// when the menu came up, so every click on Quit made that thing the target (as a play-test showed).
@@ -227,5 +227,31 @@ public class StorySeatTests
         Assert.Equal(StoryClickTo.Pane, StoryClick.Route(menuUp: false, paneUnder: true, thingUnder: true));
         Assert.Equal(StoryClickTo.Thing, StoryClick.Route(menuUp: false, paneUnder: false, thingUnder: true));
         Assert.Equal(StoryClickTo.World, StoryClick.Route(menuUp: false, paneUnder: false, thingUnder: false));
+    }
+
+    /// <summary>
+    /// The object pane lists a template under a kind when 1.1's class (tag 5) puts it there or its thing type does (GitHub #12: a
+    /// module's templates missing from the pane, where 1.1 sorts by class alone): the base game's wolves (class 1) stay among the
+    /// actors by their type, and a potion of class 0xf, an item by type, is listed among the props too, as 1.1 lists it.
+    /// </summary>
+    [Fact]
+    public void The_object_pane_lists_a_template_by_1_1_s_class_or_by_its_type()
+    {
+        Assert.Equal(StoryPowers.Kind.Items, StoryPowers.ClassOf(0x14));
+        Assert.Equal(StoryPowers.Kind.Actors, StoryPowers.ClassOf(0xc));
+        Assert.Equal(StoryPowers.Kind.Props, StoryPowers.ClassOf(0xf));
+        Assert.Null(StoryPowers.ClassOf(1));
+        Assert.Null(StoryPowers.ClassOf(null));
+
+        using var files = Install.Open();
+        using var host = StoryCarryTests.Open(files);
+        var powers = new StoryPowers(host.Server, host.Inn, null);
+        var actors = powers.Templates(StoryPowers.Kind.Actors, null).ToList();
+        var items = powers.Templates(StoryPowers.Kind.Items, null).ToList();
+        var props = powers.Templates(StoryPowers.Kind.Props, null).ToList();
+        Assert.Contains("wolf_Black", actors);                  // class 1: 1.1 lists it nowhere; an actor by type
+        Assert.Contains("potionHealth_NH", items);              // an item by type
+        Assert.Contains("potionHealth_NH", props);              // class 0xf: 1.1's props
+        Assert.Equal(actors.Order(StringComparer.OrdinalIgnoreCase), actors);
     }
 }

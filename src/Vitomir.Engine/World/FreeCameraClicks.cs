@@ -5,12 +5,12 @@
 namespace Vitomir.Engine.World;
 
 /// <summary>
-/// **What a click does in each camera mode** — the frame input's switch on the camera's mode, with no pane
-/// active. The game camera (case 1) runs the click dispatcher once; **the free camera
-/// (case 3) runs it twice**, after its own keys; the first-person
+/// What a click does in each camera mode — the frame input's switch on the camera's mode, with no pane
+/// active. The game camera (case 1) runs the click dispatcher once; <b>the free camera
+/// (case 3) runs it twice</b>, after its own keys; the first-person
 /// look (case 2), a camera path (case 4) and a cutscene (case 5) never run it. The dispatcher reads the
-/// buttons by their frame stamps, which are the same for both calls, so **a click in the free camera
-/// is dispatched twice in the one frame**: an order given twice (the walk re-planned to the same
+/// buttons by their frame stamps, which are the same for both calls, so <b>a click in the free camera
+/// is dispatched twice in the one frame</b>: an order given twice (the walk re-planned to the same
 /// spot, a second cast order finding the caster busy, an item put down at once and then walked to),
 /// a refusal's red cross flashed twice.
 ///
@@ -30,10 +30,10 @@ namespace Vitomir.Engine.World;
 /// door refuses every click in the free camera until the game camera picks again.</para>
 ///
 /// <para>Which button is a click at all is the key bindings': with <c>[qol] driving</c>
-/// on, the middle button in the free camera is the drag look (ours), not the flag click; with it
+/// on, the middle button in the free camera is the drag look (Vitomir's own), not the flag click; with it
 /// off, it is 1.1's flag click. The left and right buttons are the dispatcher's either way.
 /// With nobody steered 1.1 would call the orders on a null character; Vitomir's clicks then do
-/// nothing (ours).</para>
+/// nothing (Vitomir's own).</para>
 /// </summary>
 public static class FreeCameraClicks
 {
@@ -50,13 +50,13 @@ public static class FreeCameraClicks
     };
 
     /// <summary>
-    /// Whether a click can act on a thing at all (the rollover pass's thing): in
+    /// Returns whether a click can act on a thing at all (the rollover pass's thing): in
     /// the game camera; in any other mode the hover does not pick, and the click is the ground's.
     /// </summary>
     public static bool Picks(CameraMode mode) => mode == CameraMode.Game;
 
     /// <summary>
-    /// Whether a BLOCKSELECT thing swallows the click: in the game camera, what
+    /// Returns whether a BLOCKSELECT thing swallows the click: in the game camera, what
     /// the pick under the pointer found now; in any other mode, what the last game-camera pick left.
     /// </summary>
     public static bool Swallowed(CameraMode mode, bool pickedNow, bool lastGameCameraPick) =>

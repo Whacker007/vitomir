@@ -82,7 +82,7 @@ public class NmsTests
         Assert.Equal(NmsFlags.MoveSpeed, set.Mode("walk")!.Flags);
         Assert.Equal(NmsFlags.NoLoop | NmsFlags.EndPause, set.Mode("deathslow")!.Flags);
         Assert.Equal(NmsFlags.None, set.Mode("listen")!.Flags);
-        // The trailing "; the bite, actually" is words the engine simply does not recognise.
+        // The trailing "; the bite, actually" is words the engine simply does not recognize.
         Assert.Equal(NmsFlags.NoLoop, set.Mode("punch")!.Flags);
         Assert.Equal((uint)0x8, (uint)NmsFlags.LowPriority);
         Assert.Equal((uint)0x2000, (uint)NmsFlags.Fidget);

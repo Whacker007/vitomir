@@ -11,6 +11,9 @@ Roan 'Red' DeSeer\
 Lillian Harper\
 Goat
 
+A shout-out to the folks who have been busy reporting bugs on [GitHub](https://github.com/Whacker007/vitomir/issues). I can't fix
+what I don't know about. Thanks to all of you, and keep the reports coming.
+
 ## The original game
 
 *Vampire: The Masquerade – Redemption* was made by **Nihilistic Software** and published by **Activision** in 2000.
@@ -20,7 +23,7 @@ your work alive.
 
 ## Built on
 
-Vitomir stands on the work of these projects, each under its own licence (the release's `THIRD_PARTY.txt` lists them
+Vitomir stands on the work of these projects, each under its own license (the release's `THIRD_PARTY.txt` lists them
 in full):
 
 - **.NET**, the runtime Vitomir runs on.

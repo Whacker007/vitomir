@@ -8,7 +8,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A character a script has put away is found by nobody** (Vukodlak in the
+/// A character a script has put away is found by nobody (Vukodlak in the
 /// Cathedral of Flesh's first level). 1.1's searches and shouts gather through a collision query,
 /// which answers only things with a body; `FLS1_Main` keeps Vukodlak unrendered, with no
 /// collide shape and held until his scene. Vitomir offered him to the party's own search, and the

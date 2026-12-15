@@ -1,8 +1,10 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The player's half of the game's room (ours, protocol 23): the character chosen there and the host's answer, the host's
+// The player's half of the game's room (Vitomir's own, protocol 23): the character chosen there and the host's answer, the host's
 // settings changed there, and whether this install has the game's chronicle. 1.1's join carries the character itself and
 // has no change of settings once a game is made. The host's half is GameServer.Room.cs.
+using Vitomir.Platform.Net;
+
 namespace Vitomir.Engine.Net;
 
 public sealed partial class GameClient
@@ -29,7 +31,7 @@ public sealed partial class GameClient
     public bool ChronicleHere { get; private set; } = true;
 
     /// <summary>
-    /// **A character chosen in the room** (the lobby's Player Setup, or the one given at the start, sent straight after the
+    /// A character chosen in the room (the lobby's Player Setup, or the one given at the start, sent straight after the
     /// welcome): sent to the host, which answers with acceptance or 1.1's refusal (<see cref="Chosen"/>). Nothing is sent
     /// once this machine is let into the game. A character past the transport's bound is not sent (<see cref="NetJoin.Refused"/>):
     /// the join ends, as it ended when the knock carried it.

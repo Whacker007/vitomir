@@ -19,7 +19,7 @@ namespace Vitomir.Engine.Ui;
 /// <summary>
 /// The four party heads, over a finished frame: the heads' own small <see cref="SceneMesh"/> (<see cref="HeadModels"/>, which
 /// makes and animates them before the draw) taken into their snapshot scene (<see cref="Scene"/>) and emitted as a
-/// **model insert**: the viewport, and each head through its own offset. The old renderer's model inserts draw it
+/// <b>model insert</b>: the viewport, and each head through its own offset. The old renderer's model inserts draw it
 /// with a world renderer of its own (Vitomir.Render's <c>SceneInserts</c>), reading only the scene and the insert.
 /// </summary>
 public sealed class HeadsPass : IUiPass
@@ -44,7 +44,7 @@ public sealed class HeadsPass : IUiPass
     /// <summary>Off unless the status bar is up: the heads live in the bar, not on the world.</summary>
     public bool Enabled { get; set; }
 
-    /// <summary>Whether the head **models** draw (<see cref="HeadModels.ShowHeads"/>).</summary>
+    /// <summary>Whether the head <b>models</b> draw (<see cref="HeadModels.ShowHeads"/>).</summary>
     public bool ShowHeads { get => Models.ShowHeads; set => Models.ShowHeads = value; }
 
     /// <summary>Whose heads to draw, in status-bar order (<see cref="HeadModels.Party"/>).</summary>
@@ -76,7 +76,7 @@ public sealed class HeadsPass : IUiPass
     /// <summary>The viewport's two lights (<see cref="HeadModels.HeadLights"/>).</summary>
     public static ChosenLight[] HeadLights => HeadModels.HeadLights;
 
-    /// <summary>A light at a point, of a colour and a range, as a viewport of its own lights them (<see cref="HeadModels.Light"/>).</summary>
+    /// <summary>A light at a point, of a color and a range, as a viewport of its own lights them (<see cref="HeadModels.Light"/>).</summary>
     public static ChosenLight Light(Vector3 at, uint colour, float range) => HeadModels.Light(at, colour, range);
 
     /// <summary>How many heads have been made — one per member and head model, however many journeys.</summary>
@@ -112,7 +112,7 @@ public sealed class HeadsPass : IUiPass
         // letterbox factors the panes use, which is what keeps the heads inside `descLargeSP`'s
         // rectangle at every resolution. 1.1 re-applies it for the current mode at the current
         // screen size the same way.
-        // Stretched as 1.1's, fitted (ours) or the 16:9 stretch (ours): the map is the sheet's, whichever.
+        // Stretched as 1.1's, fitted (Vitomir's own) or the 16:9 stretch (Vitomir's own): the map is the sheet's, whichever.
         var sheet = UiLayout.On(width, height);
         float sx = sheet.ScaleX, sy = sheet.ScaleY;
         var canvas = PartyHeads.Canvas(Mode);
@@ -136,7 +136,7 @@ public sealed class HeadsPass : IUiPass
             // tall. `PartyHeads.Scales` carries the numbers. The rectangle scales with the window
             // exactly as the canvas scales it — by width/640 and height/480 independently — so at a
             // non-4:3 size the heads grow with the width and the box grows with the height, and less of
-            // each head fits. That is the engine's own behaviour, not a compromise here.
+            // each head fits. That is the engine's own behavior, not a compromise here.
             var viewProj = ViewProjection(vw, vh, canvas.Fov);
             foreach (var head in party)
             {

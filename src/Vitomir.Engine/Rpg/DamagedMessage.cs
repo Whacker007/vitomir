@@ -8,9 +8,9 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Rpg;
 
 /// <summary>
-/// `damaged` for a **character**: with the refusals passed, the blow — its amount and its
+/// `damaged` for a <b>character</b>: with the refusals passed, the blow — its amount and its
 /// damage type, the character and the attacker — goes to the `damaged` message before anything else touches it,
-/// and **the answer is the blow**: at or below 0 it does nothing at all (returning
+/// and <b>the answer is the blow</b>: at or below 0 it does nothing at all (returning
 /// 0 — no soak, no block, no hit reaction), above it the soak, the party's share
 /// and the rest go on with it (it is handed to the soak roll). The same message a prop hears in an
 /// explosion (<see cref="Explosions.ExplosionDamage"/>), through the same seam

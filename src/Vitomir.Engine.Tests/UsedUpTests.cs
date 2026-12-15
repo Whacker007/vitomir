@@ -8,12 +8,12 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The last of a consumable is gone** (the item's use → its destructor,
+/// The last of a consumable is gone (the item's use → its destructor,
 /// <see cref="UsedUp"/>), and a pick-up never lands on a cell something already holds.
 /// In play, potions used from the pack or the belt stayed in Christof's list, hidden, at
 /// their cells; the next pick-up could take such a cell, and a save and a load brought the potion back
 /// on top of or under it — used again, to −1, −2, −5. These pin the use, the belt's refill, the
-/// cascade against a crowded pack, and a worn item an equip takes off (ours: 1.1's equip displaces
+/// cascade against a crowded pack, and a worn item an equip takes off (Vitomir's own: 1.1's equip displaces
 /// nothing), which kept the cell it had before it was worn.
 /// </summary>
 public class UsedUpTests

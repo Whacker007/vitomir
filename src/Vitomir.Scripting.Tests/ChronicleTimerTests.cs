@@ -5,7 +5,7 @@ using Vitomir.Engine.Save;
 namespace Vitomir.Scripting.Tests;
 
 /// <summary>
-/// **A chronicle script's timers**, as 1.1 runs them: the chronicle's objects have a GUID of their own, a timer one sets
+/// A chronicle script's timers, as 1.1 runs them: the chronicle's objects have a GUID of their own, a timer one sets
 /// fires wherever the party is, goes with the party from place to place, and is kept in a save. No shipped chronicle
 /// script sets a timer; Age of Redemption's <c>AoRSystemChronicle</c> does (its <c>advance</c> puts the party right over
 /// timers), so these tests compile a chronicle script of their own — <see cref="ChronicleProbe"/> — that sets one when the

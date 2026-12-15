@@ -40,7 +40,7 @@ public sealed class Mind
     public const uint FlagUnaffected = 0x1;
     /// <summary>
     /// 0x4: a pet. A temporary mode ends back in `pet` rather than the home mode (the mode's end and its
-    /// neighbours), and it keeps thinking while steered.
+    /// neighbors), and it keeps thinking while steered.
     /// </summary>
     public const uint FlagPet = 0x4;
     /// <summary>
@@ -82,7 +82,7 @@ public sealed class Mind
     public int NextNoise { get; set; }
 
     /// <summary>
-    /// **The home**: where the character came into the world — its spawn transform's
+    /// The home: where the character came into the world — its spawn transform's
     /// translation (<see cref="World.WorldThing.SpawnPosition"/>), copied here by
     /// the think for as long as <see cref="HomeNode"/> is still unknown. A searcher that
     /// finds nobody walks back to it.
@@ -166,10 +166,10 @@ public sealed class Mind
     /// </summary>
     readonly int[] ready = new int[8];
 
-    /// <summary>Whether a rung's cooldown has expired.</summary>
+    /// <summary>Returns whether a rung's cooldown has expired.</summary>
     public bool Ready(AiTimer timer, int now) => ready[(int)timer] <= now;
 
-    /// <summary>Whether <b>any</b> of them has — the one test the discipline choice makes before walking the ladder.</summary>
+    /// <summary>Returns whether <b>any</b> of them has — the one test the discipline choice makes before walking the ladder.</summary>
     public bool AnyReady(int now)
     {
         foreach (int at in ready) if (at <= now) return true;
@@ -184,7 +184,7 @@ public sealed class Mind
 
     /// <summary>
     /// When this character may complain about having nothing to shoot again.
-    /// It is a **rate limit on the message, not on the check**: the gate is tested every
+    /// It is a <b>rate limit on the message, not on the check</b>: the gate is tested every
     /// think, and only the telling is held back to once every
     /// <see cref="Minds.OutOfAmmoMessage"/> ms. Reset to zero the moment it has ammo again.
     /// </summary>
@@ -192,7 +192,7 @@ public sealed class Mind
 
     /// <summary>
     /// Who asked this character to get out of the way (which holds the
-    /// asker's **thing handle**). Set by AI event 7 and consumed by the party handler on its next
+    /// asker's <b>thing handle</b>). Set by AI event 7 and consumed by the party handler on its next
     /// think, whether or not a step is actually found. Null the rest of the time.
     /// </summary>
     public World.WorldThing? MakeWayFor { get; set; }
@@ -207,8 +207,8 @@ public sealed class Mind
     public int Acquisitions { get; private set; }
 
     /// <summary>
-    /// How many times it has taken a target **with none before it** — a take after a drop. This is
-    /// what the oscillation check counts (<see cref="Minds"/>, ours): a mode that drops what a search
+    /// How many times it has taken a target <b>with none before it</b> — a take after a drop. This is
+    /// what the oscillation check counts (<see cref="Minds"/>, Vitomir's own): a mode that drops what a search
     /// hands straight back goes nobody → somebody every time. A target handed over for another is not
     /// that: the rally hands the selected member every listener of a shout in turn, in one frame,
     /// which is 1.1's own and would read as a loop.
@@ -250,7 +250,7 @@ public sealed class Mind
     internal Action<Mind, WorldThing?>? Following { get; set; }
 
     /// <summary>
-    /// The store half of the set-target. **Every** set — the same target again, or nobody again, included —
+    /// The store half of the set-target. <b>Every</b> set — the same target again, or nobody again, included —
     /// stamps the time the target was taken, clears the engaged stamp and
     /// asks for a think now; only the heading bit waits for a change. The
     /// engine's one early way out compares the target with the character itself, not
@@ -312,7 +312,7 @@ public sealed class Mind
     /// 20 units. A character standing on no ground at all keeps
     /// asking, every think, which is what the engine does too.
     ///
-    /// **The history, because it was wrong twice.** This tree first looked the node up near a
+    /// <b>The history, because it was wrong twice.</b> This tree first looked the node up near a
     /// home it believed nothing ever wrote — the origin — and sent every Cappadocian in the
     /// monastery walking toward 0,0,0 past the monks. The cure for that was to have no home at
     /// all, which left every guard standing wherever it lost you. In 1.1 the guards walk

@@ -83,11 +83,11 @@ namespace Vitomir
             [
                 "--scripts-all", "--modes", "--find", "--things", "--chronicles", "--storm",
                 "--sky-groups", "--sky-only", "--sky-hide", "--sky-everywhere", "--verbose", "--gpu-debug",
-                "--strict-scripts", "--player", "--run", "--gait", "--party", "--party-there", "--watch",
+                "--strict-scripts", "--player", "--run", "--gait", "--party", "--party-there", "--watch", "--debug-view", "--debug-log",
                 "--actor-type",
                 "--journal", "--arm", "--saves", "--hud", "--ui-right", "--talk", "--character",
                 "--inventory", "--gold", "--vault", "--no-rollover", "--no-heads", "--give", "--buff",
-                "--take-exit", "--entrance", "--hover", "--companion", "--spawn", "--no-cast", "--free-ammo", "--text-window", "--discipline-pane", "--effects", "--feed",
+                "--take-exit", "--entrance", "--hover", "--companion", "--spawn", "--crowd", "--crowd-spacing", "--no-cast", "--free-ammo", "--text-window", "--discipline-pane", "--effects", "--feed",
                 "--advance", "--shop", "--shop-name", "--shop-click", "--pointer", "--say", "--film", "--cast", "--use", "--buy-use", "--party-drag",
             ];
             var diagArgs = Diagnostic.Any(Flag) && !Flag("--debug") ? [.. args, "--debug"] : args;
@@ -105,7 +105,7 @@ namespace Vitomir
             MenuChoices.Session.Over(fixes, qol);                        // what the Fixes page chose this session, over the command line
             // The two registers met: a switch the feature registry refuses beside the rest is left off, and said.
             Vitomir.Engine.Features.GameFeatures.Registry.Settle(fixes, qol, SwitchSays);
-            // The rules (ours): 1.1's numbers, then the Classic module's rules.cfg, then each player module's, the later winning
+            // The rules (Vitomir's own): 1.1's numbers, then the Classic module's rules.cfg, then each player module's, the later winning
             // (Engine.Rules). Before the log opens, so its features line says whether the rules are 1.1's.
             var rules = Vitomir.Engine.Rules.RulesFile.Configure(PlayerModules().Select(m => (m.Id, m.DataFolder)), SwitchSays);
             if (!rules.Rules.IsDefault) SwitchSays($"rules: {Vitomir.Engine.Rules.RulesFile.Describe(rules.Rules)}");
@@ -130,23 +130,22 @@ namespace Vitomir
             // in a window alone; the line in the log either way.
             if (host.Runs == 0 && (Flag("--log-window") || Diag.Settings.Window) && host.LogWindow("classic", true) is { } logWindow)
                 Microsoft.Extensions.Logging.LoggerExtensions.LogInformation(Diag.For("Vitomir"), "{Line}", logWindow);
-            // Streamer mode: the platform's setting, which vitomir-platform has read from its own user data before the
+            // Streamer mode: the game's own setting, which vitomir-platform has read from the game's user folder before the
             // module started; vitomir-tools keeps it in its own user data folder. --streamer turns it on for this run.
-            if (host.Runs == 0 && Vitomir.Platform.Presentation.StreamerMode.Kept is null)
-                Microsoft.Extensions.Logging.LoggerExtensions.LogInformation(Diag.For("Vitomir"), "{Line}",
-                    Vitomir.Platform.Presentation.StreamerMode.Start(Diag.UserDataFolder, args, SwitchSays));
+            if (host.Runs == 0 && Vitomir.Engine.Ui.Streamer.Begin(Diag.UserDataFolder, args, SwitchSays) is { } streamerLine)
+                Microsoft.Extensions.Logging.LoggerExtensions.LogInformation(Diag.For("Vitomir"), "{Line}", streamerLine);
             if (host.Runs == 0)
             {
-                // The network-conditions simulator (item 1; a developer's): --net-sim latency=80,jitter=20,loss=2,... every
+                // The network-conditions simulator (a developer's): --net-sim latency=80,jitter=20,loss=2,... every
                 // transport made from now on (else VITOMIR_NET_SIM's, a test run's); said on the console and in the log.
-                if (Vitomir.Engine.Net.NetSim.Configure(Arg("--net-sim")) is { } simulated)
+                if (Vitomir.Engine.Net.NetTape.Network.Simulate(Arg("--net-sim")) is { } simulated)
                 {
                     Console.WriteLine(simulated);
                     Microsoft.Extensions.Logging.LoggerExtensions.LogInformation(Diag.For("Vitomir.Net"), "{Line}", simulated);
                 }
-                // The network trace of the last session (item 6) beside the game's log, where the log bundle finds it; none with no log folder.
-                if ((Diag.Folder?.Root ?? (Diag.FilePath is { } logFile ? Path.GetDirectoryName(Path.GetFullPath(logFile)) : null)) is { } logs)
-                    Vitomir.Engine.Net.NetTrace.Folder = logs;
+                // The network trace of the last session beside the game's log, where the log bundle finds it; none with no log folder.
+                Vitomir.Engine.Net.NetTape.Network.Trace(Diag.Folder?.Root ?? (Diag.FilePath is { } logFile ? Path.GetDirectoryName(Path.GetFullPath(logFile)) : null),
+                    $"{Vitomir.Engine.Net.NetIdentity.ProgramName}, build {Vitomir.Engine.Net.NetIdentity.ThisBuild}");
             }
             foreach (var line in scenarioSays) Microsoft.Extensions.Logging.LoggerExtensions.LogInformation(Diag.For("Vitomir"), "{Line}", line);   // into the log too: a windowed run has no console
             foreach (var line in switchSays) Microsoft.Extensions.Logging.LoggerExtensions.LogInformation(Diag.For("Vitomir"), "{Line}", line);
@@ -169,7 +168,7 @@ namespace Vitomir
             // The data, export, cook, convert, stream-fly and glTF commands (vitomir-tools': IRunTools.Commands).
             if (tools?.Commands(ref args) is { } commandExit) return commandExit;
 
-            // **The tester's log bundle** (item 6; a players' switch, menu-free, as /bundle on the chat line): the logs, the
+            // **The tester's log bundle** (a players' switch, menu-free, as /bundle on the chat line): the logs, the
             // network trace of the last session and this machine's build and data in one zip in the game's own folder, then stop.
             if (Flag("--log-bundle"))
             {
@@ -203,11 +202,24 @@ namespace Vitomir
             // The key bindings: 1.1's keys, then vitomir.ini's [keys].
             KeyBindings.Configure(complain: Console.WriteLine);
             (GameOptions.Current, KeyBindings.Current) = (MenuChoices.Session.Over(GameOptions.Current), MenuChoices.Session.Over(KeyBindings.Current));   // this session's choices
-            // How the interface's sheet is laid on the picture (ours, UiLayout): the 16:9 stretch, fitted, or 1.1's stretch.
+            // How the interface's sheet is laid on the picture (Vitomir's own, UiLayout): the 16:9 stretch, fitted, or 1.1's stretch.
             Vitomir.Engine.Ui.UiLayout.Configure(Arg("--ui-layout"), Console.WriteLine);
-            // Whose lettering 1.1's menus wear (ours, MenuLettering): ours, or 1.1's own pictures of its words.
+            // How many threads the picture's work may use side by side (Vitomir's own, Scene.Workers): the machine's choice unless asked.
+            Vitomir.Engine.Scene.Workers.Configure(Arg("--threads"), Console.WriteLine);
+            // The characters' full-shadow pictures drawn by the GPU from their own triangles (Vitomir's own, 2.0; presentation, nothing in
+            // play reads a shadow), or with --cpu-silhouettes worked out on the CPU as before.
+            Vitomir.Engine.World.WorldSnapshot.GpuSilhouettes = !Flag("--cpu-silhouettes");
+            // The animating models posed and lit by the GPU from their bones and lights (Vitomir's own, 2.0; presentation), or with
+            // --cpu-poses on the CPU as before. The CPU's shadow pictures read the CPU's poses, so --cpu-silhouettes asks for both.
+            Vitomir.Engine.Scene.ScenePoses.OnGpu = !Flag("--cpu-poses") && !Flag("--cpu-silhouettes");
+            // Whose lettering 1.1's menus wear (Vitomir's own, MenuLettering): Vitomir's own; 1.1's own pictures of its words only for a
+            // developer's test or recording (Q375).
             Vitomir.Engine.Ui.MenuLettering.Configure(Arg("--menu-lettering"), Console.WriteLine);
-            // How far up the game camera turns, whether it is smoothed on steps and how far out it zooms (ours, CameraChoices;
+            // Developer mode said under the main menu's and the escape menus' last word (the program offers the developer window's pages
+            // only in developer mode).
+            Vitomir.Engine.Ui.MenuLettering.DeveloperBanner =
+                Vitomir.Engine.PlatformDoor.Services?.Find<Vitomir.Platform.Hosting.IDeveloperPages>() is not null;
+            // How far up the game camera turns, whether it is smoothed on steps and how far out it zooms (Vitomir's own, CameraChoices;
             // presentation); what is in its way is seen through in a soft window, or by the developer's x-ray.
             Vitomir.Engine.World.CameraChoices.Configure(Arg("--camera-up"), Arg("--camera-steps"), Console.WriteLine,
                                                          outFlag: Arg("--camera-out"), xray: Flag(Vitomir.Engine.World.CameraChoices.XRayFlag),
@@ -228,16 +240,16 @@ namespace Vitomir
             clickDown = false;
             // The camera's pull-in last frame, for the journal row below (`CameraPull`).
             wasPulled = null;
-            // 1600x900 by default: the size the 1.1 screenshots are taken at, so a shot of ours and a
+            // 1600x900 by default: the size the 1.1 screenshots are taken at, so a shot of Vitomir's and a
             // shot of the original can be laid over each other and measured rather than eyeballed. That
             // comparison has found bugs more than once, which is why it is the default and not a
             // flag.
             var size = (Arg("--size") ?? "1600x900").Split('x');
             width = int.Parse(size[0]); height = int.Parse(size[1]);
-            // A replay's window is the size its recording's was from the start (ours): the menus place a click
+            // A replay's window is the size its recording's was from the start (Vitomir's own): the menus place a click
             // by the window's size, and a recording from the title screen names no size until the game's loop.
             if (InputTape.Replaying && Arg("--size") is null && InputTape.FirstSize is { } taped) (width, height) = taped;
-            // `--replay-size WxH` (a harness knob, ours): a replay drawn at another size than its recording's, to
+            // `--replay-size WxH` (a harness knob, Vitomir's own): a replay drawn at another size than its recording's, to
             // see what the picture's size costs. Only for a recording with no click in it — a click is placed by the
             // window's size, so a recording with one would go another way and leave its tape.
             if (InputTape.Replaying && Arg("--replay-size")?.Split('x') is { Length: 2 } replaySize
@@ -246,7 +258,7 @@ namespace Vitomir
 
             var dataFolders = Args("--data").ToList();
             var modules = PlayerModules();
-            // The recooked base game (ours, `Recooked`): beside the imported data, made the first time a game starts with none of
+            // The recooked base game (Vitomir's own, `Recooked`): beside the imported data, made the first time a game starts with none of
             // this program's way (an import made before there was one, or a program that recooks otherwise); `--recooked <folder>`
             // names one (a developer's, over an install).
             string? recookedFolder = Arg("--recooked");
@@ -274,7 +286,7 @@ namespace Vitomir
             InputTape.ModuleSaves = keeper?.Saves;                          // as InputTape.Launch read it from the same folders
             if (keeper is not null) Console.WriteLine($"player module: {keeper.Id} keeps its saves in {InputTape.SaveFolder()}");
 
-            // The interface art tool (ours, UiArtCommands): a pane's art as one
+            // The interface art tool (Vitomir's own, UiArtCommands): a pane's art as one
             // picture and an outline to paint to, and a painted picture cut into the files the engine reads.
             // The interface art tool, `--sweep` and `--story-sweep` (vitomir-tools': IRunTools.WithFiles).
             if (tools?.WithFiles(args, files) is { } filesExit) return filesExit;
@@ -333,7 +345,7 @@ namespace Vitomir
                 catch (Exception e) when (e is IOException or InvalidDataException or System.Text.Json.JsonException or UnauthorizedAccessException)
                 {
                     Console.Error.WriteLine($"load: {loadPath} could not be read: {e.Message}");
-                    // From the menus, back to the main menu with the reason on it (ours): until
+                    // From the menus, back to the main menu with the reason on it (Vitomir's own): until
                     // then the program simply ended. From a command line, the exit code as before.
                     if (Flag("--play") && Arg("--headless") is null)
                     {
@@ -383,7 +395,7 @@ namespace Vitomir
         }
 
         /// <summary>
-        /// **1.1's character imported**: the file read whole (<see cref="Npf"/>: the header 1.1's list checks, then the player to its last
+        /// 1.1's character imported: the file read whole (<see cref="Npf"/>: the header 1.1's list checks, then the player to its last
         /// byte), made into Vitomir's character (<see cref="Vitomir.Engine.Net.OriginalCharacter"/>) and written as the <c>.vplayer</c> text a
         /// <see cref="Vitomir.Engine.Net.Crypt"/> keeps, at --import-to. The setup's import runs it (<c>ProgramSaveImporter</c>), one process a
         /// character as a save; a name clash is the setup's to refuse.
@@ -421,7 +433,7 @@ namespace Vitomir
 
         /// <summary>The player's modules on, in load order: each <c>--player-module &lt;folder&gt;</c> the platform's start gives, read from its record.</summary>
         List<Vitomir.Platform.PlayerModules.PlayerModuleLayer> PlayerModules() =>
-            [.. Args("--player-module").Select(Vitomir.Platform.PlayerModules.PlayerModuleLayer.Open)];
+            [.. Args("--player-module").Select(Vitomir.Engine.PlatformDoor.OpenLayer)];
 
         float F(string s) => float.Parse(s, CultureInfo.InvariantCulture);
 

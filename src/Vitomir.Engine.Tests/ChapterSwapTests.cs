@@ -9,7 +9,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The live chapter swap** (`World/ChapterSwap.cs`).
+/// The live chapter swap (`World/ChapterSwap.cs`).
 /// 1.1 never builds a loaded place again: a `ChangeScene` on one
 /// swaps its chapter scene alone at the end of the frame, and everything else in the place — the level
 /// scene's things, and whatever was dropped, spawned, moved or destroyed there — stays as it was,

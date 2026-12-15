@@ -7,7 +7,7 @@ using System.Text.Json.Serialization;
 namespace Vitomir.Formats.L2;
 
 /// <summary>
-/// **Ours: a cell level's compass** (manifest key <c>north</c>).
+/// Vitomir's own: a cell level's compass (manifest key <c>north</c>).
 /// 1.1's levels have none; a cell level says where north is with one number, <see cref="Yaw"/>:
 /// north as an engine yaw in degrees, counter-clockwise seen from above from the level's +X (0: +X is north,
 /// 90: +Y is). It is also the compass bearing of the level's +X axis, and a compass bearing a (0 north, 90
@@ -20,7 +20,7 @@ namespace Vitomir.Formats.L2;
 /// </summary>
 public sealed class L2North
 {
-    /// <summary>North in a level that says nothing: along +X (ours; every cell level's).</summary>
+    /// <summary>North in a level that says nothing: along +X (Vitomir's own; every cell level's).</summary>
     public const float DefaultYaw = 0f;
 
     /// <summary>North as an engine yaw, degrees counter-clockwise seen from above from +X.</summary>

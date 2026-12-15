@@ -25,10 +25,10 @@ public sealed class DynamicLight
     public uint Type { get; set; }
     /// <summary>Its light style (`DYNA_STYLE`, 126), one of the 32 the lightmaps use; 0 is steady.</summary>
     public int Style { get; set; }
-    /// <summary>Its colour, 0–255 a channel, as floats.</summary>
+    /// <summary>Its color, 0–255 a channel, as floats.</summary>
     public Vector3 Color { get; set; }
     /// <summary>
-    /// **This frame's** intensity — <see cref="Current"/> times its style's
+    /// This frame's intensity — <see cref="Current"/> times its style's
     /// brightness, written by the dynamic-light pass every frame the thing is seen. It is
     /// what `GetDynamicLightIntensity` reads and `SetDynamicLightIntensity` writes, so a script's set
     /// lasts until the next frame overwrites it.

@@ -8,10 +8,10 @@ using System.Text;
 namespace Vitomir.Platform.Render.Windowing;
 
 /// <summary>
-/// **The log window's viewer**: the same program started by a game as
+/// The log window's viewer: the same program started by a game as
 /// <c>&lt;program&gt; --log-viewer &lt;pipe&gt; --title "&lt;title&gt;"</c> (<see cref="Command"/>). It is a run that is all text:
 /// a console window of its own (<see cref="TextConsole.Wanted.LogViewer"/>: UTF-8, its title, no prompt), which writes each line
-/// that comes down the pipe (<see cref="LogWire"/>, <see cref="Pump"/>). Each program asks for it **first thing**
+/// that comes down the pipe (<see cref="LogWire"/>, <see cref="Pump"/>). Each program asks for it <b>first thing</b>
 /// (<see cref="Asked"/>), before any log, settings, archive or user-data work: a viewer never archives or rotates the game's
 /// session nor writes a log of its own. Windows' own handling of its console's events is left in place, so its X, Ctrl+C or its
 /// Windows Terminal tab ends the viewer alone, at once. When the pipe ends without the game's close record (the game ended or
@@ -41,11 +41,11 @@ public static class LogViewer
         ClosedByGame,
     }
 
-    /// <summary>Whether a command line is the viewer's: <see cref="Switch"/> first.</summary>
+    /// <summary>Returns whether a command line is the viewer's: <see cref="Switch"/> first.</summary>
     public static bool Asked(IReadOnlyList<string> args) => args.Count > 0 && args[0] == Switch;
 
     /// <summary>
-    /// **The viewer's command** for a program at <paramref name="processPath"/> (<c>Environment.ProcessPath</c>): the program itself
+    /// The viewer's command for a program at <paramref name="processPath"/> (<c>Environment.ProcessPath</c>): the program itself
     /// with the viewer's switches, or, when the program is the <c>dotnet</c> host running an assembly (a developer's
     /// <c>dotnet vitomir.dll</c>), the host with that assembly first.
     /// </summary>
@@ -82,9 +82,9 @@ public static class LogViewer
     }
 
     /// <summary>
-    /// **The viewer's run**: its console window (on Windows, when <paramref name="to"/> is not given; elsewhere, or redirected, the
+    /// The viewer's run: its console window (on Windows, when <paramref name="to"/> is not given; elsewhere, or redirected, the
     /// standard output as it is), the game's pipe connected, its lines written until it ends, then <see cref="GameEnded"/> and a
-    /// key waited for, unless the game closed it. Answers 0, or 2 for a command line with no pipe and 1 when the pipe could not
+    /// key waited for, unless the game closed it. Returns 0, or 2 for a command line with no pipe and 1 when the pipe could not
     /// be reached. Touches no file.
     /// </summary>
     public static int Run(IReadOnlyList<string> args, TextWriter? to = null, int connectMs = ConnectMs)
@@ -116,7 +116,7 @@ public static class LogViewer
     }
 
     /// <summary>
-    /// **What comes down the pipe written**: each line of the log as it is, the game's own records (<see cref="LogWire.Ping"/>)
+    /// What comes down the pipe written: each line of the log as it is, the game's own records (<see cref="LogWire.Ping"/>)
     /// showing nothing; answers <see cref="End.ClosedByGame"/> at the close record, <see cref="End.GameEnded"/> when the stream
     /// ends or breaks without it.
     /// </summary>

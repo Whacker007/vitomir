@@ -134,28 +134,28 @@ public sealed class NuiPane
     }
 
     /// <summary>
-    /// **What `textboxflags` does** — settled, after
-    /// a base-game screenshot of the character sheet showed every value **centred** in its
+    /// What `textboxflags` does — settled, after
+    /// a base-game screenshot of the character sheet showed every value <b>centered</b> in its
     /// box where Vitomir drew it flush right. The first reading had the right bits
-    /// and the **axes swapped**: it took the control's width for its height and its height for its
+    /// and the <b>axes swapped</b>: it took the control's width for its height and its height for its
     /// width. The pane's own hit test settles which is which (the pointer's x is tested against
     /// the left edge and the width, its y against the bottom edge and the height), and with that the
     /// same rules say something else entirely.
     ///
     /// The value is parsed with `%i` into the control, which is why the shipped panes
-    /// write both `0x01` and a bare `7`. Positions inside the box count **up from its bottom**, as
+    /// write both `0x01` and a bare `7`. Positions inside the box count <b>up from its bottom</b>, as
     /// everything in the UI does — which the screenshot settles where the rules alone do
     /// not: with a 15-tall box and a shorter line, "the item at `height − itemHeight`" is the top
     /// of the box, and that is where the base game's sheet has its numbers.
     /// <list type="bullet">
-    /// <item><b>bit 0 — centred across the box.</b> The line draw puts each line at
+    /// <item><b>bit 0 — centered across the box.</b> The line draw puts each line at
     /// `(width − inset − lineWidth) / 2` when it is set (a signed halving, so a line wider
     /// than its box starts left of it), and at the inset when it is not — plain left.</item>
     /// <item><b>bit 3 — where the items start.</b> Clear, the relayout puts the first
-    /// item against the **top** — its bottom at `height − itemHeight` — and each later one below
+    /// item against the <b>top</b> — its bottom at `height − itemHeight` — and each later one below
     /// it, which is how the status bar's log reads down the page. Set, the newest item
-    /// sits a quarter of the font's height above the **bottom** and older ones stack above it.</item>
-    /// <item><b>bit 1 — the block centred down the box.</b> After the relayout, the box moves the
+    /// sits a quarter of the font's height above the <b>bottom</b> and older ones stack above it.</item>
+    /// <item><b>bit 1 — the block centered down the box.</b> After the relayout, the box moves the
     /// items by <c>−0.5</c> of the space they leave (rounded toward zero, so the half
     /// is truncated).</item>
     /// <item><b>bit 2 — word wrap.</b> Adding a line splits it at the box's width,
@@ -163,17 +163,17 @@ public sealed class NuiPane
     /// box (`0x07`) and the status bar's log (`0x04`) wrap; nothing else does.</item>
     /// <item><b>bit 4</b> gates the editing path.</item>
     /// </list>
-    /// So the character pane's `0x01` is **centred across, against the top**; the small description
-    /// box's `0x03` is centred both ways; the subtitle's `0x0C` is left-aligned against the bottom;
+    /// So the character pane's `0x01` is <b>centered across, against the top</b>; the small description
+    /// box's `0x03` is centered both ways; the subtitle's `0x0C` is left-aligned against the bottom;
     /// the status bar's log, `0x04`, is left-aligned from the top down.
     /// </summary>
     [Flags]
     public enum TextBoxFlags
     {
         None = 0,
-        /// <summary>Each line centred across the box; without it, lines start at the inset.</summary>
+        /// <summary>Each line centered across the box; without it, lines start at the inset.</summary>
         Centre = 0x1,
-        /// <summary>The block of items centred down the box.</summary>
+        /// <summary>The block of items centered down the box.</summary>
         VCentre = 0x2,
         /// <summary>A line longer than the box is broken between words.</summary>
         WordWrap = 0x4,
@@ -192,7 +192,7 @@ public sealed class NuiPane
             ? (TextBoxFlags)flags : TextBoxFlags.None;
 
     /// <summary>
-    /// Where a one-line, one-item textbox puts its line, relative to the box's own corner, in the
+    /// Returns where a one-line, one-item textbox puts its line, relative to the box's own corner, in the
     /// pane's own space (y counting up from the bottom, to the line's bottom edge).
     /// </summary>
     public static (int X, int Y) TextBoxOrigin(NuiElement box, int width, int height,

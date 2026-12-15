@@ -6,7 +6,7 @@ using Vitomir.Platform.Render.Windowing;
 namespace Vitomir.Platform.Render.Tests;
 
 /// <summary>
-/// **Streamer mode in the windows of text**: the log window is on the screen and a stream may show it, so
+/// Streamer mode in the windows of text: the log window is on the screen and a stream may show it, so
 /// its lines are hidden with it on and shown with it off, while the log the same lines go to keeps them as they are (the player's
 /// own to send); and a console window or a terminal (the dedicated host's, a text run's) hides each whole line with it on and
 /// writes straight through with it off. The setting is process-wide: these run alone.

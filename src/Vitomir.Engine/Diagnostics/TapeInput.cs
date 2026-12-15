@@ -7,9 +7,9 @@ using Vitomir.Platform.Modules;
 namespace Vitomir.Engine.Diagnostics;
 
 /// <summary>
-/// **A tape's input events** (ours). Since format 2 a recording writes each
+/// A tape's input events (Vitomir's own). Since format 2 a recording writes each
 /// event the game's loop polled as an <c>in</c> line, the platform's neutral event (<see cref="LoopInput"/>) and nothing of
-/// SDL's: <c>in key-down code=4 key=0x61 mod=0x1 t=…</c>, a field only when it is not zero. **The old <c>ev</c> lines**
+/// SDL's: <c>in key-down code=4 key=0x61 mod=0x1 t=…</c>, a field only when it is not zero. <b>The old <c>ev</c> lines</b>
 /// (format 1, SDL's own events, field for field) are read too, as the same neutral events the live host
 /// makes of SDL's (<c>SdlInput.From</c>, the platform renderer's): a key's scan code, key code and modifiers, a button's
 /// number and place, a move's place, movement and buttons held, the wheel's turn and the pointer's place, text, the quit,

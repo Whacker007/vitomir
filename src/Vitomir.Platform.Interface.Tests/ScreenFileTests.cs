@@ -105,7 +105,7 @@ public sealed class ScreenFileTests
         var loader = new ScreenLoader();
         loader.LoadEmbedded("pause");
         Fixtures.Page().Screen.Layout(new UiMetrics(2560, 1440));
-        new ControlsPage(loader, Fixtures.Defaults(), Fixtures.Defaults(), Fixtures.Code, Fixtures.Name).Screen.Layout(new UiMetrics(2560, 1440));
+        new ControlsPage(loader, Fixtures.Actions, null, Fixtures.Defaults(), Fixtures.Defaults(), Fixtures.Code, Fixtures.Name).Screen.Layout(new UiMetrics(2560, 1440));
         Assert.Empty(loader.Problems);
     }
 

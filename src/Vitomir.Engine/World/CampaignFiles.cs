@@ -6,16 +6,16 @@ using Vitomir.Engine.Save;
 namespace Vitomir.Engine.World;
 
 /// <summary>
-/// **A host's places are remembered as the host last left them**. 1.1 keeps a place it is not
+/// A host's places are remembered as the host last left them. 1.1 keeps a place it is not
 /// playing as a file, <c>SaveGames\__Current__\location_&lt;n&gt;.nsw</c>, written by the place write — for a
 /// place with a world loaded — at these moments and no others: every journey of the host's own party
 /// (the journey state with the mode not a client's, and on a host slot 0's journey
 /// through the mover), a save (the current place fresh, mode 1, then
-/// **every** file of the folder copied into the save's own), and a teleporter pair made or an end of it
+/// <b>every</b> file of the folder copied into the save's own), and a teleporter pair made or an end of it
 /// taken away (both ends' places). A remote player's journey writes
 /// nothing, nor does letting a place go; the next load of the place reads its file back,
 /// or builds it fresh when it has none. So in a network game a place the players stay in
-/// after the host has gone plays on, but what they change there is **not** in a save the host makes
+/// after the host has gone plays on, but what they change there is <b>not</b> in a save the host makes
 /// elsewhere, nor in the place when it is let go and loaded again — and a place only players have been
 /// to has no file, and comes back from a save or a let-go as its level first made it. The
 /// host is the central and really the only brain of the game, so anything outside of it is discarded.
@@ -45,7 +45,7 @@ public sealed partial class Campaign
     }
 
     /// <summary>
-    /// **The place write**: place <paramref name="index"/> written to its file as it stands — when it has a world
+    /// The place write: place <paramref name="index"/> written to its file as it stands — when it has a world
     /// loaded; nothing when this is not a host's campaign (see the summary above for when 1.1 calls it).
     /// The party is left out of it, as a save leaves it out of every place (<see cref="SaveCapture.OfPlace"/>).
     /// </summary>
@@ -89,7 +89,7 @@ public sealed partial class Campaign
     }
 
     /// <summary>
-    /// What letting a place go leaves for its next load (letting go writes nothing): on a host the place's
+    /// Returns what letting a place go leaves for its next load (letting go writes nothing): on a host the place's
     /// file, or nothing — a place with no file is built again as its level first made it; in single
     /// player the record taken now (<c>CampaignUnload.cs</c>).
     /// </summary>

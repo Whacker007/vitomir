@@ -53,7 +53,7 @@ public sealed partial class Location
     /// <summary>
     /// After the walk: the ended explosions let go, and every lit light put where its thing is.
     /// 1.1 puts each light on its thing in that thing's own tick, right after its move;
-    /// Vitomir puts them all on once the walk is over (ours), which differs only for a
+    /// Vitomir puts them all on once the walk is over (Vitomir's own), which differs only for a
     /// thing moved by a later thing's tick in the same frame, and only in the draw.
     /// </summary>
     public void EndExplosions()

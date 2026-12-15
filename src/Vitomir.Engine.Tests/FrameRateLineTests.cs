@@ -5,7 +5,7 @@ using Vitomir.Engine.Ui;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **`framerate 1`** (GitHub #2), as 1.1 counts it: every frame counted until more than a second has passed since the last line,
+/// `framerate 1` (GitHub #2), as 1.1 counts it: every frame counted until more than a second has passed since the last line,
 /// then the line — the frames counted × 1000 over the milliseconds since, the frame that posts it not counted — in 1.1's format;
 /// off, nothing counted and no line.
 /// </summary>

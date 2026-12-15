@@ -8,36 +8,36 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Ui;
 
 /// <summary>
-/// **Always run** (ours): <see cref="GameOptions.AlwaysRun"/>, a box of ours on 1.1's Gameplay screen
-/// (<c>ui\optionsGameplay.nui</c>), under its two. With it on, **driving** (<c>[qol] driving</c>, ours)
-/// runs with nothing held and **the run key held walks** — the run key is <see cref="KeyCommand.Run"/>,
+/// Always run (Vitomir's own): <see cref="GameOptions.AlwaysRun"/>, a box of Vitomir's on 1.1's Gameplay screen
+/// (<c>ui\optionsGameplay.nui</c>), under its two. With it on, <b>driving</b> (<c>[qol] driving</c>, Vitomir's own)
+/// runs with nothing held and <b>the run key held walks</b> — the run key is <see cref="KeyCommand.Run"/>,
 /// either Shift by default, so the rule is simply inverted. What it does not touch:
 /// <list type="bullet">
-/// <item>**a click's walk** keeps 1.1's rule — a walk within 300 units, a run beyond, and a run with the
+/// <item><b>a click's walk</b> keeps 1.1's rule — a walk within 300 units, a run beyond, and a run with the
 /// secondary flag: the option is the keyboard's;</item>
-/// <item>**the free camera's fast** (1.1's either Shift), which the run key also is.</item>
+/// <item><b>the free camera's fast</b> (1.1's either Shift), which the run key also is.</item>
 /// </list>
 /// It is read every frame, so it is in force the moment the Gameplay screen's OK is pressed.
 /// </summary>
 public static class AlwaysRunOption
 {
-    /// <summary>The box's control name, and the label's beside it (ours).</summary>
+    /// <summary>The box's control name, and the label's beside it (Vitomir's own).</summary>
     public const string Box = "opgpAlwaysRun", Label = "opgpAlwaysRunText";
 
     /// <summary>
-    /// Where the box sits (ours): under 1.1's two (subtitles at 435,356 and blood at 435,381, 25 apart),
+    /// Where the box sits (Vitomir's own): under 1.1's two (subtitles at 435,356 and blood at 435,381, 25 apart),
     /// the same size and art (<c>xButton</c>, <c>xButtonDep</c>).
     /// </summary>
     public const int BoxX = 435, BoxY = 331, BoxW = 13, BoxH = 15;
 
     /// <summary>
-    /// The label (ours). The screen's own words are its art — each centred on a dark bar left of its box —
-    /// so this one is a text box in the game's <c>morpheus15</c>, centred across the same span as theirs.
+    /// The label (Vitomir's own). The screen's own words are its art — each centered on a dark bar left of its box —
+    /// so this one is a text box in the game's <c>morpheus15</c>, centered across the same span as theirs.
     /// </summary>
     public const int LabelX = 193, LabelY = 328, LabelW = 238, LabelH = 21;
     public const string Caption = "always run";
 
-    /// <summary>Whether driving runs this frame, from the run key held (<see cref="KeyCommand.Run"/>) and the option.</summary>
+    /// <summary>Returns whether driving runs this frame, from the run key held (<see cref="KeyCommand.Run"/>) and the option.</summary>
     public static bool Runs(bool runHeld, GameOptions options) => options.AlwaysRun ? !runHeld : runHeld;
 
     /// <summary>The box and its label, put on the Gameplay screen once, as it is loaded (<see cref="OptionsMenu.AddOurButtons"/>).</summary>

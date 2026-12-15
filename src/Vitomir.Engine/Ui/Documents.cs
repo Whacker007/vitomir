@@ -48,11 +48,11 @@ public sealed class Documents
     }
 
     /// <summary>
-    /// Everything a chronicle's **metafile** declares, in the order it declares it. That is where
-    /// the list actually lives — `Chronicles/<name>.nmf`, one `NTX` line per table — which settles
+    /// Everything a chronicle's <b>metafile</b> declares, in the order it declares it. That is where
+    /// the list actually lives — `Chronicles/&lt;name&gt;.nmf`, one `NTX` line per table — which settles
     /// a question that had been on the deferred list since the format was decoded.
     ///
-    /// **And it is not one table per chronicle.** `vienna.nmf` names `prague.ntx` *and*
+    /// <b>And it is not one table per chronicle.</b> `vienna.nmf` names `prague.ntx` *and*
     /// `vienna.ntx`, so a letter picked up in Prague is still readable in Vienna. Guessing the file
     /// from the chronicle's own name — which this class did until then — loses the first one.
     /// </summary>
@@ -65,7 +65,7 @@ public sealed class Documents
     }
 
     /// <summary>
-    /// A chronicle's documents begun from none: **every** document let go and the lookup made anew
+    /// A chronicle's documents begun from none: <b>every</b> document let go and the lookup made anew
     /// (the same freeing as the shut-down, then the name table again),
     /// then the tables the new metafile names read in its order (the metafile loader, which calls that reset
     /// before its `NTX` lines). 1.1 does this at every chronicle's start, so a chronicle changed in

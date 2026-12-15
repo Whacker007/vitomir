@@ -46,7 +46,7 @@ public static class ShellDraws
         }
 
         /// <summary>
-        /// Whether the model's own pass is left out: the shell's bit 0x80, which
+        /// Returns whether the model's own pass is left out: the shell's bit 0x80, which
         /// <c>SetShell</c> sets on the model and <c>EndShell</c> clears.
         /// </summary>
         public static bool HidesModel(ModelFx? fx) => fx is not null && (fx.ShellFlags & ModelFx.ShellBit80) != 0;

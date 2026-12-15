@@ -27,8 +27,8 @@ public sealed class Clan
     /// <summary>0x1 "all discipline groups" (Caitiff).</summary>
     public uint Advantages { get; init; }
     /// <summary>
-    /// **0x1** loses Appearance on frenzy (Gangrel), **0x2** pays 1.25× for
-    /// every discipline (Caitiff), **0x4** the header's "cannot increase socials" — which
+    /// 0x1 loses Appearance on frenzy (Gangrel), <b>0x2</b> pays 1.25× for
+    /// every discipline (Caitiff), <b>0x4</b> the header's "cannot increase socials" — which
     /// the advancement code applies to Appearance only (Nosferatu).
     /// </summary>
     public uint Weaknesses { get; init; }
@@ -47,8 +47,8 @@ public sealed class Clan
     public const float NoCap = -1f;
 
     /// <summary>
-    /// Whether a group is one of this clan's own — by name, case-insensitively. **A
-    /// character with no clan has no in-clan groups**, which is the group test's first.
+    /// Returns whether a group is one of this clan's own — by name, case-insensitively. <b>A
+    /// character with no clan has no in-clan groups</b>, which is the group test's first.
     /// </summary>
     public bool Owns(string group) => Groups.Any(g => g.Equals(group, StringComparison.OrdinalIgnoreCase));
 }
@@ -63,8 +63,8 @@ public sealed class Clans
     public IReadOnlyCollection<Clan> All => byName.Values;
 
     /// <summary>
-    /// **The clan table in 1.1's own order**: the loader puts each clan it takes at the head of the list
-    /// The new record links to the old head), so the table runs **backwards through the file** —
+    /// The clan table in 1.1's own order: the loader puts each clan it takes at the head of the list
+    /// The new record links to the old head), so the table runs <b>backwards through the file</b> —
     /// Caitiff first, Brujah last of the selectable ones. What walks the table walks it so: the create screen's clan list,
     /// Caitiff its first row and chosen, as 1.1's screen shows it.
     /// </summary>
@@ -79,8 +79,8 @@ public sealed class Clans
 
     /// <summary>
     /// A clan's number from its name: the fifteen ACTOR_CLAN_* names by
-    /// `_strcmpi`, 1 (`brujah`) to 15 (`caitiff`); then **16, "user defined", for any other name the
-    /// clan file has** — which in the shipped file is `human` — and 0 for a name it has not.
+    /// `_strcmpi`, 1 (`brujah`) to 15 (`caitiff`); then <b>16, "user defined", for any other name the
+    /// clan file has</b> — which in the shipped file is `human` — and 0 for a name it has not.
     /// `none` and `userdefined` are not special: neither is in the shipped file, so both answer 0.
     /// </summary>
     public static int IdOf(string name, bool inFile)

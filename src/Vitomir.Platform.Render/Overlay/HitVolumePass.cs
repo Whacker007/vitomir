@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Ours: the developer's hit volumes overlay drawn.
+// Vitomir's own: the developer's hit volumes overlay drawn.
 using System.Numerics;
 using SDL;
 using Vitomir.Platform.Combat;
@@ -11,7 +11,7 @@ namespace Vitomir.Platform.Render.Overlay;
 /// <summary>
 /// The hit volumes' overlay (<see cref="FrameView.HitVolumes"/>) drawn as wire outlines with the reach highlight's
 /// ribbons, <b>over</b> everything (the capsules are inside the bodies they outline): each capsule's two end rings, four
-/// lines along its sides and the arcs over its round ends, in its region's colour — the head red, the neck orange, the
+/// lines along its sides and the arcs over its round ends, in its region's color — the head red, the neck orange, the
 /// chest yellow, the belly lime, the hips violet, the left arm's parts blues, the right arm's greens, the left leg's
 /// purples, the right leg's pinks. Presentation only.
 /// </summary>
@@ -20,7 +20,7 @@ internal sealed unsafe class HitVolumePass : IDisposable
     readonly ReachPass lines;
     readonly List<ReachPass.Vertex> vertices = [];
 
-    /// <summary>The colour of each <see cref="BodyRegion"/>, by its number.</summary>
+    /// <summary>The color of each <see cref="BodyRegion"/>, by its number.</summary>
     internal static readonly Vector4[] Colours =
     [
         new(1f, 1f, 1f, 0.9f),                                                              // none
@@ -60,7 +60,7 @@ internal sealed unsafe class HitVolumePass : IDisposable
             var axis = v.B - v.A;
             float length = axis.Length();
             var u = length > 1e-6f ? axis / length : Vector3.UnitZ;
-            var e1 = Geometry.Perpendicular(u);
+            var e1 = Perpendicular(u);
             var e2 = Vector3.Cross(u, e1);
             float half = MathF.Max(0.003f, 0.0011f * Vector3.Distance(eye, (v.A + v.B) * 0.5f)) * (v.Struck ? 2.2f : 1f);   // thin: a body's outlines, not a lip's
             Vector3 Round(Vector3 centre, float angle) => centre + (e1 * MathF.Cos(angle) + e2 * MathF.Sin(angle)) * v.Radius;
@@ -99,4 +99,13 @@ internal sealed unsafe class HitVolumePass : IDisposable
     }
 
     public void Dispose() => lines.Dispose();
+
+    /// <summary>A unit vector at right angles to the unit <paramref name="u"/>, the same one for the same u (combat's own, drawn the same).</summary>
+    static Vector3 Perpendicular(Vector3 u)
+    {
+        var other = MathF.Abs(u.X) < 0.6f ? Vector3.UnitX : MathF.Abs(u.Y) < 0.6f ? Vector3.UnitY : Vector3.UnitZ;
+        var c = new Vector3(u.Y * other.Z - u.Z * other.Y, u.Z * other.X - u.X * other.Z, u.X * other.Y - u.Y * other.X);
+        float l = MathF.Sqrt(c.X * c.X + c.Y * c.Y + c.Z * c.Z);
+        return l > 1e-12f ? c / l : Vector3.UnitZ;
+    }
 }

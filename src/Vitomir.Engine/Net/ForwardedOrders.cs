@@ -9,17 +9,17 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Net;
 
 /// <summary>
-/// **A player's orders that wait on the player's machine** — the use, the pick-up and the put-down. In each
-/// 1.1 order function the network test (net mode 1) comes **after** the order's own tests — busy, dead
+/// A player's orders that wait on the player's machine — the use, the pick-up and the put-down. In each
+/// 1.1 order function the network test (net mode 1) comes <b>after</b> the order's own tests — busy, dead
 /// or held (its busy time against the clock, the dead flag 0x10000000, the held flag 0x80), the repeat (the same
 /// mode on the same target answers 0), ethereal (flag 0x20000), what the item may be — and after the
 /// cancel and the busy test it asks again; then the order goes to the host and the
-/// character on the player's machine is **busy** (its busy time set to now plus the time below), so a second click within that time is
+/// character on the player's machine is <b>busy</b> (its busy time set to now plus the time below), so a second click within that time is
 /// refused there and never sent:
 /// <list type="table">
-/// <item><term>use</term><description>Kind 4: **250 ms**.</description></item>
-/// <item><term>pick up</term><description>Kind 3: **200 ms**.</description></item>
-/// <item><term>put down</term><description>Kind 0xe: **200 ms**; and for the
+/// <item><term>use</term><description>Kind 4: <b>250 ms</b>.</description></item>
+/// <item><term>pick up</term><description>Kind 3: <b>200 ms</b>.</description></item>
+/// <item><term>put down</term><description>Kind 0xe: <b>200 ms</b>; and for the
 /// machine's own character the walk's ring at the point, which Vitomir's put-down does not show in single
 /// player either.</description></item>
 /// </list>
@@ -43,7 +43,7 @@ public static class ForwardedOrders
     /// Anywhere else false, and the order is carried out here.
     /// </summary>
     /// <summary>
-    /// **The cancel's stop** (the cancel's tail): on a player's machine, when the cancel
+    /// The cancel's stop (the cancel's tail): on a player's machine, when the cancel
     /// found the character doing something (case 0 returns first) and was not asked by a feed's release (its first
     /// argument 0), and the character is the one the machine steers, the host is sent order
     /// 0 for it, which the host carries out as a cancel and a stop of the walk (the order's

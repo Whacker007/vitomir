@@ -25,7 +25,7 @@ public enum UseResult
     /// <summary>A type the engine handles and Vitomir does not yet: a thrown item.</summary>
     NotWritten,
     /// <summary>
-    /// A **BOOK**: it opens the read dialog rather than being consumed. The caller looks
+    /// A <b>BOOK</b>: it opens the read dialog rather than being consumed. The caller looks
     /// <see cref="Item.TextId"/> up in the chronicle's `.ntx` and puts it on screen.
     /// </summary>
     Readable,
@@ -113,7 +113,7 @@ public static class Items
     /// <summary>
     /// Puts every one of an item's effects on whoever is holding it, by level
     /// or — when the level is <b>−1</b> — by the value the record carries. The creator is the
-    /// **item**, not the character, and the live instance's id is written back onto the effect
+    /// <b>item</b>, not the character, and the live instance's id is written back onto the effect
     /// record, which is the mechanism behind the stale effect id.
     /// </summary>
     public static int Endow(WorldThing user, Item item, int now, NedFile? definitions,

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Modern/D3D12SamplerBudget.cs at b4185ef, reworked for the platform.
-// Ours: the count that keeps a frame of the modern renderer inside the one heap of
+// Adapted from the earlier build's modern renderer (its D3D12SamplerBudget.cs), reworked for the platform; the only copy since 2.0 (the tools draw with it too).
+// Vitomir's own: the count that keeps a frame of the modern renderer inside the one heap of
 // sampler descriptors SDL's Direct3D 12 driver gives a command buffer. Arithmetic only, so it is tested
 // without a device; ModernRenderer.Budget.cs feeds it the frame about to be drawn.
 using System.Globalization;
@@ -9,8 +9,8 @@ using System.Globalization;
 namespace Vitomir.Platform.Render.Modern;
 
 /// <summary>
-/// **How many sampler descriptors a frame's command buffer will write, and whether Direct3D 12 can take
-/// them (ours).** SDL's Direct3D 12 driver (3.5.0 at a8591d9) gives a
+/// How many sampler descriptors a frame's command buffer will write, and whether Direct3D 12 can take
+/// them (Vitomir's own). SDL's Direct3D 12 driver (3.5.0 at a8591d9) gives a
 /// command buffer one heap of <see cref="HeapSize"/> sampler descriptors (<c>SAMPLER_GPU_DESCRIPTOR_COUNT</c>).
 /// At a draw whose pipeline is newly bound, or whose sampler bindings differ from the draw before
 /// (<c>needFragmentSamplerBind</c>), it copies the pipeline's whole set of samplers to the heap's next
@@ -42,7 +42,7 @@ internal sealed class D3D12SamplerBudget
     /// <summary>The most a frame's counted draws may write on Direct3D 12.</summary>
     public const int Limit = HeapSize - Margin;
 
-    /// <summary>The process's exit code when a run was stopped for this (ours).</summary>
+    /// <summary>The process's exit code when a run was stopped for this (Vitomir's own).</summary>
     public const int ExitCode = 3;
 
     int samplers;
@@ -74,10 +74,10 @@ internal sealed class D3D12SamplerBudget
     /// <summary>Descriptors written by something counted whole (a full-screen pass).</summary>
     public void Add(int descriptors) => Used += descriptors;
 
-    /// <summary>Whether <paramref name="driver"/> (the device's name for itself) has the heap at all: only SDL's Direct3D 12.</summary>
+    /// <summary>Returns whether <paramref name="driver"/> (the device's name for itself) has the heap at all: only SDL's Direct3D 12.</summary>
     public static bool Limited(string driver) => driver == GpuDrivers.Direct3D12;
 
-    /// <summary>Whether a frame that writes <paramref name="used"/> counted descriptors can be drawn on <paramref name="driver"/>.</summary>
+    /// <summary>Returns whether a frame that writes <paramref name="used"/> counted descriptors can be drawn on <paramref name="driver"/>.</summary>
     public static bool Fits(string driver, int used) => !Limited(driver) || used <= Limit;
 
     /// <summary>The one line a refused run says.</summary>

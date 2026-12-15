@@ -10,3 +10,6 @@ appreciated.
 Roan 'Red' DeSeer\
 Lillian Harper\
 Goat
+
+A shout-out to the folks who have been busy reporting bugs on [GitHub](https://github.com/Whacker007/vitomir/issues). I can't fix
+what I don't know about. Thanks to all of you, and keep the reports coming.

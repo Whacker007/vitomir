@@ -60,8 +60,8 @@ public class SzlachtaTests(Scripts s)
     }
 
     /// <summary>
-    /// **One Blood Healing every ten seconds, for as long as it is hurt, and half a second standing
-    /// after each.** The heal rung's cooldown is the AI file's `discHealRate 10`; the cast itself is
+    /// One Blood Healing every ten seconds, for as long as it is hurt, and half a second standing
+    /// after each. The heal rung's cooldown is the AI file's `discHealRate 10`; the cast itself is
     /// instant, because `SzlachtaEating.nms` has no spell animation (mode 145); and the think that
     /// cast it waits exactly `attackRate` (0.5 s) before the next, with no roll on top — the roll
     /// belongs to an attack being ordered. The order stopped it where it stood.

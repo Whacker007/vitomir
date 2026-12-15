@@ -4,6 +4,7 @@ using System.Net;
 using System.Numerics;
 using Vitomir.Engine.Net;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Tests;
 

@@ -14,7 +14,9 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Vitomir.Engine\Vitomir.Engine.csproj" />
-    <!-- The old renderer: the cell world under 1.1's things (a level package played, and a cooked one), the glTF viewer, the stream-fly. -->
+    <!-- The level cook (cooking a glTF scene, a layout read again, the skyline): a library of its own (ours). -->
+    <ProjectReference Include="..\Vitomir.LevelCook\Vitomir.LevelCook.csproj" />
+    <!-- The old renderer's tools: the glTF viewer and a cooked level's light probes. -->
     <ProjectReference Include="..\Vitomir.Render\Vitomir.Render.csproj" />
     <ProjectReference Include="..\Vitomir.Scripting\Vitomir.Scripting.csproj" />
     <!-- 1.1's frame controller (the Classic module's library): the reports that need a run's start or a loaded place run in it,

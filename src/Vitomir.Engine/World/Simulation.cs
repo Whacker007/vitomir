@@ -31,7 +31,7 @@ public sealed partial class Simulation(Location location)
     public ISceneScripts Scripts { get; set; } = NoScripts.Instance;
 
     /// <summary>
-    /// The game's camera, or null for a run with none. It is ticked **after the things**: the
+    /// The game's camera, or null for a run with none. It is ticked <b>after the things</b>: the
     /// engine's world tick ticks every thing of the place and only then the camera,
     /// so the camera frames where the steered character stands this frame.
     /// Earlier, Vitomir ticked it first, a frame behind.
@@ -47,8 +47,14 @@ public sealed partial class Simulation(Location location)
     /// <summary>What the combat rolls come out of: the launch's stream in a game, carried on across places and loads (<see cref="Ai.Chance"/>).</summary>
     public Rng Random { get; set; } = Ai.Chance.Game?.Combat ?? new();
 
-    /// <summary>Time since the location was entered: what sliding textures and light styles run on.</summary>
-    public float Seconds { get; private set; }
+    /// <summary>
+    /// The game's clock in seconds (<see cref="Milliseconds"/> over a thousand): what sliding textures and light styles run
+    /// on. Read from the milliseconds, never added to: a float of seconds hours into a game cannot hold a frame's step.
+    /// </summary>
+    public float Seconds => Milliseconds / 1000f;
+
+    // The part of a millisecond the frames have run and the clock has not counted yet (the AI's own carry until 2.0).
+    double carryMs;
 
     /// <summary>
     /// The click-to-move ring. It lives here rather than on the renderer because the engine clears
@@ -59,7 +65,10 @@ public sealed partial class Simulation(Location location)
 
     bool wasWalking;
 
-    /// <summary>The same clock in milliseconds, which is the unit every action deadline is in.</summary>
+    /// <summary>
+    /// The game's clock, in whole milliseconds, as 1.1 keeps it: every action deadline, effect, timer and the AI's
+    /// thinking is a time on it. Each frame adds its step, the part of a millisecond left over carried to the next.
+    /// </summary>
     public int Milliseconds { get; private set; }
 
     /// <summary>Every blow that has landed, newest last: what a headless fight is read out of.</summary>
@@ -111,13 +120,16 @@ public sealed partial class Simulation(Location location)
     /// Without it a character who walked through an exit carried deadlines from a clock the new
     /// place had never heard of, and the journal's time went back to zero at every door.
     /// </summary>
-    public void Resume(float seconds)
+    public void ResumeAt(int milliseconds)
     {
-        Seconds = seconds;
-        Milliseconds = (int)(Seconds * 1000f);
+        Milliseconds = milliseconds;
+        carryMs = 0;
         Location.Milliseconds = Milliseconds;
         Location.Minds?.Resume(Milliseconds);
     }
+
+    /// <inheritdoc cref="ResumeAt"/>
+    public void Resume(float seconds) => ResumeAt((int)Math.Round(seconds * 1000.0));
 
     /// <summary>
     /// One tick of the world, in 1.1's order. The frame
@@ -134,19 +146,20 @@ public sealed partial class Simulation(Location location)
     /// </summary>
     public void Step(float seconds)
     {
-        Seconds += seconds;
-        Milliseconds = (int)(Seconds * 1000f);
+        // Whole milliseconds, the rest carried: the clock 1.1 keeps (a frame's milliseconds, counted). It was a float of
+        // seconds added to every frame until 2.0, which hours into a game ran fast, slow or not at all against the AI's
+        // count (GitHub #13: companions held by deadlines on the AI's clock that the world's had not reached).
+        // A frame's length is a float of seconds, so 33 ms comes as 32.9999998: it is taken to the nanosecond (finer than the
+        // float holds), or every frame of the harness's 33 would count 32 and the clock run a millisecond late for good.
+        carryMs += Math.Round(seconds * 1000.0, 6);
+        int step = (int)carryMs;
+        carryMs -= step;
+        Milliseconds += step;
         // The place keeps the clock too, so anything that happens to a thing — a spawn, a drop, an
         // expiry — can date itself without being handed it.
         Location.Milliseconds = Milliseconds;
-        // A streamed cell level's loaded cells, taken in at the top of the frame (ours, Phase 3).
-        // And its exits, the party's area and the area's sound (ours; CellLevel.Play.cs).
-        var cells = Levels.Cells.CellLevel.Of(Location.Level);
-        cells?.Step(Location, seconds);
-
         Scripts.StepFilms(seconds);                             // before the world tick, as 1.1's frame does
         StepThings(seconds);
-        cells?.Ease.Step(Location.Things, seconds);             // ours: a walker's shown height over a cell level's steps (CellStepEase)
 
         Camera?.Tick(seconds, Milliseconds);
         Location.StepLightRamps(Milliseconds);
@@ -157,6 +170,12 @@ public sealed partial class Simulation(Location location)
         StepDrawClocks(seconds);
         Scripts.EndFrame();
         Census();
+        // The game's cutscene said in the place's scene (ClassicScenes; Vitomir's own): the camera's and the conversation's pick, if this place
+        // has the camera, and the minds'.
+        Location.Guids.Platform.Mirror(Location, ClassicScenes.Wanted(Camera?.Mode, Location.Minds?.MainFlags ?? 0,
+                                                                      Camera is not null && ClassicScenes.Offering(Location)), Camera is not null);
+        Location.Guids.Platform.MirrorItems(Location);     // the game's inventories said in the world's (ClassicItems; ours)
+        Location.Guids.Platform.Stepped(Seconds);          // the game's platform world on the clock (PlatformWorld; ours)
     }
 
     /// <summary>
@@ -165,7 +184,7 @@ public sealed partial class Simulation(Location location)
     /// out every dynamic light's intensity and blob and fades the decals; then the emitters are
     /// updated and handed over; then the animating materials, whose flicker
     /// frames read the byte the styles wrote. Vitomir runs them
-    /// whether or not anything draws (ours: the sky alone stays with the renderer).
+    /// whether or not anything draws (Vitomir's own: the sky alone stays with the renderer).
     /// </summary>
     void StepDrawClocks(float seconds)
     {
@@ -250,7 +269,7 @@ public sealed partial class Simulation(Location location)
         if (moved.Count > 0) journal.Write(Milliseconds, "stats", [.. moved]);
     }
 
-    /// <summary>What the journal calls a thing.</summary>
+    /// <summary>Returns what the journal calls a thing.</summary>
     internal static string Name(WorldThing thing) => Diagnostics.Watch.Name(thing);
 
     /// <summary>Runs the clock forward in fixed slices, so a still can be asked for a later moment.</summary>
@@ -321,7 +340,7 @@ public sealed partial class Simulation(Location location)
         if (!blow.Hit && target.Mind is { } missed && Location.Minds is { } minds) minds.AttackedBy(missed, attacker);
         // The weapon's noise, from its own set and placed on the attacker: a miss is
         // another `swing`, a hit is `hit…` for whatever it struck. A blow that did no harm rings off
-        // the shield, else the armour, else the target itself; one that hurt sounds like the target.
+        // the shield, else the armor, else the target itself; one that hurt sounds like the target.
         Audio.Noise.Weapon(weapon, attacker, blow.Hit ? Audio.Noise.Struck(target, harm.Taken) : Audio.FoleyEvent.Swing);
         // A blow that landed tells the weapon's and the wielder's scripts (`hit`).
         if (blow.Hit) Location.ItemScripts?.Hit?.Invoke(attacker, weapon, target, harm.Taken);
@@ -338,7 +357,7 @@ public sealed partial class Simulation(Location location)
 
     /// <summary>
     /// A defender who cannot get out of the way: the engine's thirty-point penalty is for
-    /// someone restrained — which a neck victim is — or **feeding**, action 8 or 11: a vampire with
+    /// someone restrained — which a neck victim is — or <b>feeding</b>, action 8 or 11: a vampire with
     /// its teeth in somebody is the one that cannot duck.
     /// </summary>
     static bool Helpless(WorldThing target) =>

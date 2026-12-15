@@ -9,10 +9,10 @@ namespace Vitomir.Render.Tests;
 
 /// <summary>
 /// The world is drawn into the rows above the status bar and nowhere else, and the picture that
-/// leaves is the **same size** as the full-window one, not a smaller copy of it.
+/// leaves is the <b>same size</b> as the full-window one, not a smaller copy of it.
 ///
 /// This is the measurement from two 1.1 screenshots of one spot — one with the bar, one without —
-/// turned into an assertion. In the original the whole picture sits **108.9 pixels higher** with the
+/// turned into an assertion. In the original the whole picture sits <b>108.9 pixels higher</b> with the
 /// bar up at 1600x900, at a scale fit of exactly 1.00 and a horizontal fit of exactly 0. A pure
 /// translation with no scaling is what a shorter viewport gives when the pixels-per-unit is pinned
 /// by the width, which is the original's projection convention; it is also, separately, what
@@ -103,7 +103,7 @@ public class WorldViewportTests(Headless h)
     }
 
     /// <summary>
-    /// **Everything that turns a world point into a pixel has to agree.** Three things do it: the
+    /// Everything that turns a world point into a pixel has to agree. Three things do it: the
     /// frame's own projection, the overlay's labels, and the pick ray — and they have to agree with
     /// each other or a label sits off its character and a click lands somewhere other than where
     /// the cursor is. They have disagreed twice, both times because the status bar shortened the

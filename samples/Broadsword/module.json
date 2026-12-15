@@ -1,0 +1,9 @@
+{
+  "id": "broadsword",
+  "name": "The broadsword",
+  "version": "1.0.0",
+  "author": "Whacker007",
+  "game": "classic",
+  "kind": ["look", "world", "interface"],
+  "description": "Vitomir's new broadsword in the Classic game: the rusty, plain, fine and exquisite broadswords in the hand, on the floor and in the inventory. A sample of a module that brings in a new model."
+}

@@ -12,12 +12,13 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
 using SDL;
+using Vitomir.Platform.Presentation.Classic;
 using static SDL.SDL3;
 
 namespace Vitomir.Platform.Render.Classic;
 
 /// <summary>Draws the overlay's quads (<see cref="ClassicOverlayQuads"/>). Built once with the GPU, then handed a frame's quads to draw.</summary>
-public sealed unsafe class DeveloperOverlay : IClassicOverlay
+public sealed unsafe class DeveloperOverlay : IDisposable
 {
     [StructLayout(LayoutKind.Sequential)]
     struct Params
@@ -83,7 +84,7 @@ public sealed unsafe class DeveloperOverlay : IClassicOverlay
 
     /// <summary>
     /// The font as one row of glyphs. Only the alpha channel carries anything - the shader takes
-    /// the colour from the vertex - so a glyph tints to whatever the caller asked for.
+    /// the color from the vertex - so a glyph tints to whatever the caller asked for.
     /// </summary>
     public static byte[] Atlas()
     {

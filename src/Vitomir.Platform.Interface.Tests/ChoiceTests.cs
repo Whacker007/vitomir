@@ -82,7 +82,7 @@ public sealed class ChoiceTests
         Assert.False(data.TryGet("selected", out _));
         var a = Assert.Single(s.TakeActions());
         Assert.Equal(("pick", "1"), (a.Name, a.Argument));
-        // The mark centred on the label's first line; the lines it holds beside the mark.
+        // The mark centered on the label's first line; the lines it holds beside the mark.
         var first = (TextPiece)row.Children[0].Children[0];
         Assert.Equal(first.Rect.Y + first.Rect.Height * 0.5f, row.MarkRect.Y + row.MarkRect.Height * 0.5f, 2);
         Assert.Equal(row.MarkRect.Right + Choice.Gap, first.Rect.X, 2);
@@ -169,7 +169,7 @@ public sealed class ChoiceTests
         Assert.True(large.Enabled);
         Assert.Equal("", large.WhyNot);
         Assert.Contains(large, s.Worked);
-        // The theme's look draws a disabled choice's words in the muted colour, the mark's fill too.
+        // The theme's look draws a disabled choice's words in the muted color, the mark's fill too.
         var list = new DrawList();
         s.Draw(list);
         Assert.Contains(list.Commands, c => c.Kind == DrawKind.Text && c.Text == "SP2" && c.Colour == Theme.Colours["muted"]);

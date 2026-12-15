@@ -3,20 +3,20 @@
 using System.Numerics;
 using Vitomir.Formats;
 using Vitomir.Formats.L2;
-using Vitomir.Render.Modern;
+using Vitomir.Platform.Render.Modern;
 
 namespace Vitomir.Render.Tests;
 
 /// <summary>
-/// The light probes on the CPU (ours; <see cref="ModernProbeBake"/>, <see cref="ModernProbes"/>,
+/// The light probes on the CPU (Vitomir's own; <see cref="ModernProbeBake"/>, <see cref="ModernProbes"/>,
 /// <see cref="L2ProbeGrid"/>): the ray tree finds what the rays hit, a probe in the open sees the sky and
-/// one under a roof does not, a probe inside a wall is filled from its neighbours, the shaded wall of a
+/// one under a roof does not, a probe inside a wall is filled from its neighbors, the shaded wall of a
 /// street whose other wall is sunlit is lit by the bounce, another sun keeps a rougher bounce, and the chunk
 /// keeps the grid through writing and reading.
 /// </summary>
 public class ModernProbeTests
 {
-    /// <summary>Scene builder in metres: closed boxes (outward faces) and a ground square, each with an albedo.</summary>
+    /// <summary>Scene builder in meters: closed boxes (outward faces) and a ground square, each with an albedo.</summary>
     internal sealed class Builder
     {
         public readonly List<Vector3> Positions = [];
@@ -111,7 +111,7 @@ public class ModernProbeTests
     {
         var b = Street(0.5f);
         var g = b.Bake(new Vector3(-6, -3, 0.5f), new Vector3(6, 3, 10), StreetSun);
-        // x = −4 m is inside the west wall, a metre from either face: no move of 0.45 m gets it out.
+        // x = −4 m is inside the west wall, a meter from either face: no move of 0.45 m gets it out.
         int inside = g.Index(2, 3, 3);
         int street = g.Index(6, 3, 3);
         Assert.Equal(-4f, g.Position(2, 3, 3).X);
@@ -130,7 +130,7 @@ public class ModernProbeTests
             var probes = new ModernProbes(g);
             var none = new Vector3[9];
             var light = probes.Compute(none, none, new Vector3(6f), StreetSun, Vector3.Zero, 1f);
-            // Half a metre in front of the east wall's shaded face, facing west, 5 m up.
+            // Half a meter in front of the east wall's shaded face, facing west, 5 m up.
             return probes.IrradianceAt(light, new Vector3(2.5f, 0, 5f), -Vector3.UnitX);
         }
         var dark = Shade(0.02f);
@@ -191,5 +191,47 @@ public class ModernProbeTests
         Assert.Equal(a.Visibility, b.Visibility);
         Assert.Equal(a.SunBounce, b.SunBounce);
         Assert.Equal(a.SkyBounce, b.SkyBounce);
+    }
+
+    [Fact]
+    public void A_mesh_the_layout_keeps_for_collision_only_casts_no_shade_on_the_probes()
+    {
+        // A floor and an invisible edge wall (the layout's ground.collisionOnlyMeshes): the wall stops bodies and is never drawn, so the
+        // probes are baked against the floor alone; with no rule (the old cook) the wall shaded the open ground beside it.
+        static GltfPrimitive Quad(string name, Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+        {
+            var v = new[] { a, b, c, d }.Select(p => new ModernVertex { Position = p * ModernMath.UnitsPerMetre, Normal = Vector3.UnitZ, Color = 0xffffffff }).ToArray();
+            return new GltfPrimitive { Name = name, Vertices = v, Indices = [0, 1, 2, 0, 2, 3], Material = 0, Min = a, Max = c };
+        }
+        var scene = new GltfScene();
+        scene.Materials.Add(new GltfMaterial { Name = "ground", BaseColorFactor = new Vector4(0.5f, 0.5f, 0.5f, 1) });
+        scene.Primitives.Add(Quad("floor#0", new(-20, -20, 0), new(20, -20, 0), new(20, 20, 0), new(-20, 20, 0)));
+        scene.Primitives.Add(Quad("edge#0", new(5, -20, 0), new(5, 20, 0), new(5, 20, 6), new(5, -20, 6)));
+        string[] collisionOnly = ["Edge"];   // matched whatever its case, as the cook matches it
+
+        var all = ModernProbeBake.Triangles(scene, _ => false);
+        var seen = ModernProbeBake.Triangles(scene, _ => false, name => Vitomir.LevelCook.CellCook.Drawn(name, collisionOnly));
+        Assert.Equal(4, all.Indices.Length / 3);
+        Assert.Equal(2, seen.Indices.Length / 3);
+        Assert.Equal(4, seen.Positions.Length);
+        Assert.All(seen.Positions, p => Assert.Equal(0f, p.Z));    // only the floor's corners, in metres
+
+        // Baked: beside the wall the sky is open again once the wall is left out.
+        var lo = new Vector3(-6, -6, -1); var hi = new Vector3(6, 6, 5);
+        L2ProbeGrid Grid((Vector3[] Positions, int[] Indices, Vector3[] Albedo) t) => ModernProbeBake.Bake(new ModernProbeBakeInput
+        {
+            Positions = t.Positions, Indices = t.Indices, Albedo = t.Albedo, Min = lo, Max = hi, ToSun = Vector3.Normalize(new Vector3(1, 0, 1)), Threads = 1,
+        }, _ => { });
+        // The share of the whole sphere's sky a probe sees (its first coefficient against 2√π), at the probe nearest a point.
+        static float Share(L2ProbeGrid g, Vector3 at)
+        {
+            int x = (int)MathF.Round((at.X - g.Origin.X) / g.Spacing), y = (int)MathF.Round((at.Y - g.Origin.Y) / g.Spacing),
+                z = (int)MathF.Round((at.Z - g.Origin.Z) / g.Spacing);
+            return g.Visibility[g.Index(x, y, z) * 9] / (2f * MathF.Sqrt(MathF.PI));
+        }
+        var near = new Vector3(4f, 0f, 1f);
+        float shaded = Share(Grid(all), near), open = Share(Grid(seen), near);
+        Assert.InRange(open, 0.45f, 0.55f);    // the open ground's: the upper half of the sky
+        Assert.True(open > shaded + 0.1f, $"sky beside the edge: {shaded:0.###} with the wall, {open:0.###} without");
     }
 }

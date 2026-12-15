@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The Fixes page's scroll (ours): the list outgrew its box at twenty-two rows, so it scrolls, a
+// The Fixes page's scroll (Vitomir's own): the list outgrew its box at twenty-two rows, so it scrolls, a
 // row at a time, behind the load screen's own scroll bar — the page's frame is the load screen's, whose
 // art has the bar's channel beside the list box. The bar is the ui library's (`ScrollBar`).
 using Vitomir.Formats;
@@ -9,7 +9,7 @@ namespace Vitomir.Engine.Ui;
 
 public sealed partial class FixesPage
 {
-    /// <summary>How many rows the list is scrolled by: the first row on show (ours).</summary>
+    /// <summary>How many rows the list is scrolled by: the first row on show (Vitomir's own).</summary>
     public int Scroll { get; private set; }
 
     /// <summary>The furthest the list scrolls: the first row from which the last is on show (none when they all fit).</summary>
@@ -28,7 +28,7 @@ public sealed partial class FixesPage
     /// <summary>The page's scroll bar and slider (the library's), made from the pane the first time.</summary>
     public ScrollBar? Bar => bar ??= ScrollBar.Of(Pane.Nui, BarName);
 
-    /// <summary>Whether a row is in the box at the current scroll.</summary>
+    /// <summary>Returns whether a row is in the box at the current scroll.</summary>
     public bool OnShow(int index) => Fits(index, Scroll);
 
     /// <summary>
@@ -84,7 +84,7 @@ public sealed partial class FixesPage
     /// The left button down on the page's scroll bar (from the front end's press, with the pointer at
     /// pane-local <paramref name="y"/>): on the track, the list pages a box's worth towards the end the
     /// press is on (as the load screen's list pages); on the slider, it is caught —
-    /// when the list has somewhere to scroll. Answers whether the press was the bar's.
+    /// when the list has somewhere to scroll. Returns whether the press was the bar's.
     /// </summary>
     public bool Press(NuiElement control, float y)
     {

@@ -8,7 +8,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Rpg;
 
 /// <summary>
-/// **Every blow's numbers in the message box**, while the console's <c>combatmessages</c> is on
+/// Every blow's numbers in the message box, while the console's <c>combatmessages</c> is on
 /// (called by the melee hit and the shot's, straight after the
 /// damage). Nothing for a blow that rolled nothing. A shot or an explosion is put down to whoever
 /// made it, and nothing is said when they are gone.
@@ -47,11 +47,11 @@ public static class CombatMessages
     }
 
     /// <summary>
-    /// The colour the line is posted in: **cyan**. 1.1 uses <c>0x0000FFFF</c> — blue
-    /// and green full, red and alpha nothing — and the box's text blit builds its 16-bit colour from
+    /// The color the line is posted in: <b>cyan</b>. 1.1 uses <c>0x0000FFFF</c> — blue
+    /// and green full, red and alpha nothing — and the box's text blit builds its 16-bit color from
     /// the red, green and blue bytes with the alpha bit forced on, so it draws opaque cyan.
-    /// Earlier, Vitomir posted it in the box's own grey. Ours: written opaque, since Vitomir's box
-    /// honours the alpha byte.
+    /// Earlier, Vitomir posted it in the box's own gray. Vitomir's own: written opaque, since Vitomir's box
+    /// honors the alpha byte.
     /// </summary>
     public const uint Colour = 0xFF00FFFFu;
 

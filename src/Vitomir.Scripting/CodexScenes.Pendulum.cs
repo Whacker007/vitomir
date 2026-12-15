@@ -11,9 +11,9 @@ public sealed partial class CodexScenes
     public const string PendulumClass = "STE1_Pendulum";
 
     /// <summary>
-    /// **The repair `pendulumhome`** (<see cref="Repairs.PendulumHome"/>, ours; in play the
+    /// The repair `pendulumhome` (<see cref="Repairs.PendulumHome"/>, Vitomir's own; in play the
     /// weight stopped across the walkway after its switch was pulled). The script swings the weight with
-    /// `RotatePivot`, a turn **from wherever the thing is** (the thing's transform is copied as the
+    /// `RotatePivot`, a turn <b>from wherever the thing is</b> (the thing's transform is copied as the
     /// swing's start), there and back for ever, and its switch lets it finish the swing home and stop — at
     /// the place the scene put it, up out of the way. But it saves one field, `bTrapActive`: which way the
     /// swing is going and where it is are forgotten, and a load's `beginscene` starts a fresh outward swing

@@ -1,0 +1,4 @@
+; The exquisite broadsword: the items' broadsword at its exquisite level.
+MODEL = vbsword_exquisite.glb
+WEAPON_MODEL = vbsword_exquisite
+ICON = vbswordExqIcon

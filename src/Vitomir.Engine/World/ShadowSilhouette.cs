@@ -14,14 +14,22 @@ public interface IShadowModel
     /// Clears <paramref name="into"/> (<see cref="Shadows.BitmapSize"/> square) and draws the model
     /// into it as seen along the beam: <paramref name="light"/> is the light's frame (X across the
     /// beam, Y along it, Z the beam's "up", placed at the light); the picture spans
-    /// <paramref name="width"/> across X centred on the beam and <paramref name="tall"/> up Z from
+    /// <paramref name="width"/> across X centered on the beam and <paramref name="tall"/> up Z from
     /// <paramref name="radius"/> below it.
     /// </summary>
     void Draw(byte[] into, Matrix4x4 light, float width, float tall, float radius);
+
+    /// <summary>
+    /// The same picture for the renderer to draw from the model's own triangles (Vitomir's own, 2.0; <c>ClassicSilhouette.ToCell</c>):
+    /// where a vertex of the world's buffer goes, as a row times the matrix, in the picture's own clip space (its X across, its Y
+    /// up, a texel row read at its center as <see cref="MeshSilhouette.Fill"/> reads it); null when the model cannot be drawn so,
+    /// and its picture is worked out on the CPU (<see cref="Draw"/>).
+    /// </summary>
+    Matrix4x4? ToCell(Matrix4x4 light, float width, float tall, float radius) => null;
 }
 
 /// <summary>
-/// **The full shadow's picture (mode 3).** The picture is cleared, and the caster's model
+/// The full shadow's picture (mode 3). The picture is cleared, and the caster's model
 /// posed into the light's frame (the frame's inverse times the thing's transform), moved
 /// half the width across and a radius up and scaled to the picture — 128 over the width
 /// across, 128 over one and a half heights up (the scale on every bone) — then every triangle of it
@@ -31,7 +39,7 @@ public interface IShadowModel
 /// named shape is hidden (bit 0 of its group word,
 /// <see cref="NamedShapes"/>) is left out. The picture's rows run down: the filler writes row
 /// <c>127 − z</c>, so row 0 is the top of the shadow, texture v 0.
-/// <para>**Ours:** 1.1 draws the silhouette from the model's shadow LOD (a copy of the
+/// <para>Vitomir's own: 1.1 draws the silhouette from the model's shadow LOD (a copy of the
 /// model reduced to <see cref="ShadowSettings.Detail"/>); Vitomir has no model LOD and
 /// draws it from the whole model, as posed for this frame. The filler's exact pixel rule (16.16 fixed
 /// point) is not read line by line; this one fills a row from the rounded left edge to the
@@ -113,6 +121,23 @@ public sealed class MeshSilhouette
         AnimatedThing? moving;
 
         public Model With(AnimatedThing? animated) { moving = animated; return this; }
+
+        /// <summary>
+        /// <see cref="IShadowModel.ToCell"/>: <see cref="Draw"/>'s steps as one matrix — the thing placed, the light's frame, the
+        /// picture's scale and offset (<c>(x + width/2)·128/width</c> across, <c>(z + radius)·128/tall</c> up) — then the picture's
+        /// pixels to its clip space, a column read at its center and a row at its own number (the filler's <c>z</c>).
+        /// </summary>
+        public Matrix4x4? ToCell(Matrix4x4 light, float width, float tall, float radius)
+        {
+            if (!(width > 0f) || !(tall > 0f)) return null;
+            float sx = Shadows.BitmapSize / width, sz = Shadows.BitmapSize / tall, half = width * 0.5f, k = 2f / Shadows.BitmapSize;
+            var toPicture = new Matrix4x4(
+                sx * k, 0f, 0f, 0f,
+                0f, 0f, 0f, 0f,
+                0f, sz * k, 0f, 0f,
+                half * sx * k - 1f, radius * sz * k - (Shadows.BitmapSize - 1f) / Shadows.BitmapSize, 0.5f, 1f);
+            return Placed(thing) * Explosions.Decals.Rigid(light) * toPicture;
+        }
 
         public void Draw(byte[] into, Matrix4x4 light, float width, float tall, float radius)
         {

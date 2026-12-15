@@ -2,17 +2,18 @@
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 using System.Numerics;
 using Vitomir.Engine.World;
-using Vitomir.Render.Modern;
+using Vitomir.Platform.Render.Modern;
+using FreeCamera = Vitomir.Platform.Render.Modern.FreeCamera;
 
 namespace Vitomir.Render.Tests;
 
 /// <summary>
-/// The quality work on the GPU (ours): the clouds drawn at half resolution with dithered steps
+/// The quality work on the GPU (Vitomir's own): the clouds drawn at half resolution with dithered steps
 /// (<see cref="ModernCloudSettings.HalfResolution"/>, ModernCloudPass.hlsl) give the sky the same light as
 /// the per-pixel march and change less from one row of pixels to the next (the march's bands, the
 /// "streaks", gone); one renderer drawing at one size and then another — a window resized — re-creates its
 /// half-resolution and temporal targets and draws what a fresh renderer draws at the new size; and every
-/// preset draws. They run on any device SDL can reach, the cloud's software Vulkan included.
+/// preset draws. They run on any device SDL can reach, a software Vulkan device included.
 /// </summary>
 [Collection("headless")]
 public class ModernQualityFrameTests(Headless h)
@@ -58,7 +59,7 @@ public class ModernQualityFrameTests(Headless h)
 
     static float Luma(byte[] p, int i) => p[i] * 0.2126f + p[i + 1] * 0.7152f + p[i + 2] * 0.0722f;
 
-    /// <summary>The upper half of the picture (sky): its mean colour, and the mean change in brightness from a row to the next.</summary>
+    /// <summary>The upper half of the picture (sky): its mean color, and the mean change in brightness from a row to the next.</summary>
     static (Vector3 Mean, float RowToRow) Sky(byte[] p, int w, int hgt)
     {
         var sum = Vector3.Zero; float rows = 0; int n = 0, m = 0;

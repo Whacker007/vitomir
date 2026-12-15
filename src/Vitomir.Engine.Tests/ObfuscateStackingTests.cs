@@ -8,7 +8,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Obfuscate stacking, as in 1.1** (Monastery 1).
+/// Obfuscate stacking, as in 1.1 (Monastery 1).
 /// Cloak the Gathering cast and then Cloak of Shadows, both at the top level:
 /// the stored stealth goes 0 → 5 → 10, back to 5 when the Gathering runs out a minute
 /// after its cast and to 0 when the Cloak runs out ninety seconds after its own. Both rows of

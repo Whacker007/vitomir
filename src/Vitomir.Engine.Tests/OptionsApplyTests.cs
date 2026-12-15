@@ -7,7 +7,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Every setting in force on OK, and kept**.
+/// Every setting in force on OK, and kept.
 /// The Sound screen's Escape writes the volumes as its Exit does, so
 /// the next run does not read the old ones back; what the screens and pages choose is kept for the session
 /// (<see cref="MenuChoices"/>) and laid over each new run's settings, the command line's included; and a

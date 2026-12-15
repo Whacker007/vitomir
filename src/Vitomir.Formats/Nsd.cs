@@ -117,7 +117,7 @@ public sealed record NsdInterestSpot(uint Sector, uint Runtime, float[] Rotation
 
 /// <summary>
 /// NSD scene, version 8: placed things, keyframes, script parameters, brush models, region
-/// sectors, vertex colours, sounds, starts, interest spots, conversation starts and the scene's
+/// sectors, vertex colors, sounds, starts, interest spots, conversation starts and the scene's
 /// audio/fog/sky settings. Layout = the engine's scene loader.
 /// </summary>
 public sealed class NsdScene

@@ -6,7 +6,7 @@ using Vitomir.Platform.Setup;
 namespace Vitomir.Platform.Host.Tests;
 
 /// <summary>
-/// **The game started on its own, and the user folder from the command line**: a start with no command line before Vitomir is set up
+/// The game started on its own, and the user folder from the command line: a start with no command line before Vitomir is set up
 /// shows the box (behind <see cref="IStartDialog"/>, so its words are seen here) naming what is not ready, Open the launcher starting it,
 /// exit code 3, nothing written in a user folder not chosen; ready, it goes on with no box; the launcher found at the top of the Vitomir
 /// folder or beside the program; a run with a command line refused, with no box, when its user folder cannot be used; and
@@ -53,9 +53,9 @@ public sealed class UserFolderStartTests : IDisposable
         Assert.Equal(SetupCommand.Exit.NotTheData, code);
         var shown = Assert.Single(dialog.Shown);
         Assert.StartsWith("Vitomir|True|Vitomir isn't set up yet: open the launcher to set it up.", shown, StringComparison.Ordinal);
-        Assert.Contains("Your user folder: Not chosen yet.", shown, StringComparison.Ordinal);
+        Assert.Contains("Your User Folder: Not chosen yet.", shown, StringComparison.Ordinal);
         Assert.Equal([launcher], opened);
-        Assert.Contains(said, l => l.StartsWith("start: Your user folder: NOT READY", StringComparison.Ordinal));
+        Assert.Contains(said, l => l.StartsWith("start: Your User Folder: NOT READY", StringComparison.Ordinal));
         Assert.Contains(said, l => l == $"start: the launcher started ({launcher})");
         Assert.False(Directory.Exists(place.Usual));                                        // nothing written in a folder not chosen
 
@@ -72,8 +72,8 @@ public sealed class UserFolderStartTests : IDisposable
         var set = Readiness.ForGame(UserFolderChoice.Resolve(place with { Variable = Path.Combine(root, "user") }), Places(), null, Modules.ModuleLoader.ProgramModules, Modules.ModuleLoader.ProgramGames);
         var named = new FakeDialog(open: false);
         BareStart.Run(set, named, launcher, _ => null, _ => { });
-        Assert.Contains("The original game's files: Not imported yet.", named.Shown[0], StringComparison.Ordinal);
-        Assert.DoesNotContain("Your user folder", named.Shown[0], StringComparison.Ordinal);
+        Assert.Contains("Original Game Files: Not imported yet.", named.Shown[0], StringComparison.Ordinal);
+        Assert.DoesNotContain("Your User Folder", named.Shown[0], StringComparison.Ordinal);
 
         // Ready: no box, the game goes on.
         var ready = new ReadinessReport([Readiness.Modules(null), Readiness.FFmpeg(null)]);
@@ -109,16 +109,16 @@ public sealed class UserFolderStartTests : IDisposable
         var refused = Readiness.ForGame(UserFolderChoice.Resolve(place), Places(writeRefused: Path.Combine(root, "Vitomir")), null, Modules.ModuleLoader.ProgramModules, Modules.ModuleLoader.ProgramGames);
         var box = new FakeDialog(open: false);
         BareStart.Run(refused, box, null, _ => null, _ => { });
-        Assert.Contains($"Your user folder: {portable} cannot be created: the Vitomir folder", box.Shown[0], StringComparison.Ordinal);
+        Assert.Contains($"Your User Folder: {portable} cannot be created: the Vitomir folder", box.Shown[0], StringComparison.Ordinal);
         Assert.False(Directory.Exists(portable));
 
         var report = Readiness.ForGame(UserFolderChoice.Resolve(place), Places(), null, Modules.ModuleLoader.ProgramModules, Modules.ModuleLoader.ProgramGames);
         Assert.True(Directory.Exists(portable));
         var shown = new FakeDialog(open: false);
         Assert.Equal(3, BareStart.Run(report, shown, null, _ => null, _ => { }));
-        Assert.DoesNotContain("Your user folder", shown.Shown[0], StringComparison.Ordinal);
+        Assert.DoesNotContain("Your User Folder", shown.Shown[0], StringComparison.Ordinal);
         Assert.DoesNotContain("moved", shown.Shown[0], StringComparison.Ordinal);
-        Assert.Contains("The original game's files: Not imported yet.", shown.Shown[0], StringComparison.Ordinal);
+        Assert.Contains("Original Game Files: Not imported yet.", shown.Shown[0], StringComparison.Ordinal);
         Assert.Null(BareStart.CommandLineRefusal(UserFolderChoice.Resolve(place), Places()));
 
         // An absolute folder that is missing: moved, or its drive unplugged; not made.
@@ -175,8 +175,8 @@ public sealed class UserFolderStartTests : IDisposable
         if (!p.WaitForExit(120_000)) { p.Kill(entireProcessTree: true); Assert.Fail("the program did not end"); }
         Assert.Equal(3, p.ExitCode);
         Assert.Contains(BareStart.Lead, output, StringComparison.Ordinal);                  // a console's: the box's words printed
-        Assert.Contains("The original game's files: Not imported yet.", output, StringComparison.Ordinal);
-        Assert.Contains("start: The original game's files: NOT READY", File.ReadAllText(Directory.GetFiles(Path.Combine(user, "Logs"), "platform-*.log").Single()), StringComparison.Ordinal);
+        Assert.Contains("Original Game Files: Not imported yet.", output, StringComparison.Ordinal);
+        Assert.Contains("start: Original Game Files: NOT READY", File.ReadAllText(Directory.GetFiles(Path.Combine(user, "Logs"), "platform-*.log").Single()), StringComparison.Ordinal);
         Assert.Equal("", (await err).Trim());
     }
 

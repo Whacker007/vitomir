@@ -1,21 +1,21 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// A camera path's recooked text (ours): its keys alone, the curves between them built again as the path editor built them.
+// A camera path's recooked text (Vitomir's own): its keys alone, the curves between them built again as the path editor built them.
 using System.Globalization;
 using System.Numerics;
 
 namespace Vitomir.Formats;
 
 /// <summary>
-/// **A camera path as text** (ours): <c>paths/X.ncp</c> recooked is <c>paths/X.txt</c>, a <c>[key n]</c> section a keyframe with its
+/// A camera path as text (Vitomir's own): <c>paths/X.ncp</c> recooked is <c>paths/X.txt</c>, a <c>[key n]</c> section a keyframe with its
 /// <c>position</c> and its <c>angles</c> (pitch, roll, yaw in degrees). The original file also holds each key's distance along the path
 /// and the cubic to the next key, which the path editor worked out and the engine plays as stored; here they are worked out again from
 /// the keys (<see cref="Build"/>), by the editor's own rule, so a key can be moved, added or taken out and the path stays smooth:
 /// <list type="bullet">
-/// <item>**Where the camera is**: a cubic between two keys (Hermite), at rest at the first and the last key; at a key between, it
+/// <item><b>Where the camera is</b>: a cubic between two keys (Hermite), at rest at the first and the last key; at a key between, it
 /// passes along the sum of the unit directions from the key before and to the key after, as fast as half of each segment's
 /// length (each side its own).</item>
-/// <item>**Where it looks**: a cubic (Catmull-Rom) on each angle, turning the short way round; at rest at the first and last key.</item>
+/// <item><b>Where it looks</b>: a cubic (Catmull-Rom) on each angle, turning the short way round; at rest at the first and last key.</item>
 /// </list>
 /// Checked against the 174 shipped paths: every segment the camera can play comes out the file's to within float rounding. (A segment
 /// between two keys at one spot is never played — the player passes over it — and is not checked.)

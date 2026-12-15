@@ -14,31 +14,31 @@ namespace Vitomir.Engine.Explosions;
 /// The damage an explosion deals, once per APPLYDAMAGE and once per pulse. Everything here is
 /// The original's, in its order:
 /// <list type="number">
-/// <item>**Who is in reach**: the things the sphere query finds within the damage
+/// <item><b>Who is in reach</b>: the things the sphere query finds within the damage
 /// radius of the explosion's position, flooding out of its sector — a sphere against a sphere, a
 /// cylinder by its horizontal distance once the heights overlap, a box by its sides — each with
 /// the distance the query measured.</item>
-/// <item>**Who is spared**: the explosion itself; anything already being destroyed (flag
+/// <item><b>Who is spared</b>: the explosion itself; anything already being destroyed (flag
 /// 0x1000000`); with `NO DAMAGE TO SELF`, whoever has the owner's GUID; then by type — an item,
-/// region, weapon, armour or another explosion is never hurt, and the `NO DAMAGE TO …` flags spare
+/// region, weapon, armor or another explosion is never hurt, and the `NO DAMAGE TO …` flags spare
 /// actors, players, props, projectiles and containers; with `NO DAMAGE TO TEAM`, a character the
 /// owner counts as friendly, when the owner is a character.</item>
-/// <item>**Whether it can see them**: the engine's sweep from the explosion toward the
+/// <item><b>Whether it can see them</b>: the engine's sweep from the explosion toward the
 /// target's position, as long as the measured distance, meets nothing — or meets the target first
 /// — before it meets a wall or a thing flagged `CAMERA BLOCK` (0x4000). Other things are passed
 /// through, and its type mask leaves out everything but props, so a character is never met at all.
-/// Failing that the engine tries **a second ray, straight up from the explosion by the
-/// explosion's own height** (its `HEIGHT` if it is a cylinder, else its `RADIUS`) — it reads its
+/// Failing that the engine tries <b>a second ray, straight up from the explosion by the
+/// explosion's own height</b> (its `HEIGHT` if it is a cylinder, else its `RADIUS`) — it reads its
 /// own fields where it meant the target's. No shipped explosion has either, so that ray has no
 /// length and meets nothing (unless the explosion is inside a camera-blocking prop's sphere or box),
-/// and passes: **in 1.1 a wall does not stop an explosion's damage**. **Repaired**
+/// and passes: <b>in 1.1 a wall does not stop an explosion's damage</b>. <b>Repaired</b>
 /// (<see cref="World.Repairs.BlastSight"/>): Vitomir's second ray goes to the top of
 /// the target, as meant, so a wall stops the blow.</item>
-/// <item>**How hard**: <c>min + (max − min) × (radius − distance) / radius</c> — the full max at the
-/// centre, the min at the edge, and less than the min for a body whose edge is in reach but whose
+/// <item><b>How hard</b>: <c>min + (max − min) × (radius − distance) / radius</c> — the full max at the
+/// center, the min at the edge, and less than the min for a body whose edge is in reach but whose
 /// middle is not (a cylinder's distance is to its axis).</item>
-/// <item>**What it does**: a character or party member takes it as an explosion blow
-/// (<see cref="HitKind.Explosion"/>) from **the owner**, looked up by GUID —
+/// <item><b>What it does</b>: a character or party member takes it as an explosion blow
+/// (<see cref="HitKind.Explosion"/>) from <b>the owner</b>, looked up by GUID —
 /// the kill is the owner's; a container takes it on its health from nobody; a projectile
 /// with `PROJ_EXPLODE_ONDAMAGE` detonates, handing its own owner on; a prop's scripts
 /// are sent `damaged` (<see cref="Rpg.Ground.Scripts.Damaged"/>).</item>
@@ -70,7 +70,7 @@ public static class ExplosionDamage
 
     /// <summary>
     /// Deals the blow. <paramref name="rng"/> is the soak's (the damage rolls it); <paramref name="now"/>
-    /// the clock. Answers what it hit.
+    /// the clock. Returns what it hit.
     /// </summary>
     public static IReadOnlyList<Hit> Deal(Explosion e, Ai.Rng rng, int now)
     {
@@ -154,7 +154,7 @@ public static class ExplosionDamage
 
     /// <summary>
     /// The line test twice, as the blow calls it: toward the target's point, and failing that toward
-    /// **the top of the target** — its point raised by its `HEIGHT` if it is a cylinder, else its
+    /// <b>the top of the target</b> — its point raised by its `HEIGHT` if it is a cylinder, else its
     /// `RADIUS` — so that somebody whose feet a low thing hides is still caught by the head.
     /// That second ray is the repair <see cref="Repairs.BlastSight"/>: the engine wrote it with the
     /// explosion's own point and height where it meant the target's (<see cref="SeesAsWritten"/>),
@@ -196,15 +196,15 @@ public static class ExplosionDamage
     public const uint SightMask = 0xfffffffb;
 
     /// <summary>
-    /// **the engine's sweep** (<see cref="WorldSweep.Line"/>) from the
+    /// the engine's sweep (<see cref="WorldSweep.Line"/>) from the
     /// explosion's position in the explosion's own sector, things and surfaces
     /// (flags 3), <see cref="SightMask"/>, nothing left out — then the results nearest first:
     /// none left, or the target itself, and it is clear; a surface, or a thing flagged
-    /// `CAMERA BLOCK`, and it is not; any other thing is passed. Because of the mask **only a prop
-    /// is ever met**, so a character target never is, and the line to one is clear unless a wall or
+    /// `CAMERA BLOCK`, and it is not; any other thing is passed. Because of the mask <b>only a prop
+    /// is ever met</b>, so a character target never is, and the line to one is clear unless a wall or
     /// a camera-blocking prop comes first within the length. A line of no length is still cast, as
     /// the engine casts it: it meets only what the explosion's point is already inside.
-    /// **Ours:** an explosion whose sector was never recorded is looked for from its position
+    /// <b>Vitomir's own:</b> an explosion whose sector was never recorded is looked for from its position
     /// (<see cref="SectorSearch"/>).
     /// </summary>
     public static bool Clear(Location place, WorldThing blast, Vector3 direction, float length, WorldThing target)
@@ -224,7 +224,7 @@ public static class ExplosionDamage
     /// <summary>
     /// The sphere query (over the sector flood): what is within <paramref name="radius"/>
     /// of <paramref name="centre"/>, in the order the flood finds them, each with the distance by its
-    /// shape — a sphere its centre's, a cylinder its axis's across the ground once the heights
+    /// shape — a sphere its center's, a cylinder its axis's across the ground once the heights
     /// overlap, a box 0 when the sphere touches it. A thing with no shape, or `DISABLE COLLIDE`, is
     /// not found. Past 256, one only gets in by displacing a farther one. The same arithmetic as
     /// `CodexCollision.ThingsInSphere` (`CodexScenes.Powers.cs`), which asks the same query.

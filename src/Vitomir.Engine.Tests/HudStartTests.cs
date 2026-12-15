@@ -5,7 +5,7 @@ using Vitomir.Engine.Ui;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// When a run starts with the status bar up (ours, `HudStart`): a play-test found
+/// When a run starts with the status bar up (Vitomir's own, `HudStart`): a play-test found
 /// `--load` and `--level` runs coming up without it. Every windowed run with a player starts with
 /// it now, `--no-hud` starts one without it, and a headless still keeps it off unless asked — the
 /// stills compared across batches were taken without it.

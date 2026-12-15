@@ -6,7 +6,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The frame's order** (gap 1 of a comparison with 1.1). 1.1's
+/// The frame's order (gap 1 of a comparison with 1.1). 1.1's
 /// world tick ticks every thing of the place and only then the
 /// camera, the ramps, the script timers, the conversation and the messages;
 /// the draw's clocks (the light styles, the materials) come after, and the frame's requests last.

@@ -7,12 +7,12 @@ using Vitomir.Engine.Rpg;
 namespace Vitomir.Engine.World;
 
 /// <summary>
-/// **The selected member leaves the party** (the script native `RemoveFromParty` passing
+/// The selected member leaves the party (the script native `RemoveFromParty` passing
 /// 0 as its third argument). Nobody is selected, and the next member still standing is
 /// looked for — which, finding nobody, has already asked for the party's
-/// end (<see cref="Location.SteerNext"/>). **And then, still nobody selected, the
-/// first member left in the party is revived** at a tenth of its health and blood, with the awakening
-/// noise (revived with 0.1, 0.1, 0, 1), **and taken over** — so a script that
+/// end (<see cref="Location.SteerNext"/>). <b>And then, still nobody selected, the
+/// first member left in the party is revived</b> at a tenth of its health and blood, with the awakening
+/// noise (revived with 0.1, 0.1, 0, 1), <b>and taken over</b> — so a script that
 /// takes the one member standing out of a party whose others are all down gets up a fallen one to
 /// carry on with. Vitomir ended the party and left the rest dead.
 /// </summary>

@@ -9,7 +9,7 @@ namespace Vitomir.Engine.Tests;
 /// <summary>
 /// The ground you can stand on, and someone standing on it. These run against the shipped levels
 /// because the whole model — which surfaces are walkable, how they join up, how high the floor is —
-/// is the level compiler's work, not ours.
+/// is the level compiler's work, not Vitomir's own.
 /// </summary>
 public class WalkTests
 {
@@ -44,7 +44,7 @@ public class WalkTests
     public void Every_player_start_in_the_game_has_ground_under_it()
     {
         // 1,132 starts across the 112 levels. One of them — a single start in P2_OLDT — has
-        // nothing walkable beneath it, which is the level builder's, not ours.
+        // nothing walkable beneath it, which is the level builder's, not Vitomir's own.
         using var files = Install.Open();
         var levels = files.List("levels/")
                           .Where(n => n.EndsWith(".nil", StringComparison.OrdinalIgnoreCase))
@@ -95,7 +95,7 @@ public class WalkTests
         var from = Middle(node);
         int neighbour = node.Neighbours.First(walk.IsGround);
         var to = Middle(walk.Nodes[neighbour]);
-        // A long step straight at the middle of the neighbour crosses onto it.
+        // A long step straight at the middle of the neighbor crosses onto it.
         var step = walk.Move(node.Index, from, new Vector3(to.X, to.Y, from.Z));
         Assert.True(step.Node == neighbour || step.Node == node.Index,
                     "a step towards a neighbour landed somewhere else entirely");
@@ -124,7 +124,7 @@ public class WalkTests
         Assert.Equal("Christof", player.Thing.Template);
         Assert.True(player.Node >= 0, "the player is not on any walkable ground");
         Assert.Equal(ThingType.Player, player.Thing.Type);
-        // The chronicle's own numbers, not ours.
+        // The chronicle's own numbers, not Vitomir's own.
         Assert.Equal(115f, player.WalkSpeed);
         Assert.Equal(250f, player.RunSpeed);
         Assert.Equal(32f, player.Thing.Radius);

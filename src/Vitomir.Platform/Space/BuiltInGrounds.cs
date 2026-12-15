@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Ours: grounds built in code, not cooked levels.
+// Vitomir's own: grounds built in code, not cooked levels.
 using System.Numerics;
 using DotRecast.Core.Numerics;
 using DotRecast.Detour;
@@ -9,27 +9,28 @@ using Vitomir.Platform.Navigation;
 namespace Vitomir.Platform.Space;
 
 /// <summary>
-/// Grounds built in code: a level name <c>builtin:&lt;name&gt;</c> in place of a package folder opens one of these
-/// (<see cref="Open"/>) — collision, navigation, a start and the masquerade's word for the whole — and nothing to draw (no package: the renderer
-/// draws cooked levels only: no picture is made on one). <b>The range</b> (<c>builtin:range</c>; a scenario's
-/// <c>"ground": "range"</c>): a flat, level, open lane with no walls, x 0 to 170 m and y −6 to 24 m (its middle line y = 9, the free
-/// yard's clear line carried on), the floor at z 0, a free place to the masquerade, one start at (40, 3) (the free yard's middle,
-/// so actors with no place stand where they do on the free yard), navigation one walkable polygon over the whole, so routes and
-/// the reactions find their way; a body that walks off its edge falls (the fall's recovery puts it back).
+/// Grounds built in code. A level name <c>builtin:&lt;name&gt;</c> in place of a package folder opens one of these (<see cref="Open"/>):
+/// collision, navigation, a start, and the Masquerade's word for the whole, with nothing to draw (there is no package, and the renderer
+/// draws cooked levels only, so no picture is made on one). <b>The range</b> (<c>builtin:range</c>; a scenario's <c>"ground": "range"</c>)
+/// is a flat, level, open lane with no walls, x 0 to 170 m and y −6 to 24 m (its middle line at y = 9, continuing the free yard's clear
+/// line), with the floor at z 0, a free place to the Masquerade, one start at (40, 3) (the free yard's middle, so that actors with no place
+/// stand where they do on the free yard), and navigation as one walkable polygon over the whole, so that routes and the reactions find
+/// their way. A body that walks off its edge falls (the fall's recovery puts it back).
 /// </summary>
 public static class BuiltInGrounds
 {
-    public const string Prefix = "builtin:";
-    /// <summary>The range's level name.</summary>
-    public const string Range = "builtin:range";
+    /// <summary>What every such name begins with (<see cref="BuiltInGround.Prefix"/>, the API's).</summary>
+    public const string Prefix = BuiltInGround.Prefix;
+    /// <summary>The range's level name (<see cref="BuiltInGround.Range"/>).</summary>
+    public const string Range = BuiltInGround.Range;
 
-    /// <summary>The range's floor, metres in the level's frame (+Z up): x 0 to 170, y −6 to 24, z 0.</summary>
-    public static readonly (float X0, float X1, float Y0, float Y1, float Z) RangeArea = (0f, 170f, -6f, 24f, 0f);
+    /// <summary>The range's floor (<see cref="BuiltInGround.RangeArea"/>).</summary>
+    public static (float X0, float X1, float Y0, float Y1, float Z) RangeArea => BuiltInGround.RangeArea;
 
-    /// <summary>Whether <paramref name="level"/> names a ground built in code (<c>builtin:…</c>).</summary>
-    public static bool Is(string? level) => level is not null && level.StartsWith(Prefix, StringComparison.Ordinal);
+    /// <summary>Returns whether <paramref name="level"/> names a ground built in code (<see cref="BuiltInGround.Is"/>).</summary>
+    public static bool Is(string? level) => BuiltInGround.Is(level);
 
-    /// <summary>The ground <paramref name="level"/> names; <see cref="IOException"/> for a <c>builtin:</c> name this build does not have.</summary>
+    /// <summary>Opens the ground that <paramref name="level"/> names; throws <see cref="IOException"/> for a <c>builtin:</c> name this build doesn't have.</summary>
     public static LevelSpace Open(string level) => level switch
     {
         Range => MakeRange(),
@@ -63,7 +64,7 @@ public static class BuiltInGrounds
         };
     }
 
-    /// <summary>One walkable polygon over the rectangle (Detour's frame: x, up, −y), as one tile.</summary>
+    /// <summary>Returns one walkable polygon over the rectangle (in Detour's frame: x, up, −y), as one tile.</summary>
     static LevelNavigation Navigation(float x0, float x1, float y0, float y1, float z)
     {
         const float Cs = 0.5f, Ch = 0.25f;
@@ -71,7 +72,7 @@ public static class BuiltInGrounds
         var bmin = new RcVec3f(x0, z - 1f, -y1);
         var bmax = new RcVec3f(x1, z + 3f, -y0);
         int Q(float metres, float origin, float cell) => (int)MathF.Round((metres - origin) / cell);
-        // The four corners in Detour's frame (x, up, z = −y), quantised from bmin.
+        // The four corners in Detour's frame (x, up, z = −y), quantized from bmin.
         (float X, float Y)[] corners = [(x0, y0), (x0, y1), (x1, y1), (x1, y0)];
         var verts = new int[corners.Length * 3];
         for (int i = 0; i < corners.Length; i++)

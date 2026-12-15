@@ -6,7 +6,7 @@
 namespace Vitomir.Engine.World;
 
 /// <summary>
-/// **The walker's stop**. For a character or a player-type thing (type 0 or 7) that is
+/// The walker's stop. For a character or a player-type thing (type 0 or 7) that is
 /// walking (the walker's "moving" bit, physics bit 1): its `stopmove` noise
 /// and the `scuff_&lt;floor&gt;` of a foot planted (sound 3, then <c>0x2e</c> plus the
 /// floor's material), the walker's state bits cleared (<c>&amp; 0xffffdfd0</c> — the moving bit
@@ -22,14 +22,14 @@ namespace Vitomir.Engine.World;
 /// as no longer walking, which keeps the edge from saying them twice; the ring is left to its watch
 /// (the ring belongs to the simulation, which a thing cannot reach), which sees the stop on the next
 /// frame — unless the member steered next is walking by then, when the ring stays until that one
-/// stops (ours, a frame's difference in all but that case). The network half (the host telling its clients
-/// where the walker stopped) is not sent — ours; the snapshot carries the position.
+/// stops (Vitomir's own, a frame's difference in all but that case). The network half (the host telling its clients
+/// where the walker stopped) is not sent — Vitomir's own; the snapshot carries the position.
 /// </summary>
 public static class WalkerStop
 {
     /// <summary>
     /// The kill's call: a thing the walker drives (movetype 1) is stopped through the
-    /// walker. Answers whether it was walking.
+    /// walker. Returns whether it was walking.
     /// </summary>
     public static bool OnDeath(WorldThing thing)
     {

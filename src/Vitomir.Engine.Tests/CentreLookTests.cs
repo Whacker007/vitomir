@@ -10,8 +10,8 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The swivel lock's centred look** (ours). With the lock on (Ctrl and the middle
-/// button) the mouse turns the camera and the game's pointer sits at the middle of **the world's view** —
+/// The swivel lock's centered look (Vitomir's own). With the lock on (Ctrl and the middle
+/// button) the mouse turns the camera and the game's pointer sits at the middle of <b>the world's view</b> —
 /// the columns a pane leaves it and the rows above the status bar, not the whole window — with
 /// the ankh's red tip, its hotspot, exactly there; a click is a click at the middle, so it acts on what is
 /// under it; and anything that wants the pointer, opening, ends the lock and leaves the pointer free where

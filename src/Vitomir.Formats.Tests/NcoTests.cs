@@ -83,7 +83,7 @@ public class NcoTests
     }
 
     /// <summary>
-    /// **`DELAY:` is seconds on the page and milliseconds in the engine** (read as a float, then
+    /// `DELAY:` is seconds on the page and milliseconds in the engine (read as a float, then
     /// times 1000.0, made positive, then truncated). The truncation is after the multiply, so a
     /// fraction survives it — a `0.5` is 500&#160;ms, not nothing.
     ///
@@ -105,7 +105,7 @@ public class NcoTests
     }
 
     /// <summary>
-    /// Three keywords want an **exact** token count and the engine drops the line otherwise; the
+    /// Three keywords want an <b>exact</b> token count and the engine drops the line otherwise; the
     /// three that take a line id want more than two and read an optional fourth and fifth.
     /// </summary>
     [Theory]
@@ -156,7 +156,7 @@ public class NcoTests
     // ---- and the whole shipped corpus ---------------------------------------------------------
 
     /// <summary>
-    /// **All 310 of them, and the vocabulary is complete**: nothing is dropped, every file holds
+    /// All 310 of them, and the vocabulary is complete: nothing is dropped, every file holds
     /// exactly one conversation named after itself, and every conversation has an `ev_0` to start
     /// at. That last is not a format rule — nothing in the parser requires it — it is what the data
     /// does, and it is what makes "begin a conversation" well defined.
@@ -188,7 +188,7 @@ public class NcoTests
     }
 
     /// <summary>
-    /// Every `ANSWERGOTO:` and `JUMP:` names an event **in its own conversation**. A conversation is
+    /// Every `ANSWERGOTO:` and `JUMP:` names an event <b>in its own conversation</b>. A conversation is
     /// a closed graph; nothing reaches into another file.
     /// </summary>
     [Fact]

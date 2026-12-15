@@ -18,7 +18,7 @@ public sealed partial class CodexScenes
     /// frame is counted (the proximity test staggers by it); the things destroyed since the last
     /// walk are deleted (1.1 deletes each at its own place in the next walk, and
     /// Vitomir's destroy has already taken it out of the list, so it is done as the walk begins —
-    /// ours); and the walks of no length arrive (<c>Repairs.ClosedRound</c>, ours).
+    /// Vitomir's own); and the walks of no length arrive (<c>Repairs.ClosedRound</c>, Vitomir's own).
     /// </summary>
     public void BeginThings(float seconds)
     {
@@ -38,27 +38,28 @@ public sealed partial class CodexScenes
     /// </summary>
     public void MoveThing(WorldThing thing, float seconds)
     {
-        if (!stepping || location is null || thing.Motion is null) return;
+        if (!stepping || location is null || !thing.Moving) return;
         TrackMoves.Step(location, thing, seconds, frame => Arrived(thing, frame));
     }
 
     /// <summary>
-    /// **`THING_FLAG_PROXIMITYTRIGGER`** (0x400) — "Thing triggers a codex message when some thing
+    /// `THING_FLAG_PROXIMITYTRIGGER` (0x400) — "Thing triggers a codex message when some thing
     /// comes close to it". Each thing's tick runs the proximity test for a thing in a world
     /// with the flag: on the frames where its GUID plus the frame count is a multiple of 16
     /// (<c>&amp; 0xf</c>), it asks who is touching it (<see cref="Proximity.Touching"/>: the
     /// characters within its `PROXRADIUS`, not itself, nearest first) and sends each one
     /// `touched(thingGuid, otherGuid, captureId)`. It stops as soon as a script has
-    /// taken the flag off. The frame count is Vitomir's simulation steps (ours).
+    /// taken the flag off. The frame count is Vitomir's simulation steps (Vitomir's own).
     /// </summary>
     public void TouchThing(WorldThing thing)
     {
         if (!stepping || location is null) return;
         if ((thing.Flags & WorldThing.Flag.ProximityTrigger) == 0 || !thing.InWorld || thing.Removed) return;
         if (((thing.Guid + frames) & (Vitomir.Engine.Rules.GameRules.Current.Time.TriggerEveryFrames - 1)) != 0) return;
+        var world = location.Guids.Platform;
         foreach (var toucher in Proximity.Touching(location, thing))
         {
-            Tell3("touched", thing, toucher);
+            world.Raise(ClassicTriggers.Touched, location, this, thing, toucher);
             if ((thing.Flags & WorldThing.Flag.ProximityTrigger) == 0 || thing.Removed) break;
         }
     }
@@ -74,13 +75,13 @@ public sealed partial class CodexScenes
     }
 
     /// <summary>
-    /// **The things' own scripts in the order the scene's messages reach them**: the world's list
+    /// The things' own scripts in the order the scene's messages reach them: the world's list
     /// from its head (<see cref="Location.ListOrder"/>, newest first), each thing's own script
     /// — the walk of `beginscene`, `endscene`, `joined`, `exitstatechanged` and `weatherchanged`,
     /// each of which reads a thing's next before it calls. A thing with more than one
     /// script of its own has them in the order they were made. The live scripts whose thing is not
     /// in the world's list — a scene-wide one, one whose thing was picked up — come after, in the
-    /// order they were made (ours: the list walk does not reach them). A copy, so a script made or
+    /// order they were made (Vitomir's own: the list walk does not reach them). A copy, so a script made or
     /// let go during the calls does not disturb the walk; one made during it is not told, as in 1.1,
     /// where it goes in at the head.
     /// </summary>

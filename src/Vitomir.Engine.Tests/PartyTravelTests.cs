@@ -9,8 +9,8 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The party's travel, member by member** (a comparison with 1.1
-/// gap). Leaving, a member who is not staked has its order cancelled, forced, and its
+/// The party's travel, member by member (a comparison with 1.1
+/// gap). Leaving, a member who is not staked has its order canceled, forced, and its
 /// action cleared — nothing it was doing crosses the door; Vitomir only dropped the target.
 /// Arriving, a member with no start of its own stands where the leader arrived — Vitomir's own, a
 /// repair (<see cref="Repairs.MemberStart"/>), where 1.1 puts it at the map's origin.
@@ -97,7 +97,7 @@ public class PartyTravelTests
 }
 
 /// <summary>
-/// **The selected member leaving a party whose others are all down** (`RemovePlayer`'s branch for
+/// The selected member leaving a party whose others are all down (`RemovePlayer`'s branch for
 /// it; a comparison with 1.1's gap): the search for the next member standing finds
 /// nobody — and asks for the party's end — and then the first member left is revived at a tenth
 /// and taken over. Vitomir ended the party and left the rest dead.

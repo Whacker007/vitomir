@@ -15,7 +15,7 @@ namespace Vitomir.Engine.Ui;
 public readonly record struct QuestRow(string Text, string? Icon, Quest? Quest, QuestItem? Item);
 
 /// <summary>
-/// `ui/questPane.nui` — a **left**-hand pane (<c>visGroup=1</c>, shared with the character sheet
+/// `ui/questPane.nui` — a <b>left</b>-hand pane (<c>visGroup=1</c>, shared with the character sheet
 /// and the vault, so opening one closes the others) of eight rows, each a text box and an icon.
 ///
 /// <para>The refresh fills the rows from the top: each quest in slot order on a line of
@@ -32,7 +32,7 @@ public sealed class QuestPane(NuiPane pane)
     /// <summary>How many rows the pane declares (<c>MAX_QUEST_ITEMS</c>).</summary>
     public const int RowCount = 8;
 
-    /// <summary>The colour a completed quest's name is written in in the description box.</summary>
+    /// <summary>The color a completed quest's name is written in in the description box.</summary>
     public const uint DoneColour = 0xFF317FF4u;
 
     public NuiPane Pane { get; } = pane;
@@ -76,7 +76,7 @@ public sealed class QuestPane(NuiPane pane)
         return -1;
     }
 
-    /// <summary>Whether a point is on the pane's artwork at all — which is what swallows a click.</summary>
+    /// <summary>Returns whether a point is on the pane's artwork at all — which is what swallows a click.</summary>
     public bool Covers(float x, float y)
     {
         float px = Pane.Pos.Length > 1 ? Pane.Pos[0] : 0, py = Pane.Pos.Length > 1 ? Pane.Pos[1] : 0;
@@ -88,7 +88,7 @@ public sealed class QuestPane(NuiPane pane)
         Pane.Elements.FirstOrDefault(e => e.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
-    /// What the description boxes say while the pointer rests on a row: both boxes at
+    /// Returns what the description boxes say while the pointer rests on a row: both boxes at
     /// once, with no wait (the status bar's mode 2) — the name in the small one, in blue
     /// once it is done, and the description in the large one. An empty row
     /// takes both boxes down.

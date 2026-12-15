@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Ours: the developer's awareness overlay drawn.
+// Vitomir's own: the developer's awareness overlay drawn.
 using System.Numerics;
 using SDL;
 using Vitomir.Platform.Perception;
@@ -55,7 +55,7 @@ internal sealed unsafe class AwarenessPass : IDisposable
         for (int i = 0; i < marks.Count; i++)
         {
             var m = marks[i];
-            // The cone, faintly, a few centimetres over the ground.
+            // The cone, faintly, a few centimeters over the ground.
             var foot = m.Feet + new Vector3(0, 0, 0.05f);
             var colour = m.Keeper ? KeeperCone : Cone;
             float half = ReachPass.HalfWidth(Vector3.Distance(eye, foot)) * 0.7f;

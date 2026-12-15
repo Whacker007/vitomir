@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Shaders/ModernTonemap.hlsl at b4185ef, reworked for the platform.
+// Taken from the earlier build's modern renderer (its ModernTonemap.hlsl at b4185ef), reworked for the platform; the one copy since 2.0 (the tools draw with it).
 // The modern path's tone mapping (ours): the linear HDR frame plus its bloom and
 // the sun's lens flare, times the exposure, through a filmic curve — ACES's (Stephen Hill's fit,
 // ModernMath.AcesFitted) or AgX (Blender's since 4.0, in Benjamin Wrensch's minimal fit, ModernMath.AgX)

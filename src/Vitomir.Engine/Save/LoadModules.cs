@@ -1,13 +1,13 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// What a load says of the rules modules a save was made with (ours).
+// What a load says of the rules modules a save was made with (Vitomir's own).
 using Microsoft.Extensions.Logging;
 using Vitomir.Engine.Diagnostics;
 
 namespace Vitomir.Engine.Save;
 
 /// <summary>
-/// **A load, and the rules modules the save was made with** (ours). A save's header names the rules modules that were on when it
+/// A load, and the rules modules the save was made with (Vitomir's own). A save's header names the rules modules that were on when it
 /// was written (<see cref="SaveHeader.Mods"/>: <c>id version hash</c>, in load order; look modules are each player's own and are not
 /// named); a load compares them with the ones on (<see cref="Vfs.GameFiles.RulesModules"/>) and warns of each difference, naming it.
 /// The load goes on: the player chose the modules.

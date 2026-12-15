@@ -2,13 +2,14 @@
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 using System.Numerics;
 using Vitomir.Engine.World;
-using Vitomir.Render.Modern;
+using Vitomir.Platform.Render.Modern;
+using FreeCamera = Vitomir.Platform.Render.Modern.FreeCamera;
 
 namespace Vitomir.Render.Tests;
 
 /// <summary>
 /// the reflections and specular as the GPU draws them
-/// (ours): a wet plane seen at a grazing angle reflects the wall before it cleanly, with no more fine-grained
+/// (Vitomir's own): a wet plane seen at a grazing angle reflects the wall before it cleanly, with no more fine-grained
 /// speckle than the plane has without screen-space reflections, with and without temporal anti-aliasing, and keeps
 /// it clean when the camera moves; where the reflected rays leave the screen it shows the sky's reflection, as
 /// without them, not black; a finely corrugated glossy plane far off and a sunlit crown of leaf cards sparkle no more than
@@ -132,7 +133,7 @@ public class ModernReflectionFrameTests(Headless h)
 
     /// <summary>
     /// The fine-grained energy of a picture over rows <paramref name="y0"/>..<paramref name="y1"/>: the mean
-    /// difference of each pixel from the mean of its 3 × 3 neighbourhood — what a dithered speckle or sparkle adds and a
+    /// difference of each pixel from the mean of its 3 × 3 neighborhood — what a dithered speckle or sparkle adds and a
     /// smooth reflection does not.
     /// </summary>
     static float Speckle(float[] l, int y0, int y1, int x0 = 8, int x1 = W - 8, int w = W)
@@ -167,7 +168,7 @@ public class ModernReflectionFrameTests(Headless h)
     }
 
     /// <summary>
-    /// A wet plane (a dark stone's colour, roughness 0.08, smooth enough for the screen's reflections) and a
+    /// A wet plane (a dark stone's color, roughness 0.08, smooth enough for the screen's reflections) and a
     /// red wall 25 m ahead of the origin, 12 m high, lit by the sun from behind the camera.
     /// </summary>
     static GltfScene WetPlaneAndWall()
@@ -332,7 +333,7 @@ public class ModernReflectionFrameTests(Headless h)
 
     /// <summary>
     /// A crown of 900 leaf cards (25 cm, cut-out leaves with a normal map tilting each leaf its own way) in a ball
-    /// 3 m across, 14 m off, 6 m up, their normals bent outward from the crown's centre as the tree generator's are.
+    /// 3 m across, 14 m off, 6 m up, their normals bent outward from the crown's center as the tree generator's are.
     /// </summary>
     static GltfScene Crown()
     {
@@ -380,7 +381,7 @@ public class ModernReflectionFrameTests(Headless h)
         int r = (int)MathF.Abs(Pixel(eye, new Vector3(14 * M, 1.6f * M, 6 * M)).X - c.X);
         int y0 = (int)c.Y - r, y1 = (int)c.Y + r, x0 = (int)c.X - r, x1 = (int)c.X + r;
         float s1 = Speckle(one, y0, y1, x0, x1), s4 = Speckle(four, y0, y1, x0, x1);
-        // A white speck: a pixel near white standing well above its neighbours.
+        // A white speck: a pixel near white standing well above its neighbors.
         int specks = 0;
         for (int y = y0; y <= y1; y++)
             for (int x = x0; x <= x1; x++)
@@ -400,7 +401,7 @@ public class ModernReflectionFrameTests(Headless h)
         Assert.SkipWhen(h.Skip is not null, h.Skip ?? "");
         // A nearly black glossy plane, so what shows is its reflection, with an occlusion map of stripes across the
         // view: 1 m open (1), 1 m in a crevice (0.1); the open ones' middles at x = 6.5, 8.5, 10.5 m, the crevices'
-        // a metre further.
+        // a meter further.
         var s = new GltfScene();
         int occ = Image(s, 16, 16, (x, y) => (x < 8 ? (byte)255 : (byte)26, 0, 0, 255));
         s.Materials.Add(new GltfMaterial

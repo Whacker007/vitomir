@@ -11,7 +11,7 @@ namespace Vitomir.Engine.Tests;
 
 /// <summary>
 /// The particle system: a `game.npd` block turned into numbers the way each
-/// kind's constructor and parser turn it, a particle's position, size, colour and life after a few
+/// kind's constructor and parser turn it, a particle's position, size, color and life after a few
 /// frames worked out by hand from the update loops (gas, fire, flame), the
 /// live list's rules (128 slots, 60 frames unseen, dying), and the emitters the monastery's torches
 /// and candles are given as the level loads. The hand-worked cases zero every random spread, so the
@@ -113,7 +113,7 @@ public class ParticleTests
         Assert.Equal(0.6f, p.Life, 5);
         Assert.Equal(1000u, e.NextBirth);                        // one a second: none since
         Assert.False(e.Particles[1].Life > 0f);
-        // Drawn at its size, in its colour: each byte 0.6 of the way from end to start, rounded.
+        // Drawn at its size, in its color: each byte 0.6 of the way from end to start, rounded.
         var sprite = Assert.Single(ps.Sprites);
         Assert.Equal(11.5f, sprite.Size);
         Assert.Equal(0x994D2613u, sprite.Color);
@@ -205,7 +205,7 @@ public class ParticleTests
 
     /// <summary>
     /// Sparks come in bursts (here one spark a burst, a burst every 100 ms), flung at their velocity,
-    /// falling by gravity, and drawn in their own colour and size until their time is up — no fade.
+    /// falling by gravity, and drawn in their own color and size until their time is up — no fade.
     /// A burst 100 ms late is aged 100 ms on the spot, as every kind's births are.
     /// </summary>
     [Fact]

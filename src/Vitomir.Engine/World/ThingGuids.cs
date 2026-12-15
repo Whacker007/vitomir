@@ -33,6 +33,12 @@ public sealed class ThingGuids
     /// it holds 1 before), and what a save writes and a load puts back.
     /// Always the bare count: a host's <see cref="HostBit"/> is set on the numbers handed out, not here.
     /// </summary>
+    /// <summary>The game's platform world, where its things are entities (<see cref="PlatformWorld"/>; Vitomir's own), made on first asking.</summary>
+    public PlatformWorld Platform => platform ??= new PlatformWorld();
+    /// <summary>The game's platform world if it has been made, else null (for a question that must not make it).</summary>
+    public PlatformWorld? PlatformIfMade => platform;
+    PlatformWorld? platform;
+
     public int Next
     {
         get => next;
@@ -120,22 +126,22 @@ public sealed class ThingGuids
     /// <summary>
     /// A save or a saved place is being read (1.1's two flags, one up for the game's load
     /// and one up while a place's `.nsw` is read): the making of
-    /// a thing takes **no** number from the counter (the GUID's taking skips its allocation) because the file
+    /// a thing takes <b>no</b> number from the counter (the GUID's taking skips its allocation) because the file
     /// gives it one. Vitomir builds the place from its scene first and hands the saved numbers back
     /// after (<see cref="Location.Rekey"/>), so what a thing is made with meanwhile is a placeholder
-    /// from a range the counter never reaches (<see cref="PlaceholderBase"/>, ours) — and a placed
+    /// from a range the counter never reaches (<see cref="PlaceholderBase"/>, Vitomir's own) — and a placed
     /// thing the load takes away keeps it, a number nothing answers to (<see cref="Location.Gone"/>).
     /// </summary>
     public bool Loading { get; set; }
 
-    /// <summary>Where the placeholders a load's building hands out start (ours): 2^29, far past any game's count.</summary>
+    /// <summary>Where the placeholders a load's building hands out start (Vitomir's own): 2^29, far past any game's count.</summary>
     public const int PlaceholderBase = 0x2000_0000;
     int placeholder = PlaceholderBase;
 
     /// <summary>The next placeholder, loading or not — for a thing a load moves out of another's way.</summary>
     public int Placeholder() => placeholder++;
 
-    /// <summary>Whether a number is a load's placeholder rather than a thing's own.</summary>
+    /// <summary>Returns whether a number is a load's placeholder rather than a thing's own.</summary>
     public static bool IsPlaceholder(int guid) => Raw(guid) >= PlaceholderBase;
 
     /// <summary>
@@ -166,7 +172,7 @@ public sealed class ThingGuids
     public int Peek => Loading ? placeholder : Mark(next);
 
     /// <summary>
-    /// Sets numbers aside now for things made later — ours. 1.1 makes the player of a new game
+    /// Sets numbers aside now for things made later — Vitomir's own. 1.1 makes the player of a new game
     /// before any place (from the chronicle's start), and its making makes its
     /// kit first (the `.NPC`'s `item` lines) — `CuthbertLetter` is GUID 1 and the
     /// broadsword 2 in every 1.1 save. Vitomir gives the kit after the place is built, so the
@@ -196,7 +202,7 @@ public sealed class ThingGuids
     readonly Queue<int> trails = new();
 
     /// <summary>
-    /// The GUID the next place built for this game gives its player thing instead of a new one — ours,
+    /// The GUID the next place built for this game gives its player thing instead of a new one — Vitomir's own,
     /// the way Vitomir's journey works. In 1.1 the party's things themselves travel (the arrival moves
     /// each member's thing into the new world, GUID and all); Vitomir builds each place with a fresh
     /// body for the player and carries the character into it (<see cref="Campaign"/>), so the
@@ -207,14 +213,14 @@ public sealed class ThingGuids
 
     /// <summary>
     /// The level scene's things' GUIDs, by scene index, of a place being built again because the
-    /// chronicle changed its chapter scene (ours: Vitomir rebuilds the place). 1.1 swaps the chapter
+    /// chronicle changed its chapter scene (Vitomir's own: Vitomir rebuilds the place). 1.1 swaps the chapter
     /// in place: the level's own things stay, numbers and all, and only the new
     /// chapter's are read — so the rebuilt place's level things take these back and spend nothing.
     /// </summary>
     public IReadOnlyDictionary<int, int>? KeepWorld { get; set; }
 
     /// <summary>
-    /// The counter a campaign is building a place with (ours): a place <see cref="Location.Load"/>ed
+    /// The counter a campaign is building a place with (Vitomir's own): a place <see cref="Location.Load"/>ed
     /// meanwhile without being handed one draws from it, so whatever builds a campaign's places — the
     /// game, a network host, a test — keeps one count for the game.
     /// </summary>

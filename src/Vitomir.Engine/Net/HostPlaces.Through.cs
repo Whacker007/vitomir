@@ -8,20 +8,20 @@ namespace Vitomir.Engine.Net;
 public sealed partial class HostPlaces
 {
     /// <summary>
-    /// **A character nobody plays through a teleporter's end** (the teleporter's network branch → the mover with entrance
+    /// A character nobody plays through a teleporter's end (the teleporter's network branch → the mover with entrance
     /// −2, the slot and the way). 1.1's network branch sends whoever used the end — any character of type 0 or 7
     /// — through the mover, and the teleporter's use answers 1 whatever the mover then does: the
     /// chronicle's own journey is never taken in a network game. The mover's last branch moves it
-    /// only when it is **the one being steered** (the control: in the Storyteller's seat, the possessed body), and
+    /// only when it is <b>the one being steered</b> (the control: in the Storyteller's seat, the possessed body), and
     /// then: the end's place is loaded; the end its way leads to (way 1 the far end,
     /// way 0 the near end) looked up and, if it is there and in a world, the
     /// character leaves its place — its place's machines told, out of the world — and is put
-    /// **beside the end** (flags 3, as the party is), grounded, its new place's machines told,
+    /// <b>beside the end</b> (flags 3, as the party is), grounded, its new place's machines told,
     /// its scripts hearing `beginscene(guid, 0)` and its mind attached there.
-    /// **Not** on this path, unlike the entrance's: the camera going with it (that is the entrance arm's
-    /// alone) — the Storyteller's view stays where it is — and nothing is cancelled or shut: the pair
+    /// <b>Not</b> on this path, unlike the entrance's: the camera going with it (that is the entrance arm's
+    /// alone) — the Storyteller's view stays where it is — and nothing is canceled or shut: the pair
     /// stays open (its closing is the players' branch's). A character not being steered, or an end
-    /// gone, goes nowhere. **Ours**: in another place it is made again there, as <see cref="Carry"/> does (a new
+    /// gone, goes nowhere. <b>Vitomir's own</b>: in another place it is made again there, as <see cref="Carry"/> does (a new
     /// GUID, its sheet, pack, effects and mind carried), and a possessed body stays in the Storyteller's hand
     /// there (<see cref="StoryHand.Take"/>; 1.1's control is one for the game and stays on it); in the same
     /// place it is simply moved, and the snapshot shows it there.

@@ -30,6 +30,17 @@ public sealed class ErrorBoxTests
         Assert.True(Entry.ErrorsStayInTheLog(new Cli(["--describe"])));
     }
 
+    /// <summary>A test assembly sets the no-boxes setting for itself as it loads (src/TestRunsShowNoBoxes.cs), so the
+    /// programs its tests start inherit it, whatever their command line.</summary>
+    [Fact]
+    public void A_test_run_keeps_every_box_off_the_screen()
+    {
+        Assert.Equal("VITOMIR_NO_BOXES", Vitomir.Platform.Render.Windowing.FailureBox.NoBoxesSetting);
+        Assert.Equal("1", Environment.GetEnvironmentVariable(Vitomir.Platform.Render.Windowing.FailureBox.NoBoxesSetting));
+        Assert.True(Vitomir.Platform.Render.Windowing.FailureBox.Off);
+        Assert.False(Vitomir.Platform.Render.Windowing.FailureBox.Show("Vitomir", 1, ["it failed"]));
+    }
+
     [Fact]
     public void Play_shows_its_errors_in_a_box()
     {

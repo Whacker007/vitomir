@@ -10,12 +10,12 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Net;
 
 /// <summary>
-/// **1.1's character file, read into Vitomir's**. The file is the whole player as 1.1 last wrote it (after every
+/// 1.1's character file, read into Vitomir's. The file is the whole player as 1.1 last wrote it (after every
 /// advancement screen and when the player left a game), and 1.1's select screen loads it whole into a new player.
 /// What of it a game uses is what 1.1's join sends to the host (the name, the template, the type, the clan, the numbers and
 /// the actor flags; every discipline and its level; every item carried), which is what a <c>.vplayer</c> holds
 /// (<see cref="NetCharacter"/>, its <see cref="NetSheet"/>) — and the purse and the effects, which Vitomir keeps with the character
-/// (ours). It is read as a save's party member is (<c>SaveImport.Member</c>): the same fields, the same meanings.
+/// (Vitomir's own). It is read as a save's party member is (<c>SaveImport.Member</c>): the same fields, the same meanings.
 /// </summary>
 public static class OriginalCharacter
 {
@@ -90,7 +90,7 @@ public static class OriginalCharacter
         {
             if ((e.Flags & Effect.Worn) != 0) continue;               // a worn item's own: they come back with the item
             // How long it has left is the clock of the game it was written in, which the file does not hold: one for ever comes across,
-            // its next tick at once; one that runs out is left behind (ours: 1.1 loads the old game's clock values whole).
+            // its next tick at once; one that runs out is left behind (Vitomir's own: 1.1 loads the old game's clock values whole).
             if (e.Level != 0) { timed++; continue; }
             string effect = e.Name;
             if (effects is not null)
@@ -112,7 +112,7 @@ public static class OriginalCharacter
             Dead = (a.Field1F4 & Actor.Flag.Dead) != 0,
             Disciplines = disciplines, Pack = pack,
             // A character that carries nothing (such as one made by 1.1's Create and never taken into a game, carry only the unarmed
-            // weapon) is dressed by the host from its template's kit, as one advanced on Vitomir's create screen is (ours: whether a
+            // weapon) is dressed by the host from its template's kit, as one advanced on Vitomir's create screen is (Vitomir's own: whether a
             // 1.1 host gives a bare joiner its kit is unread).
             Kit = pack.Count == 0,
             Cash = (int)Math.Min(a.Field230, int.MaxValue),

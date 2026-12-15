@@ -8,7 +8,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **How long a walk waits before it gives up** — ours twice over, since 1.1's walker never gives up:
+/// How long a walk waits before it gives up — Vitomir's twice over, since 1.1's walker never gives up:
 /// the player's walks (a click, the held button) after <see cref="Player.GiveUpAfter"/>
 /// half-second waits, and every walk a mind orders after
 /// <see cref="Player.MindGiveUpAfter"/>. Until then the AI's walks

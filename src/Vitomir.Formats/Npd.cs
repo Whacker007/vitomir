@@ -23,7 +23,7 @@
 // decides, per kind, what it means.
 //
 // Values are the first word after the key (`strtok` on " \r\t\n"): a whole number is `atoi`, a
-// float `atof`, a colour `sscanf("%x")` (ARGB, `0xAARRGGBB`), and a vector
+// float `atof`, a color `sscanf("%x")` (ARGB, `0xAARRGGBB`), and a vector
 // `sscanf("(%f,%f,%f)")` — so a vector must not contain a space. The helpers below are those four
 // conversions with the C library's leniency (a number stops at the first character that is not part
 // of it, a failed conversion leaves 0 or the field untouched).
@@ -238,7 +238,7 @@ public sealed class NpdFile
 
     /// <summary>
     /// <c>sscanf("%x")</c>: an optional <c>0x</c>, then hex digits up to the first that is not one.
-    /// Answers false (and leaves the field alone, as sscanf does) when there are no digits at all.
+    /// Returns false (and leaves the field alone, as sscanf does) when there are no digits at all.
     /// </summary>
     public static bool Hex(string? s, out uint value)
     {

@@ -12,25 +12,25 @@ public sealed partial class Minds
 {
     /// <summary>
     /// The party half of AI event 9 (the rally): somebody has attacked a party member,
-    /// so the party piles in. The gate in front of it is narrow — the **sender** must be an
+    /// so the party piles in. The gate in front of it is narrow — the <b>sender</b> must be an
     /// `enemysearch` character by its home mode and its target must be a `THING_TYPE_PLAYER` carrying
-    /// `THING_AF_PARTY` — and what is handed over is the **listener's** own thing, which is why the
+    /// `THING_AF_PARTY` — and what is handed over is the <b>listener's</b> own thing, which is why the
     /// first thing this does is refuse a party member: the shout sweeps 500 units and offers the
     /// victim's party every non-party character near the fight, one call at a time.
     ///
     /// Then, for each party slot in order: skip one with no mind,
-    /// one that is not in the party, one on **Defense** stance unless it is the victim itself, and one
-    /// that is **feeding or being fed on**. The selected member is given the current pick with no
+    /// one that is not in the party, one on <b>Defense</b> stance unless it is the victim itself, and one
+    /// that is <b>feeding or being fed on</b>. The selected member is given the current pick with no
     /// further questions. Everybody else must have no target already — unless the victim
-    /// is **hurt**, which overrides that — and must be within **1,250 units** of the victim.
+    /// is <b>hurt</b>, which overrides that — and must be within <b>1,250 units</b> of the victim.
     ///
-    /// **There is one pick for the whole rally**. It starts as the attacker, and
+    /// <b>There is one pick for the whole rally</b>. It starts as the attacker, and
     /// the loop keeps it: whatever a member is sent after becomes what the members after it — the
     /// selected one included — are offered. Earlier, Vitomir started every member from the attacker.
     ///
-    /// **And a member may move it.** One that is neither the victim nor responding to a hurt one,
-    /// two times in three (0.66), draws **a random entry from everything within 750 units
-    /// of the pick** — the sphere query, made **once**, round the pick of the
+    /// <b>And a member may move it.</b> One that is neither the victim nor responding to a hurt one,
+    /// two times in three (0.66), draws <b>a random entry from everything within 750 units
+    /// of the pick</b> — the sphere query, made <b>once</b>, round the pick of the
     /// first member to get this far, and kept for the rest of the loop (a flag). The
     /// index is `rand × (1/32767) × count`, truncated; the pick moves only if that
     /// entry is a character with a mind of its own whose home mode is `enemysearch` (its home
@@ -38,8 +38,8 @@ public sealed partial class Minds
     /// villager, a door with a collision shape — so in a crowd the pick seldom moves. Until then
     /// Vitomir drew among the searchers alone, and moved it whenever there was one.
     ///
-    /// One oddity, kept as 1.1 has it: the **can-I-see-it test is run from the victim's mind, not the
-    /// member's** (the test is made with the incoming mind, while the target is set on the
+    /// One oddity, kept as 1.1 has it: the <b>can-I-see-it test is run from the victim's mind, not the
+    /// member's</b> (the test is made with the incoming mind, while the target is set on the
     /// member's). So the party takes the victim's word for what is there. The test is the whole of
     /// the sight test, not only the line: the victim's perception against the pick's stealth first, so an
     /// attacker hidden from the victim — Obfuscate, a hidden archer — brings nobody in; until then
@@ -48,7 +48,7 @@ public sealed partial class Minds
     /// attacker is then the pick for the rest; one that can see neither is given nothing, and the pick
     /// it drew stays the pick.
     ///
-    /// **A member is given its pick by the whole set-target** (<see cref="SetTarget"/>):
+    /// <b>A member is given its pick by the whole set-target</b> (<see cref="SetTarget"/>):
     /// the pick is checked and a dead one is stored as nobody — the dead hear the shout, so a
     /// corpse near the fight is a listener like any other, and the selected member's target goes to nobody
     /// when a dead listener comes last; a member that has never reacted reacts; its pets are
@@ -92,7 +92,7 @@ public sealed partial class Minds
                 near ??= Flood(pick);
                 int drawn = (int)(Random.Unit() * near.Count);
                 // An index of the count itself (the roll at its maximum) or a draw from an empty
-                // list reads past what the query wrote in the engine; here it moves nothing (ours).
+                // list reads past what the query wrote in the engine; here it moves nothing (Vitomir's own).
                 if (drawn < near.Count && near[drawn].Mind is { BaseMode: AiMode.EnemySearch })
                     pick = near[drawn];
             }
@@ -133,7 +133,7 @@ public sealed partial class Minds
     /// position and sector) — <see cref="Explosions.ExplosionDamage.Gather"/>, the one query
     /// every caller of it shares. The query entries all carry bit 2, the "is a thing" bit the draw
     /// tests (both of its writers set it). With no place, every thing
-    /// within the distance (ours).
+    /// within the distance (Vitomir's own).
     /// </summary>
     List<WorldThing> Flood(WorldThing pick)
     {

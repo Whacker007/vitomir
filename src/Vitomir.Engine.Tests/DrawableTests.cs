@@ -30,7 +30,7 @@ public class DrawableTests
     const string Sword = "broadsword";
 
     /// <summary>
-    /// **The headline.** Until now nothing made at run time was drawn at all: gibs, skeletons,
+    /// The headline. Until now nothing made at run time was drawn at all: gibs, skeletons,
     /// summons and every dropped item were in the world, blocked people, could be picked up again,
     /// and were invisible. A thing that enters the world now gets its geometry at that moment,
     /// which is where the engine links it into the sector's draw list.
@@ -193,7 +193,7 @@ public class DrawableTests
     }
 
     /// <summary>
-    /// **A character spawned mid-game now has bones.** The animation is attached by the mesh
+    /// A character spawned mid-game now has bones. The animation is attached by the mesh
     /// builder, so while the builder only ran at load, a character the level placed had one and a
     /// character spawned at run time did not — and that was the reason a gib's
     /// bone pick quietly degrades to the body's transform for every summon. Giving a thing its
@@ -218,7 +218,7 @@ public class DrawableTests
     }
 
     /// <summary>
-    /// **What the shipped scenes actually place, by type** — the measurement behind
+    /// What the shipped scenes actually place, by type — the measurement behind
     /// <see cref="SceneMesh.AddThing"/>'s rule that a region, and a thing with no type at all, are
     /// the only two things skipped.
     ///
@@ -228,10 +228,10 @@ public class DrawableTests
     /// template-built things with ordinary models, and once things made at run
     /// time are drawn a rule that skips two of the types they come in stops being harmless. This is
     /// the check that dropping it changed nothing about what loads: across all 115 places the
-    /// single-player chronicles visit, **no scene places either type**.
+    /// single-player chronicles visit, <b>no scene places either type</b>.
     ///
     /// 14,987 placed things, as of this writing: 11,682 props, 1,793 actors, 526 containers, 494
-    /// items, 413 regions, 49 weapons, 25 armours and the 5 THING_TYPE_PLAYER things the scenes
+    /// items, 413 regions, 49 weapons, 25 armors and the 5 THING_TYPE_PLAYER things the scenes
     /// place themselves.
     /// </summary>
     [Fact]

@@ -5,7 +5,7 @@ using Vitomir.Engine.Ui;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The menu screens' tips** (ours, <see cref="MenuTips"/>): every option on 1.1's Options screens, the multiplayer game
+/// The menu screens' tips (Vitomir's own, <see cref="MenuTips"/>): every option on 1.1's Options screens, the multiplayer game
 /// setup and character creation says what it does in a box by the pointer, half a second after the pointer rests on it —
 /// over a check box's words on its row too — and not while a button is held.
 /// </summary>

@@ -5,7 +5,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The original's text data files laid out as tables** (ours, <see cref="TextTable"/>, <c>vitomir-tools --format</c>): every one the
+/// The original's text data files laid out as tables (Vitomir's own, <see cref="TextTable"/>, <c>vitomir-tools --format</c>): every one the
 /// install has reads exactly as it did, through the reader the game reads it with, and a second pass changes nothing; and the check
 /// would see a changed value.
 /// </summary>

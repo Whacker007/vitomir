@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Shaders/ModernShadows.hlsli at b4185ef, reworked for the platform.
+// Taken from the earlier build's modern renderer (its ModernShadows.hlsli at b4185ef), reworked for the platform; the one copy since 2.0 (the tools draw with it).
 // The sun's cascaded shadow maps, read (ours), and the clouds' shadows over them. The including shader declares
 // ShadowTex (the depth atlas: four cascades, one per quarter) and ShadowSmp (a comparison sampler).
 

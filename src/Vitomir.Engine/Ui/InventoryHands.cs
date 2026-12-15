@@ -18,7 +18,7 @@
 //   * The cell an item lands in is written to the icon, which is the pair
 //     this project already reads out of a save as `Item.Cell`.
 //
-// **What is still ours** is narrow and marked: which free cell a drop with no explicit target
+// **What is still Vitomir's** is narrow and marked: which free cell a drop with no explicit target
 // chooses (the engine has its own search, not read), the right-click
 // shortcut, which the original does not have at all, and the drag while a shop is up.
 using Vitomir.Engine.Rpg;
@@ -49,7 +49,7 @@ public enum HandAction
     Refused,
     /// <summary>A shop is open and the item was offered for sale rather than lifted.</summary>
     Offered,
-    /// <summary>A shop is open and a right click sold the item at once (ours).</summary>
+    /// <summary>A shop is open and a right click sold the item at once (Vitomir's own).</summary>
     Sold,
 }
 
@@ -66,14 +66,14 @@ public sealed class InventoryHands(InventoryPane pane, WorldThing owner, EffectD
     /// Every pane whose grids this hand can reach, in the order a click tries them. It starts as
     /// the one pane the hand was built on and the caller adds the others as they open.
     ///
-    /// **This is the engine's own shape, not a convenience.** An icon grid carries its container
+    /// <b>This is the engine's own shape, not a convenience.</b> An icon grid carries its container
     /// mask and the drop — the one drop handler — resolves the actor with
     /// `GetCurrentControl()` rather than from the pane. So a grid belongs to a *character*, and the
     /// pane it is drawn on only decides where on screen it is. Dragging out of the vault and into
     /// the pack is therefore not a transfer between two inventories; it is one item changing its
     /// `Location` word, exactly like moving it within the pack.
     ///
-    /// A pane is in this list only while it is up, because the vault's close **destroys** the
+    /// A pane is in this list only while it is up, because the vault's close <b>destroys</b> the
     /// vault's elements when it closes: a click where the grid used to be must miss.
     /// </summary>
     public List<InventoryPane> Panes { get; } = [pane];
@@ -98,29 +98,29 @@ public sealed class InventoryHands(InventoryPane pane, WorldThing owner, EffectD
     public long NowMs { get; set; }
 
     /// <summary>
-    /// **While a shop is open, a click on an item offers it for sale and never lifts it**
+    /// While a shop is open, a click on an item offers it for sale and never lifts it
     /// (the click hands the icon to the identify instead of picking it up) — in the pack, on the body
     /// and on the belt alike, so nothing can be moved while shopping. The hook answers whether the
     /// shop would look at it; a refusal flashes the negative cursor. Null when no shop is open.
-    /// Ours, with <c>quickequip</c> on: a press that is dragged lifts the item after all, and shift and
+    /// Vitomir's own, with <c>quickequip</c> on: a press that is dragged lifts the item after all, and shift and
     /// a right click puts it on or takes it off (<see cref="Press"/>, <see cref="RightClick"/>).
     /// </summary>
     public Func<Item, bool>? Shop { get; set; }
 
     /// <summary>
-    /// **A right click on an item sells it at once while a shop is up** (ours, always on with no
+    /// A right click on an item sells it at once while a shop is up (Vitomir's own, always on with no
     /// switch): the hook answers whether it sold; a refusal flashes the negative cursor
     /// as a refused offer does. 1.1's right click does nothing while shopping. Null when no
     /// shop is open.
     /// </summary>
     public Func<Item, bool>? QuickSell { get; set; }
 
-    /// <summary>What a right click on an icon says while a shop is up (ours; 1.1 says nothing).</summary>
+    /// <summary>What a right click on an icon says while a shop is up (Vitomir's own; 1.1 says nothing).</summary>
     public const string NotWhileShopping = "nothing while shopping";
 
     /// <summary>What is on the cursor, or null. The hand is the actor's.</summary>
     /// <remarks>
-    /// **Read-only, deliberately.** The hand has two ends — the actor's hand and the item's
+    /// Read-only, deliberately. The hand has two ends — the actor's hand and the item's
     /// owner — and it is *outside* the inventory list, because the hold removes the item from
     /// its owner before it writes either. Setting it here wrote one end and left the other two
     /// facts wrong, which is how a letter vanished: taken to the cursor off the floor, put
@@ -148,9 +148,9 @@ public sealed class InventoryHands(InventoryPane pane, WorldThing owner, EffectD
 
     /// <summary>
     /// The icon click's gate, which an item icon's left click runs before anything else it could do: a
-    /// character who is mid-action (<c>now &lt) or restrained (flag <c>0x80</c>)
+    /// character who is mid-action or restrained (flag <c>0x80</c>)
     /// cannot move items, and the click is answered with the negative cursor rather than being
-    /// ignored. **The dead pass** — the gate tests the dead bit with the other two and then again,
+    /// ignored. <b>The dead pass</b> — the gate tests the dead bit with the other two and then again,
     /// on its own, to skip the refusal — so a steered character that has died
     /// can still lift and drop. Odd, and 1.1's (a comparison with 1.1; Vitomir refused the dead and let the
     /// restrained through). Only an icon's click is gated: a drop on an empty cell is the grid's
@@ -158,6 +158,9 @@ public sealed class InventoryHands(InventoryPane pane, WorldThing owner, EffectD
     /// </summary>
     public bool CanHandle => owner.Actor is { } a
         && (a.Dead || (a.BusyUntil <= NowMs && !a.Has2(Actor.Flag2.Restrained)));
+
+    /// <summary>What the gate's refusal says: whose pack, and what holds them (<see cref="Rpg.Actions.BusyWhy"/>), so the log names it (Vitomir's own).</summary>
+    string BusySay => $"{owner.Template} is {Rpg.Actions.BusyWhy(owner, NowMs)}";
 
     /// <summary>Puts whatever is carried back where it was lifted from. Safe to call at any time.</summary>
     public HandResult PutBack()
@@ -171,10 +174,10 @@ public sealed class InventoryHands(InventoryPane pane, WorldThing owner, EffectD
 
     /// <summary>
     /// Takes an item out of the pane and puts it in the hand: the icon click's arm with nothing carried.
-    /// **First it is taken out of its keeper's keeping** — the release with the noise
+    /// <b>First it is taken out of its keeper's keeping</b> — the release with the noise
     /// (<see cref="Ground.Release"/>) — and only when that answers yes does it go onto the cursor;
     /// a no is a silent nothing, no red cross (the return). The release is what
-    /// **ends a weapon swap** when the item is the keeper's weapon in the hand
+    /// <b>ends a weapon swap</b> when the item is the keeper's weapon in the hand
     /// or the one the swap put aside, before the unwear takes it off
     /// with the swap bit already clear; so a sword lifted off the hand under Feral Claws turns the
     /// claws off and leaves the fists (SetWeapon(0)), as in 1.1 (the weapon
@@ -212,7 +215,7 @@ public sealed class InventoryHands(InventoryPane pane, WorldThing owner, EffectD
         return new(HandAction.Nothing, null, Slot.None, "not over a grid");
     }
 
-    /// <summary>Whether any open pane owns this point — what decides if a click reaches the world.</summary>
+    /// <summary>Returns whether any open pane owns this point — what decides if a click reaches the world.</summary>
     public bool Over(int x, int y)
     {
         foreach (var on in Panes) if (on.At(x, y) is not null) return true;
@@ -220,9 +223,9 @@ public sealed class InventoryHands(InventoryPane pane, WorldThing owner, EffectD
     }
 
     /// <summary>
-    /// The same click, on a grid the pane does not own. **The quick-use strip is one of these**: it
+    /// The same click, on a grid the pane does not own. <b>The quick-use strip is one of these</b>: it
     /// lives on the status bar, but the status bar gives it grid id `0x200` and then registers
-    /// **the inventory drop** on binding 0 — the very handler every inventory grid gets. So the belt is
+    /// <b>the inventory drop</b> on binding 0 — the very handler every inventory grid gets. So the belt is
     /// an ordinary icon grid and a left click on it picks up or drops, exactly like the pack.
     /// </summary>
     public HandResult ClickIn(InventoryGrid grid, int cx, int cy)
@@ -234,7 +237,7 @@ public sealed class InventoryHands(InventoryPane pane, WorldThing owner, EffectD
     HandResult Click(InventoryPane on, InventoryPane.Spot spot, bool offers = true)
     {
         // An icon's click is gated; an empty cell's is the grid's own drop, which is not.
-        if (spot.Item is not null && !CanHandle) return Refuse(Carrying, spot.Grid.Slot, "busy");
+        if (spot.Item is not null && !CanHandle) return Refuse(Carrying, spot.Grid.Slot, BusySay);
         if (offers && Shop is { } shop)
         {
             if (spot.Item is not { } offered) return new(HandAction.Nothing, null, spot.Grid.Slot, "nothing there");
@@ -342,7 +345,7 @@ public sealed class InventoryHands(InventoryPane pane, WorldThing owner, EffectD
             owner.Actor?.Inventory.Remove(item);
             Ground.Hand(owner, item);
             // "I can't wear that" before the red cross; the displaced one goes
-            // back on (ours: 1.1 asserts the placing succeeds there).
+            // back on (Vitomir's own: 1.1 asserts the placing succeeds there).
             bool said = WearDrop.EquipRefused(got);
             if (said) WearDrop.CannotWear(owner);
             if (already.Count == 1) Equipment.Equip(owner, already[0], displacedFrom, effects, 0);
@@ -369,10 +372,10 @@ public sealed class InventoryHands(InventoryPane pane, WorldThing owner, EffectD
                    $"{item.Name} on {Slot.Name(target.Slot)}{where}");
     }
 
-    // ---- The drag while a shop is up (ours, under `quickequip`) ----
+    // ---- The drag while a shop is up (Vitomir's own, under `quickequip`) ----
     //
     // In 1.1 nothing can be lifted while shopping: a click on one of your own items offers it for sale
-    // (the `Shop` hook above). Ours, with `quickequip` on: a press that moves past a few pixels before it
+    // (the `Shop` hook above). Vitomir's own, with `quickequip` on: a press that moves past a few pixels before it
     // is let go lifts the item instead, and the release puts it down by the pane's own rules, so a coat
     // just bought can be tried on without closing the shop. A press let go without moving is still
     // 1.1's offer. The lifted item never stays on the cursor past the release: a drop off the
@@ -380,7 +383,7 @@ public sealed class InventoryHands(InventoryPane pane, WorldThing owner, EffectD
 
     /// <summary>
     /// How far the pointer moves, in window pixels, before a press on an item in a shop is a drag
-    /// (ours): the launcher's drag start, measured the same way, as a straight-line distance.
+    /// (Vitomir's own): the launcher's drag start, measured the same way, as a straight-line distance.
     /// </summary>
     public const float ShopDragStart = 5f;
 
@@ -458,7 +461,7 @@ public sealed class InventoryHands(InventoryPane pane, WorldThing owner, EffectD
         var (on, spot) = belt ? (pane, new InventoryPane.Spot(Belt, x, y, pane.ItemIn(Belt, x, y))) : SpotAt(x, y);
         if (spot is not { Item: { } item } at || at.Grid.Slot == Slot.Vault)
             return new(HandAction.Nothing, null, Slot.None, "nothing there");
-        if (!CanHandle) return Refuse(null, at.Grid.Slot, "busy");
+        if (!CanHandle) return Refuse(null, at.Grid.Slot, BusySay);
         Net.NetOrders.TellPack(owner, new Net.PackGesture(0, Net.PackKind.ShopLift, x, y, belt ? Slot.QuickUse : 0));
         var got = Lift(item);
         if (got.What == HandAction.Lifted) (shopDragging, dragFromSlot, dragFromCell) = (true, fromSlot, fromCell);
@@ -580,7 +583,7 @@ public sealed class InventoryHands(InventoryPane pane, WorldThing owner, EffectD
     }
 
     /// <summary>
-    /// The shop went with a press or a drag under way (ours): the press is forgotten and a lifted item
+    /// The shop went with a press or a drag under way (Vitomir's own): the press is forgotten and a lifted item
     /// goes back where it came from, so nothing is left on the cursor. Safe to call at any time.
     /// </summary>
     public void EndShopDrag()
@@ -590,7 +593,7 @@ public sealed class InventoryHands(InventoryPane pane, WorldThing owner, EffectD
     }
 
     /// <summary>
-    /// A drop that went in, pack or body: the item's `wear`, **twice** — once from the placing
+    /// A drop that went in, pack or body: the item's `wear`, <b>twice</b> — once from the placing
     /// (on its owner) and once more from the drop that called it (on the steered
     /// character, or on a swap). Both are the item's own set; the
     /// engine really does start the sound twice.
@@ -608,7 +611,7 @@ public sealed class InventoryHands(InventoryPane pane, WorldThing owner, EffectD
     /// what the engine's overlap test answers and two is a refusal (0 empty, 1 occupied,
     /// 2 when a two-handed item would displace two different items). The pair is the weargrid's
     /// link — the two weapon grids and the two arms — and else <see cref="Item.Partner"/> (the ring
-    /// hands, ours); earlier, the weapon pair was left out, so a torch beside a two-hander counted 0.
+    /// hands, Vitomir's own); earlier, the weapon pair was left out, so a torch beside a two-hander counted 0.
     /// </summary>
     public IReadOnlyList<Item> Displaced(Item item, int slot)
     {
@@ -626,16 +629,16 @@ public sealed class InventoryHands(InventoryPane pane, WorldThing owner, EffectD
     }
 
     /// <summary>
-    /// **A right click uses the item**, which is the original's own gesture and was missing here
+    /// A right click uses the item, which is the original's own gesture and was missing here
     /// until then: the letter is read by a right click, and a right click on a
     /// usable item uses it (scrolls, potions and the like).
     ///
     /// That correction matters more than it looks. An earlier build gave right-click an equip/unequip
     /// shortcut and called it an invention, because the icon click is the only click path
-    /// an icon has and it only ever picks up. It is the only path for the **first** binding; the
+    /// an icon has and it only ever picks up. It is the only path for the <b>first</b> binding; the
     /// second one is registered separately (a per-slot binding) and
-    /// the icon's had not been read. So ours was not adding a gesture the original lacked —
-    /// it was **taking one away**, and a letter you could not read was the symptom.
+    /// the icon's had not been read. So Vitomir's was not adding a gesture the original lacked —
+    /// it was <b>taking one away</b>, and a letter you could not read was the symptom.
     ///
     /// So right-click is faithful now: it hands the item to <see cref="Use"/>, which is
     /// the item code's own path. The equip shortcut moved to <b>shift</b> + right-click and stayed
@@ -647,7 +650,7 @@ public sealed class InventoryHands(InventoryPane pane, WorldThing owner, EffectD
         foreach (var on in Panes) if (on.At(x, y) is { } hit) { under = hit; break; }
         // **While a shop is up an icon's right click does nothing** — no cast at it, no use (the right
         // click tests the shop's flag, which the shop pane's show sets and its hide
-        // clears, before anything else). Ours: with `quickequip` on, shift and a right click still puts
+        // clears, before anything else). Vitomir's own: with `quickequip` on, shift and a right click still puts
         // the item on or takes it off, below, as it does with no shop up.
         bool quickEquip = mods.HasFlag(InputModifier.Shift) && (Rules ?? Qol.Current).QuickEquip;
         if (Shop is not null && !quickEquip && under is { Item: { } shopping } shelf)
@@ -672,27 +675,27 @@ public sealed class InventoryHands(InventoryPane pane, WorldThing owner, EffectD
             return new(HandAction.Nothing, null, Slot.None, "nothing there");
         // **No busy test before the use** (the right click goes straight to the use): a character mid-swing
         // drinks from its pack. Vitomir refused it with the red cross until a comparison with 1.1. The gate
-        // stays on the quick-equip below, which is ours.
+        // stays on the quick-equip below, which is Vitomir's own.
         if (!mods.HasFlag(InputModifier.Shift))
             return Use is null
                 ? new(HandAction.Nothing, item, spot.Grid.Slot, $"{item.Name}: nothing to use it with")
                 : new(HandAction.Used, item, spot.Grid.Slot, Use(item));
 
-        if (!CanHandle) return Refuse(null, spot.Grid.Slot, "busy");
+        if (!CanHandle) return Refuse(null, spot.Grid.Slot, BusySay);
 
         if (!(Rules ?? Qol.Current).QuickEquip)
             return new(HandAction.Nothing, null, Slot.None, "the quick-equip shortcut is off");
-        // A player's vault is the host's (ours): the quick equip, a QoL, makes no move out of it there.
+        // A player's vault is the host's (Vitomir's own): the quick equip, a QoL, makes no move out of it there.
         if (spot.Grid.Slot == Slot.Vault && Net.NetOrders.Mode(owner.Place) == Net.NetMode.Client)
             return new(HandAction.Nothing, item, Slot.Vault, "the vault's moves are the host's");
         Net.NetOrders.TellPack(owner, new Net.PackGesture(0, Net.PackKind.QuickEquip, x, y, Mods: (int)mods));
 
         if ((item.Location & Slot.Worn) != 0)
         {
-            // Ours, and read as a lift and a drop into the pack: a weapon under a swap ends it first
+            // Vitomir's own, and read as a lift and a drop into the pack: a weapon under a swap ends it first
             // (as `Lift`), and a take-off that is refused leaves it on rather than moving a
             // worn item into the pack as well (earlier, the refusal was not asked).
-            // Room is asked first (ours): a take-off with no free cell left the item off
+            // Room is asked first (Vitomir's own): a take-off with no free cell left the item off
             // and in the pack at the cell it had before it was worn, over whatever holds that now.
             if (Stow.FreeCell(owner.Actor!, item, Slot.Inventory) is null)
                 return Refuse(item, item.Location, $"no room in the pack for {item.Name}");
@@ -714,7 +717,7 @@ public sealed class InventoryHands(InventoryPane pane, WorldThing owner, EffectD
     /// <summary>
     /// The right click's first two steps: a scroll in the hand whose discipline takes an item is read at
     /// the icon's item; if that was refused — or there was none — the current discipline, when it
-    /// takes an item, is cast at it with Space held. Answers what was done, or null when both were
+    /// takes an item, is cast at it with Space held. Returns what was done, or null when both were
     /// refused or neither applied, which leaves the icon to its ordinary right click.
     /// </summary>
     string? CastAt(Item target)

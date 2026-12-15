@@ -9,7 +9,7 @@ namespace Vitomir.Engine.Tests;
 public partial class SaveTests
 {
     /// <summary>
-    /// The party's order after a drag along the bar (ours, <c>partyorder</c>) comes back from a save: the party is
+    /// The party's order after a drag along the bar (Vitomir's own, <c>partyorder</c>) comes back from a save: the party is
     /// written in its order and read back in it, so nothing new is kept for it.
     /// </summary>
     [Fact]

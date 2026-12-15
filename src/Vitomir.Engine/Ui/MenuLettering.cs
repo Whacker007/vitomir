@@ -1,55 +1,55 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Our lettering on 1.1's screens (ours): every
+// Vitomir's lettering on 1.1's screens (Vitomir's own): every
 // word of 1.1's menus drawn by the engine in Vitomir Uncial, 1.1's own included, on 1.1's own panels.
 using System.Globalization;
 using Vitomir.Formats;
 
 namespace Vitomir.Engine.Ui;
 
-/// <summary>Whose lettering 1.1's menus wear: ours (the default), or 1.1's own pictures of its words.</summary>
+/// <summary>Whose lettering 1.1's menus wear: Vitomir's (the default), or 1.1's own pictures of its words.</summary>
 public enum MenuLetteringMode { Ours, Original }
 
 /// <summary>
-/// **Our lettering on 1.1's screens** (ours). 1.1 draws its menus' words as pictures — in a pane's tiles, or as
-/// a button's picture over them — and ships no font for them, so a word of ours beside them could never match. The aim:
-/// faithful renditions of our own as actual fonts, used in place of the original game's
+/// Vitomir's lettering on 1.1's screens (Vitomir's own). 1.1 draws its menus' words as pictures — in a pane's tiles, or as
+/// a button's picture over them — and ships no font for them, so a word of Vitomir's beside them could never match. The aim:
+/// faithful renditions of Vitomir's own as actual fonts, used in place of the original game's
 /// menu items, so that how the menus look can be fixed while they still look almost exactly like the 1.1 menus:
-/// our own version of the original styles, at a higher quality. So, for a pane that has a recipe here:
+/// Vitomir's own version of the original styles, at a higher quality. So, for a pane that has a recipe here:
 /// <list type="number">
-/// <item>**1.1's words come off its art** (<see cref="LiftedArt"/>), from the player's own copy, when the pane is built;</item>
-/// <item>**a button keeps its place and its clicks, and loses its pictures**: its word is drawn by the engine, beige,
+/// <item><b>1.1's words come off its art</b> (<see cref="LiftedArt"/>), from the player's own copy, when the pane is built;</item>
+/// <item><b>a button keeps its place and its clicks, and loses its pictures</b>: its word is drawn by the engine, beige,
 /// red under the pointer, white while pressed, as 1.1's pictures were;</item>
-/// <item>**every word is a `words` control of ours** (<see cref="Words"/>), which the menu pass draws in Vitomir Uncial
+/// <item><b>every word is a `words` control of Vitomir's</b> (<see cref="Words"/>), which the menu pass draws in Vitomir Uncial
 /// (<c>Lettering.Uncial</c>; a capital from Vitomir Capitals) from the engine's distance-field text;</item>
-/// <item>**our own changes** are made in the same place (<c>MenuLetteringPanes.cs</c>): a keybinds row and the
-/// fixes row on the Options screen, four bars on the Gameplay screen, our two pages' titles and buttons.</item>
+/// <item><b>Vitomir's own changes</b> are made in the same place (<c>MenuLetteringPanes.cs</c>): a keybinds row and the
+/// fixes row on the Options screen, four bars on the Gameplay screen, Vitomir's two pages' titles and buttons.</item>
 /// </list>
 /// <see cref="MenuLetteringMode.Original"/> keeps 1.1's pictures and our captions in its bitmap fonts, as first drew
-/// them. **A recording carries the lettering it was made in** (<c>interface lettering=ours</c>; a tape without the line
-/// was made in 1.1's), because the Options screen's rows are not where 1.1 has them.
+/// them. <b>Players no longer choose it</b> (Q375: Vitomir's lettering across the board, since 1.1's
+/// pictured words miss Vitomir's own wording and would only open more doors to issues). It stays for recordings: <b>a
+/// recording carries the lettering it was made in</b> (<c>interface lettering=ours</c>; a tape without the line was made in
+/// 1.1's), because the Options screen's rows are not where 1.1 has them, and a developer's <c>--menu-lettering 1.1</c> makes one.
 /// </summary>
 public static partial class MenuLettering
 {
-    /// <summary>The settings file's section and key: <c>[interface] lettering = ours | 1.1</c>.</summary>
+    /// <summary>The settings file's section and key that once chose the lettering (<c>[interface] lettering</c>); no longer read (2.0).</summary>
     public const string Section = "interface", Key = "lettering";
 
-    /// <summary>The lettering in force: ours unless something says otherwise.</summary>
+    /// <summary>The lettering in force: Vitomir's unless something says otherwise.</summary>
     public static MenuLetteringMode Mode { get; set; } = MenuLetteringMode.Ours;
 
     /// <summary>
-    /// Reads the lettering the player asked for and puts it in force: <c>--menu-lettering</c> on the command line, else
-    /// <c>[interface] lettering</c> of the player's settings file, else ours. **Only the program calls this.**
+    /// Puts the run's lettering in force: Vitomir's own, unless a developer's <c>--menu-lettering 1.1</c> asks for 1.1's pictures
+    /// (a test's or a recording's). <c>[interface] lettering</c> in the settings file is no longer read (2.0, Q375): a player's
+    /// copy that still has it is told so in the log. <b>Only the program calls this.</b>
     /// </summary>
     public static MenuLetteringMode Configure(string? flag, Action<string>? complain = null, string? settingsPath = null)
     {
         var mode = MenuLetteringMode.Ours;
         string path = settingsPath ?? Diagnostics.Diag.UserSettingsPath;
         if (File.Exists(path) && Diagnostics.IniFile.Read(path)[Section + "." + Key] is { Length: > 0 } kept)
-        {
-            if (Parse(kept) is { } m) mode = m;
-            else complain?.Invoke($"[{Section}] {Key} = {kept} is neither ours nor 1.1; ours");
-        }
+            complain?.Invoke($"[{Section}] {Key} = {kept} is no longer read: the menus use Vitomir's lettering");
         if (flag is not null)
         {
             if (Parse(flag) is { } m) mode = m;
@@ -59,8 +59,8 @@ public static partial class MenuLettering
     }
 
     /// <summary>
-    /// What a host gives the front end (<see cref="FrontEnd.Dress"/>): a pane dressed while ours is in force when the pane is first
-    /// built; while 1.1's is, only the art our controls need (the create screen's most players, <see cref="MostPlayersOption.Plain"/>).
+    /// What a host gives the front end (<see cref="FrontEnd.Dress"/>): a pane dressed while Vitomir's is in force when the pane is first
+    /// built; while 1.1's is, only the art Vitomir's controls need (the create screen's most players, <see cref="MostPlayersOption.Plain"/>).
     /// </summary>
     public static Func<NuiPane, string, NuiPane> Dresser(UiAssets assets) =>
         (nui, file) => Mode == MenuLetteringMode.Ours ? Dress(assets, nui, file)
@@ -77,7 +77,7 @@ public static partial class MenuLettering
         _ => null,
     };
 
-    /// <summary>The control type of a word of ours (no file of 1.1's has it).</summary>
+    /// <summary>The control type of a word of Vitomir's (no file of 1.1's has it).</summary>
     public const string WordsType = "words";
 
     /// <summary>How a word is dressed: a menu word (beige, a soft dark glow), a panel's word (gold, a dark rim) or a title (gold, larger).</summary>
@@ -87,7 +87,7 @@ public static partial class MenuLettering
     public const float MenuEm = 23f, ButtonEm = 19f, PanelEm = 11.5f, TitleEm = 13.5f;
 
     /// <summary>
-    /// A word of ours on a pane: <paramref name="text"/> with its baseline at sheet (<paramref name="x"/>,
+    /// A word of Vitomir's on a pane: <paramref name="text"/> with its baseline at sheet (<paramref name="x"/>,
     /// <paramref name="baseline"/>) — <paramref name="x"/> its middle, or its left end with <paramref name="align"/>
     /// <c>left</c> — at an em of <paramref name="em"/> units, in <paramref name="style"/>; following
     /// <paramref name="button"/>'s state when it names one (and hidden with it).
@@ -118,7 +118,7 @@ public static partial class MenuLettering
     }
 
     /// <summary>
-    /// How wide a line of our lettering is at an em of <paramref name="em"/>: its lower case in Vitomir Uncial, a
+    /// How wide a line of Vitomir's lettering is at an em of <paramref name="em"/>: its lower case in Vitomir Uncial, a
     /// capital in Vitomir Capitals at <see cref="CapitalScale"/> of the em (so its height sits a little over the
     /// uncial's x-height, as 1.1's own capitals in *coterie AI options* do).
     /// </summary>
@@ -130,7 +130,7 @@ public static partial class MenuLettering
         return w;
     }
 
-    /// <summary>How far a line's ink reaches below and above its baseline at an em of <paramref name="em"/>, capitals and all.</summary>
+    /// <summary>Returns how far a line's ink reaches below and above its baseline at an em of <paramref name="em"/>, capitals and all.</summary>
     public static (float Bottom, float Top) Ink(string text, float em)
     {
         float bottom = float.MaxValue, top = float.MinValue;
@@ -156,7 +156,7 @@ public static partial class MenuLettering
         return centre - (bottom + top) / 2f;
     }
 
-    /// <summary>A word of ours set in a plate or on a bar: its ink centred on <paramref name="centre"/> (<see cref="Centred"/>).</summary>
+    /// <summary>A word of Vitomir's set in a plate or on a bar: its ink centered on <paramref name="centre"/> (<see cref="Centred"/>).</summary>
     public static NuiElement Boxed(string name, string text, float x, float centre, string style, float em, string? button = null) =>
         Words(name, text, x, Centred(text, em, centre), style, em, button);
 
@@ -176,8 +176,8 @@ public static partial class MenuLettering
     }
 
     /// <summary>
-    /// **A pane put in our lettering**, when there is a recipe for it (the Options screen and two of its sub-screens,
-    /// our two pages): 1.1's words taken off its art, its buttons' pictures dropped, our words added, and the changes
+    /// A pane put in Vitomir's lettering, when there is a recipe for it (the Options screen and two of its sub-screens,
+    /// Vitomir's two pages): 1.1's words taken off its art, its buttons' pictures dropped, Vitomir's words added, and the changes
     /// asked for made. Any other pane comes back as it was. Called once, when the front end first builds the pane.
     /// </summary>
     public static NuiPane Dress(UiAssets assets, NuiPane nui, string file)
@@ -190,11 +190,11 @@ public static partial class MenuLettering
         else if (stem.Equals(OptionsMenu.AdvancedFile, StringComparison.OrdinalIgnoreCase)) Advanced(assets, nui);
         else if (stem.Equals(OptionsMenu.SoundFile, StringComparison.OrdinalIgnoreCase)) Sound(assets, nui);
         // 1.1's front-end menus
-        else if (Is(stem, FrontEnd.MainMenuFile)) WindowMenu(assets, nui, MainMenuWords, "mainmenu", upright: 1f);
+        else if (Is(stem, FrontEnd.MainMenuFile)) WindowMenu(assets, nui, MainMenuWords, "mainmenu", upright: 1f, banner: DeveloperBanner);
         else if (Is(stem, FrontEnd.SpFile)) WindowMenu(assets, nui, SpWords, "sp", upright: 8f);
         else if (Is(stem, MpMenus.SelectFile)) WindowMenu(assets, nui, MpSelectWords, "mpselect", upright: 8f);
-        else if (Is(stem, FrontEnd.EscapeFile)) WindowMenu(assets, nui, EscapeWords, "escapemenu", upright: 1f);
-        else if (Is(stem, NetEscape.File)) WindowMenu(assets, nui, EscapeMpWords, "escapemenump", upright: 1f);
+        else if (Is(stem, FrontEnd.EscapeFile)) WindowMenu(assets, nui, EscapeWords, "escapemenu", upright: 1f, banner: DeveloperBanner);
+        else if (Is(stem, NetEscape.File)) WindowMenu(assets, nui, EscapeMpWords, "escapemenump", upright: 1f, banner: DeveloperBanner);
         else if (Is(stem, FrontEnd.LoadFile)) LoadOrSave(assets, nui, "load game", "spload", [new("sploadcancelbutton", "cancel"), new("sploadloadbutton", "load")]);
         else if (Is(stem, FrontEnd.SaveFile)) LoadOrSave(assets, nui, "save game", "spsave", [new("spsavecancelbutton", "cancel"), new("spsavesavebutton", "save")]);
         else if (Is(stem, FrontEnd.MessageBoxFile)) Dialog(assets, nui, "mbokbutton", "mbcancelbutton", "messagebox");
@@ -211,7 +211,7 @@ public static partial class MenuLettering
         return nui;
     }
 
-    /// <summary>Every pane with a recipe here: the Options tree and our two pages, 1.1's front-end menus.</summary>
+    /// <summary>Every pane with a recipe here: the Options tree and Vitomir's two pages, 1.1's front-end menus.</summary>
     public static readonly string[] Recipes =
     [
         OptionsMenu.OptionsFile, OptionsMenu.GameplayFile, OptionsMenu.ControlsFile, OptionsMenu.DisplayFile, OptionsMenu.AdvancedFile,
@@ -223,7 +223,7 @@ public static partial class MenuLettering
 
     static bool Is(string stem, string file) => stem.Equals(file, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Whether a pane has a recipe here (so a host knows the Options screens are ours).</summary>
+    /// <summary>Returns whether a pane has a recipe here (so a host knows the Options screens are Vitomir's own).</summary>
     public static bool Dresses(string file)
     {
         string stem = Path.GetFileNameWithoutExtension(file);
@@ -254,9 +254,9 @@ public static partial class MenuLettering
     static readonly string[] Pictures = ["bitmap", "rollover", "depressed", "greyed"];
 
     /// <summary>
-    /// **1.1's Cancel and OK, whose words are in the tiles** (the button has only its rollover and pressed pictures):
+    /// 1.1's Cancel and OK, whose words are in the tiles (the button has only its rollover and pressed pictures):
     /// the words found where the rollover picture differs from the tiles, a little more for their rims, and filled
-    /// from round them; the button left without pictures, our word drawn in their place.
+    /// from round them; the button left without pictures, Vitomir's word drawn in their place.
     /// </summary>
     static void BakedButtons(UiAssets assets, LiftedArt art, IEnumerable<(string Over, int X, int Y, int W, int H)> buttons)
     {
@@ -275,7 +275,7 @@ public static partial class MenuLettering
     /// <summary>Where 1.1's Cancel and OK words sit: their middles, and the baseline they share (measured off the art).</summary>
     public const float CancelX = 265f, OkX = 377f, ButtonBaseline = 32.5f;
 
-    /// <summary>A sub-screen's Cancel and OK buttons stripped of their pictures, with our words.</summary>
+    /// <summary>A sub-screen's Cancel and OK buttons stripped of their pictures, with Vitomir's words.</summary>
     static void CancelOkWords(NuiPane nui, string cancel, string ok)
     {
         foreach (var name in new[] { cancel, ok })

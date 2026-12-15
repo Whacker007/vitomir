@@ -5,7 +5,7 @@
 namespace Vitomir.Engine.Ui;
 
 /// <summary>
-/// **Why the edge turn needs the pointer held.** 1.1's pointer is its own: every frame it moves by
+/// Why the edge turn needs the pointer held. 1.1's pointer is its own: every frame it moves by
 /// the mouse's mickeys, as DirectInput reports them, and is then held
 /// inside a limit rectangle, the screen. So a pointer pushed against
 /// the side of the screen stays there, the mouse keeps
@@ -14,8 +14,8 @@ namespace Vitomir.Engine.Ui;
 /// only zeroed with the pointer away from the edge).
 ///
 /// A window's pointer is the system's, and pushed against the window's side it simply leaves — or,
-/// held in, stops reporting movement. So while the game camera has the mouse, Vitomir **confines**
-/// the pointer to the window (SDL's mouse grab), and while it is in an edge strip it **holds** it
+/// held in, stops reporting movement. So while the game camera has the mouse, Vitomir <b>confines</b>
+/// the pointer to the window (SDL's mouse grab), and while it is in an edge strip it <b>holds</b> it
 /// there in relative mode — which reports every mickey however hard the mouse is pushed, and moves
 /// the pointer by them clamped to the window, exactly as 1.1 does. When the pointer comes away
 /// from the edge the hold lets go and the system pointer is put where the game's is. The game draws

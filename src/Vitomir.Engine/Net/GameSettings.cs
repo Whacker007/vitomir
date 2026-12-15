@@ -18,7 +18,7 @@ public enum GameFlags : uint
     /// <summary>0x80: the Storyteller's Comm Lock, `UI_STCPCOMMSLOCKED`.</summary>
     CommLocked = 0x80,
     /// <summary>
-    /// 0x100: **co-op** — the create screen's first option, `mpcgCoOpCombative`, *checked*. Set, every
+    /// 0x100: <b>co-op</b> — the create screen's first option, `mpcgCoOpCombative`, *checked*. Set, every
     /// joiner is on team 0 (<see cref="NetJoin.TeamOf"/>); clear, the game is combative, each player
     /// their own team, and the lobby's game pane says `UI_NET_COMBATIVE`. Named `Combative` until
     /// The opposite of what the set bit means (a comparison with 1.1).
@@ -104,10 +104,10 @@ public sealed record PlayerInfo(int Slot, string Name, string Template, int Avat
 /// pane shows of it. 1.1's own announcement carries the name
 /// and the chronicle (32 characters each), <b>the game's flags</b> (which the pane
 /// reads for its options), the protocol, the room's size, how many are in it and DirectPlay's session
-/// GUID; Vitomir's carries the port in the GUID's place and whether the game has started (ours).
+/// GUID; Vitomir's carries the port in the GUID's place and whether the game has started (Vitomir's own).
 /// A game of another protocol is listed all the same (<see cref="ProtocolVersion"/>): 1.1 keeps it, and
 /// only Join Game refuses it (`UI_NET_BADPROTOCOL`, the record's protocol tested against 0x10;
-/// `LobbyJoin`). The answer's layout after the protocol is taken to be this version's (ours).
+/// `LobbyJoin`). The answer's layout after the protocol is taken to be this version's (Vitomir's own).
 /// </summary>
 public sealed record GameInfo(string Name, string Chronicle, int Players, int MaxPlayers, bool Started, int Port,
                               GameFlags Flags = GameFlags.None, int ProtocolVersion = Protocol.Version)

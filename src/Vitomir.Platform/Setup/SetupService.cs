@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The setup and import tool's working half, as one service: what the command line and the launcher's Setup page both call.
+// The setup and import tool's logic, as one service: what the command line and the launcher's Setup page both call.
 using System.Globalization;
 using System.Text.RegularExpressions;
 
@@ -9,28 +9,27 @@ namespace Vitomir.Platform.Setup;
 /// <summary>One of 1.1's things to import, by its name (<c>SP4</c>), into another slot when <see cref="As"/> names one (<c>SP12</c>).</summary>
 public sealed record OriginalPick(string Id, string? As = null)
 {
-    /// <summary>A pick as the command line writes it: <c>SP4</c>, or <c>SP4=SP12</c> for another slot.</summary>
+    /// <summary>Parses a pick as the command line writes it: <c>SP4</c>, or <c>SP4=SP12</c> for another slot.</summary>
     public static OriginalPick Parse(string text) =>
         text.IndexOf('=') is var eq and > 0 ? new(text[..eq].Trim(), text[(eq + 1)..].Trim()) : new(text.Trim());
 }
 
 /// <summary>
-/// **The setup and import tool, its working half**: finding the player's 1.1, checking it against the manifest,
-/// importing its data into the user folder, listing and importing 1.1's own saves into the Classic module's folder, and finding FFmpeg.
-/// It prints nothing: each step answers a report (and its progress through <see cref="IProgress{T}"/>), refusals among its results,
-/// so the command line (<c>vitomir-platform --setup</c>) says them in text and the launcher's Setup page shows them.
-/// The two functions are two calls: <see cref="ImportData"/> and <see cref="ImportOriginals"/>; Vitomir's own old user data
-/// (<c>%LOCALAPPDATA%\Vitomir</c>) is never read.
+/// The setup and import tool's logic: finding the player's 1.1, checking it against the manifest, importing its data into the user
+/// folder, listing 1.1's own saves and importing them into the Classic module's folder, and finding FFmpeg. It prints nothing: each step
+/// returns a report (and its progress through <see cref="IProgress{T}"/>), with refusals among its results, so that the command line
+/// (<c>vitomir-platform --setup</c>) reports them in text and the launcher's Setup page shows them. The two imports are two calls:
+/// <see cref="ImportData"/> and <see cref="ImportOriginals"/>. Vitomir's own old user data (<c>%LOCALAPPDATA%\Vitomir</c>) is never read.
 /// </summary>
 public sealed class SetupService(string userData, DataManifest manifest, ISetupMachine machine, ISaveImporter importer, string madeBy)
 {
     /// <summary>The platform's user data (<c>%LOCALAPPDATA%\Vitomir</c>, or <c>VITOMIR_USERDATA</c>).</summary>
     public string UserData { get; } = Path.GetFullPath(userData);
 
-    /// <summary>The same service for another user folder (the launcher's, once the player chose or moved it), its importer kept.</summary>
+    /// <summary>Returns the same service for another user folder (the launcher's, once the player has chosen or moved it), keeping its importer.</summary>
     public SetupService With(string otherUserData) => new(otherUserData, Manifest, Machine, importer, madeBy);
 
-    /// <summary>The manifest the install is checked against (this program's, <see cref="DataManifest.Builtin"/>, unless a developer's).</summary>
+    /// <summary>The manifest the install is checked against (this program's, <see cref="DataManifest.Builtin"/>, unless a developer's is given).</summary>
     public DataManifest Manifest { get; } = manifest;
 
     public ISetupMachine Machine { get; } = machine;
@@ -41,19 +40,19 @@ public sealed class SetupService(string userData, DataManifest manifest, ISetupM
     /// <summary>The Classic module's own folder in the user data (<c>Modules\classic</c>, <c>LoopCommand.UserFolderOf</c>).</summary>
     public string ClassicFolder => Path.Combine(UserData, "Modules", "classic");
 
-    /// <summary>Its saves (<c>SP0.vsave</c>, the autosave, to <c>SP29.vsave</c>; the network's <c>MP&lt;n&gt;.vsave</c>).</summary>
+    /// <summary>Its saves folder (<c>SP0.vsave</c>, the autosave, to <c>SP29.vsave</c>, and the network games' <c>MP&lt;n&gt;.vsave</c>).</summary>
     public string SavesFolder => Path.Combine(ClassicFolder, "Saves");
 
     /// <summary>Its multiplayer characters (<c>&lt;name&gt;.vplayer</c>; <c>NetPlay.CryptFolder</c>, <c>Net.Crypt</c>).</summary>
     public string CryptFolder => Path.Combine(ClassicFolder, "Crypt");
 
-    /// <summary>Where one of 1.1's things would be imported to: its slot in <see cref="SavesFolder"/> or its file in <see cref="CryptFolder"/>; null when it cannot be.</summary>
+    /// <summary>Returns where one of 1.1's things would be imported to: its slot in <see cref="SavesFolder"/> or its file in <see cref="CryptFolder"/>; null when it can't be imported.</summary>
     public string? TargetOf(OriginalItem item) => item.ImportsAs is not { } file ? null
         : Path.Combine(item.Kind == OriginalKind.Character ? CryptFolder : SavesFolder, file);
 
     /// <summary>
-    /// The character file kept in <see cref="CryptFolder"/> under <paramref name="file"/>'s name, compared without regard to case (the game
-    /// finds a character by its name so: <c>NetPlay</c>, and Windows' own folders), or null.
+    /// Returns the character file kept in <see cref="CryptFolder"/> under <paramref name="file"/>'s name, compared ignoring case (as the game
+    /// finds a character by its name: <c>NetPlay</c>, and Windows' own folders), or null.
     /// </summary>
     public string? KeptCharacter(string file)
     {
@@ -64,10 +63,10 @@ public sealed class SetupService(string userData, DataManifest manifest, ISetupM
             .FirstOrDefault(f => Path.GetFileName(f).Equals(file, StringComparison.OrdinalIgnoreCase));
     }
 
-    /// <summary>Step 1: every install found, with its store and how it was found (<see cref="InstallFinder"/>).</summary>
+    /// <summary>Step 1: finds every install, with its store and how it was found (<see cref="InstallFinder"/>).</summary>
     public IReadOnlyList<InstallCandidate> Find(string? named = null) => InstallFinder.Find(Machine, named);
 
-    /// <summary>The install to use of those found: the one named, else the first GOG or Steam copy, else the first.</summary>
+    /// <summary>Returns the install to use among those found: the one named, or else the first GOG or Steam copy, or else the first.</summary>
     public static InstallCandidate? Choose(IReadOnlyList<InstallCandidate> found, string? named = null)
     {
         if (named is not null)
@@ -78,14 +77,14 @@ public sealed class SetupService(string userData, DataManifest manifest, ISetupM
         return found.FirstOrDefault(c => c.Supported) ?? found.FirstOrDefault();
     }
 
-    /// <summary>Step 2: the check of an install (<see cref="DataCheck"/>).</summary>
+    /// <summary>Step 2: checks an install (<see cref="DataCheck"/>).</summary>
     public DataCheckReport Check(string install, CheckDepth depth, IProgress<SetupProgress>? progress = null, CancellationToken cancel = default) =>
         DataCheck.Run(install, Manifest, depth, progress, cancel);
 
     /// <summary>
-    /// Step 3: the import of the base game's data (<see cref="DataImport"/>), and then its templates, scenes and camera paths recooked
-    /// as text beside it (<see cref="Vitomir.Formats.Recooked"/>). A recooking that fails leaves the import accepted: the game reads
-    /// the original files then, and makes the recooked ones at its next start.
+    /// Step 3: imports the base game's data (<see cref="DataImport"/>), then recooks its templates, scenes and camera paths as text next to it
+    /// (<see cref="Vitomir.Formats.Recooked"/>). A recooking that fails leaves the import accepted: the game then reads the original files, and
+    /// makes the recooked ones at its next start.
     /// </summary>
     public DataImportReport ImportData(string install, IProgress<SetupProgress>? progress = null, CancellationToken cancel = default)
     {
@@ -98,31 +97,31 @@ public sealed class SetupService(string userData, DataManifest manifest, ISetupM
         return report;
     }
 
-    /// <summary>**Verify files**: the imported game files read whole and checked against their manifest, extra files found (<see cref="DataVerify.Run"/>).</summary>
+    /// <summary>Verify Files: reads the imported game files whole, checks them against their manifest, and finds extra files (<see cref="DataVerify.Run"/>).</summary>
     public DataVerifyReport Verify(IProgress<SetupProgress>? progress = null, CancellationToken cancel = default) => DataVerify.Run(UserData, progress, cancel);
 
-    /// <summary>**Repair**: what a verification found copied again from the copy of the game the files came from (<see cref="DataVerify.Repair"/>).</summary>
+    /// <summary>Repair: copies again what a verification found, from the copy of the game the files came from (<see cref="DataVerify.Repair"/>).</summary>
     public DataRepairReport Repair(DataVerifyReport verified, IProgress<SetupProgress>? progress = null, CancellationToken cancel = default) =>
         DataVerify.Repair(verified, progress, cancel);
 
-    /// <summary>The imported data as a start finds it (<see cref="ImportedData.Open"/>).</summary>
+    /// <summary>Returns the imported data as a start finds it (<see cref="ImportedData.Open"/>).</summary>
     public ImportedState Imported(bool developer = false) => ImportedData.Open(UserData, DataManifest.Builtin, developer);
 
-    /// <summary>Step 4: 1.1's own saves, network games and characters in an install (<see cref="OriginalGames"/>).</summary>
+    /// <summary>Step 4: lists 1.1's own saves, network games and characters in an install (<see cref="OriginalGames"/>).</summary>
     public IReadOnlyList<OriginalItem> Originals(string install) => OriginalGames.List(install);
 
     static readonly Regex SlotName = new("^(SP|MP)([0-9]{1,2})$", RegexOptions.IgnoreCase);
 
     /// <summary>
-    /// **Step 5: the chosen ones imported** into the Classic module's saves, each through the game's own save import
-    /// (<see cref="ISaveImporter"/>), with the game's files from the imported data when it is ready, else the install's own. **Nothing is
-    /// written over without <paramref name="replace"/>**: a save already in the slot refuses the import, naming it; with it the old one is
-    /// kept beside it as <c>.previous</c>, as a save over a slot keeps one (<c>SaveArchive.Write</c>). A save goes to the slot of its own
-    /// number (1.1's <c>SP4</c> to <c>SP4.vsave</c>: 1.1's slot 0 is its autosave, as Vitomir's is), or to the one its pick names, of the
-    /// same family (a network game's save to <c>MP&lt;n&gt;</c>). **A character** goes to the Classic module's Crypt as
-    /// <c>&lt;its name&gt;.vplayer</c>, or under the name its pick gives (<c>npf000000=Anna</c>), by the same rule: one of that name kept
-    /// there already (without regard to case) refuses it, and <paramref name="replace"/> replaces it, keeping it as <c>.previous</c>. One
-    /// whose file does not read is refused with why (<see cref="OriginalItem.Why"/>).
+    /// Step 5: imports the chosen ones into the Classic module's saves, each through the game's own save import (<see cref="ISaveImporter"/>),
+    /// with the game's files from the imported data when it is ready, or else the install's own. <b>Nothing is written over without
+    /// <paramref name="replace"/></b>: a save already in the slot refuses the import, naming it; with it, the old one is kept next to it as
+    /// <c>.previous</c>, as a save over a slot keeps one (<c>SaveArchive.Write</c>). A save goes to the slot of its own number (1.1's
+    /// <c>SP4</c> to <c>SP4.vsave</c>; 1.1's slot 0 is its autosave, as Vitomir's is), or to the one its pick names, of the same family (a
+    /// network game's save to <c>MP&lt;n&gt;</c>). <b>A character</b> goes to the Classic module's Crypt as <c>&lt;its name&gt;.vplayer</c>,
+    /// or under the name its pick gives (<c>npf000000=Anna</c>), by the same rule: one of that name already kept there (ignoring case) refuses
+    /// it, and <paramref name="replace"/> replaces it, keeping it as <c>.previous</c>. One whose file can't be read is refused, with the reason
+    /// (<see cref="OriginalItem.Why"/>).
     /// </summary>
     public IReadOnlyList<SaveImportResult> ImportOriginals(string install, IEnumerable<OriginalPick> picks, bool replace, CancellationToken cancel = default)
     {
@@ -181,8 +180,9 @@ public sealed class SetupService(string userData, DataManifest manifest, ISetupM
     }
 
     /// <summary>
-    /// One import run into a file of its own beside <paramref name="target"/> and moved over it when it is done: the one there (only with
-    /// <paramref name="replace"/>) kept as <c>.previous</c>; one that appeared meanwhile, without it, left alone; nothing left behind.
+    /// Runs one import into a file of its own next to <paramref name="target"/>, and moves it over the target when it is done: the existing one
+    /// (only with <paramref name="replace"/>) is kept as <c>.previous</c>; one that appeared meanwhile, without it, is left alone; and nothing is
+    /// left behind.
     /// </summary>
     static SaveImportResult Place(OriginalItem item, string target, string folder, string extension, bool replace, string done, Func<string, (int Code, IReadOnlyList<string> Lines)> run)
     {
@@ -208,6 +208,6 @@ public sealed class SetupService(string userData, DataManifest manifest, ISetupM
         }
     }
 
-    /// <summary>Step 6: the player's FFmpeg, where the game looks for it (<see cref="FFmpegSearch"/>), or null: the films are then skipped.</summary>
+    /// <summary>Step 6: finds the player's FFmpeg where the game looks for it (<see cref="FFmpegSearch"/>), or returns null, in which case the movies are skipped.</summary>
     public static FFmpegFound? FFmpeg(string? told = null) => FFmpegSearch.Find(told);
 }

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// A cell level's baked light probes. All of this is ours: 1.1 lights its
-// levels with lightmaps and has nothing like it. Lengths are metres, Z up, as the manifest's.
+// A cell level's baked light probes. All of this is Vitomir's own: 1.1 lights its
+// levels with lightmaps and has nothing like it. Lengths are meters, Z up, as the manifest's.
 using System.IO.Compression;
 using System.Numerics;
 using System.Text;
@@ -10,7 +10,7 @@ namespace Vitomir.Formats.L2;
 
 /// <summary>
 /// <c>PROB</c> version 1: a regular grid of irradiance probes over a level's open air, baked by the cook
-/// (ours). Probe (x, y, z) stands at
+/// (Vitomir's own). Probe (x, y, z) stands at
 /// <see cref="Origin"/> + (x, y, z) · <see cref="Spacing"/> and is number (z · <see cref="Ny"/> + y) ·
 /// <see cref="Nx"/> + x. Each holds, as spherical harmonics in the order of
 /// <c>ModernAmbient.Basis</c> (Y00; Y1−1, y, z, x —; then band 2):
@@ -19,12 +19,12 @@ namespace Vitomir.Formats.L2;
 /// so the renderer can light it by whatever sky it has, at any time;</item>
 /// <item><see cref="SunBounce"/>: four RGB coefficients (band 0 and 1) of the radiance the probe sees on the
 /// surfaces round it from one bounce of a sun of irradiance 1 shining from <see cref="ToSun"/> (white light;
-/// the renderer multiplies by its sun's colour and strength), shadowed by ray;</item>
+/// the renderer multiplies by its sun's color and strength), shadowed by ray;</item>
 /// <item><see cref="SkyBounce"/>: four RGB coefficients of the radiance seen on those surfaces from the open
 /// sky above them, per unit of the sky's average radiance (the renderer multiplies by its sky's).</item>
 /// </list>
 /// <see cref="State"/> says which probes were baked where they stand (1), baked a little way off after being
-/// found inside something (2), or filled from their neighbours because they are inside a wall or the ground (0).
+/// found inside something (2), or filled from their neighbors because they are inside a wall or the ground (0).
 /// The body after the header is deflated.
 /// </summary>
 public sealed class L2ProbeGrid
@@ -37,9 +37,9 @@ public sealed class L2ProbeGrid
     public int Nx { get; init; }
     public int Ny { get; init; }
     public int Nz { get; init; }
-    /// <summary>The first probe's place, metres.</summary>
+    /// <summary>The first probe's place, meters.</summary>
     public Vector3 Origin { get; init; }
-    /// <summary>The distance between neighbouring probes, metres, the same along every axis.</summary>
+    /// <summary>The distance between neighboring probes, meters, the same along every axis.</summary>
     public float Spacing { get; init; }
     /// <summary>The direction towards the sun the bounce was baked for (unit, Z up).</summary>
     public Vector3 ToSun { get; init; }

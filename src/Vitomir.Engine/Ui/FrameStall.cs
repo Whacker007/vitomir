@@ -1,12 +1,12 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// A front-end turn that came long after the last one, said in the log (ours).
+// A front-end turn that came long after the last one, logged (Vitomir's own).
 namespace Vitomir.Engine.Ui;
 
 /// <summary>
-/// **A stalled frame, named** (ours): the front end's loop says a turn that came <see cref="AtMs"/> or more after the one
+/// A stalled frame, named (Vitomir's own): the front end's loop says a turn that came <see cref="AtMs"/> or more after the one
 /// before, with the panes that were up. Nothing else moves while the loop is stalled — the network included, whose
-/// keep-alive (<c>NetPeer.KeepAliveWhile</c>) is what holds a game's room over one — so the line is how a slow machine's
+/// keep-alive (<c>INetPeer.KeepAliveWhile</c>) is what holds a game's room over one — so the line is how a slow machine's
 /// pause shows up in its log at all. A slow machine stalled long enough in the room of a game under way for the host to give
 /// the player up, and its log said nothing about it.
 /// </summary>

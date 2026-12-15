@@ -190,7 +190,7 @@ sealed unsafe class CreateAdvancement
     }
 
     /// <summary>
-    /// **The rollovers**: 1.1's UI update runs a control's rollover
+    /// The rollovers: 1.1's UI update runs a control's rollover
     /// in the front end while the advancement screen is open, and the status
     /// bar's boxes come up for it — so the raise buttons' prices, the discipline pane's descriptions and
     /// prices, the tabs' names and the bar's two hints show here as in the game (<see cref="AdvancementRollover"/>),

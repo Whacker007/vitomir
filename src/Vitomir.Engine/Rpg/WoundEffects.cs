@@ -8,7 +8,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Rpg;
 
 /// <summary>
-/// **The wound sparks** — the last part of the hit reaction (from the damage on a
+/// The wound sparks — the last part of the hit reaction (from the damage on a
 /// blow that does not kill, after the noises and the flinch, the beheading roll and the loose chunk):
 /// a switch on the kind of damage that hangs effect things on the victim's skeleton. Each is made at
 /// the victim and attached to a bone with no offset and the flags <c>0x8001</c>:
@@ -55,14 +55,14 @@ public static class WoundEffects
     /// <summary>
     /// The hit reaction's damage switch for a blow of <paramref name="amount"/> of <paramref name="type"/> on
     /// <paramref name="victim"/> by <paramref name="attacker"/> (the weapon's owner, or the
-    /// projectile). Answers the things it made.
+    /// projectile). Returns the things it made.
     ///
-    /// <paramref name="death"/> is the **killing blow's** copy of the switch, at the tail of the death
+    /// <paramref name="death"/> is the <b>killing blow's</b> copy of the switch, at the tail of the death
     /// effects (read in a comparison with 1.1) for a body left whole — not dust, not
     /// gibbed, not killed in mid-air. The same templates and the same blood, three differences: a bone
-    /// catches one on **0.33** (<see cref="DeathBoneChance"/>), every effect lives **8 s**
+    /// catches one on <b>0.33</b> (<see cref="DeathBoneChance"/>), every effect lives <b>8 s</b>
     /// (<see cref="DeathMs"/>, the sparks included, which a hit leaves to their templates), and the
-    /// frost's loop starts at the **root** bone (the counter's first value is tested too).
+    /// frost's loop starts at the <b>root</b> bone (the counter's first value is tested too).
     /// </summary>
     public static List<WorldThing> Show(WorldThing victim, WorldThing? attacker, DamageType type, float amount, Rng rng, int nowMs,
                                         bool death = false)

@@ -8,7 +8,7 @@ using Vitomir.Engine.Vfs;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The recorded runs, replayed on levels read from L2** (ours). The two
+/// The recorded runs, replayed on levels read from L2 (Vitomir's own). The two
 /// replay baselines that play in one level — the Monastery's opening (<c>P1_MON1</c>) and the fight
 /// in the third archive (<c>p1_arc3</c>) — are replayed with <c>--replay-check</c> as
 /// <see cref="ReplayBaselineTests"/> does, but with their levels converted to L2 in a folder of their
@@ -63,7 +63,7 @@ public class L2ReplayTests
     }
 
     /// <summary>
-    /// Whether the digest's header (<c>recorded on</c> and a runtime identifier, in its first lines) names this platform.
+    /// Returns whether the digest's header (<c>recorded on</c> and a runtime identifier, in its first lines) names this platform.
     /// A digest this machine wrote itself says <c>replayed on</c> and is not a recording's.
     /// </summary>
     static bool RecordedHere(string digest) =>

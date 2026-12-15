@@ -5,7 +5,7 @@
 // the split `StatusBar` and `ConversationPane` already use.
 //
 // **Every binding in this file is 1.1's own rather than matched to a screenshot**,
-// which matters because the last screenshot-derived binding on this pane's neighbour (the status
+// which matters because the last screenshot-derived binding on this pane's neighbor (the status
 // bar's "kindred show blood") was wrong for two of the four actor types. Three functions carry all
 // of it:
 //
@@ -37,7 +37,7 @@ public readonly record struct SoakRow(DamageType Type, int Base, int Effective);
 
 /// <summary>
 /// One wedge of the soak pie. The engine picks the artwork out of the slice's own seven frames by
-/// **the soak as a share of 100, in sevenths**: clamp to 0..100, times 0.01, times 7,
+/// <b>the soak as a share of 100, in sevenths</b>: clamp to 0..100, times 0.01, times 7,
 /// truncate, clamp to 0..6 — and writes the soak itself, truncated, into the paired textbox.
 /// </summary>
 public readonly record struct SoakSlice(DamageType Type, int Value, int Frame);
@@ -57,7 +57,7 @@ public sealed class CharacterPane
     public const string PaneName = "characterPane";
 
     /// <summary>
-    /// The nine attributes, **in the order the switch dispatches them** rather than in the
+    /// The nine attributes, <b>in the order the switch dispatches them</b> rather than in the
     /// order they sit on screen. Reading the pane top to bottom gives Strength, Dexterity, Stamina,
     /// then Perception, Intelligence, Wits, then Charisma, Manipulation, Appearance — because
     /// `.nui` space counts up from the bottom and their declared `y` runs 307 down to 159.
@@ -78,10 +78,10 @@ public sealed class CharacterPane
 
     /// <summary>
     /// The five soaks drawn as pie wedges, in the order `vuiChar::Init` fills the slice array —
-    /// which is by **damage-type index**, 3 to 7. `Init` zeroes ten slots and fills five, so
-    /// indices 8 and 9 stay null and the update's `if (slice != 0)` skips them: **POISON and
-    /// DISEASE appear nowhere on the character sheet**, and that is the engine's own doing rather
-    /// than an omission of ours.
+    /// which is by <b>damage-type index</b>, 3 to 7. `Init` zeroes ten slots and fills five, so
+    /// indices 8 and 9 stay null and the update's `if (slice != 0)` skips them: <b>POISON and
+    /// DISEASE appear nowhere on the character sheet</b>, and that is the engine's own doing rather
+    /// than an omission of Vitomir's.
     /// </summary>
     public static readonly DamageType[] SoakSlices =
         [DamageType.Electric, DamageType.Fire, DamageType.Sun, DamageType.Faith, DamageType.Cold];
@@ -102,13 +102,13 @@ public sealed class CharacterPane
     public const int SliceFrames = 7;
 
     /// <summary>
-    /// Humanity, frenzy and faith all run against a literal **100** in the update rather than
+    /// Humanity, frenzy and faith all run against a literal <b>100</b> in the update rather than
     /// against a stat — `push 0x64` for the number and `0x42c80000` (100.0f) for the bar.
     /// </summary>
     public const int FixedMax = 100;
 
     /// <summary>
-    /// What the generation box says for a non-vampire. The engine puts a **localisation key**
+    /// What the generation box says for a non-vampire. The engine puts a <b>localization key</b>
     /// through its string table rather than a literal, so these are the keys and not the
     /// words; a monster gets the box cleared outright (the switch's default branch calls the
     /// control's own Clear).
@@ -123,8 +123,8 @@ public sealed class CharacterPane
     public Actor? Subject { get; set; }
 
     /// <summary>
-    /// The weapon damage the pane reports: the amount and type of the **currently selected attack
-    /// of the equipped weapon** (its selected attack's
+    /// The weapon damage the pane reports: the amount and type of the <b>currently selected attack
+    /// of the equipped weapon</b> (its selected attack's
     /// record). Null when nothing is held, which is the branch that clears the box
     /// and puts icon 0 up.
     ///
@@ -140,14 +140,14 @@ public sealed class CharacterPane
     (float Amount, DamageType Type)? weapon;
 
     /// <summary>
-    /// How a localisation key becomes a word. Left alone it hands the key straight back, so
+    /// How a localization key becomes a word. Left alone it hands the key straight back, so
     /// nothing from the player's install is baked into this assembly — the resolver is wired to
     /// `strings/*.nls` by whoever owns the pane.
     /// </summary>
     public Func<string, string> Strings { get; set; } = key => key;
 
     /// <summary>
-    /// **Every number on this pane is a truncation, not a rounding.** The boxes are `%d` of a float
+    /// Every number on this pane is a truncation, not a rounding. The boxes are `%d` of a float
     /// truncated toward zero, so 80.9 health shows as 80. Worth stating
     /// because a reimplementation that rounds is wrong by one for most of a character's life and
     /// the difference never shows up in a screenshot of a round number.
@@ -178,18 +178,18 @@ public sealed class CharacterPane
 
     /// <summary>
     /// The five pie wedges. The number beside each is the effective soak, truncated. Which of the
-    /// wedge's seven frames is drawn depends on <see cref="Qol.SoakPie"/>, which is **on** unless
+    /// wedge's seven frames is drawn depends on <see cref="Qol.SoakPie"/>, which is <b>on</b> unless
     /// the player turns it off:
     ///
-    /// - **on** — <see cref="EvenSliceFrame"/>: empty at 0, one step per 20 of the number shown,
+    /// - <b>on</b> — <see cref="EvenSliceFrame"/>: empty at 0, one step per 20 of the number shown,
     ///   full at 100, by design.
-    /// - **off** — <see cref="SliceFrame"/>, 1.1's own rule: the soak clamped to 0..100
-    ///   and scaled to **sevenths** of it, so a wedge is empty below 15 and full from 86.
+    /// - <b>off</b> — <see cref="SliceFrame"/>, 1.1's own rule: the soak clamped to 0..100
+    ///   and scaled to <b>sevenths</b> of it, so a wedge is empty below 15 and full from 86.
     ///
-    /// What play showed, with leather armour on: the circle pies for
+    /// What play showed, with leather armor on: the circle pies for
     /// each of the soak types were fully highlighted as red, while in the base game the pie slice starts
     /// to 'fill' gradually starting from the center, depending on how much soak there is. The
-    /// screenshot has fire and electrical at 10 and both wedges empty. This had used the soak **as**
+    /// screenshot has fire and electrical at 10 and both wedges empty. This had used the soak <b>as</b>
     /// the frame, so 10 was clamped to the last frame, full — the two constants (0.01
     /// and 7.0) had been missed.
     /// </summary>
@@ -216,7 +216,7 @@ public sealed class CharacterPane
     /// <summary>The soak a wedge is full at, in effect: the clamp's ceiling (`_DAT_004eb420`).</summary>
     public const float SliceCeiling = 100f;
 
-    /// <summary>Which of a wedge's seven frames a soak shows in 1.1.</summary>
+    /// <summary>Returns which of a wedge's seven frames a soak shows in 1.1.</summary>
     public static int SliceFrame(float soak)
     {
         float share = soak < 0f ? 0f : soak <= SliceCeiling ? soak : SliceCeiling;
@@ -231,7 +231,7 @@ public sealed class CharacterPane
     public const int EvenSliceStep = 20;
 
     /// <summary>
-    /// Which frame the **number shown** draws under <see cref="Qol.SoakPie"/>: 0 draws empty, 100 or
+    /// Returns which frame the <b>number shown</b> draws under <see cref="Qol.SoakPie"/>: 0 draws empty, 100 or
     /// more draws full, and anything between climbs one frame per 20 — 1 to 20 the first, 81 to 99
     /// the fifth. It reads the truncated figure in the box rather than the soak underneath, so a
     /// box reading 0 is never beside a wedge with something in it.
@@ -246,7 +246,7 @@ public sealed class CharacterPane
 
     /// <summary>
     /// Whether this character's pools are the human pair. The engine's test is
-    /// the actor's type `== ACTOR_TYPE_HUMAN` and nothing else — **not** "is kindred", which is the
+    /// the actor's type `== ACTOR_TYPE_HUMAN` and nothing else — <b>not</b> "is kindred", which is the
     /// mistake the status bar made from a screenshot: a ghoul and a monster both take the blood
     /// and frenzy pair, and only a human swaps to mana and faith.
     /// </summary>
@@ -258,7 +258,7 @@ public sealed class CharacterPane
         : default;
 
     /// <summary>
-    /// The pool bar: **blood** for everyone but a human, **mana** for a human. Stat 6 and stat 16
+    /// The pool bar: <b>blood</b> for everyone but a human, <b>mana</b> for a human. Stat 6 and stat 16
     /// both drive the blood one (current and maximum), 17 and 18 the mana one.
     /// </summary>
     public BarRow Pool => Subject is { } a
@@ -270,7 +270,7 @@ public sealed class CharacterPane
         : default;
 
     /// <summary>
-    /// The bar under the pool: **frenzy** for everyone but a human, **faith** for a human. Both
+    /// The bar under the pool: <b>frenzy</b> for everyone but a human, <b>faith</b> for a human. Both
     /// run against a literal 100 rather than against a stat of their own.
     /// </summary>
     public BarRow Secondary => Subject is { } a
@@ -285,14 +285,14 @@ public sealed class CharacterPane
         : default;
 
     /// <summary>
-    /// The conditional controls that end up **shown**, everything else conditional being hidden.
-    /// The `.nui` declares `charBloodBar` and `charManaBar` at the **same position**, and
+    /// The conditional controls that end up <b>shown</b>, everything else conditional being hidden.
+    /// The `.nui` declares `charBloodBar` and `charManaBar` at the <b>same position</b>, and
     /// `charFrenzyBar` and `charFaithBar` likewise, so exactly one of each pair can be up.
     ///
     /// The mechanism is `SetActor`'s own, and it is hide-then-show rather than anything declared:
     /// `SetActor` opens by calling Hide over the advancement buttons and the two labels,
-    /// and the update then clears the control's bit `0x200` on whichever ones apply. **The `.nui`'s
-    /// own `flags=` is not what hides them** — the reader ORs that value straight into the same word,
+    /// and the update then clears the control's bit `0x200` on whichever ones apply. <b>The `.nui`'s
+    /// own `flags=` is not what hides them</b> — the reader ORs that value straight into the same word,
     /// so `flags=0x08` on these controls is some other bit whose meaning has not been read. It
     /// correlates exactly with "conditional", which is suggestive and is not evidence.
     /// </summary>
@@ -354,7 +354,7 @@ public sealed class CharacterPane
         return new RolloverLine(text, a.SpendableExperience >= cost ? Rollover.White : DisciplinePane.Red);
     }
 
-    /// <summary>Whether a conditional control is up this frame; anything unconditional is always up.</summary>
+    /// <summary>Returns whether a conditional control is up this frame; anything unconditional is always up.</summary>
     public bool Shown(string name) =>
         !Conditional.Contains(name, StringComparer.OrdinalIgnoreCase)
         || ShownControls().Contains(name, StringComparer.OrdinalIgnoreCase);
@@ -374,7 +374,7 @@ public sealed class CharacterPane
     ];
 
     /// <summary>
-    /// Every text box on the pane and what it reads this frame, by the `.nui`'s own control names.
+    /// Returns every text box on the pane and what it reads this frame, by the `.nui`'s own control names.
     /// A box the engine would have cleared is present with an empty string rather than absent, so a
     /// caller can tell "blank" from "not a box".
     /// </summary>
@@ -442,7 +442,7 @@ public sealed class CharacterPane
 
     /// <summary>
     /// The picture each image control is showing: a wedge's frame out of its own `sliceprefix`,
-    /// and the damage icon for whatever the equipped weapon deals. The clan crest is **not** here —
+    /// and the damage icon for whatever the equipped weapon deals. The clan crest is <b>not</b> here —
     /// the engine registers those from the clan list at startup (`Init` walks it), so the bitmap
     /// comes from the clan record rather than from this pane, and <see cref="ClanImage"/> is where
     /// whoever owns the pane puts it.
@@ -517,7 +517,7 @@ public sealed class CharacterPane
     };
 
     /// <summary>
-    /// The clan box. **A human never shows one**, and neither does anyone whose clan record is
+    /// The clan box. <b>A human never shows one</b>, and neither does anyone whose clan record is
     /// null — `SetActor` tests for type 2 or no clan record and clears the box for both.
     /// </summary>
     public string Clan => Subject is { Type: not ActorType.Human, Clan.Length: > 0 } a ? a.Clan : "";
@@ -529,7 +529,7 @@ public sealed class CharacterPane
     public string Name => Subject is { } a ? (a.Name.Length > 0 ? a.Name : a.CastId) : "";
 
     /// <summary>
-    /// Status, experience and the unspent pool are filled **only for a `THING_TYPE_PLAYER`**; for
+    /// Status, experience and the unspent pool are filled <b>only for a `THING_TYPE_PLAYER`</b>; for
     /// anyone else all three boxes are cleared outright. That is why an ordinary townsperson's
     /// sheet has a blank top right corner. 1.1 refreshes these three boxes on an experience gain
     /// if the open sheet shows that player; Vitomir's read live every
@@ -538,7 +538,7 @@ public sealed class CharacterPane
     public bool ShowsProgress => Subject?.IsPlayerThing == true;
 
     /// <summary>
-    /// The rank title, through the string table. The rank itself is arithmetic on **lifetime**
+    /// The rank title, through the string table. The rank itself is arithmetic on <b>lifetime</b>
     /// experience (the rank ladder walks its table reading the lifetime experience), so spending
     /// cannot demote anyone.
     /// </summary>
@@ -548,7 +548,7 @@ public sealed class CharacterPane
     public string Experience => ShowsProgress && Subject is { } a ? a.Experience.ToString() : "";
 
     /// <summary>
-    /// The **unspent** pool — and the box is called `charEarnedExp`, which reads
+    /// The <b>unspent</b> pool — and the box is called `charEarnedExp`, which reads
     /// like the opposite. The names are the engine's and they are misleading: `charExperience`
     /// takes the field the rank ladder walks, so that is the lifetime total, and
     /// `charEarnedExp` takes the other one. It is drawn in the pane's yellow with the `advExperience`
@@ -572,7 +572,7 @@ public sealed class CharacterPane
     public const int MaxRanks = 5;
 
     /// <summary>
-    /// Which rank a lifetime experience total earns: the highest threshold it has reached, capped
+    /// Returns which rank a lifetime experience total earns: the highest threshold it has reached, capped
     /// at <see cref="MaxRanks"/> − 1.
     /// </summary>
     public static int Rank(long lifetime)
@@ -587,7 +587,7 @@ public sealed class CharacterPane
     /// <summary>
     /// The rank titles, as the rank table spells them: a row per rank, a 44-byte cell per
     /// `ACTOR_TYPE` (name, then the rank's threshold and two more numbers). Ghouls and humans are
-    /// numbered and **kindred are named** — which is why the sheet read `UI_STATUS_VAMPIRE0` until
+    /// numbered and <b>kindred are named</b> — which is why the sheet read `UI_STATUS_VAMPIRE0` until
     /// When this was a pattern and not the table: the key it built for a vampire does
     /// not exist. A base-game screenshot has Christof at 5,345 as a *Neonate*.
     /// The monster column is blank in every row, so a monster has no title at all.
@@ -601,7 +601,7 @@ public sealed class CharacterPane
         { "UI_STATUS_METHUSELAH", "UI_STATUS_GHOUL4", "UI_STATUS_HUMAN4", "" },
     };
 
-    /// <summary>The localisation key for a rank title (`table[(type + rank × 4) × 0x2c]`).</summary>
+    /// <summary>The localization key for a rank title (`table[(type + rank × 4) × 0x2c]`).</summary>
     public static string RankKey(Actor actor) =>
         (int)actor.Type is >= 0 and < 4 ? RankKeys[Rank(actor.Experience), (int)actor.Type] : "";
 

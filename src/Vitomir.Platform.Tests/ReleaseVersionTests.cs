@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 namespace Vitomir.Platform.Tests;
 
 /// <summary>
-/// **The version line** (<see cref="ReleaseVersion"/>): the release version is the one <c>src/Directory.Build.props</c> sets
+/// The version line (<see cref="ReleaseVersion"/>): the release version is the one <c>src/Directory.Build.props</c> sets
 /// for the whole build, read back from the built assembly, and the line is the program's name, that number and, in a
 /// build that names its development tag, the tag in brackets.
 /// </summary>
@@ -29,6 +29,13 @@ public class ReleaseVersionTests
         Assert.Equal(ReleaseVersion.Batch is { } batch ? $"Vitomir Platform {ReleaseVersion.Number} ({batch})" : $"Vitomir Platform {ReleaseVersion.Number}", line);
         Assert.Equal(ReleaseVersion.Batch ?? ReleaseVersion.Number, ReleaseVersion.Word);
         Assert.True(ReleaseVersion.Batch is null || Regex.IsMatch(ReleaseVersion.Batch, @"^\w+$"), ReleaseVersion.Batch);
+    }
+
+    [Fact]
+    public void A_file_the_program_writes_records_the_release_version_alone_never_the_development_tag()
+    {
+        Assert.Equal($"Vitomir Platform {ReleaseVersion.Number}", ReleaseVersion.Record("Vitomir Platform"));
+        Assert.DoesNotContain("(", ReleaseVersion.Record("Vitomir Platform"), StringComparison.Ordinal);
     }
 
     [Fact]

@@ -5,7 +5,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Scripting.Tests;
 
 /// <summary>
-/// **Old Town's night fly-through ends.** `OLDT_7_1`'s `beginscene` plays two camera paths with
+/// Old Town's night fly-through ends. `OLDT_7_1`'s `beginscene` plays two camera paths with
 /// fades between them on its own timers — the clock tower, St Thomas — and `Release`s the camera
 /// sixteen seconds in. A harness run of the scene had no player, and the camera stayed on
 /// the church for good; with Christof it comes back, and with nobody it now goes free.

@@ -4,7 +4,7 @@
 namespace Vitomir.Engine.Vfs;
 
 /// <summary>
-/// **Ours**: reads game files into <see cref="GameFiles.Cache"/> on a background thread of the lowest
+/// Vitomir's own: reads game files into <see cref="GameFiles.Cache"/> on a background thread of the lowest
 /// priority, job by job in the order they were asked for. A job is code that runs on that thread and
 /// asks for files through a <see cref="PrefetchReader"/>; it is handed only what was gathered for it
 /// on the game's thread, and it never touches the simulation. The thread starts when there is work and
@@ -64,7 +64,7 @@ public sealed class Prefetcher(GameFiles files)
         }
     }
 
-    /// <summary>Whether every job queued so far has finished; waits up to <paramref name="timeoutMs"/> for it.</summary>
+    /// <summary>Returns whether every job queued so far has finished; waits up to <paramref name="timeoutMs"/> for it.</summary>
     public bool WaitIdle(int timeoutMs)
     {
         var until = Environment.TickCount64 + timeoutMs;

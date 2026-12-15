@@ -5,11 +5,12 @@ using Vitomir.Engine.Net;
 using Vitomir.Engine.Rpg;
 using Vitomir.Engine.Vfs;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Scripting.Tests;
 
 /// <summary>
-/// **A conversation a host refuses is logged as refused**, not as missing. On a host a conversation starts for a player's
+/// A conversation a host refuses is logged as refused, not as missing. On a host a conversation starts for a player's
 /// character only (<see cref="HostScenes"/>), and the log line said the file "is not there" when it was — which sent the
 /// multiplayer story sweep's first run looking for conversation files Age of Redemption ships.
 /// </summary>

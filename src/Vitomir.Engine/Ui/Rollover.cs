@@ -7,7 +7,7 @@
 // **It is not the status bar.** The status bar object owns the two pointers and the timing, and the
 // text goes into two floating panes above it: `ui/descSmall.nui` at 160,93 — one line, `morpheus15`,
 // three rows at most — and `ui/descLargeSP.nui` at 160,2, seven lines of detail in `defaultFont`.
-// The small box carries **line 0, the name**, in a colour that means something; the large one
+// The small box carries **line 0, the name**, in a color that means something; the large one
 // carries lines 1..7 and only appears after a **1.5-second** hover, and only over an item.
 //
 // This file is both: line 0 (`Hint`, `Name`) and the detail block (`Detail`, `Weapon`, `Effects`,
@@ -20,7 +20,7 @@ using Vitomir.Formats;
 
 namespace Vitomir.Engine.Ui;
 
-/// <summary>One row of a rollover box, with the colour the engine writes it in (`0xAARRGGBB`).</summary>
+/// <summary>One row of a rollover box, with the color the engine writes it in (`0xAARRGGBB`).</summary>
 public readonly record struct RolloverLine(string Text, uint Colour);
 
 /// <summary>The rollover description, as far as it is written.</summary>
@@ -38,14 +38,14 @@ public static class Rollover
     public const float FadeSeconds = 0.3f;
 
     public const uint White = 0xFFFFFFFFu;
-    /// <summary>The blue a **magic** item (`item_flags` `0x1000`) is named in: `0xff317ff4`.</summary>
+    /// <summary>The blue a <b>magic</b> item (`item_flags` `0x1000`) is named in: `0xff317ff4`.</summary>
     public const uint Magic = 0xFF317FF4u;
 
     /// <summary>
-    /// **A control's own hint**, which is the other thing these boxes show and reaches them by a
+    /// A control's own hint, which is the other thing these boxes show and reaches them by a
     /// different door. `hintstring` is a `.nui` attribute the pane parser resolves through the
-    /// string table **at parse time** (the parser stores the answer on the control), and the
-    /// dispatcher copies it straight into the **small box** with no formatting: a
+    /// string table <b>at parse time</b> (the parser stores the answer on the control), and the
+    /// dispatcher copies it straight into the <b>small box</b> with no formatting: a
     /// control with a rollover callback goes to the rpg rollover, a control with only a hint does
     /// not. So `Toggle Inventory Pane` and `Increase Blood +10` arrive in the same box by
     /// completely different routes, and a hint never arms the large one.
@@ -58,21 +58,21 @@ public static class Rollover
     }
 
     /// <summary>
-    /// **The name line.** Null means the pointer's thing has nothing to say and neither box
+    /// <b>The name line.</b> Null means the pointer's thing has nothing to say and neither box
     /// appears — which the engine's own type switch decides by type: a region and a
     /// projectile go straight to the exit, and everything this tree can point at is covered here.
     ///
     /// <list type="bullet">
-    /// <item>a **character** is named and **tinted by its health** — the engine packs
-    /// `0xffff<v><v>` where <c>v</c> is <c>health / (maxHealth + 1) x 255</c> truncated, so a whole
+    /// <item>a <b>character</b> is named and <b>tinted by its health</b> — the engine packs
+    /// `0xffff&lt;v&gt;&lt;v&gt;` where <c>v</c> is <c>health / (maxHealth + 1) x 255</c> truncated, so a whole
     /// character is white and a nearly dead one is red, and the bar is not the only place you can
     /// read it;</item>
-    /// <item>an **item** shows its `ITEM_IDENTIFIEDDESC` once identified and its plain description
-    /// until then, and a **magic** one (`item_flags` `0x1000`) is named in blue;</item>
-    /// <item>a **prop** and a **container** are named plainly.</item>
+    /// <item>an <b>item</b> shows its `ITEM_IDENTIFIEDDESC` once identified and its plain description
+    /// until then, and a <b>magic</b> one (`item_flags` `0x1000`) is named in blue;</item>
+    /// <item>a <b>prop</b> and a <b>container</b> are named plainly.</item>
     /// </list>
     ///
-    /// An item the character being steered (<paramref name="user"/>) **cannot use** is
+    /// An item the character being steered (<paramref name="user"/>) <b>cannot use</b> is
     /// named in red, <see cref="Unusable"/> — the use test whole, which is <c>Rpg.Equipment.CanUse</c> —
     /// ahead of the magic blue. Without a user nobody is asked and nothing is red.
     ///
@@ -112,26 +112,26 @@ public static class Rollover
     }
 
     /// <summary>
-    /// **A prop's owner**, the small box's second line (the rollover's prop branch): after the
-    /// prop's name, when its owner is set (<see cref="WorldThing.PropOwner"/>), **a network game is up**
+    /// A prop's owner, the small box's second line (the rollover's prop branch): after the
+    /// prop's name, when its owner is set (<see cref="WorldThing.PropOwner"/>), <b>a network game is up</b>
     /// (<c>*</c>) and the GUID finds a thing (<see cref="PropOwners.Find"/>): that
     /// thing's name (<see cref="NameOf"/> — a player's character by its player's name) as `(%s)`,
-    /// added in the box's own colour — `descText` sets no `tbtextcolor`, so
+    /// added in the box's own color — `descText` sets no `tbtextcolor`, so
     /// white. The only props with an owner are a teleporter pair's ends, so it reads *(Anna)* under
     /// the portal Anna opened. Null for anything else, and in single player.
     /// </summary>
     public static RolloverLine? Owner(WorldThing? thing, Strings? text = null)
     {
         // 1.1's word is the game's; Vitomir's mode is a place's, and a host's place nobody has entered yet (a portal's
-        // far end's) is the network game's through its teleporters (ours).
+        // far end's) is the network game's through its teleporters (Vitomir's own).
         if (thing is not { Type: ThingType.Prop, PropOwner: not 0 }
             || (Net.NetOrders.Mode(thing.Place) == Net.NetMode.Single && thing.Place?.Session?.Teleports.Network is null)) return null;
         return PropOwners.Find(thing) is { } owner ? new RolloverLine($"({NameOf(owner, text)})", White) : null;
     }
 
     /// <summary>
-    /// **The detail block** — lines 1..7, which go in the large box. Empty for everything that is
-    /// not an item, weapon or armour: the rollover's character branch writes the name and `break`s with
+    /// <b>The detail block</b> — lines 1..7, which go in the large box. Empty for everything that is
+    /// not an item, weapon or armor: the rollover's character branch writes the name and `break`s with
     /// its line count still zero, so **hovering a person in the world gets a name and nothing
     /// else**. (The `Health: … Blood: … Frenzy: …` line a party member shows is a different
     /// function altogether — the row hotspot's own rollover, and it
@@ -139,27 +139,27 @@ public static class Rollover
     ///
     /// The order is the engine's, and so is every format string:
     /// <list type="number">
-    /// <item>**not identified** — `RPG_NOTIDENTIFIED`, and nothing after it;</item>
-    /// <item>**a count**, when an *item* (type 1 — not a weapon or armour) has one: `RPG_CASH` for
+    /// <item><b>not identified</b> — `RPG_NOTIDENTIFIED`, and nothing after it;</item>
+    /// <item><b>a count</b>, when an *item* (type 1 — not a weapon or armor) has one: `RPG_CASH` for
     /// an `INSTANTCASH` item, `RPG_WPNAMMO` for ammo, `RPG_CHARGES` otherwise — with the engine's
     /// own trailing space. A thrown weapon's count is its ammo line, not a count line;</item>
-    /// <item>**armour's soak**, on a line of its own ahead of the rest;</item>
-    /// <item>**a weapon's numbers**: `Damage: n (Type)`, then `Accuracy: n  Speed: n  1H  Silvered`
+    /// <item><b>armor's soak</b>, on a line of its own ahead of the rest;</item>
+    /// <item><b>a weapon's numbers</b>: `Damage: n (Type)`, then `Accuracy: n  Speed: n  1H  Silvered`
     /// — accuracy first;</item>
-    /// <item>**its ammo**, for a ranged one;</item>
-    /// <item>**its effects**, with `ITEM_SPECIALDESC` ahead of them when it has one;</item>
-    /// <item>**its restrictions**.</item>
+    /// <item><b>its ammo</b>, for a ranged one;</item>
+    /// <item><b>its effects</b>, with `ITEM_SPECIALDESC` ahead of them when it has one;</item>
+    /// <item><b>its restrictions</b>.</item>
     /// </list>
-    /// **Every counted line is a row, empty or not.** The rollover writes armour's soak line, the effects
-    /// line and the restrictions line **whatever they hold**, counts them (<c>lines + 2</c>)
+    /// <b>Every counted line is a row, empty or not.</b> The rollover writes armor's soak line, the effects
+    /// line and the restrictions line <b>whatever they hold</b>, counts them (<c>lines + 2</c>)
     /// and hands every counted line to the large box (the textbox's add), and the
     /// box keeps an empty one as a row: the add gives "" no text and kind 3, the measure makes a kind-3
     /// item one line tall (the font's first field, <c>**</c>), the layout stacks it
-    /// `itemSpacing` under the one before and centres the block on it, and only the draw
-    /// finds nothing on it to write. So a Dark Ages sword is **four rows** — its two number
+    /// `itemSpacing` under the one before and centers the block on it, and only the draw
+    /// finds nothing on it to write. So a Dark Ages sword is <b>four rows</b> — its two number
     /// lines, the empty effects line and the restrictions line of two spaces (<see cref="Restrictions"/>:
     /// `_weapon_DA`'s two zero-valued stat rows, "" each, with their separator kept) — and a torch, a
-    /// key or a letter, whose effects and restrictions lines are both empty, is **two blank rows**, a
+    /// key or a letter, whose effects and restrictions lines are both empty, is <b>two blank rows</b>, a
     /// large box of nothing on its black backdrop over the party portraits. That is what 1.1 shows of
     /// the Torch in the pack (`descLargeSP` up the whole hover,
     /// no words in it; the portraits hidden). Vitomir once left exactly-empty lines out.
@@ -188,7 +188,7 @@ public static class Rollover
             lines.Add(new RolloverLine($"{Say(key, key, text)} {item.Amount} ", White));
         }
 
-        // Armour's soak comes out first and on its own, always a line; everything
+        // Armor's soak comes out first and on its own, always a line; everything
         // else then leaves it out.
         bool armour = thing.Type == ThingType.Armor;
         if (armour) lines.Add(new RolloverLine(Effects(item, effects, text, SoakOnly), White));
@@ -203,7 +203,7 @@ public static class Rollover
     }
 
     /// <summary>
-    /// **The effects line**: with an `ITEM_SPECIALDESC`
+    /// The effects line: with an `ITEM_SPECIALDESC`
     /// (the shelf record's special description) it is `"%s  %s"` — the special description, two
     /// spaces and the effects, the spaces there even when the effects are "" — else the
     /// effects alone (`"%s"`).
@@ -215,14 +215,14 @@ public static class Rollover
     }
 
     /// <summary>
-    /// The two number lines a weapon shows, from its **first** attack block. The engine really does
+    /// The two number lines a weapon shows, from its <b>first</b> attack block. The engine really does
     /// force that: it writes 0 into the live mode selector while it composes and puts
     /// the saved value back afterwards, so a rollover on a two-mode weapon mutates game state for
     /// the length of a `sprintf`. We simply read block 0 instead.
     ///
-    /// **`Speed` is not `WEAPON_STRIKETIME`.** It is attacks per hundred seconds from
-    /// `WEAPON_RELOADTIME`, <see cref="Speed"/>: a rapier with a 0.9-second reload shows **111**, and
-    /// one with a 1.0-second reload **99**, not 100.
+    /// <b>`Speed` is not `WEAPON_STRIKETIME`.</b> It is attacks per hundred seconds from
+    /// `WEAPON_RELOADTIME`, <see cref="Speed"/>: a rapier with a 0.9-second reload shows <b>111</b>, and
+    /// one with a 1.0-second reload <b>99</b>, not 100.
     /// </summary>
     static void Weapon(Rpg.WeaponAttack attack, Item item, Strings? text, List<RolloverLine> lines)
     {
@@ -243,13 +243,13 @@ public static class Rollover
     }
 
     /// <summary>
-    /// **A weapon's `Speed`**, as both rollovers compute it (in the item's and on the
+    /// A weapon's `Speed`, as both rollovers compute it (in the item's and on the
     /// shelf): the reload in milliseconds as a 64-bit integer, times the single-precision
     /// constant 0.001 (0x3a83126f — 0.0010000000475), 100 divided by that, the
-    /// quotient stored to a **float**, and truncated. The product and the quotient are worked
+    /// quotient stored to a <b>float</b>, and truncated. The product and the quotient are worked
     /// at more than single precision, as 1.1 does — the reload times the float 0.001 is exact there,
     /// a little over the whole seconds — so a 1000 ms reload gives 99.999995, which rounds to the
-    /// float 99.99999237 and truncates to **99**: 1.1 shows the Scimitar and the Rapier at 99. A
+    /// float 99.99999237 and truncates to <b>99</b>: 1.1 shows the Scimitar and the Rapier at 99. A
     /// product rounded to a float first would be exactly 1.0 and give 100, which is what
     /// `100000 / ms` once gave. Every speed 1.1 shows fits this (99, 111, 117, 90,
     /// 85, 83, 76, 75). A zero reload divides to infinity, which converts to the 64-bit
@@ -263,12 +263,12 @@ public static class Rollover
     }
 
     /// <summary>
-    /// **A shop's shelf item** — the item rollover's item branch fed from the shop's
-    /// treasure record rather than from a thing, with the same format strings and colours. Where it
+    /// A shop's shelf item — the item rollover's item branch fed from the shop's
+    /// treasure record rather than from a thing, with the same format strings and colors. Where it
     /// differs from <see cref="Name"/> and <see cref="Detail"/>, it differs on purpose-built fields
     /// of the record:
     /// <list type="bullet">
-    /// <item>the name is red when the trader **could not use it** — by the record's restrictions
+    /// <item>the name is red when the trader <b>could not use it</b> — by the record's restrictions
     /// alone, whose maximum test is the wrong way up (fails when the stat is *below*
     /// |v|), so on a shelf an item for the low of Humanity reads red to the humane;</item>
     /// <item>a weapon's ranged and silvered bits are the record's `WEAPON_FLAGS1` alone
@@ -278,7 +278,7 @@ public static class Rollover
     /// `Min 25 Dexterity  `;</item>
     /// <item>a weapon's ammo line, when there is one, shows its capacity (`WEAPON_MAXAMMO1`), not a magazine;</item>
     /// <item>the not-silvered filler is empty, so the second weapon line ends in two spaces, not three;</item>
-    /// <item>and **every line is always there** — the effects line and the restrictions line are
+    /// <item>and <b>every line is always there</b> — the effects line and the restrictions line are
     /// added when they are empty, each a blank row of the large box, as the pack's are
     /// (<see cref="Detail"/>).</item>
     /// </list>
@@ -367,18 +367,18 @@ public static class Rollover
         _ => null,
     };
 
-    /// <summary>Which of an item's effects a pass wants: all of them, only the armour soak, or the rest.</summary>
+    /// <summary>Which of an item's effects a pass wants: all of them, only the armor soak, or the rest.</summary>
     public const int Everything = 0, SoakOnly = 1, ExceptSoak = 2;
 
     /// <summary>
-    /// An item's effects, joined by **two spaces**, in the order the engine renders them — which is
-    /// the **reverse** of the template's slot order, because the setter prepends each record. An
-    /// effect flagged `NoRollover` renders as nothing **and still takes its separator**, so a hidden
-    /// effect leaves a double gap; that is the engine's, not ours.
+    /// An item's effects, joined by <b>two spaces</b>, in the order the engine renders them — which is
+    /// the <b>reverse</b> of the template's slot order, because the setter prepends each record. An
+    /// effect flagged `NoRollover` renders as nothing <b>and still takes its separator</b>, so a hidden
+    /// effect leaves a double gap; that is the engine's, not Vitomir's own.
     ///
     /// The number is the engine's too: `mult x value`, where the multiplier is the record's own
     /// duration divided by the effect's tick interval when both are set — so an over-time effect
-    /// shows what it will pay out **in total** — and the value is the item's own when the level is
+    /// shows what it will pay out <b>in total</b> — and the value is the item's own when the level is
     /// −1, or that level's column of `effects.ned` otherwise. `ShowValue` picks a decimal, and
     /// `Percentage` on top of it multiplies by a hundred.
     /// </summary>
@@ -411,11 +411,11 @@ public static class Rollover
 
     /// <summary>
     /// An item's restrictions, joined the same way and reversed the same way (one line's own shaping
-    /// is the restriction's format). A **creature-type** restriction — the ones that carry no value — is a string on
-    /// its own (`Non-Human only`); a **stat** one is wrapped in `Min %V %S` or `Max %V %S` around the
-    /// **absolute** value, so a −3 reads as `Max 3`, not `Max -3`. The join is the rollover's (and the
-    /// shelf's): after each row but the last, two spaces — **whatever
-    /// the row rendered as**, so a row that renders as nothing still keeps its separator.
+    /// is the restriction's format). A <b>creature-type</b> restriction — the ones that carry no value — is a string on
+    /// its own (`Non-Human only`); a <b>stat</b> one is wrapped in `Min %V %S` or `Max %V %S` around the
+    /// <b>absolute</b> value, so a −3 reads as `Max 3`, not `Max -3`. The join is the rollover's (and the
+    /// shelf's): after each row but the last, two spaces — <b>whatever
+    /// the row rendered as</b>, so a row that renders as nothing still keeps its separator.
     /// </summary>
     public static string Restrictions(Item item, Strings? text)
     {
@@ -450,12 +450,12 @@ public static class Rollover
     }
 
     /// <summary>
-    /// What a thing is called: its **`DESCRIPTIONID` resolved through the string
-    /// table** when it has one, and its template name when it does not. `DESCRIPTIONID` is
-    /// template tag 82 and the engine resolves it **once, at template time** (the template keeps the
+    /// What a thing is called: its <b>`DESCRIPTIONID` resolved through the string
+    /// table</b> when it has one, and its template name when it does not. `DESCRIPTIONID` is
+    /// template tag 82 and the engine resolves it <b>once, at template time</b> (the template keeps the
     /// key and the answer), which is why a thing carries both.
-    /// **In a network game** (the session's flag or the lobby's set) **a player's
-    /// character** (type 7) **goes by its player's name** when it has one — the name the
+    /// <b>In a network game</b> (the session's flag or the lobby's set) <b>a player's
+    /// character</b> (type 7) <b>goes by its player's name</b> when it has one — the name the
     /// player gave it on the create screen, which goes with it into the game (on
     /// the other machines) — so the world's
     /// rollover, the messages and the party rows all say *Anna*, not the model's description.
@@ -467,16 +467,16 @@ public static class Rollover
 
     /// <summary>
     /// A key through the string table, or the key itself when nothing claims it — which is the
-    /// `.nls` lookup's own miss behaviour, and is why an unlocalised thing
+    /// `.nls` lookup's own miss behavior, and is why an unlocalised thing
     /// reads as `OLDMAN` rather than as nothing at all.
     /// </summary>
     static string Say(string key, string fallback, Strings? text) =>
         key.Length == 0 ? fallback : text is null ? key : text[key];
 
     /// <summary>
-    /// The health tint, exactly as the rollover packs it: `0xffff<v><v>`, `v = health / (max + 1) x
-    /// 255` truncated. **Red stays at full** — only green and blue come down — so the ramp runs
-    /// white to red through pink rather than through grey.
+    /// The health tint, exactly as the rollover packs it: `0xffff&lt;v&gt;&lt;v&gt;`, `v = health / (max + 1) x
+    /// 255` truncated. <b>Red stays at full</b> — only green and blue come down — so the ramp runs
+    /// white to red through pink rather than through gray.
     /// </summary>
     public static uint HealthTint(Actor who)
     {

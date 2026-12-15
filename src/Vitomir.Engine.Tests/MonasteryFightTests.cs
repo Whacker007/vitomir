@@ -22,7 +22,7 @@ public class MonasteryFightTests
         };
 
     /// <summary>
-    /// **A melee swing keeps the striker busy for the attack's RELOADTIME**, divided by its attack
+    /// A melee swing keeps the striker busy for the attack's RELOADTIME, divided by its attack
     /// speed — not for the length of the swing animation, which is STRIKETIME. The two
     /// differ on 60 of the 200 melee weapons. A Cappadocian's scythe strikes in 1 second and reloads
     /// in 1.5, and 1.1's Cappadocian is held 1.5 seconds by each swing, one every 1.6 to
@@ -57,7 +57,7 @@ public class MonasteryFightTests
     }
 
     /// <summary>
-    /// **The engine's own "what is under this point"**, which the enemy's repositioning
+    /// The engine's own "what is under this point", which the enemy's repositioning
     /// asks about the spot it has picked: a ray straight down from 50 units above the point, 140 long.
     /// So ground up to 50 above the point and 90 below it counts, where Vitomir's own window is 16
     /// above and 64 below. On a staircase the difference is whether a spot up the steps is found.
@@ -81,7 +81,7 @@ public class MonasteryFightTests
     }
 
     /// <summary>
-    /// **Event 14 goes out from the one who struck the blow**, not from the one who took it: the
+    /// Event 14 goes out from the one who struck the blow, not from the one who took it: the
     /// attack handler and the kill handler both load the attacker's own mind as
     /// the sender. So a pedestrian within 2,000 units is afraid of the attacker. 1.1's monks are
     /// afraid of Christof at every one of his swings; Vitomir's were afraid of whoever was being hit.
@@ -112,7 +112,7 @@ public class MonasteryFightTests
     }
 
     /// <summary>
-    /// **A shout carries through the sector flood, not across a sphere**. In
+    /// A shout carries through the sector flood, not across a sphere. In
     /// 1.1's Monastery a monk up in the cloister, 1,487 units from Christof's blows, flinches
     /// at every one of them; the same monk, 1,416 to 1,462 units from Wilhem's, never does. The flood
     /// out of the sector where Christof stood reaches the monk's sector; the one out of Wilhem's does

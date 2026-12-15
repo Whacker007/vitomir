@@ -69,7 +69,7 @@ public static class CharacterSheets
     /// pools' 1,000 (which lowers one above it); and the current values of
     /// <see cref="ResetValues"/>. The template's 20s and a 10,000 ceiling are what the sheet is read
     /// over otherwise; every shipped sheet names every stat but mana and the mana pool, so those two
-    /// bounds are what it changes. **Ours**: the current writes are clamped and stored
+    /// bounds are what it changes. <b>Vitomir's own</b>: the current writes are clamped and stored
     /// (<see cref="Actor.ClampStat"/>) without the rest of the current stat set — the frenzy check and the bark
     /// — as nothing is in the world to hear them.
     /// </summary>
@@ -95,7 +95,7 @@ public static class CharacterSheets
 
     /// <summary>
     /// The reset and then the sheet's name, clan, experience, health, stats and bounds
-    /// (<see cref="Actor.Apply"/>). Answers how many stats the sheet named.
+    /// (<see cref="Actor.Apply"/>). Returns how many stats the sheet named.
     /// </summary>
     public static int Read(Actor actor, NpcFile npc)
     {
@@ -120,7 +120,7 @@ public static class CharacterSheets
     static long made;
 
     /// <summary>
-    /// Whether 1.1 reads a thing's sheet as it is made: a `THING_TYPE_PLAYER` whose template names an
+    /// Returns whether 1.1 reads a thing's sheet as it is made: a `THING_TYPE_PLAYER` whose template names an
     /// `ACTOR_RPGSTATS` file the install has. The three exceptions — a save's load, a
     /// place's `.nsw` read and a player's machine (network mode 1) — are the
     /// callers': a load numbers nothing (<see cref="ThingGuids.Loading"/>), and a player's machine is
@@ -209,11 +209,11 @@ public static class CharacterSheets
     }
 
     /// <summary>
-    /// A thing that is **moved** rather than made: while the scope is open, a thing placed from a
+    /// A thing that is <b>moved</b> rather than made: while the scope is open, a thing placed from a
     /// template reads no sheet. Vitomir moves a character to another place by building a fresh body
     /// there and handing it the old one's <see cref="Actor"/> (the Storyteller's move of one character,
     /// <c>Net.HostPlaces.Carry</c>); in 1.1 the thing itself moves and nothing is made, so
-    /// no kit is numbered and no cash paid again (ours, a stand-in's guard).
+    /// no kit is numbered and no cash paid again (Vitomir's own, a stand-in's guard).
     /// </summary>
     public static Moved Moving()
     {
@@ -229,7 +229,7 @@ public static class CharacterSheets
 
     [ThreadStatic] static int moving;
 
-    /// <summary>Whether <paramref name="thing"/> has a sheet held for it and not yet given.</summary>
+    /// <summary>Returns whether <paramref name="thing"/> has a sheet held for it and not yet given.</summary>
     public static bool Waiting(WorldThing thing) => pending.TryGetValue(thing, out _);
 
     /// <summary>What giving <paramref name="thing"/> its sheet said, or null when it has not been given one here.</summary>
@@ -251,12 +251,12 @@ public static class CharacterSheets
 
     /// <summary>
     /// The sheet given: the reset and the stats
-    /// (<see cref="Read"/>); the sheet's `cash` **added to the party's purse** — the purse is set
+    /// (<see cref="Read"/>); the sheet's `cash` <b>added to the party's purse</b> — the purse is set
     /// to itself plus the line's figure, whoever the sheet is for (Lily, Samuel and Pink
     /// carry 50, 50 and 500); each `discipline` learnt at its level with its quick slot;
     /// each `item` made on the number held for it and put where the line says
     /// (<see cref="StartingKit"/>), an equipped weapon's trail on its own; and then every stat
-    /// recomputed from base and effects and every effect folded again. Answers a
+    /// recomputed from base and effects and every effect folded again. Returns a
     /// line for the log, or null when nothing was held.
     /// </summary>
     public static string? Give(Location place, WorldThing thing)
@@ -297,7 +297,7 @@ public static class CharacterSheets
 
     /// <summary>
     /// Cash a sheet gave the purse (<see cref="Session.Gold"/>): at once when the place has its session,
-    /// kept until it is given one otherwise (<see cref="Owed"/>, paid by <see cref="Paid"/>) — ours, as
+    /// kept until it is given one otherwise (<see cref="Owed"/>, paid by <see cref="Paid"/>) — Vitomir's own, as
     /// Vitomir wakes a place before it hands it the session.
     /// </summary>
     static void Pay(Location place, int cash)

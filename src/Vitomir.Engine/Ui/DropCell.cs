@@ -9,7 +9,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Ui;
 
 /// <summary>
-/// **An item goes where its picture is, not where the pointer is.** The drop asks
+/// An item goes where its picture is, not where the pointer is. The drop asks
 /// the grid for the cell through its virtual cell lookup, which for an item grid (the class used by
 /// the pack, the vault, a container, the quick-use strip) is:
 ///
@@ -20,20 +20,20 @@ namespace Vitomir.Engine.Ui;
 ///
 /// with the pointer the grid's own (from its left edge and down from its top),
 /// the cursor the one in use and the half cell (0.5). The carried item's
-/// cursor is its icon, made with **anchor 0**, whose hotspot is half its size
-/// (27 × 32 a cell) — so the icon is drawn centred on the pointer and the sum is **the drawn top-left
-/// corner, rounded to the nearest cell**. <c>trunc</c> is toward zero, which is rounding only for a
+/// cursor is its icon, made with <b>anchor 0</b>, whose hotspot is half its size
+/// (27 × 32 a cell) — so the icon is drawn centered on the pointer and the sum is <b>the drawn top-left
+/// corner, rounded to the nearest cell</b>. <c>trunc</c> is toward zero, which is rounding only for a
 /// corner inside the grid: one hanging off the top or left by up to a cell and a half comes out as row or
 /// column 0, where one hanging off the right or bottom by half a cell or more is out of the grid. The fit
 /// test (through the overlap count, which is -1 when it fails) then refuses a
 /// footprint that does not lie inside the grid, and the drop handler refuses on anything but 0 or 1.
 ///
-/// For a 1 × 1 item the sum is the cell under the pointer; only a bigger one lands elsewhere. **Until
-/// Vitomir took the cell under the pointer as the item's top-left** for every item and pulled a
+/// For a 1 × 1 item the sum is the cell under the pointer; only a bigger one lands elsewhere. <b>Until
+/// Vitomir took the cell under the pointer as the item's top-left</b> for every item and pulled a
 /// footprint that hung off the grid back into it — so a 2 × 3 sword held by its middle went a cell right
 /// and a cell down of where it was drawn as play showed. Now 1.1's rule, with no switch.
 ///
-/// **The switch** (<see cref="Qol.DropCells"/>, ours, on): the corner rounded to the nearest cell at every
+/// <b>The switch</b> (<see cref="Qol.DropCells"/>, Vitomir's own, on): the corner rounded to the nearest cell at every
 /// edge (<c>floor(x + 0.5)</c>), so an item that mostly hangs off the top or left is refused as it is at
 /// the other two. Off, 1.1's truncation.
 ///
@@ -67,7 +67,7 @@ public static class DropCell
         return nearest ? (int)MathF.Floor(at) : (int)at;
     }
 
-    /// <summary>Whether an item's footprint from a top-left cell lies inside the grid — the fit test (its cell, then the far edges).</summary>
+    /// <summary>Returns whether an item's footprint from a top-left cell lies inside the grid — the fit test (its cell, then the far edges).</summary>
     public static bool Inside(Item item, InventoryGrid grid, int x, int y)
     {
         var (across, down) = item.IconCells;

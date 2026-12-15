@@ -2,8 +2,8 @@
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 // **1.1's interface emitted into the platform's draw list**.
 // The interface passes draw with this exactly as they drew with the old renderer's immediate 2D layer (its calls,
-// arguments and arithmetic are that layer's, Vitomir.Render/UiRenderer.cs at 38e81a4): a pane's quads, icons, sub-pictures,
-// boxes, 1.1's bitmap text and our lettering in the 640x480 sheet with y up. What they say goes into a DrawList, and the
+// arguments and arithmetic are that layer's, Vitomir.Render/UiRenderer.cs): a pane's quads, icons, sub-pictures,
+// boxes, 1.1's bitmap text and Vitomir's lettering in the 640x480 sheet with y up. What they say goes into a DrawList, and the
 // pictures, fonts and faces it names go once through its resource channel by id; the old renderer's 2D backend draws the
 // list and reads no engine object. Engine code, so the Classic module and vitomir-tools both emit with it.
 using Vitomir.Engine.World;
@@ -46,8 +46,8 @@ public sealed class UiCanvas(UiAssets assets)
     }
 
     /// <summary>
-    /// The same for **a pane that sits above the status bar** (ours): the sheet through the panes' own map
-    /// (<see cref="UiLayout.Panes(float, float)"/>: centred in the rows above the bar where the sheet is shorter than
+    /// The same for <b>a pane that sits above the status bar</b> (Vitomir's own): the sheet through the panes' own map
+    /// (<see cref="UiLayout.Panes(float, float)"/>: centered in the rows above the bar where the sheet is shorter than
     /// the picture, the sheet's own map everywhere else). The pack's, the character sheet's, the quests', the
     /// disciplines', the vault's and the shop's passes begin with this; nothing else does.
     /// </summary>
@@ -61,7 +61,7 @@ public sealed class UiCanvas(UiAssets assets)
     }
 
     /// <summary>
-    /// **A pane's own quad**: (x, y) its bottom left, the artwork taken from the texture's origin 1:1 and clipped to the smaller
+    /// A pane's own quad: (x, y) its bottom left, the artwork taken from the texture's origin 1:1 and clipped to the smaller
     /// rectangle, as the engine's blit (the old layer's <c>Draw</c>, which says why: 12 of the shipped panes' 98 quads).
     /// </summary>
     public void Draw(string texture, float x, float y, float w, float h, Tint? tint = null)
@@ -81,7 +81,7 @@ public sealed class UiCanvas(UiAssets assets)
     }
 
     /// <summary>
-    /// An **icon**: a w x h rectangle from the picture's own bottom-left origin put down 1:1, a source
+    /// An <b>icon</b>: a w x h rectangle from the picture's own bottom-left origin put down 1:1, a source
     /// smaller than the cell drawn whole. False when the texture is not in the install, so a caller can fall back.
     /// </summary>
     public bool Icon(string texture, float x, float y, float w, float h, Tint? tint = null)
@@ -90,22 +90,6 @@ public sealed class UiCanvas(UiAssets assets)
         if (image is null || image.Width <= 0 || image.Height <= 0) return false;
         float cw = Math.Min(w, image.Width), ch = Math.Min(h, image.Height);
         Sub(texture, x, y, cw, ch, 0f, 1f - ch / image.Height, cw / image.Width, 1f, tint);
-        return true;
-    }
-
-    /// <summary>
-    /// An icon stretched to fill its cell, then moved so its **artwork** is centred in it (matched to the original by eye,
-    /// as the old layer's <c>Fit</c> was).
-    /// </summary>
-    public bool Fit(string texture, float x, float y, float w, float h, Tint? tint = null)
-    {
-        var image = assets.Texture(texture);
-        if (image is null || image.Width <= 0 || image.Height <= 0) return false;
-        var (x0, y0, x1, y1) = assets.Bounds(texture);
-        float scaleX = w / image.Width, scaleY = h / image.Height;
-        float dx = ((image.Width - x1) - x0) / 2f * scaleX;
-        float dy = (y0 - (image.Height - y1)) / 2f * scaleY;
-        Sub(texture, x + dx, y + dy, w, h, 0f, 0f, 1f, 1f, tint);
         return true;
     }
 
@@ -146,7 +130,7 @@ public sealed class UiCanvas(UiAssets assets)
     }
 
     /// <summary>
-    /// **A line of our own lettering** (ours): its baseline's left end at (x, y) in the sheet's units, an
+    /// A line of Vitomir's own lettering (Vitomir's own): its baseline's left end at (x, y) in the sheet's units, an
     /// em of <paramref name="size"/> units, filled and dressed; <paramref name="tracking"/> spaces the letters by that share of
     /// the em. Returns where the next letter would start.
     /// </summary>
@@ -157,7 +141,7 @@ public sealed class UiCanvas(UiAssets assets)
         return Advance(face, x, size, text, tracking);
     }
 
-    /// <summary><see cref="Letters"/> cut at a box (ours), its glow and shadow with it.</summary>
+    /// <summary><see cref="Letters"/> cut at a box (Vitomir's own), its glow and shadow with it.</summary>
     public float LettersClipped(Lettering face, float x, float y, float size, ReadOnlySpan<char> text, Tint fill,
                                 LetterStyle style, float left, float bottom, float right, float top, float tracking = 0f)
     {
@@ -178,7 +162,7 @@ public sealed class UiCanvas(UiAssets assets)
         return x;
     }
 
-    /// <summary>How wide <paramref name="text"/> comes out in the UI's own pixels.</summary>
+    /// <summary>Returns how wide <paramref name="text"/> comes out in the UI's own pixels.</summary>
     public static int Measure(NfdFont font, ReadOnlySpan<char> text) => font.Measure(text);
 
     /// <summary>
@@ -198,7 +182,7 @@ public sealed class UiCanvas(UiAssets assets)
     public void Forget(int picture) => List.Resources.Picture(new DrawPicture(picture, 0, 0, null));
 
     /// <summary>
-    /// A named texture's id, its picture sent the first time: a finer picture of it when a data folder has one (ours:
+    /// A named texture's id, its picture sent the first time: a finer picture of it when a data folder has one (Vitomir's own:
     /// <see cref="UiAssets.Finer"/>, mipmapped; the layout stays the original's), else the install's; −1 when neither has it.
     /// </summary>
     int Picture(string name)
@@ -269,7 +253,7 @@ public sealed class UiCanvas(UiAssets assets)
 }
 
 /// <summary>
-/// **An interface pass**: what it draws this frame emitted into its canvas's list from the engine's pane state. The old
+/// An interface pass: what it draws this frame emitted into its canvas's list from the engine's pane state. The old
 /// program's glue draws the list after each pass (Vitomir.Render's <c>ListPass</c>), in the passes' order.
 /// </summary>
 public interface IUiPass
@@ -294,7 +278,7 @@ public sealed class UiPasses(params IUiPass[] passes) : IUiPass
 }
 
 /// <summary>
-/// A pass emitted only while <paramref name="when"/> holds (ours) — so one pass can sit at two places in the order and be
+/// A pass emitted only while <paramref name="when"/> holds (Vitomir's own) — so one pass can sit at two places in the order and be
 /// drawn at one of them (the description boxes over or under the Storyteller's panes).
 /// </summary>
 public sealed class UiWhen(IUiPass pass, Func<bool> when) : IUiPass

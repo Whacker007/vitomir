@@ -16,7 +16,7 @@ namespace Vitomir.Engine.Rpg;
 public static class CastInput
 {
     /// <summary>
-    /// The character's mind has the controls — it is frenzied, mesmerised, dazed or afraid
+    /// The character's mind has the controls — it is frenzied, mesmerized, dazed or afraid
     /// (modes 9 to 12), or it is a pet or possessed (the mind's bits 0x4 and 0x10000000). Every
     /// mouse order to the character being steered is refused while this holds, which is the whole
     /// of "you lose control in a frenzy".
@@ -27,7 +27,7 @@ public static class CastInput
 
     /// <summary>
     /// The refusal the mouse handlers share: the mind has
-    /// the controls **and** it is the party's selected member (`party+4`). A possessed
+    /// the controls <b>and</b> it is the party's selected member (`party+4`). A possessed
     /// body has the controls by this test — and is never the selected member, which is why the
     /// player can walk it about and fight with it.
     /// </summary>
@@ -35,11 +35,11 @@ public static class CastInput
         MindHasControls(steered) && ReferenceEquals(steered.Place?.Selected, steered);
 
     /// <summary>
-    /// The right button on a thing the pointer offered. Answers what the order answered
+    /// The right button on a thing the pointer offered. Returns what the order answered
     /// (1 refused — the negative cursor —, 2 busy, 4 taken) or 0 for nothing done:
     /// <list type="number">
     /// <item>refused outright while the mind has the controls;</item>
-    /// <item>a **scroll** in the hand is cast from, when the character may use it
+    /// <item>a <b>scroll</b> in the hand is cast from, when the character may use it
     /// (<see cref="MayUse"/>) — refused when it may not;</item>
     /// <item>anything else in the hand is put away, and that is all the click does;</item>
     /// <item>otherwise the selected discipline is ordered at the thing — and with none selected,
@@ -66,9 +66,9 @@ public static class CastInput
     /// wherever its buffer last pointed; here a miss is the caster's own feet.
     /// <list type="number">
     /// <item><paramref name="cancelEffect"/> first: the pointer over the icon of an effect that may
-    /// be cancelled takes it off, and that is the click;</item>
+    /// be canceled takes it off, and that is the click;</item>
     /// <item>refused while the mind has the controls;</item>
-    /// <item>with an empty hand: an **area** discipline is aimed at the point, anything else is
+    /// <item>with an empty hand: an <b>area</b> discipline is aimed at the point, anything else is
     /// ordered as it stands — a self discipline casts, one that needs a thing is refused;</item>
     /// <item>a scroll in the hand is cast at the point when it may be used; anything else in the
     /// hand is put away, and refused when it will not go.</item>
@@ -114,7 +114,7 @@ public static class CastInput
     /// <summary>
     /// The keys: 1 to 6 select the discipline in that quick slot — the
     /// <c>DISCIPLINESELECT</c> sound plays whether or not there is one —, F selects Feed, and H
-    /// selects Blood Healing or, failing it, Heal; those two sound only when found. Answers whether
+    /// selects Blood Healing or, failing it, Heal; those two sound only when found. Returns whether
     /// anything was selected.
     /// </summary>
     public static bool Key(WorldThing steered, char key)

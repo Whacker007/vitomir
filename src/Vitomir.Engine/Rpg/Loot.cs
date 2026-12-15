@@ -7,20 +7,20 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Rpg;
 
 /// <summary>
-/// **Exactly one thing per event.** A character killed (`rpgActor::Kill`, its loot
+/// Exactly one thing per event. A character killed (`rpgActor::Kill`, its loot
 /// block) and a container opened or broken do the same three steps, in the same
 /// order:
 /// <list type="number">
-/// <item>its <see cref="WorldThing.DropItem"/>, if it names a template, is made — **else** one roll
+/// <item>its <see cref="WorldThing.DropItem"/>, if it names a template, is made — <b>else</b> one roll
 /// of its <see cref="WorldThing.TreasureClass"/> (<see cref="Treasure.Roll"/>);</item>
-/// <item>whatever was made is put **on the floor beside it** (the `SpawnThingNear`
+/// <item>whatever was made is put <b>on the floor beside it</b> (the `SpawnThingNear`
 /// placer, distance 0, flags 0xb — so the first direction with ground wins, and in practice the
 /// item lands just in front of the chest or the body);</item>
 /// <item>if it could not be placed it is destroyed.</item>
 /// </list>
 /// There is no container pane and no looting a corpse: the player picks the item up off the floor
-/// like any other. In single player a dead character's own inventory and what it wore **stay on
-/// the body and go with it** — the spill of the whole pack is the multiplayer host's alone
+/// like any other. In single player a dead character's own inventory and what it wore <b>stay on
+/// the body and go with it</b> — the spill of the whole pack is the multiplayer host's alone
 /// (on a host).
 /// </summary>
 public static class Loot

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Shaders/ModernFxaa.hlsl at b4185ef, reworked for the platform.
+// Taken from the earlier build's modern renderer (its ModernFxaa.hlsl at b4185ef), reworked for the platform; the one copy since 2.0 (the tools draw with it).
 // The modern path's last pass (ours): FXAA, after Timothy Lottes' FXAA 3.11
 // "quality" algorithm. It finds where luma steps across an edge, walks along the edge to its two ends,
 // and moves the sample across the edge by how far this pixel is from the nearer end, which smooths

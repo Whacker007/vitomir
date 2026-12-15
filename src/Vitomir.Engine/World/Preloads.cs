@@ -33,7 +33,7 @@ public static class Preloads
     }
 
     /// <summary>
-    /// Every location of <paramref name="chronicle"/> its start loads early, in its order, with the
+    /// Returns every location of <paramref name="chronicle"/> its start loads early, in its order, with the
     /// numbers its scene takes — for a new game, and
     /// for a chronicle changed to (state 7, <see cref="Campaign.ChangeChronicle"/>).
     /// </summary>

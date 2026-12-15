@@ -7,7 +7,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The level loader's ceilings, measured against the shipped levels**. 1.1's
+/// The level loader's ceilings, measured against the shipped levels. 1.1's
 /// world and sector loaders assert a handful of per-sector counts, the
 /// collision walk marks planes in a table of 4,096, the portal walk's visible list holds 255
 /// sectors and a sector's number is the low sixteen bits of its id. These pin how
@@ -114,7 +114,7 @@ public class LevelLimitsTests
     }
 
     /// <summary>
-    /// **No view in the levels with the most sectors comes near the 255-sector visible list** (1.1
+    /// No view in the levels with the most sectors comes near the 255-sector visible list (1.1
     /// asserts <c>numSectors &lt; SECTOR_MAX_VISIBLE</c>; the list has room for 255). Eyes at
     /// head height over walkable surfaces, looking every way at 1.1's 80° across and 4:3, with the far clip
     /// at 10,000 (the default), in the six levels with the most sectors and the Old Town.

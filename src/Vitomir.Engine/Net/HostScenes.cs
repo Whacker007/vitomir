@@ -4,7 +4,7 @@
 // network player goes to that player's machine, and what that machine reports back comes to the
 // script as the callbacks it would have heard. It covers the start's server arm,
 // message 0x2e, 0x30 read, 0x31 (the overheard line), the camera's arms and 0x2b, 0x2c, and `PlayPath`
-// and 0x2d both ways. The messages' bytes are ours; what goes in them and who gets them is 1.1's.
+// and 0x2d both ways. The messages' bytes are Vitomir's own; what goes in them and who gets them is 1.1's.
 using System.Numerics;
 using Vitomir.Engine.Rpg;
 using Vitomir.Engine.World;
@@ -24,7 +24,7 @@ public sealed class HostScenes(GameServer server) : ISceneRoute
         guid == 0 ? null : server.Players.FirstOrDefault(p => !p.Host && p.Avatar?.Guid == guid);
 
     /// <summary>
-    /// A conversation's start on the server. **Nothing starts without Auto Storyteller** (game flag 0x800),
+    /// A conversation's start on the server. <b>Nothing starts without Auto Storyteller</b> (game flag 0x800),
     /// which is what `NetIsNoAutoConversations` tells the scripts beforehand; nor with somebody who is
     /// already talking to a player, or to the host. The host's own character talks here, as in single
     /// player. A player's conversation is kept in their slot as an instance that

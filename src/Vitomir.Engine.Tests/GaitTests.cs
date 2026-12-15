@@ -295,7 +295,7 @@ public class GaitTests
         var alone = Fixes.Parse(["--fix", "matchedgait"], Path.GetTempPath(), complaints.Add, userPath: NoUserSettings);
         Assert.False(alone.MatchedGait);
         Assert.False(alone.MoveSpeed);
-        Assert.Equal("[fixes] matchedgait is left off: matchedgait needs movespeed: it refines it", Assert.Single(complaints));
+        Assert.Equal("[fixes] matchedgait is left off: matchedgait needs movespeed turned on", Assert.Single(complaints));
 
         complaints.Clear();
         var both = Fixes.Parse(["--fix", "matchedgait", "--fix", "movespeed"], Path.GetTempPath(), complaints.Add, userPath: NoUserSettings);

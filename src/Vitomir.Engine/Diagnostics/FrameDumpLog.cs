@@ -1,13 +1,13 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// `--frame-dump-log <file.jsonl>` (ours): what was pressed and where the camera was, at each frame a dump writes.
+// `--frame-dump-log <file.jsonl>` (Vitomir's own): what was pressed and where the camera was, at each frame a dump writes.
 using System.Text;
 using System.Text.Json;
 
 namespace Vitomir.Engine.Diagnostics;
 
 /// <summary>
-/// **One dumped frame's inputs and camera** (ours, a harness; 1.1 has nothing like it). A frame dump
+/// One dumped frame's inputs and camera (Vitomir's own, a harness; 1.1 has nothing like it). A frame dump
 /// (<c>--frame-dump</c>) writes the pictures of a run, a replay of a tape above all; this is the line written beside each,
 /// from which the web site's clips draw their overlay (<c>tools/site/media.py</c>): the keys lit while held, the mouse's
 /// buttons and wheel, the camera's gauge, the ring at the pointer's tip and the swivel lock's padlock, each on the very
@@ -26,7 +26,7 @@ namespace Vitomir.Engine.Diagnostics;
 /// <param name="Buttons">The mouse buttons down, a bit each (1 left, 2 middle, 4 right, 8 and 16 the side buttons).</param>
 /// <param name="Clicks">The mouse buttons pressed since the last picture, a bit each as <paramref name="Buttons"/>: a click quicker than a picture still shows.</param>
 /// <param name="Wheel">The wheel's notches since the last picture: up positive.</param>
-/// <param name="PointerX">The pointer in the window, in pixels: where the ankh's tip is drawn (the centre's point while the swivel lock holds it).</param>
+/// <param name="PointerX">The pointer in the window, in pixels: where the ankh's tip is drawn (the center's point while the swivel lock holds it).</param>
 /// <param name="PointerY">The same, down.</param>
 /// <param name="WindowWidth">The window's width the pointer is measured in.</param>
 /// <param name="WindowHeight">The window's height.</param>
@@ -149,11 +149,11 @@ public sealed class FrameDumpLog : IDisposable
     // The process's logs by path, so a run after a load carries on its predecessor's.
     static readonly Dictionary<string, FrameDumpLog> open = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Where the defaults go: beside the log, <c>log.jsonl</c>'s as <c>log.keys.json</c>.</summary>
+    /// <summary>Returns where the defaults go: beside the log, <c>log.jsonl</c>'s as <c>log.keys.json</c>.</summary>
     public static string DefaultsPath(string log) => Path.ChangeExtension(log, ".keys.json");
 
     /// <summary>
-    /// Every command's kind and **default keys** (1.1's, and ours for our commands), as the key page's Defaults puts them:
+    /// Returns every command's kind and <b>default keys</b> (1.1's, and Vitomir's for Vitomir's commands), as the key page's Defaults puts them:
     /// for each chord the key's scan code or the mouse button (SDL's numbers: 1 left, 2 middle, 3 right, 4 and 5 the side
     /// buttons), the modifiers and the name a person reads. A clip lights these for what the log says was held or pressed,
     /// whatever the player who recorded it had bound.

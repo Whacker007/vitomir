@@ -6,7 +6,7 @@ using Vitomir.Formats;
 
 namespace Vitomir.Engine.Tests;
 
-/// <summary>Lighting a thing that carries no baked colours of its own.</summary>
+/// <summary>Lighting a thing that carries no baked colors of its own.</summary>
 public class ThingLightTests
 {
     static NilLight Point(Vector3 at, float intensity, float falloff = 1f, uint style = 0) => new(
@@ -152,7 +152,7 @@ public class ThingLightTests
         var day = Location.Load(files, "P1_OTDY", scene: set.ForLevel("P1_OTDY")?.Entry?.SceneName);
         Assert.Contains(day.Things, t => t.Type == ThingType.Actor);
 
-        // The stand-in was a flat mid-grey on every vertex of every unlit thing. With the sector's
+        // The stand-in was a flat mid-gray on every vertex of every unlit thing. With the sector's
         // lights and the level's sun applied there is a spread instead.
         var thingColours = day.Mesh.Batches.Where(b => b.Layer == BatchLayer.Thing).Take(1)
                               .SelectMany(b => Enumerable.Range((int)b.FirstIndex, (int)b.IndexCount))

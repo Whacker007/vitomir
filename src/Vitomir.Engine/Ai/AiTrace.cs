@@ -4,10 +4,10 @@
 namespace Vitomir.Engine.Ai;
 
 /// <summary>
-/// **The AI trace**. While the AI's main flags carry <see cref="AiMainFlag.Trace"/> — the
+/// The AI trace. While the AI's main flags carry <see cref="AiMainFlag.Trace"/> — the
 /// developer console's <c>aitrace 1</c> — the mode change and the return to the
 /// home mode — and the mind's set-up when it starts a character asleep, flying or frenzied
-/// — each put one line in the message box, in the box's own grey:
+/// — each put one line in the message box, in the box's own gray:
 /// <c>AI '%s' [%d] changed mode: '%s' to '%s'.</c> — the thing's template name,
 /// its GUID, and the old and new modes' names from the engine's table, which
 /// is one name short (<see cref="AiModes.Logged"/>: mode 1 prints "pet", and so on). It is written on

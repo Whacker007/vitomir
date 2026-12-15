@@ -77,7 +77,7 @@ public class DisciplinePaneTests
     }
 
     /// <summary>
-    /// The flag is cleared on every rebuild, but a group is only **announced** when the pane is up and
+    /// The flag is cleared on every rebuild, but a group is only <b>announced</b> when the pane is up and
     /// on top at that moment — so a discipline learnt while the pane is shut and rebuilt before it
     /// opens is never announced.
     /// </summary>

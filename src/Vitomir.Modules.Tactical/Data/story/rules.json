@@ -1,0 +1,49 @@
+// The tactical game's story as data (the platform's story rules, StoryRules): what its triggers do to its story's
+// state, in order. Its kinds: tactical:sighted (two tokens of different sides catch sight of each other; the subject the
+// first in initiative order, the other the second, a the round) and tactical:skirmish (raised here). Its hooks:
+// tactical:resting (a condition: whether the token named by "who", subject or other, is resting), tactical:rest (an
+// effect: rests that token for "rounds" rounds) and tactical:parley (an effect: begins the parley, Data/dialogue/parley.json,
+// between the trigger's subject and other).
+{
+  "rules": [
+    {
+      "note": "Every sighting counted.",
+      "on": "tactical:sighted",
+      "do": [ { "add": "tactical:sightings" } ]
+    },
+    {
+      "note": "The round of the first sighting kept.",
+      "on": "tactical:sighted",
+      "if": [ { "not": { "has": "tactical:first_sighting_round" } } ],
+      "do": [ { "setNumber": "tactical:first_sighting_round", "to": { "trigger": "a" } } ]
+    },
+    {
+      "note": "A token sighted while it rests is caught unawares.",
+      "on": "tactical:sighted",
+      "if": [
+        {
+          "any": [
+            { "hook": "tactical:resting", "args": { "who": "subject" } },
+            { "hook": "tactical:resting", "args": { "who": "other" } }
+          ]
+        }
+      ],
+      "do": [ { "add": "tactical:surprises" } ]
+    },
+    {
+      "note": "The third sighting begins the skirmish.",
+      "on": "tactical:sighted",
+      "if": [ { "compare": { "number": "tactical:sightings" }, "is": 3 } ],
+      "do": [ { "raise": "tactical:skirmish", "a": { "trigger": "a" } } ]
+    },
+    {
+      "note": "The skirmish begun, its round, and its parley between the two tokens of the sighting.",
+      "on": "tactical:skirmish",
+      "do": [
+        { "setFlag": "tactical:skirmish" },
+        { "setNumber": "tactical:skirmish_round", "to": { "trigger": "a" } },
+        { "hook": "tactical:parley" }
+      ]
+    }
+  ]
+}

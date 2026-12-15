@@ -17,6 +17,7 @@ using Vitomir.Engine.World;
 using Vitomir.Engine.Video;
 using Vitomir.Formats;
 using Vitomir.Platform.Audio;
+using Vitomir.Platform.Hosting;
 using Vitomir.Scripting;
 using Vitomir;
 using Vitomir.Platform.Modules;
@@ -33,7 +34,22 @@ namespace Vitomir.Classic;
 /// </remarks>
 unsafe sealed class ClassicFrontEnd : ClassicRun
 {
-    internal ClassicFrontEnd(IClassicHost host, RunStart start, FrameInput input) : base(host, start, input) { }
+    internal ClassicFrontEnd(IClassicHost host, RunStart start, FrameInput input,
+                             global::Vitomir.Platform.Interface.IScreensOver? screens = null) : base(host, start, input)
+    {
+        screenService = screens;
+    }
+
+    /// <summary>
+    /// The modules' screens the program offers, or none (<see cref="ModuleScreens"/>): drawn over the menus and under the cursor, and
+    /// given the input first, as in a game. The Display screen's Advanced Options button opens the program's Advanced Graphical
+    /// Settings page as one of them, so the main menu's Options needs them as much as the game's.
+    /// </summary>
+    readonly global::Vitomir.Platform.Interface.IScreensOver? screenService;
+    ModuleScreens? moduleScreens;
+
+    /// <summary>Where the pointer is while a modal screen takes its moves (the cursor follows it there; the menus under it do not).</summary>
+    (float X, float Y)? overPointer;
 
     /// <summary>What the front end is doing this frame: its opening films, its menus, or the new game's film from them.</summary>
     enum State { Films, Menus, NewGameFilm }
@@ -41,7 +57,7 @@ unsafe sealed class ClassicFrontEnd : ClassicRun
     State state;
     bool windowed;
     UiCanvas ui = null!;
-    IClassicInterface uiOut = null!;
+    IClassicLook gpu = null!;
     Vitomir.Engine.Ui.Strings text = null!;
     GameAudio sound = null!;
     SoundTape? tape;
@@ -71,14 +87,13 @@ unsafe sealed class ClassicFrontEnd : ClassicRun
     internal override int? Begin(ulong now)
     {
         frameNs = now;
-        // The front end draws no world: the sheet is the whole screen, so one shorter than the picture is centred on it,
-        // black above and below (ours, UiLayout.Seat). Its films and its loading plaque with it.
+        // The front end draws no world: the sheet is the whole screen, so one shorter than the picture is centered on it,
+        // black above and below (Vitomir's own, UiLayout.Seat). Its films and its loading plaque with it.
         UiLayout.Seat = SheetSeat.Centre;
         windowed = OpenWindow("Vitomir");
-        var gpu = OpenGpu();
+        gpu = OpenGpu();
         var assets = new UiAssets(files);
         ui = new UiCanvas(assets);
-        uiOut = gpu.Interface();                                     // the 2D backend, then its model inserts
         text = new Vitomir.Engine.Ui.Strings(files);
         sound = new GameAudio(files);
         sound.Configure(GameOptions.Current.EffectsVolume, GameOptions.Current.MusicVolume);
@@ -111,13 +126,14 @@ unsafe sealed class ClassicFrontEnd : ClassicRun
         createAdvance = new CreateAdvancement(ui, mp, new Vitomir.Engine.Rpg.DisciplineDefinitions(files), text, () => (menus.PointerX, menus.PointerY));
         // With no model to show it is still run, drawing nothing, so its clock and its "shown last" go on as earlier.
         var portraitIdle = new UiWhen(portraitPass, () => mp.PortraitTemplate is null);
-        screen = new ScreenFrame(gpu.Screen()) { After = uiOut.Of(new UiPasses(menuPass, portraitIdle, createAdvance.Passes, cursorPass)) };
+        if (screenService is not null) moduleScreens = new ModuleScreens(screenService);
+        screen = new ScreenFrame(gpu) { After = ModuleScreens.Layer(new UiPasses(menuPass, portraitIdle, createAdvance.Passes), cursorPass, moduleScreens) };
 
         // The films, if the player has an ffmpeg to decode them with. None, and every film is
         // skipped and the game carries on — Vitomir ships no decoder and does not pretend to.
         ffmpeg = Flag("--no-video") || headless is not null ? null : FFmpegTool.Find(Arg("--ffmpeg"));
         films = new VideoPass(ui);
-        filmsDrawn = uiOut.Of(films);
+        filmsDrawn = new ListLayer(films);
         if (ffmpeg is not null) Console.WriteLine($"video: {ffmpeg.Version} at {ffmpeg.FFmpeg}");
         else if (headless is null && !Flag("--no-video")) Console.WriteLine(FFmpegTool.Absent);
 
@@ -125,12 +141,12 @@ unsafe sealed class ClassicFrontEnd : ClassicRun
         // sequence's phase 0). **Once for the whole process, not once a run**: the entire block is
         // behind a latch that phase 0 sets on its way out and never clears, so
         // returning to the main menu — which is request 1, into state 2 — never comes back
-        // through it. Ours is `runs`, which counts the same thing (quitting
+        // through it. Vitomir's is `runs`, which counts the same thing (quitting
         // to the menu played the logo and the trailer all over again).
-        // `--skip-intro` is ours, for anybody who has seen them. **A replay skips them too** (ours):
+        // `--skip-intro` is Vitomir's own, for anybody who has seen them. **A replay skips them too** (Vitomir's own):
         // they are not on the tape — the film's loop reads no input of the tape's, and nothing in a
         // replay can press Escape — so a replay sat through both at their own pace, and changed nothing by it.
-        // They play from the next frame, each frame one turn of its loop (FilmStep). The QoL `skipopening` (ours, the
+        // They play from the next frame, each frame one turn of its loop (FilmStep). The QoL `skipopening` (Vitomir's own, the
         // player's own) leaves them out as `--skip-intro` does.
         if (host.Runs == 0 && !Flag("--skip-intro") && !Films.OpeningSkipped(Vitomir.Engine.World.Qol.Current) && !InputTape.Replaying)
         {
@@ -199,7 +215,7 @@ unsafe sealed class ClassicFrontEnd : ClassicRun
             MenuClicks(menus);
             menuPass.Loading = Arg("--menu-open") == "loading";
             PortraitSpare();
-            Png.Write(headless, width, height, screen.RenderToImage(width, height));
+            Vitomir.Formats.Png.PngFile.Write(headless, width, height, screen.RenderToImage(width, height));
             Console.WriteLine($"wrote {headless} ({width}x{height}): the front end");
             Finish();
             return 0;
@@ -207,7 +223,7 @@ unsafe sealed class ClassicFrontEnd : ClassicRun
 
         state = State.Menus;
         running = true;
-        // `--menu-steps` (a harness, ours): `--ui-click`'s steps on the menus, as events through SDL's own queue
+        // `--menu-steps` (a harness, Vitomir's own): `--ui-click`'s steps on the menus, as events through SDL's own queue
         // so a recording keeps them (`--menu-click` presses the menus directly, and is not on a tape) — a recording
         // can then begin at the title screen as a player's does and go through a new game (the baseline
         // `title-new-game`). Only the first run's front end: a game begun from it has its own `--ui-click`.
@@ -237,9 +253,21 @@ unsafe sealed class ClassicFrontEnd : ClassicRun
         while (InputTape.Poll(out var e))                                        // a tape's events
         {
             if (e.Kind == LoopInputKind.Quit) { running = false; break; }
-            // Alt+Enter on the menus as in a game (ours, "anywhere"; the front end's menus never read it):
+            // Alt+Enter on the menus as in a game (Vitomir's own, "anywhere"; the front end's menus never read it):
             // the same toggle (FullScreenHost.Toggle), the same state written, a replay staying a window.
             if (KeyInput.FullScreenKey(e, menus.Options?.Keys is { Capturing: true })) continue;
+            // A module's modal screen takes every event first but the window's (ModuleScreens), as in a game: the program's
+            // Advanced Graphical Settings page over the Display screen. The cursor still follows the pointer over it.
+            if (moduleScreens?.Hear(e, pointerFree: true) == true)
+            {
+                if (e.Kind == LoopInputKind.PointerMove)
+                {
+                    int sw = width, sh = height;
+                    if (windowed) host.PictureSize(&sw, &sh);
+                    overPointer = StatusBar.FromWindow(e.X, e.Y, sw, sh);
+                }
+                continue;
+            }
             if (createAdvance.Up)
             {
                 int aw = width, ah = height;
@@ -248,9 +276,16 @@ unsafe sealed class ClassicFrontEnd : ClassicRun
             }
             MenuInput(menus, windowed, e);
         }
+        moduleScreens?.Dispatch();                                  // the actions the screens fired, to their modules
+        // A screen closed: the menus' pointer is where the cursor got to over it.
+        if (overPointer is { } at && moduleScreens?.Service.Opened.Count is null or 0)
+        {
+            menus.PointerAt(at.X, at.Y);
+            overPointer = null;
+        }
         ulong clock = InputTape.Clock(now);
         float dt = FrameStep.Seconds(clock - last);                 // the menus' frame too
-        // A turn that came long after the last is said, with what was up (ours): a stall here holds the network too.
+        // A turn that came long after the last is said, with what was up (Vitomir's own): a stall here holds the network too.
         if (FrameStall.Line(clock - last, () => FrameStall.Panes(menus)) is { } stall) Console.WriteLine(stall);
         last = clock;
         host.KeepOnTop();                                         // a borderless window on top while it has the focus (ours)
@@ -287,7 +322,7 @@ unsafe sealed class ClassicFrontEnd : ClassicRun
                 sound.StopMusic();
                 // Closing the window during the intro means quitting, not starting a game. Nor the new game's film, in a replay.
                 // The film plays from this frame on, a turn of its own each frame, and the rest of this turn after it (Step).
-                // The QoL `skipstoryfilms` (ours) leaves it out with the story's other films (FilmScreen.Start).
+                // The QoL `skipstoryfilms` (Vitomir's own) leaves it out with the story's other films (FilmScreen.Start).
                 if (!Flag("--skip-intro") && !Films.StorySkipped(Vitomir.Engine.World.Qol.Current, networked: false) && !InputTape.Replaying && FilmOpen(Films.NewGame, now))
                 {
                     newGameDt = dt;
@@ -344,15 +379,14 @@ unsafe sealed class ClassicFrontEnd : ClassicRun
     void Present()
     {
         host.KeepFrame();                                          // the grip, and a dragged size put back (ours)
-        cursorPass.X = menus.PointerX;
-        cursorPass.Y = menus.PointerY;
-        var picture = host.Acquire();
+        (cursorPass.X, cursorPass.Y) = overPointer ?? (menus.PointerX, menus.PointerY);
+        var picture = gpu.Acquire();
         if (picture.Acquired)
         {
             PortraitSpare();
             picture.Draw(screen);
         }
-        host.Submit(picture);
+        gpu.Submit(picture);
         menus.Drawn();
     }
 
@@ -362,8 +396,7 @@ unsafe sealed class ClassicFrontEnd : ClassicRun
         films.Dispose();
         speakers.Dispose();
         tape?.Dispose();
-        uiOut.Dispose();
-        uiOut.DisposeInserts();
+        gpu.EndRun();                                                // the interface's drawer and its model inserts let go
     }
 
     // ---- a film (PlayFilm's loop, a turn a frame) ----------------------------------------------------------------------
@@ -430,10 +463,10 @@ unsafe sealed class ClassicFrontEnd : ClassicRun
         if (open && !filmSkipped && clip!.Advance((int)((now - filmBegin) / 1_000_000)))
         {
             films.Show(clip);
-            var picture = host.Acquire();
+            var picture = gpu.Acquire();
             if (picture.Acquired)
                 picture.Draw(screen);                                // the film alone: no portrait drawn (screen.After)
-            host.Submit(picture);
+            gpu.Submit(picture);
             float dt = FrameStep.Seconds(now - filmPrevious);          // the film's frame too
             filmPrevious = now;
             sound.Frame(dt, (int)((now - filmBegin) / 1_000_000), Vector3.Zero, Vector3.UnitY, Vector3.UnitX, -1);

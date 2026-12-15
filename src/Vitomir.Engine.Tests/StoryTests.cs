@@ -66,7 +66,7 @@ public class StoryTests
     }
 
     /// <summary>
-    /// **The word is carried over by region** (in the sector change).
+    /// The word is carried over by region (in the sector change).
     /// Which regions a thing is in is a bit per slot of its sector's list; crossing into another
     /// sector looks each region it was in up in the new sector's list by the region itself. Leave the
     /// sector from inside a region and walk back to the start: the region left hears its one
@@ -223,9 +223,9 @@ public class StoryTests
     }
 
     /// <summary>
-    /// The party's move cancels each member's order **unforced** (the cancel with (0, 0), read in
+    /// The party's move cancels each member's order <b>unforced</b> (the cancel with (0, 0), read in
     /// A comparison with 1.1): a member kept busy — a swing running out — keeps it; a free one has it
-    /// cancelled. Vitomir cleared every member's action outright.
+    /// canceled. Vitomir cleared every member's action outright.
     /// </summary>
     [Fact]
     public void The_partys_move_leaves_a_busy_member_its_order()

@@ -5,12 +5,12 @@ using Vitomir.Engine.World;
 namespace Vitomir.Scripting.Tests;
 
 /// <summary>
-/// **The chapter swap as the scripts see it** (`CodexScenes.Swap.cs`).
+/// The chapter swap as the scripts see it (`CodexScenes.Swap.cs`).
 /// The old chapter's things are deleted with their scripts — the scripts freed, their timers and
 /// captures with them, and no `endscene` — and the new chapter's things come
 /// with theirs, made from their parameters against the new chapter's own list and told `created`.
 /// In the place the party is in that is at once; in a place kept loaded while the party is elsewhere
-/// the new ones are made as the party comes back (ours).
+/// the new ones are made as the party comes back (Vitomir's own).
 /// </summary>
 [Collection("scripts")]
 public class ChapterSwapScriptTests(Scripts s)

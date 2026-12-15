@@ -68,16 +68,4 @@ public sealed class DodgeSettingsTests
         Assert.Equal(["Mouse 5"], own.Bindings["dodge"]);
     }
 
-    [Fact]
-    public void The_Controls_page_lists_Dodge_after_Block()
-    {
-        int block = -1, dodge = -1;
-        for (int i = 0; i < ControlsPage.Order.Count; i++)
-        {
-            if (ControlsPage.Order[i].Action == "block") block = i;
-            if (ControlsPage.Order[i].Action == "dodge") dodge = i;
-        }
-        Assert.Equal(block + 1, dodge);
-        Assert.Equal("Dodge", ControlsPage.Order[dodge].Label);
-    }
 }

@@ -5,8 +5,8 @@ using Vitomir.Platform.Windowing;
 namespace Vitomir.Platform.Tests;
 
 /// <summary>
-/// **A window with its title bar never stands with its bar off its display, and Alt+Enter brings back the window the run
-/// had**. On one three-screen display of 7680x1440 (three 2560x1440 screens),
+/// A window with its title bar never stands with its bar off its display, and Alt+Enter brings back the window the run
+/// had. On one three-screen display of 7680x1440 (three 2560x1440 screens),
 /// the task bar 213 wide at the far right, Windows' title bar 31 high — with a <c>[window]</c> keeping a borderless
 /// 2560x1440 at 2560,0 (borderless on the middle screen): <c>--window</c> came up looking borderless, and after
 /// the Display screen's Window 1920x1080, Alt+Enter twice "went to borderless windowed instead" — the window back at
@@ -171,7 +171,7 @@ public class WindowingTitledTests
         max.Note(new WindowNow(null, false, Maximised: true, false, false, Surround));
         max.Note(new WindowNow(null, Full: true, false, false, false, Surround));
         Assert.Equal(new WindowBack(new DisplayRect(2773, 180, 1920, 1080), true, Maximised: true, PlaceVerdict.Restored), max.Back([Desk], Bar, 1600, 900));
-        // Minimised (Alt+Tab out of a full screen at a mode): nothing noted.
+        // Minimized (Alt+Tab out of a full screen at a mode): nothing noted.
         Assert.False(new WindowInRun().Note(new WindowNow(new DisplayRect(0, 0, 160, 28), false, false, Minimised: true, false, Surround)));
         // Nothing noted at all: left where SDL puts it.
         Assert.Null(new WindowInRun().Back([Desk], Bar, 1600, 900).Rect);

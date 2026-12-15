@@ -7,11 +7,12 @@ using System.Net.Sockets;
 using Vitomir.Engine.Net;
 using Vitomir.Engine.Rpg;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **What a remote sends, fuzzed**: a host and a player, each in a
+/// What a remote sends, fuzzed: a host and a player, each in a
 /// place loaded from the install, sent thousands of seeded cases — random, truncated, oversized, replayed and reordered
 /// datagrams from outside (raw sockets on loopback addresses of their own), and random, truncated and mutated messages of
 /// every kind over a real sealed connection — and neither throws out of its loop, none of their turns hangs, and the one

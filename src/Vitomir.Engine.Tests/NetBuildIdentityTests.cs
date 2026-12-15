@@ -10,7 +10,7 @@ using Vitomir.Engine.Net;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Two builds of the same code join each other** (<see cref="NetIdentity.BuildOf"/>, <see cref="NetIdentity.CodeOf(Stream)"/>):
+/// Two builds of the same code join each other (<see cref="NetIdentity.BuildOf"/>, <see cref="NetIdentity.CodeOf(Stream)"/>):
 /// the build a machine states is a hash of what the four join assemblies' code is — their metadata and IL — not of how they
 /// were built. Pinned on small assemblies made here (<see cref="PersistedAssemblyBuilder"/>, each build with a module version
 /// of its own) and written as a compiler writes them, a debug directory naming the PDB in the folder it was built in: two

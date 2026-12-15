@@ -34,12 +34,12 @@ public enum CameraMode
 /// ported field by field, so 1.1's camera and this one can be
 /// compared field for field.
 ///
-/// **What it owns and what it does not.** It decides where the eye is, where it looks, the field
+/// <b>What it owns and what it does not.</b> It decides where the eye is, where it looks, the field
 /// of view and the four screen effects. It does not draw anything, and it does not read input: the
 /// harness turns keys into <see cref="TurnPitch"/>, <see cref="TurnYaw"/> and <see cref="Zoom"/>,
 /// which are the entry points the engine's own input code calls.
 ///
-/// **The world is asked three questions and they are handed in**, so that a test can build a
+/// <b>The world is asked three questions and they are handed in</b>, so that a test can build a
 /// camera with no level: how far a ray gets before something stops it (<see cref="Obstruction"/>,
 /// the game camera's pull-in), where the first wall between a shot's subject and its eye
 /// is (<see cref="SightLine"/>, the cutscene's), and where a character's head is
@@ -155,12 +155,12 @@ public sealed partial class WorldCamera
     public float PitchLow = Wrap(-80f), PitchHigh = Wrap(-20f);
 
     /// <summary>
-    /// How far up the game camera turns, in degrees from level (ours): the base game's 20° below level unless the game
+    /// How far up the game camera turns, in degrees from level (Vitomir's own): the base game's 20° below level unless the game
     /// sets it from <see cref="CameraChoices.Up"/>. A new camera is the base game's.
     /// </summary>
     public float UpLimit = CameraChoices.BaseUp;
 
-    /// <summary>Whether the game camera is smoothed on steps (ours, <see cref="CameraChoices.Steps"/>). A new camera is not.</summary>
+    /// <summary>Whether the game camera is smoothed on steps (Vitomir's own, <see cref="CameraChoices.Steps"/>). A new camera is not.</summary>
     public bool SmoothSteps;
 
     /// <summary>
@@ -175,23 +175,23 @@ public sealed partial class WorldCamera
     float stepLift;
 
     /// <summary>
-    /// The camera's own lift on steps this frame (ours, <see cref="SmoothSteps"/>): the change in the height the
-    /// subject is shown at taken out and paid back by <see cref="Levels.Cells.CellStepEase.Next"/>'s rule. Nothing when
+    /// The camera's own lift on steps this frame (Vitomir's own, <see cref="SmoothSteps"/>): the change in the height the
+    /// subject is shown at taken out and paid back by <see cref="StepEase.Next"/>'s rule. Nothing when
     /// smoothing is off, for a new subject, after a fall or a move by a script (the rule clears it), or when the camera
     /// has not been following (<see cref="Reset"/>).
     /// </summary>
     float StepLift(WorldThing thing, float seconds)
     {
-        var shown = thing.Position + new Vector3(0, 0, thing.ShownLift);
+        var shown = thing.Position;
         stepLift = SmoothSteps && ReferenceEquals(stepWho, thing)
-            ? Levels.Cells.CellStepEase.Next(stepLift, stepFrom, shown, seconds)
+            ? StepEase.Next(stepLift, stepFrom, shown, seconds)
             : 0f;
         stepWho = thing;
         stepFrom = shown;
         return stepLift;
     }
 
-    /// <summary>The camera's lift on steps as of the last frame (ours; for the diagnostics and the tests).</summary>
+    /// <summary>The camera's lift on steps as of the last frame (Vitomir's own; for the diagnostics and the tests).</summary>
     public float StepLiftNow => stepLift;
 
     /// <summary>
@@ -244,14 +244,14 @@ public sealed partial class WorldCamera
     public const float ZoomMin = 0.1f, ZoomMax = 1f;
 
     /// <summary>
-    /// How far out the zoom goes (ours, <see cref="CameraChoices.Out"/>): the ceiling on <see cref="ZoomScale"/>, the base
+    /// How far out the zoom goes (Vitomir's own, <see cref="CameraChoices.Out"/>): the ceiling on <see cref="ZoomScale"/>, the base
     /// game's <see cref="ZoomMax"/> unless the game sets it from the choice, held to 1..3. A new camera is the base game's;
     /// a new camera still starts at a scale of 1 (the base game's distance), so going further out is the player's own doing.
     /// </summary>
     public float ZoomOut = ZoomMax;
 
     /// <summary>
-    /// How what is in the way is seen through (ours, <see cref="CameraChoices.SeeThrough"/>). With the soft window
+    /// How what is in the way is seen through (Vitomir's own, <see cref="CameraChoices.SeeThrough"/>). With the soft window
     /// (<see cref="SeeThroughMode.On"/>) the camera still pulls in as the base game's does, and the frame fades what is still in
     /// the way (<see cref="World.SeeThrough"/>); with the developer's x-ray (<see cref="SeeThroughMode.XRay"/>) the game camera's
     /// pull-in (<see cref="Obstruction"/>) and the cutscene eye's (<see cref="SightLine"/>) are not asked at all.
@@ -263,7 +263,7 @@ public sealed partial class WorldCamera
     public const float StartPitch = -30f;
 
     /// <summary>
-    /// A new target is eased into over this many **milliseconds** rather than jumped to, when the
+    /// A new target is eased into over this many <b>milliseconds</b> rather than jumped to, when the
     /// old and new targets are within <see cref="HandoverReach"/> of each other (with a
     /// countdown and the old point kept). Selecting another party member is
     /// what this is for. A flag turns it on and a new camera has it on.
@@ -332,7 +332,7 @@ public sealed partial class WorldCamera
     /// character, pitch down 30° and face the way the character faces. With nobody to follow it
     /// is a free camera (mode 3) that simply shows its angles.
     ///
-    /// **The character is drawn again** (render flag <c>0x80</c> cleared): the first-person
+    /// <b>The character is drawn again</b> (render flag <c>0x80</c> cleared): the first-person
     /// look's bit (<see cref="RenderFirstPerson"/>) is cleared, so a character who left a level
     /// with the look key down — walking on through the exit while looking round — is not
     /// invisible in the next. Earlier, Vitomir left the bit, and only a press and release of the
@@ -388,7 +388,7 @@ public sealed partial class WorldCamera
     }
 
     /// <summary>
-    /// **The game camera while the game's clock stands**. The engine keeps two clocks:
+    /// The game camera while the game's clock stands. The engine keeps two clocks:
     /// the interface's (its frame's length; its pause nothing
     /// sets) and the game's (zero while the game pause is set — the Pause
     /// key, a menu, the advancement screen). The game camera turns and eases by the interface's,
@@ -397,7 +397,7 @@ public sealed partial class WorldCamera
     /// by the game's, do nothing. The frame's own <see cref="Tick"/> then runs with the
     /// game's zero and moves nothing more. Only the game camera: the Pause key is not read in a path or
     /// a cutscene, and a menu cannot be opened in one. The screen effects stay on the
-    /// frame's tick (ours: they are dated by the game clock here, by the interface's total in 1.1).
+    /// frame's tick (Vitomir's own: they are dated by the game clock here, by the interface's total in 1.1).
     /// </summary>
     public void InterfaceTick(float seconds)
     {
@@ -429,7 +429,7 @@ public sealed partial class WorldCamera
     /// <summary>
     /// The easing of the field of view and the distance.
     ///
-    /// **The lens never eases.** While a shot's lerp time is running the step is
+    /// <b>The lens never eases.</b> While a shot's lerp time is running the step is
     /// <c>(target − fov) / msLeft × seconds</c> — milliseconds divided by seconds, a thousandth of
     /// what was meant — and then the result is written over <em>the target as well as the fov</em>
     /// (the shot stores to both fields). So the first step of a lerped shot,
@@ -499,7 +499,7 @@ public sealed partial class WorldCamera
         if (AutoSlew) SlewStep(thing, lastNowMs / 1000f);
         Angles.Y = Wrap(0f);
 
-        var head = thing.Position + new Vector3(0, 0, TargetHeight + thing.ShownLift + StepLift(thing, seconds));   // the lifts are ours: a cell level's walker (CellStepEase), the camera on steps (CameraChoices)
+        var head = thing.Position + new Vector3(0, 0, TargetHeight + StepLift(thing, seconds));   // the lift is ours: the camera on steps (StepEase) (CameraChoices)
         if (handoverLeft != 0)
         {
             float t = (HandoverMs - handoverLeft) * 0.01f;
@@ -548,7 +548,7 @@ public sealed partial class WorldCamera
 
     /// <summary>
     /// The zoom keys: <c>±seconds × 0.5</c> a frame onto <see cref="ZoomScale"/>, held
-    /// between 0.1 and 1 — and out to <see cref="ZoomOut"/> where the game has let it go further (ours).
+    /// between 0.1 and 1 — and out to <see cref="ZoomOut"/> where the game has let it go further (Vitomir's own).
     /// </summary>
     public void Zoom(float amount)
     {
@@ -568,7 +568,7 @@ public sealed partial class WorldCamera
     void LookUpdate()
     {
         if (Subject is not { } thing) return;
-        Eye = (HeadOf?.Invoke(thing) ?? thing.Position + new Vector3(0, 0, TargetHeight)) + new Vector3(0, 0, thing.ShownLift);   // the lift: ours (CellStepEase)
+        Eye = HeadOf?.Invoke(thing) ?? thing.Position + new Vector3(0, 0, TargetHeight);
         float pitch = Signed(Angles.X) + -MouseDy * 0.5f;
         if (pitch < LookPitchLow) pitch = LookPitchLow;
         else if (pitch > LookPitchHigh) pitch = LookPitchHigh;
@@ -619,10 +619,10 @@ public sealed partial class WorldCamera
     /// target — and so 1.1's camera angles in a cutscene. From the view
     /// row: the yaw is the arc-cosine of its level part's y (negative when it points along +x, so 0
     /// faces +Y as everywhere else), the pitch the arc-cosine of its level length (negative when it
-    /// points down), both in degrees and **signed, not wrapped** — a conversation in 1.1
+    /// points down), both in degrees and <b>signed, not wrapped</b> — a conversation in 1.1
     /// has `pitch -26.9; yaw -131`. A view within a thousandth of straight up or down is pitch ±90,
     /// yaw 0. The engine's arc-sine (a series) is taken as exact. The roll it also works
-    /// out is not: nothing Vitomir has reads the cutscene's roll (ours).
+    /// out is not: nothing Vitomir has reads the cutscene's roll (Vitomir's own).
     /// </summary>
     public static (float Pitch, float Yaw) PitchYawOf(Matrix4x4 frame)
     {

@@ -8,7 +8,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The take and the put-down ask "am I there?" on their retry clocks** — a comparison with 1.1 of
+/// The take and the put-down ask "am I there?" on their retry clocks — a comparison with 1.1 of
 /// The take and the put-down's tick. Both test the retry time before anything
 /// else, so the reach is asked every 150 ms for a take and every 500 ms for a put-down, not every
 /// frame: a character walks on a little and picks up (or puts down) on the tick. Vitomir asked
@@ -131,8 +131,8 @@ public class ArrivalClockTests
 
 /// <summary>
 /// The cascade's order for a weapon you throw (read in a comparison with 1.1): wearable things try
-/// the pack first and the belt second — **but a weapon whose current attack is THROWN counts as not
-/// wearable** (the SDK's QUICKUSE bit), so holy water, greek fire, the knives and the
+/// the pack first and the belt second — <b>but a weapon whose current attack is THROWN counts as not
+/// wearable</b> (the SDK's QUICKUSE bit), so holy water, greek fire, the knives and the
 /// grenades go on the belt first. Vitomir put them in the pack.
 /// </summary>
 public class CascadeTests

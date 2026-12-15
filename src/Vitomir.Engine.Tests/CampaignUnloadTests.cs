@@ -9,7 +9,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Six places loaded, and no more** (`CampaignUnload.cs`; as 1.1's chronicle keeps
+/// Six places loaded, and no more (`CampaignUnload.cs`; as 1.1's chronicle keeps
 /// them). A seventh place loaded lets go of the one loaded longest ago — not the one
 /// visited longest ago: a return to a place still loaded does not stamp it again — and the place let
 /// go comes back on the next visit as it was left, read back from the record taken as it went.

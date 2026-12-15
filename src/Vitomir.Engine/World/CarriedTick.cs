@@ -8,7 +8,7 @@ namespace Vitomir.Engine.World;
 public sealed partial class Simulation
 {
     /// <summary>
-    /// **A character's carried things' own ticks**: after the
+    /// A character's carried things' own ticks: after the
     /// effects and the action, the character tick walks everything it owns — worn, on the belt, in
     /// the pack, in the vault; the actor's list, newest first, read before each
     /// tick — and then the item on the pointer, and runs the generic thing tick
@@ -43,7 +43,7 @@ public sealed partial class Simulation
         if (actor.Held is { } held && Needs(held)) CarriedThingTick(held, seconds);
     }
 
-    /// <summary>Whether a carried thing has anything for its tick to do (ours: 1.1 ticks every one).</summary>
+    /// <summary>Returns whether a carried thing has anything for its tick to do (Vitomir's own: 1.1 ticks every one).</summary>
     bool Needs(Item item) =>
         item.Thing is { } t
         && (t.ExpireAt != 0 || t.Removed || (t.Flags & WorldThing.Flag.Remove) != 0

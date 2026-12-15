@@ -8,7 +8,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Ui;
 
 /// <summary>
-/// **The network escape menu** (`ui/escapeMenuMP.nui`). The routine that builds either menu registers
+/// The network escape menu (`ui/escapeMenuMP.nui`). The routine that builds either menu registers
 /// Resume, Options and Quit on both, and on the network one Save
 /// (`emmpSaveButton`) and Revive (`emmpReviveButton`) in place of Save and Load. Every
 /// button first puts the menu away.
@@ -17,9 +17,9 @@ namespace Vitomir.Engine.Ui;
 /// screen opened — Gameplay, Controls, Display, Sound and Done, the same screen. In a network
 /// game nothing is paused, neither by the menu nor by the screen, and Done
 /// unpauses nothing (<see cref="OptionsMenu.Open"/> pauses only a single-player game). Vitomir's Fixes page,
-/// reached from it (ours), shows the switches the host governs as the host's, greyed.
+/// reached from it (Vitomir's own), shows the switches the host governs as the host's, grayed.
 /// </item>
-/// <item><b>Save</b> is the host's alone — greyed on a player's machine; <b>Revive</b> is for the dead
+/// <item><b>Save</b> is the host's alone — grayed on a player's machine; <b>Revive</b> is for the dead
 /// (message 0x49); <b>Quit</b> leaves the game and goes to the main menu.</item>
 /// </list>
 /// </summary>

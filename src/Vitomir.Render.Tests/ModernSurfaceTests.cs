@@ -3,14 +3,15 @@
 using System.Numerics;
 using System.Text;
 using System.Text.Json.Nodes;
-using Vitomir.Engine.Levels.Cells;
+using Vitomir.LevelCook;
 using Vitomir.Formats.L2;
-using Vitomir.Render.Modern;
+using Vitomir.Platform.Render.Modern;
+using TextureKind = Vitomir.Platform.Render.Level.TextureKind;
 
 namespace Vitomir.Render.Tests;
 
 /// <summary>
-/// the surfaces on the CPU (ours): the glTF
+/// the surfaces on the CPU (Vitomir's own): the glTF
 /// reader takes a height map and foliage from a material's extras (the levels' shared contract), the cook's
 /// definition carries them with the alpha mode, cut-off and sidedness into the L2 material and back, a height
 /// map cooks to BC4 with every mip, and the quality presets turn parallax and the screen's reflections off at
@@ -159,7 +160,7 @@ public class ModernSurfaceTests
                 byte h = (byte)(127 + 120 * MathF.Sin(x * 0.3f) * MathF.Cos(y * 0.2f));
                 rgba[(y * n + x) * 4] = rgba[(y * n + x) * 4 + 1] = rgba[(y * n + x) * 4 + 2] = h; rgba[(y * n + x) * 4 + 3] = 255;
             }
-        var ktx = TextureCook.Cook(rgba, n, n, TextureKind.Height);
+        var ktx = TextureCook.Cook(rgba, n, n, Vitomir.LevelCook.TextureKind.Height);   // the cook's own kinds
         Assert.Equal(Ktx2Format.Bc4Unorm, ktx.Format);
         Assert.Equal(Ktx2.FullChain(n, n), ktx.Levels.Count);
         Assert.Equal(n * n / 2, ktx.Levels[0].Length);   // 8 bytes a 4 × 4 block

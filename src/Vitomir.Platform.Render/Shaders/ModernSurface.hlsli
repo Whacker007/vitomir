@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Shaders/ModernSurface.hlsli at b4185ef, reworked for the platform.
+// Taken from the earlier build's modern renderer (its ModernSurface.hlsli at b4185ef), reworked for the platform; the one copy since 2.0 (the tools draw with it).
 // The modern path's surface vertex stage (ours), shared by the depth-and-normal prepass and the shading
 // pass. Both pipelines are built from ModernPbr's compiled vertex shader, so the two passes compute
 // bit-identical depths and the shading pass can test for equality (ModernRenderer).

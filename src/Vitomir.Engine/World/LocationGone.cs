@@ -9,7 +9,7 @@ public sealed partial class Location
     /// taken away, picked up, broken — by their scene index, with the GUID each had. A script whose
     /// parameters name one still gets a wrapper around that GUID, not null.
     ///
-    /// **1.1's, from the file.** A thing parameter is kept in a script's saved record as the GUID it
+    /// <b>1.1's, from the file.</b> A thing parameter is kept in a script's saved record as the GUID it
     /// was converted to when the scene first loaded (the codex record's twelve-byte values, read
     /// back and handed to the constructor again), and the record keeps the
     /// GUID after the thing has gone: A monastery save (`SaveGames\SP4`) has `MON1_Main` naming its

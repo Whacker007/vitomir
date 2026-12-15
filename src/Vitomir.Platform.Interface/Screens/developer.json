@@ -1,0 +1,65 @@
+{
+  "title": "Developer",
+  "theme": "developer",
+  "back": "close",
+  "modal": true,
+  "pauses": false,
+  "root": {
+    "type": "anchor", "at": "right", "margin": 24,
+    "child": {
+      "type": "panel", "id": "window", "framed": true, "width": 940, "height": "fill", "padding": [24, 16],
+      "child": {
+        "type": "column", "gap": 8,
+        "children": [
+          {
+            "type": "row", "gap": 12,
+            "children": [
+              { "type": "text", "id": "title", "text": "Developer", "style": "title", "width": "fill" },
+              { "type": "button", "id": "close", "text": "Close", "action": "close", "width": 120 }
+            ]
+          },
+          { "type": "panel", "fill": "rule", "height": 1 },
+          {
+            "type": "row", "id": "body", "height": "fill", "gap": 16, "align": "stretch",
+            "children": [
+              {
+                "type": "scroll", "id": "pagesArea", "step": 36, "width": 200,
+                "child": {
+                  "type": "list", "id": "pages", "items": "pages", "gap": 4,
+                  "template": { "type": "button", "text": "{name}", "action": "page", "arg": "{index}", "selected": "current", "width": "fill" }
+                }
+              },
+              { "type": "panel", "fill": "rule", "width": 1 },
+              {
+                "type": "column", "id": "page", "width": "fill", "gap": 6,
+                "children": [
+                  { "type": "text", "id": "pageName", "text": "{pageName}", "style": "heading" },
+                  {
+                    "type": "scroll", "id": "rowsArea", "step": 30,
+                    "child": {
+                      "type": "list", "id": "rows", "items": "rows", "stripes": ["band", "bandAlt"],
+                      "template": {
+                        "type": "panel", "fill": "none", "padding": [8, 1],
+                        "child": {
+                          "type": "row", "gap": 12,
+                          "children": [
+                            { "type": "text", "text": "{name}", "style": "label", "width": "fill", "height": 28 },
+                            { "type": "toggle", "bind": "value", "optionsFrom": "options", "action": "changed", "arg": "{index}", "width": 250, "visible": "isChoice" },
+                            { "type": "text", "text": "{value}", "style": "value", "width": 360, "height": 28, "visible": "isValue" },
+                            { "type": "button", "text": "{label}", "action": "press", "arg": "{index}", "width": 250, "visible": "isButton" }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          { "type": "panel", "fill": "rule", "height": 1 },
+          { "type": "text", "id": "hint", "text": "{hint}", "style": "hint", "wrap": true }
+        ]
+      }
+    }
+  }
+}

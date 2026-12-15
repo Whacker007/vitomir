@@ -2,7 +2,6 @@
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 using System.Numerics;
 using Vitomir.Platform.Assets;
-using Vitomir.Platform.Assets.OneOne;
 using Vitomir.Platform.Cameras;
 using Vitomir.Platform.Presentation;
 using Vitomir.Platform.Render.Overlay;
@@ -37,36 +36,6 @@ public sealed class CursorDrawTests
         Assert.True(Stills.Mean(px, w, x + 15, y + 3, x + 60, y + 14).X > 5, "the name beside it");
     }
 
-    [Fact]
-    public void One_one_s_talk_cursor_is_drawn_round_its_middle_and_the_default_from_its_blade_tip()
-    {
-        using var install = GameInstall.TryOpen(Environment.GetEnvironmentVariable("VTMR_GAME_DIR"));
-        Assert.SkipUnless(install is not null, "no 1.1 install (VTMR_GAME_DIR)");
-        var cursors = OneOneCursors.From(install);
-        var (w, h) = (1280, 720);
-        using var r = Stills.Headless(w, h);
-        r.CursorArt = cursors.Art;
-        float size = OverlayPass.CursorPixels(w, h, 1f);          // 32 pixels on 720 lines
-
-        var frame = Black();
-        frame.Cursor = new PointerCursor(new Vector2(0.5f, 0.5f), CursorId.Talk, "Merchant", Dimmed: false);
-        r.Draw(frame);
-        Stills.Save(r, "cursor-talk");
-        var px = r.Pixels(out _, out _);
-        int cx = w / 2, cy = h / 2, half = (int)(size / 2);
-        var inside = Stills.Mean(px, w, cx - half, cy - half, cx + half, cy + half);
-        Assert.True(inside.Length() > 20f, $"the art round the pointer ({inside})");
-        Assert.True(Stills.Mean(px, w, cx - half - 30, cy - half - 30, cx - half - 2, cy - half - 2).Length() < 1f, "nothing up and left of it");
-        Assert.True(Stills.Mean(px, w, cx + half, cy - 4, cx + half + 80, cy + 10).X > 10f, "the name to its right");
-
-        frame.Cursor = new PointerCursor(new Vector2(0.25f, 0.25f), CursorId.Default, null, Dimmed: true);
-        r.Draw(frame);
-        Stills.Save(r, "cursor-default");
-        px = r.Pixels(out _, out _);
-        int x = w / 4, y = h / 4, s = (int)size;
-        Assert.True(Stills.Mean(px, w, x, y, x + s, y + s).Length() > 5f, "the blade below and right of its tip");
-        Assert.True(Stills.Mean(px, w, x - s, y - s, x - 1, y - 1).Length() < 1f, "nothing above and left of it");
-    }
 
     [Fact]
     public void The_reticle_on_a_person_to_talk_to_names_them_under_it()

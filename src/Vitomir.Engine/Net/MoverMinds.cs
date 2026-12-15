@@ -11,21 +11,21 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Net;
 
 /// <summary>
-/// **The host's mover and the moved mind**. 1.1's character makes the journey itself, mind
+/// The host's mover and the moved mind. 1.1's character makes the journey itself, mind
 /// and all; Vitomir's is made again in the other place (a player's from their sheet, `NetCharacter`; a
 /// character nobody plays from its template, `Campaign.Carry`), with a new mind. What the mover does to
 /// the mind is kept here, on either side of that:
 /// <list type="bullet">
-/// <item>**A player's character** (the slot branch — a remote player's, and slot 0's before its journey),
-/// once the place is loaded and what it was doing cancelled
+/// <item><b>A player's character</b> (the slot branch — a remote player's, and slot 0's before its journey),
+/// once the place is loaded and what it was doing canceled
 /// (A possession is ended — on the body, when the mind is possessing (mode 13) a
 /// character (type 0 or 7) that is not dead (dead flag 0x10000000) and is possessed:
 /// its possessing effects come off (the effects' end with 0 and 999999.9);
 /// and on the mover itself when it is possessed (mind bit 0x10000000) —
-/// then, **unless it is frenzied**, its mind starts over as a revive's does
+/// then, <b>unless it is frenzied</b>, its mind starts over as a revive's does
 /// (<see cref="Minds.Revived"/>). A frenzied one keeps its frenzy across
 /// (<see cref="Leaving"/>, <see cref="Arrived"/>, <see cref="Journeyed"/>).</item>
-/// <item>**A character nobody plays** (the last branch, the one being steered): no possession is ended and
+/// <item><b>A character nobody plays</b> (the last branch, the one being steered): no possession is ended and
 /// the mind is not reset — it goes as it is — and in the other place its interest spots are looked up
 /// again (<see cref="Mind.Settle"/>). Here the mind's state is carried onto the new
 /// thing's (<see cref="Carried"/>).</item>
@@ -38,7 +38,7 @@ public static class MoverMinds
 
     /// <summary>
     /// The mover's mind step for a player's character about to go: the possessions ended, and the mind reset
-    /// unless frenzied. Answers whether it was frenzied (its mind kept in mode 9).
+    /// unless frenzied. Returns whether it was frenzied (its mind kept in mode 9).
     /// </summary>
     public static bool Leaving(WorldThing who)
     {
@@ -63,7 +63,7 @@ public static class MoverMinds
     /// <summary>
     /// A remote player's character made again in the place it went to (`GameServer.Catch`): its new mind is
     /// the reset one; a frenzied one's is put back in frenzy (as a load's is, `Save.LoadedMinds`) —
-    /// **ours**, since 1.1's mind never left mode 9 — so the frenzy's end still finds it.
+    /// <b>Vitomir's own</b>, since 1.1's mind never left mode 9 — so the frenzy's end still finds it.
     /// </summary>
     public static void Arrived(NetPlayer player)
     {
@@ -75,7 +75,7 @@ public static class MoverMinds
     /// <summary>
     /// The host's own character across its journey alone (slot 0): the journey's own test ends
     /// the steered possession first (`Location.EndSteeredPossession`); the mind it arrives with is
-    /// reset or, when <paramref name="was"/> was frenzied, put back in frenzy (ours, as <see cref="Arrived"/>).
+    /// reset or, when <paramref name="was"/> was frenzied, put back in frenzy (Vitomir's own, as <see cref="Arrived"/>).
     /// </summary>
     public static void Journeyed(WorldThing? was, WorldThing? now)
     {
@@ -86,9 +86,9 @@ public static class MoverMinds
 
     /// <summary>
     /// The mover's last branch for a character nobody plays: the mind goes as it is — its mode and home mode,
-    /// its flags and its clocks, carried onto the new thing's (ours: 1.1's thing makes the journey) — and its
+    /// its flags and its clocks, carried onto the new thing's (Vitomir's own: 1.1's thing makes the journey) — and its
     /// interest spots are those of the place it came to. Its target and its pets stay
-    /// behind (ours: a GUID names a thing of one place here).
+    /// behind (Vitomir's own: a GUID names a thing of one place here).
     /// </summary>
     public static void Carried(WorldThing was, WorldThing now)
     {

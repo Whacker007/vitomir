@@ -94,7 +94,7 @@ public class VaultTests
     }
 
     /// <summary>
-    /// **Two characters, two vaults**, which is the shape of that save and of the vault's fill both. The
+    /// Two characters, two vaults, which is the shape of that save and of the vault's fill both. The
     /// pane walks its subject's list and nobody else's, so Wilhem's one potion is invisible on
     /// Christof's pane and the other way round.
     /// </summary>
@@ -116,7 +116,7 @@ public class VaultTests
     }
 
     /// <summary>
-    /// A stored item is **not** in the pack, and a packed item is not in the vault — the two panes
+    /// A stored item is <b>not</b> in the pack, and a packed item is not in the vault — the two panes
     /// read the same inventory list and split it by the one word that says where the item is.
     /// </summary>
     [Fact]
@@ -135,7 +135,7 @@ public class VaultTests
     }
 
     /// <summary>
-    /// **Out of the vault and into the pack, in two clicks across two panes.** This is the whole
+    /// Out of the vault and into the pack, in two clicks across two panes. This is the whole
     /// reason the hand holds a list: in the engine an icon grid belongs to a character and not to a
     /// pane, so the drag is one item changing its `Location` word and not a transfer between two
     /// inventories.
@@ -180,7 +180,7 @@ public class VaultTests
     }
 
     /// <summary>
-    /// **A closed pane is not clickable.** The vault's close destroys its elements when it shuts, so
+    /// A closed pane is not clickable. The vault's close destroys its elements when it shuts, so
     /// the grid stops answering for its rectangle — here that is the pane simply not being in the
     /// hand's list, and a click at those coordinates falling through to the world.
     /// </summary>

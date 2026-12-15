@@ -6,7 +6,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Scripting.Tests;
 
 /// <summary>
-/// **A body given back as its wearer dies is animated** (Count Orsi, killed
+/// A body given back as its wearer dies is animated (Count Orsi, killed
 /// as a wolf, *"was invisible"* through the scene in which Christof throws him out of the window).
 /// `EffectDiscShapeOfTheBeast.killed` ends the shape and fades the body in over two seconds;
 /// `FAC4_Main.killed` refuses the death and plays `MOTION_SPECIAL1` on him. Each change of shape makes

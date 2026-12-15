@@ -3,7 +3,7 @@
 // The two description boxes, drawn. What they say belongs to `Vitomir.Engine.Ui.Rollover`; this puts
 // it on screen and runs the timing.
 //
-// `ui/descSmall.nui` is the name — 313 x 42 at 160,93, `morpheus15`, centred. `ui/descLargeSP.nui`
+// `ui/descSmall.nui` is the name — 313 x 42 at 160,93, `morpheus15`, centered. `ui/descLargeSP.nui`
 // is the detail block — 320 x 88 at 160,2, `defaultFont` — and it appears **1.5 seconds** into a
 // hover and **only over an item**, which is the engine's mode 3 (the bar arms its timer at
 // `now + 1500`; the hover picks mode 3 only for thing types 1, 5 and 6). `.nui` y counts up from the
@@ -56,7 +56,7 @@ public sealed class RolloverPass : IUiPass
     }
 
     /// <summary>
-    /// A pane's one textbox, **case-insensitively** — `NuiPane.Parse` lower-cases every token it
+    /// A pane's one textbox, <b>case-insensitively</b> — `NuiPane.Parse` lower-cases every token it
     /// reads, so an element is named `desctext` however the file spells it, and an ordinary `==`
     /// against the file's spelling quietly matches nothing.
     /// </summary>
@@ -92,7 +92,7 @@ public sealed class RolloverPass : IUiPass
     /// <summary>
     /// The world hover's lines as the hover writes them — when the hovered thing changes or is hurt —
     /// or every frame under the Fix <c>liverollover</c> (<see cref="Vitomir.Engine.Ui.WorldHover"/>).
-    /// Earlier, they were rebuilt on every draw, which is the fix's behaviour, not 1.1's.
+    /// Earlier, they were rebuilt on every draw, which is the fix's behavior, not 1.1's.
     /// </summary>
     (RolloverLine? Name, IReadOnlyList<RolloverLine> Detail) WorldLines =>
         world.For(Hovered, Text, User, Effects, (Fixes ?? Vitomir.Engine.World.Fixes.Current).LiveRollover);
@@ -115,7 +115,7 @@ public sealed class RolloverPass : IUiPass
     object? watchingKey;
 
     /// <summary>
-    /// **The bar's hide takes both boxes down at once**: the hover it was watching
+    /// The bar's hide takes both boxes down at once: the hover it was watching
     /// cleared, so the large box waits its 1.5 seconds again for whatever is hovered
     /// when the bar comes back. The boxes themselves go with <see cref="Enabled"/>, which the bar's state sets.
     /// </summary>
@@ -128,7 +128,7 @@ public sealed class RolloverPass : IUiPass
 
     /// <summary>
     /// Whether the large box has waited its 1.5 seconds. The engine arms it when the hover
-    /// **changes**, not every frame, which is why this watches for a change rather than counting.
+    /// <b>changes</b>, not every frame, which is why this watches for a change rather than counting.
     /// </summary>
     public bool LargeUp
     {
@@ -185,7 +185,7 @@ public sealed class RolloverPass : IUiPass
         if (big && Detail is { Count: > 0 } detail && BoxOf(Large) is { } panel && panel.Size.Length > 1)
         {
             Backdrop(Large);
-            // The large box is `0x07`: every line centred across, the block centred down the box
+            // The large box is `0x07`: every line centered across, the block centered down the box
             // (`NuiPane.TextBoxLine`). The rows are laid top to bottom in the
             // order the description gives them, `itemSpacing` apart — the order is matched to the
             // shipped game's own screenshot, the placement is read.

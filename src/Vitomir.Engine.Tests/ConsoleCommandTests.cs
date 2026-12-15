@@ -87,7 +87,7 @@ public class ConsoleCommandTests
         Assert.EndsWith("is now vulnerable.", r.Last);
     }
 
-    /// <summary>**`god 1` and `god 0` are silent** and work on the party's first member.</summary>
+    /// <summary>`god 1` and `god 0` are silent and work on the party's first member.</summary>
     [Fact]
     public void God_1_is_silent_and_a_bare_god_does_nothing()
     {
@@ -101,7 +101,7 @@ public class ConsoleCommandTests
         Assert.False(r.Place.PartyMembers().First().Actor!.Has(Actor.Flag.Invulnerable));
     }
 
-    /// <summary>**A bare `lightblobs` turns them off**: only a word other than "off" turns them on.</summary>
+    /// <summary>A bare `lightblobs` turns them off: only a word other than "off" turns them on.</summary>
     [Fact]
     public void A_bare_lightblobs_turns_the_blobs_off()
     {
@@ -115,7 +115,7 @@ public class ConsoleCommandTests
     }
 
     /// <summary>
-    /// **`shadow` and `numshadows` set the live shadow settings**:
+    /// `shadow` and `numshadows` set the live shadow settings:
     /// the five in the printout's order (mode, detail, height,
     /// full, farthest), a mode past 5 refused, and at most ten shadows a thing.
     /// </summary>
@@ -223,7 +223,7 @@ public class ConsoleCommandTests
         Assert.DoesNotContain(r.Me.Effects.All, e => e.Name == "ef_speedcheat" && !e.Spent);
     }
 
-    /// <summary>**`camtest a b c` frames shot a at distance b and angle c** (the arguments go to the camera's shot in that order).</summary>
+    /// <summary>`camtest a b c` frames shot a at distance b and angle c (the arguments go to the camera's shot in that order).</summary>
     [Fact]
     public void Camtest_frames_the_player_with_shot_distance_angle_in_that_order()
     {
@@ -363,7 +363,7 @@ public class ConsoleCommandTests
     }
 
     /// <summary>
-    /// **The blow's numbers**: "%A damages %T" and the sum — the rolled damage over the
+    /// The blow's numbers: "%A damages %T" and the sum — the rolled damage over the
     /// multiplier, the multiplier, what came off, what was taken — with 1.1's unmatched bracket.
     /// </summary>
     [Fact]
@@ -380,7 +380,7 @@ public class ConsoleCommandTests
         try
         {
             Assert.True(CombatMessages.On);
-            // In cyan (colour 0x0000FFFF; the blit forces the alpha bit).
+            // In cyan (color 0x0000FFFF; the blit forces the alpha bit).
             r.Place.Session = r.Session;
             CombatMessages.Blow(r.Me, victim, 20f, 14f, 2f);
             Assert.Equal(new Vitomir.Engine.Ui.Message(line, 0xFF00FFFFu), r.Session.Messages.Lines[^1]);
@@ -427,7 +427,7 @@ public class ConsoleCommandTests
     }
 
     /// <summary>
-    /// **`logwindow`** (ours): bare, the host's log window toggled; <c>on</c> or 1 opens it, <c>off</c> or 0 closes it, in
+    /// `logwindow` (Vitomir's own): bare, the host's log window toggled; <c>on</c> or 1 opens it, <c>off</c> or 0 closes it, in
     /// any case; the answer is the host's own line (the one its log gets); anything else says how it is used and asks nothing.
     /// </summary>
     [Fact]

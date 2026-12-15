@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The tactical test module's own tests: its games played headless, in-process, against the module's project (which
+       references the platform's API and nothing else of ours), and the module laid out as Modules\Tactical\ beside the tests,
+       as a program would lay it out and load it (the platform's loader, for the tests that load it so). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>Vitomir.Modules.Tactical.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.10.0" />
+    <PackageReference Include="xunit.v3" Version="3.2.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Vitomir.Modules.Tactical\Vitomir.Modules.Tactical.csproj" LayOutAsModule="true" />
+    <!-- The platform itself, for the tests that load the module as a program does (the loader and its services). -->
+    <ProjectReference Include="..\Vitomir.Platform\Vitomir.Platform.csproj" />
+    <!-- The platform's interface, for the tests that give it the screens as a program does. -->
+    <ProjectReference Include="..\Vitomir.Platform.Interface\Vitomir.Platform.Interface.csproj" />
+  </ItemGroup>
+  <Import Project="..\Vitomir.ModuleLayout.targets" />
+</Project>

@@ -2,12 +2,13 @@
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 using System.Numerics;
 using Vitomir.Engine.World;
-using Vitomir.Render.Modern;
+using Vitomir.Platform.Render.Modern;
+using FreeCamera = Vitomir.Platform.Render.Modern.FreeCamera;
 
 namespace Vitomir.Render.Tests;
 
 /// <summary>
-/// the surfaces as the GPU draws them (ours): a cut-out
+/// the surfaces as the GPU draws them (Vitomir's own): a cut-out
 /// foliage card — half of its texture opaque, half clear, its vertices' alpha (the sway weight) 0, which must
 /// not cut — floating over the ground. The clear half shows the ground through it in the prepass and the
 /// shading pass and lets the sun's shadow cascades and a torch's shadow cube through; the opaque half shows
@@ -108,7 +109,7 @@ public class ModernFoliageFrameTests(Headless h)
         // Seen from straight above (a little off, so the card does not hide its own shadow's place).
         var above = new FreeCamera { Position = new Vector3(0, -1 * M, 14 * M), Yaw = 90, Pitch = -85 };
         var look = Render(CardOverGround(), settings, above);
-        // Through the card: the opaque half is red, the clear half shows the grey ground (the prepass and the shading pass cut alike).
+        // Through the card: the opaque half is red, the clear half shows the gray ground (the prepass and the shading pass cut alike).
         var opaque = look(new Vector3(-1 * M, 0, 2 * M)); var clear = look(new Vector3(1 * M, 0, 2 * M));
         Assert.True(opaque.X > opaque.Y * 1.8f, $"the opaque half {opaque}");
         Assert.True(MathF.Abs(clear.X - clear.Y) < 25f, $"the clear half shows the ground: {clear}");

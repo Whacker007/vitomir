@@ -1,11 +1,12 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 // Finding the games on the LAN: 1.1's LAN lobby lists them (`mpChat` mode 1, the rows `"%s (%d)"`) by broadcasting on its one socket, UDP 4994, with SO_BROADCAST on. The
-// query and its answer here are ours; the port and the broadcast are 1.1's. 1.1's own pump
+// query and its answer here are Vitomir's own; the port and the broadcast are 1.1's. 1.1's own pump
 // every 2 s also broadcasts this player's own presence (message 0x4e) and reads it back into the
 // room's player list; Vitomir's room list is the room's (`LanRoom`) — this
 // class answers only the games query and answer (0x4d).
 using System.Net;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Net;
 
@@ -15,12 +16,12 @@ public sealed record FoundGame(GameInfo Info, IPEndPoint Host);
 /// <summary>Asks the LAN who is hosting, now and then, and keeps the answers.</summary>
 public sealed class LanFinder : IDisposable
 {
-    readonly NetPeer peer;
+    readonly INetPeer peer;
     readonly int port;
     readonly Dictionary<string, (FoundGame Game, long Seen)> found = [];
     long nextQuery, nextSweep;
 
-    /// <summary>How often the LAN is asked (ours; 1.1's host announces every 2 s).</summary>
+    /// <summary>How often the LAN is asked (Vitomir's own; 1.1's host announces every 2 s).</summary>
     public const int QueryMs = 2000;
     /// <summary>How long a game is believed unheard (`seen + 8000 &lt; now`), looked at once a second.</summary>
     public const int ForgetMs = 8000, SweepMs = 1000;
@@ -28,15 +29,15 @@ public sealed class LanFinder : IDisposable
     /// <summary>The clock the finder's timers run on, in milliseconds; a test turns it by hand.</summary>
     public Func<long> Clock { get; init; } = () => Environment.TickCount64;
 
-    public LanFinder(int port = NetPeer.DefaultPort, NetPeer? peer = null)
+    public LanFinder(int port = NetLimits.DefaultPort, INetPeer? peer = null)
     {
         this.port = port;
-        this.peer = peer ?? new NetPeer();
+        this.peer = peer ?? NetTape.Peer();
     }
 
     /// <summary>
     /// Also asked directly, beside the broadcast: this machine itself, so a host and a player on one
-    /// laptop find each other even where the network will not loop a broadcast back (ours).
+    /// laptop find each other even where the network will not loop a broadcast back (Vitomir's own).
     /// </summary>
     public List<IPEndPoint> AlsoAsk { get; } = [];
 

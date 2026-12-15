@@ -7,6 +7,7 @@ using Vitomir.Engine.Net;
 using Vitomir.Engine.Rpg;
 using Vitomir.Engine.World;
 using Vitomir.Formats;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Tests;
 
@@ -269,7 +270,7 @@ public class NetSeenTests
         var prop = game.Place.Things.First(t => t.Model.Length > 0 && t.Actor is null && WorldWatch.FromScene(game.Place, t.Guid));
         var his = Body(game, "Bob");
 
-        // Her first-person look's own bit on her own character stays hers (ours).
+        // Her first-person look's own bit on her own character stays hers (Vitomir's own).
         anna.Client.Avatar!.RenderFlags |= ThingFlags.LocalRender;
 
         // Talk-to on (what the Storyteller's Talk does): on his copy on her machine.
@@ -308,7 +309,7 @@ public class NetSeenTests
     }
 
     /// <summary>
-    /// **Attachments** (1.1's 0x25 — `AttachThing` on a host; the newcomer's
+    /// Attachments (1.1's 0x25 — `AttachThing` on a host; the newcomer's
     /// catch-up; read and attached): Celerity's trail, spawned beside Bob and attached
     /// to him as `EffectDiscCelerity` does, rides his copy on Anna's machine — it follows him when he moves
     /// there — and a late joiner is told it on arriving.
@@ -342,7 +343,7 @@ public class NetSeenTests
     }
 
     /// <summary>
-    /// **Names** (1.1's 0x53 — with every character announced, and in the
+    /// Names (1.1's 0x53 — with every character announced, and in the
     /// catch-up): a character the Storyteller renames (`rename`: its own name and
     /// the second-flags bit 0x800) carries the name to a machine that meets it afterwards — a late joiner —
     /// while one that already had it keeps the old name, as in 1.1, which sends nothing at the rename.
@@ -374,7 +375,7 @@ public class NetSeenTests
     }
 
     /// <summary>
-    /// **A network game's save has nobody's character in it** (the save leaves out every
+    /// A network game's save has nobody's character in it (the save leaves out every
     /// `THING_TYPE_PLAYER` thing while a network session is up): the host's place saved
     /// with Anna and Bob in it keeps the inn's own people and not their characters, so a loaded network
     /// save has no bodies waiting — each player who joins it brings their own and arrives as a newcomer.
@@ -400,7 +401,7 @@ public class NetSeenTests
     }
 
     /// <summary>
-    /// **A save hosted as a network game gives slot 0 the character chosen, not its party**. 1.1's
+    /// A save hosted as a network game gives slot 0 the character chosen, not its party. 1.1's
     /// load reads the party back only outside a network session (only with
     /// no session up, after the teardown has emptied it), and the game it then makes puts the select
     /// screen's character in slot 0  and makes it the

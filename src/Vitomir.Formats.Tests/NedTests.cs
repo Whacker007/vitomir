@@ -4,8 +4,8 @@ namespace Vitomir.Formats.Tests;
 
 /// <summary>
 /// `misc/effects.ned` read the way 1.1's reader reads it. The rules
-/// that matter are the ones a modified file would meet and the shipped one does not — **the first
-/// line of a name wins**, and a stat, soak or damage effect whose subtype is out of range is dropped
+/// that matter are the ones a modified file would meet and the shipped one does not — <b>the first
+/// line of a name wins</b>, and a stat, soak or damage effect whose subtype is out of range is dropped
 /// without taking its name — so most of this is small synthetic files, and one test holds the
 /// shipped file to reading exactly as it did before.
 /// </summary>

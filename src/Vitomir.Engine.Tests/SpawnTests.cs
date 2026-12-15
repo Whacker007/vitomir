@@ -152,7 +152,7 @@ public class SpawnTests
     }
 
     /// <summary>
-    /// **A destroy drops nothing but its DESTROY_TEMPLATE.** A DROPITEM is a death's or an opening's
+    /// A destroy drops nothing but its DESTROY_TEMPLATE. A DROPITEM is a death's or an opening's
     /// (`LootTests`), so a character a script removes takes its item with it — the teardown's
     /// `drop` flag is the destroy template's, and suppressing it leaves nothing at all.
     /// </summary>
@@ -291,7 +291,7 @@ public class SpawnTests
     }
 
     /// <summary>
-    /// The flag verbs answer with the word **as it was**, not as it is — the same shape
+    /// The flag verbs answer with the word <b>as it was</b>, not as it is — the same shape
     /// `SetActorFlags` has, and the reason a script can put a flag back where it found it.
     /// </summary>
     [Fact]
@@ -314,10 +314,10 @@ public class SpawnTests
     }
 
     /// <summary>
-    /// **Only a `MOVETYPE` 3 thing has physics.** Every physics native tests the thing's move type before
+    /// Only a `MOVETYPE` 3 thing has physics. Every physics native tests the thing's move type before
     /// anything else and answers zero or false otherwise — so a script that has been pushing a door
-    /// about with `SetVelocity` has never moved it, and that is the original's behaviour rather
-    /// than a gap in ours.
+    /// about with `SetVelocity` has never moved it, and that is the original's behavior rather
+    /// than a gap in Vitomir's own.
     /// </summary>
     [Fact]
     public void Only_a_physics_thing_has_a_velocity_or_physics_flags()
@@ -339,7 +339,7 @@ public class SpawnTests
     }
 
     /// <summary>
-    /// **Moving a thing is not a write to its position.** `simThing::SetPosition` re-finds the
+    /// Moving a thing is not a write to its position. `simThing::SetPosition` re-finds the
     /// sector the new point falls in and moves the thing between the sectors' thing lists, and
     /// once `CodexThing.SetPosition` did neither — a teleported thing kept its old
     /// sector and went on blocking people where it used to be. The homework item this closes has

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Shaders/ModernSsr.hlsl at b4185ef, reworked for the platform.
+// Taken from the earlier build's modern renderer (its ModernSsr.hlsl at b4185ef), reworked for the platform; the one copy since 2.0 (the tools draw with it).
 // Screen-space reflections, the trace (ours, rebuilt).
 // Runs before the surfaces are shaded. For each pixel the prepass marked as smooth (its normal's alpha: puddles,
 // the wet gutter, water, wet stone; at half resolution the smoothest of the 2 x 2 pixels it covers, so a puddle's

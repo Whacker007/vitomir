@@ -5,6 +5,7 @@ using Vitomir.Engine;
 using Vitomir.Engine.Net;
 using Vitomir.Engine.Vfs;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Scripting.Tests;
 

@@ -50,7 +50,7 @@ public sealed class Decal
     /// <summary>What is left of its life, 1 down to 0.</summary>
     public float Fade { get; internal set; } = 1f;
     /// <summary>
-    /// Its colour, red, green, blue and alpha as 0–255 floats — every
+    /// Its color, red, green, blue and alpha as 0–255 floats — every
     /// point of the polygon is given it when it is drawn. 255 each when made; the fade lowers red,
     /// green and blue together over the last two seconds and never alpha.
     /// </summary>
@@ -69,7 +69,7 @@ public sealed class Decals
     Decal[] slots;
 
     /// <summary>
-    /// A mark's square is half its size either side of its centre (the size × 0.5),
+    /// A mark's square is half its size either side of its center (the size × 0.5),
     /// and the surfaces it may land on are those within its whole size.
     /// </summary>
     public const float Half = 0.5f;
@@ -98,7 +98,7 @@ public sealed class Decals
     public int Count { get; private set; }
 
     /// <summary>
-    /// The engine's <c>rand()</c> as the impact mark's turn draws it. **Ours: a stream of its own**, as
+    /// The engine's <c>rand()</c> as the impact mark's turn draws it. <b>Vitomir's own: a stream of its own</b>, as
     /// the particles and the explosions have, so a bullet's mark never moves a fight's rolls in a test.
     /// </summary>
     public Ai.Rng Rand { get; } = Ai.Chance.Game?.Decals ?? new(1);   // a game's: the launch's, carried on
@@ -206,7 +206,7 @@ public sealed class Decals
     /// A projectile's impact material: its template's `WALLMARK` (244), which the
     /// template reader gives a type-4 thing (tag 0xf4; a type-10 thing's goes to
     /// another field). Looked up from the template here, once a template, rather than kept on every
-    /// thing — **ours**. Every bullet names `BulletMark1`, the flame thrower `ExplosionMark1`, the
+    /// thing — <b>Vitomir's own</b>. Every bullet names `BulletMark1`, the flame thrower `ExplosionMark1`, the
     /// severed heads `DCLBloodSpatter3` and the flaming gib `bulletMark1`.
     /// </summary>
     public string ImpactMaterial(WorldThing shot)
@@ -220,7 +220,7 @@ public sealed class Decals
     }
 
     /// <summary>
-    /// Stamps a mark on the level round <paramref name="at"/>. Answers false when decals are
+    /// Stamps a mark on the level round <paramref name="at"/>. Returns false when decals are
     /// off (no slots) or no surface is near, true otherwise — even when every piece was clipped away.
     /// <list type="number">
     /// <item>The surfaces within <paramref name="size"/> of the point, from its sector through the
@@ -390,7 +390,7 @@ public sealed class Decals
     /// (<c>poly[m−2] → poly[m−1]</c>) down to the first (<c>poly[m−1] → poly[0]</c>). A point is kept
     /// when <c>(p.x − b.x)(a.z − b.z) − (p.z − b.z)(a.x − b.x) ≥ 0</c> for the edge from <c>b</c> to
     /// <c>a</c>; where the outline crosses the edge a point is put on it, its coordinates
-    /// interpolated, and only its X and Z are written. A pass stops at 64 points. Answers the
+    /// interpolated, and only its X and Z are written. A pass stops at 64 points. Returns the
     /// points left, the result back in <paramref name="pts"/>/<paramref name="uvs"/> — or 0 as soon as a
     /// pass leaves fewer than three, or none (and 0 at once for a polygon of none).
     /// </summary>

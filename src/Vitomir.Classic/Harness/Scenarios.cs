@@ -4,7 +4,7 @@
 namespace Vitomir;
 
 /// <summary>
-/// **Ours**: named test set-ups (`--scenario <name>`; `--scenario list` prints them). Each is no more
+/// <b>Vitomir's</b>: named test set-ups (`--scenario &lt;name&gt;`; `--scenario list` prints them). Each is no more
 /// than the harness flags it stands for — a level of the game's own, a place to stand, who is stood
 /// where (`--spawn`, held with `!`) and what is in hand — so that a thing which is hard to arrange
 /// in a real play-through can be tried in a minute, by a player at the keyboard or by a headless run.

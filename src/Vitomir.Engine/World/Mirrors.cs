@@ -10,14 +10,14 @@ namespace Vitomir.Engine.World;
 
 /// <summary>What a camera sees of a level's mirrors this frame (<see cref="Mirrors.Find"/>).</summary>
 /// <param name="Rect">The mirrors' rectangle on the screen, all of them united.</param>
-/// <param name="Plane">The plane the view is reflected in — the **last** mirror surface found.</param>
+/// <param name="Plane">The plane the view is reflected in — the <b>last</b> mirror surface found.</param>
 /// <param name="Sectors">The sectors the mirrors seen are in, in the walk's order.</param>
 /// <param name="View">The mirrored view (the reflection, then the camera's view).</param>
 /// <param name="ViewProjection">The mirrored view with the projection its near plane moved onto the mirror (<see cref="Mirrors.Oblique"/>).</param>
 public sealed record MirrorView(ScreenRect Rect, NilPlane Plane, IReadOnlyList<int> Sectors, Matrix4x4 View, Matrix4x4 ViewProjection);
 
 /// <summary>
-/// **Reflect** groups (0x8000; a sector with one is given flag 2 when the level loads) are mirrors.
+/// Reflect groups (0x8000; a sector with one is given flag 2 when the level loads) are mirrors.
 /// This class is the reflection pass's arithmetic.
 /// </summary>
 public static class Mirrors
@@ -27,11 +27,8 @@ public static class Mirrors
     /// <summary>What a point's height over the mirror is multiplied by to reflect it (−2).</summary>
     public const float Reflect = -2f;
 
-    /// <summary>Whether a group is a mirror.</summary>
+    /// <summary>Returns whether a group is a mirror.</summary>
     public static bool IsMirror(NilGroup g) => (g.SurfaceFlags & NilGroup.FlagReflect) != 0;
-
-    /// <summary>Whether a sector has a mirror in it (the load's sector flag 2, `SECTOR_HASREFLECTIONS`).</summary>
-    public static bool HasMirror(NilSector s) => s.Groups.Any(IsMirror);
 
     /// <summary>
     /// The world draw's mirror search: in every sector the walk reached that has a mirror, every
@@ -91,7 +88,7 @@ public static class Mirrors
     }
 
     /// <summary>
-    /// **Ours**: the projection with its near plane moved onto the mirror (Lengyel's oblique near
+    /// Vitomir's own: the projection with its near plane moved onto the mirror (Lengyel's oblique near
     /// plane, for a depth range of 0 to 1 and row vectors), so that what lies behind the glass —
     /// which the reflection would put between the eye and the glass — is not drawn. 1.1 gets there
     /// with a portal walk from the mirror's own sector (in the mirror's rectangle); this

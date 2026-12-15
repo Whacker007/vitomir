@@ -3,10 +3,10 @@
 namespace Vitomir.Platform.PlayerModules;
 
 /// <summary>
-/// **A raw Deflate decoder (RFC 1951) writing into one growing output**, so a block may reach back into what earlier blocks wrote.
+/// A raw Deflate decoder (RFC 1951) that writes into one growing output, so that a block may refer back into what earlier blocks wrote.
 /// A cabinet's MSZIP compression is Deflate in blocks of 32 KB of output each, every block a Deflate stream of its own whose
-/// back-references may reach into the blocks before it (the window carries over); .NET's <c>DeflateStream</c> cannot be given
-/// that window, so the cabinet reader decodes its blocks with this. Ours (2026-12-02).
+/// back-references may reach into the blocks before it (the window carries over). .NET's <c>DeflateStream</c> can't be given that
+/// window, so the cabinet reader decodes its blocks with this. Vitomir's own.
 /// </summary>
 sealed class Inflate
 {

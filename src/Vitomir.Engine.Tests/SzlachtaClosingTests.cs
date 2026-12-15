@@ -11,7 +11,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **How 1.1's szlachta closes** (*"In the base game they move and pause more frequently, move much
+/// How 1.1's szlachta closes (*"In the base game they move and pause more frequently, move much
 /// more slowly"*): a <c>Szlachta</c> made in Old Town by day, its own mind given Christof standing 15 m (1080 units) off on the plaza's
 /// floor, and nothing else thinking — its enemy think (the manoeuvre, <see cref="Minds.Manoeuvre"/>) and its walker, frame by
 /// frame at 60 a second, until its claw's reach takes Christof in (<see cref="Bodies.InReach"/>, the fight's own test). The platform's
@@ -123,7 +123,7 @@ public class SzlachtaClosingTests
     }
 
     /// <summary>Its blows in reach, written as a table for the measurement (only with <c>VITOMIR_CLOSING_CADENCE</c>).</summary>
-    [Fact]
+    [Fact, Trait("Category", "Tool")]
     public void Blows_in_reach_are_written_for_measuring_when_asked()
     {
         string? output = Environment.GetEnvironmentVariable("VITOMIR_CLOSING_CADENCE");
@@ -141,7 +141,7 @@ public class SzlachtaClosingTests
     }
 
     /// <summary>The frames of many closings, written as a table for the measurement (only with <c>VITOMIR_CLOSING_OUT</c>).</summary>
-    [Fact]
+    [Fact, Trait("Category", "Tool")]
     public void Closings_are_written_for_measuring_when_asked()
     {
         string? output = Environment.GetEnvironmentVariable("VITOMIR_CLOSING_OUT");

@@ -13,7 +13,7 @@ using Vitomir.Engine.World;
 
 namespace Vitomir.Engine.Ui;
 
-/// <summary>The three keys a binding may be chorded with (ours). Space is an ordinary key.</summary>
+/// <summary>The three keys a binding may be chorded with (Vitomir's own). Space is an ordinary key.</summary>
 [Flags]
 public enum KeyMods
 {
@@ -24,7 +24,7 @@ public enum KeyMods
 }
 
 /// <summary>
-/// One key or mouse button, alone or with Shift, Ctrl or Alt held (ours). A key is its USB HID usage
+/// One key or mouse button, alone or with Shift, Ctrl or Alt held (Vitomir's own). A key is its USB HID usage
 /// number — which is SDL's scan code, and like 1.1's DirectInput scan code names a *position* on
 /// the keyboard rather than the letter printed on it — and a mouse button is
 /// <see cref="MouseBase"/> plus SDL's button number (1 left, 2 middle, 3 right, 4 and 5 the side
@@ -32,7 +32,7 @@ public enum KeyMods
 /// </summary>
 public readonly record struct KeyChord(int Input, KeyMods Mods = KeyMods.None)
 {
-    /// <summary>Where mouse buttons start (ours), well clear of every scan code.</summary>
+    /// <summary>Where mouse buttons start (Vitomir's own), well clear of every scan code.</summary>
     public const int MouseBase = 0x1000;
 
     public static KeyChord Mouse(int button, KeyMods mods = KeyMods.None) => new(MouseBase + button, mods);
@@ -76,7 +76,7 @@ public enum CommandKind
     /// <summary>Acts when its key goes down (and, for the swivel, again when it comes up).</summary>
     Press,
     /// <summary>
-    /// The free camera's: read while held, and **only while the free camera is up**
+    /// The free camera's: read while held, and <b>only while the free camera is up</b>
     /// (camera mode 3). While it is, a chord one of them has is theirs and nothing else's, as 1.1's
     /// mode 3 reads no other key; while it is not, they are nothing and take no key
     /// from anybody — they are never handed on, swallowed or polled for the game.
@@ -84,10 +84,10 @@ public enum CommandKind
     Fly,
 }
 
-/// <summary>Every command a key or button can be bound to (ours).</summary>
+/// <summary>Every command a key or button can be bound to (Vitomir's own).</summary>
 public enum KeyCommand
 {
-    // The mouse's own: its three bindings, the left, right and middle buttons, and three of ours.
+    // The mouse's own: its three bindings, the left, right and middle buttons, and three of Vitomir's.
     Act, Cast, SecondaryClick, PartyClick, AltClick, HoldClick,
     // The four modifier flags (`InputModifier`).
     Secondary, Party, Alt, Hold,
@@ -106,29 +106,36 @@ public enum KeyCommand
     Discipline1, Discipline2, Discipline3, Discipline4, Discipline5, Discipline6, Feed, Heal,
     // The rest.
     Screenshot, Console,
-    // Driving: `[qol] driving`, ours.
+    // Driving: `[qol] driving`, Vitomir's own.
     Forward, Back, StepLeft, StepRight, Run,
-    // The camera's own: `[qol] camera`, ours; the swivel lock.
+    // The camera's own: `[qol] camera`, Vitomir's own; the swivel lock.
     DragSwivel, SwivelLock,
-    // The quick save and load (ours).
+    // The quick save and load (Vitomir's own).
     QuickSave, QuickLoad,
-    // Held, every object on screen glows as under the pointer (ours, KeyBindingsShow.cs).
+    // Held, every object on screen glows as under the pointer (Vitomir's own, KeyBindingsShow.cs).
     ShowObjects,
-    // Window and full screen, anywhere (ours, FullScreen.cs).
+    // Window and full screen, anywhere (Vitomir's own, FullScreen.cs).
     FullScreen,
     // The Storyteller's: the seat's ground move, 1.1's Alt and the right button (the Storyteller's first case).
     StoryMove,
+    // The network game's keys, 1.1's own and read as keys there (Vitomir's to move, KeyBindingsNet.cs): the chat line's three,
+    // the host's two, and the Storyteller seat's six.
+    Chat, ChatEmote, ChatWhisper, StorySeat, StoryHome, StoryActors, StoryObjects, StoryControls, StoryLocations, StoryScenes, StoryPossess,
     // The free camera's own: its six moves, four turns, the roll and the level, and the developer's way in and out.
     FlyForward, FlyBack, FlyLeft, FlyRight, FlyUp, FlyDown, FlyTurnLeft, FlyTurnRight, FlyLookDown, FlyLookUp,
     FlyRollLeft, FlyRollRight, FlyLevel, FlyCamera,
-    // The free camera's, ours and only with `[qol] driving`: the view levelled, and the middle button's look.
+    // The free camera's, Vitomir's and only with `[qol] driving`: the view leveled, and the middle button's look.
     FlyLevelView, FlyDrag,
+    // The program's developer window, in developer mode (Vitomir's own, 2.0).
+    DeveloperWindow,
+    // The developer's capture: a picture with a note of where it was taken (Vitomir's own, 2.0).
+    DeveloperCapture,
 }
 
 /// <summary>
-/// The key bindings (ours): up to <see cref="MaxBindings"/> chords a command, read from the
+/// The key bindings (Vitomir's own): up to <see cref="MaxBindings"/> chords a command, read from the
 /// <c>[keys]</c> section of each <c>vitomir.ini</c> over 1.1's own keys, and written back by the key
-/// page. Every command is remappable; **Escape is not a command** and always brings up the menu.
+/// page. Every command is remappable; <b>Escape is not a command</b> and always brings up the menu.
 /// The engine's handlers still see 1.1's keys and modifier flags: the host turns a chord into the
 /// command's first default and hands that on (<c>src/Vitomir.Classic/Input/KeyInput.cs</c>), so with the defaults
 /// nothing behaves differently.
@@ -136,7 +143,7 @@ public enum KeyCommand
 public sealed partial class KeyBindings
 {
     /// <summary>
-    /// How many chords a command takes (ours). The doc planned two; 1.1's own swivel answers to three
+    /// How many chords a command takes (Vitomir's own). The doc planned two; 1.1's own swivel answers to three
     /// — X, the keypad's 5 and the fifth mouse button — so it is three.
     /// </summary>
     public const int MaxBindings = 3;
@@ -222,6 +229,17 @@ public sealed partial class KeyBindings
         new(KeyCommand.StepRight, "stepright", "Step Right", CommandKind.Held, "Driving: side-step right (ours).", [K(KeyNames.Letter('D'))]),
         new(KeyCommand.Run, "run", "Run", CommandKind.Held, "Driving: run rather than walk (ours). The free camera: fly fast, 1.1's either Shift.", [K(KeyNames.LShift), K(KeyNames.RShift)]),
         new(KeyCommand.StoryMove, "storymove", "Storyteller Move", CommandKind.Click, "In the Storyteller's seat, on the ground: the target is put there, or with Space only turned to face it.", [KeyChord.Mouse(3, KeyMods.Alt)]),   // 1.1's Alt and the right button, which is its cast out of the seat
+        new(KeyCommand.Chat, "chat", "Chat", CommandKind.Press, "A network game: the chat line opened, empty. In single player only its sound, as 1.1's.", [K(KeyNames.Return)]),
+        new(KeyCommand.ChatEmote, "chatemote", "Emote", CommandKind.Press, "A network game: the chat line opened with \":\", an emote.", [K(KeyNames.Semicolon, KeyMods.Shift)]),
+        new(KeyCommand.ChatWhisper, "chatwhisper", "Whisper", CommandKind.Press, "A network game: the chat line opened with \"/\", a whisper (/name) or the Storyteller's command.", [K(KeyNames.Slash)]),
+        new(KeyCommand.StorySeat, "storyseat", "Storyteller Seat", CommandKind.Press, "The host of a moderated game: the Storyteller's seat taken, or left.", [K(KeyNames.Backslash)]),
+        new(KeyCommand.StoryHome, "storyhome", "Own Character", CommandKind.Press, "In the Storyteller's seat: back to the host's own character.", [K(KeyNames.Period)]),
+        new(KeyCommand.StoryActors, "storyactors", "Actor Pane", CommandKind.Press, "In the Storyteller's seat: the actor pane up or away. With driving on, A is driving's.", [K(KeyNames.Letter('A'))]),
+        new(KeyCommand.StoryObjects, "storyobjects", "Object Pane", CommandKind.Press, "In the Storyteller's seat: the object pane up or away.", [K(KeyNames.Letter('O'))]),
+        new(KeyCommand.StoryControls, "storycontrols", "Controls Pane", CommandKind.Press, "In the Storyteller's seat: the controls pane up or away.", [K(KeyNames.Letter('V'))]),
+        new(KeyCommand.StoryLocations, "storylocations", "Location Pane", CommandKind.Press, "In the Storyteller's seat: the location pane up or away.", [K(KeyNames.Letter('L'))]),
+        new(KeyCommand.StoryScenes, "storyscenes", "Scene Pane", CommandKind.Press, "In the Storyteller's seat: the scene pane up or away. With driving on, S is driving's.", [K(KeyNames.Letter('S'))]),
+        new(KeyCommand.StoryPossess, "storypossess", "Possess", CommandKind.Press, "In the Storyteller's seat: the Storyteller bar's Possess pressed.", [K(KeyNames.Letter('P'))]),
         new(KeyCommand.FlyForward, "flyforward", "Fly Forward", CommandKind.Fly, "The free camera: forward along the view, whatever the pitch.", [K(KeyNames.Letter('W'))]),
         new(KeyCommand.FlyBack, "flyback", "Fly Back", CommandKind.Fly, "The free camera: back.", [K(KeyNames.Letter('S'))]),
         new(KeyCommand.FlyLeft, "flyleft", "Fly Left", CommandKind.Fly, "The free camera: sideways to the left.", [K(KeyNames.Letter('A'))]),
@@ -238,6 +256,8 @@ public sealed partial class KeyBindings
         new(KeyCommand.FlyCamera, "freecamera", "Free Camera", CommandKind.Fly, "The free camera out, back to the game camera; in, only with the developer switch.", [K(KeyNames.Letter('P'), KeyMods.Ctrl)]),
         new(KeyCommand.FlyLevelView, "flylevelview", "Fly Level View", CommandKind.Fly, "The free camera: the view level with the horizon, the heading kept (ours, [qol] driving; the keypad's 5 is the swivel elsewhere).", [K(KeyNames.Keypad(5))]),
         new(KeyCommand.FlyDrag, "flydraglook", "Fly Drag Look", CommandKind.Fly, "The free camera: held, the mouse turns and tilts the view as the drag swivel turns the game camera (ours, [qol] driving).", [M(2)]),
+        new(KeyCommand.DeveloperWindow, "developerwindow", "Developer Window", CommandKind.Press, "The program's developer window, in developer mode (ours).", [K(KeyNames.F(10))]),
+        new(KeyCommand.DeveloperCapture, "developercapture", "Developer Capture", CommandKind.Press, "In developer mode, a picture with a note of where it was taken, in the Notes folder; otherwise a screenshot as F12's (ours).", [K(KeyNames.F(12), KeyMods.Shift)]),
     ];
 
     /// <summary>A command's entry.</summary>
@@ -259,11 +279,11 @@ public sealed partial class KeyBindings
         (KeyCommand.AltClick, InputModifier.Alt), (KeyCommand.HoldClick, InputModifier.Space),
     ];
 
-    /// <summary>The driving commands (ours), live only under <c>[qol] driving</c>.</summary>
+    /// <summary>The driving commands (Vitomir's own), live only under <c>[qol] driving</c>.</summary>
     public static readonly KeyCommand[] Driving = [KeyCommand.Forward, KeyCommand.Back, KeyCommand.StepLeft, KeyCommand.StepRight, KeyCommand.Run];
 
     /// <summary>
-    /// The camera's own commands (ours), live only under <c>[qol] camera</c>: the drag swivel, the
+    /// The camera's own commands (Vitomir's own), live only under <c>[qol] camera</c>: the drag swivel, the
     /// middle button by default (<i>"Let's bind middle mouse to the camera move
     /// button, so mouse2 can still remain as normal right click."</i>) — and the swivel lock, Ctrl and the
     /// middle button (<see cref="SwivelHold"/>). While the switch is on, a
@@ -276,7 +296,7 @@ public sealed partial class KeyBindings
     /// <summary>The free camera's commands (<see cref="CommandKind.Fly"/>), live only while it is up.</summary>
     public static readonly KeyCommand[] Flying = [.. All.Where(i => i.Kind == CommandKind.Fly).Select(i => i.Command)];
 
-    /// <summary>The free camera's commands that are ours and live only under <c>[qol] driving</c>: with it off they take no chord, as 1.1's mode 3 has none of them.</summary>
+    /// <summary>The free camera's commands that are Vitomir's and live only under <c>[qol] driving</c>: with it off they take no chord, as 1.1's mode 3 has none of them.</summary>
     public static readonly KeyCommand[] FlyingDriven = [KeyCommand.FlyLevelView, KeyCommand.FlyDrag];
 
     /// <summary>
@@ -288,10 +308,10 @@ public sealed partial class KeyBindings
         c == KeyCommand.DragSwivel ? Of(KeyCommand.Swivel).Defaults[0] : Of(c).Defaults[0];
 
     /// <summary>
-    /// How a click command is handed on (ours): the button 1.1 hears and the flags it carries whatever is
+    /// How a click command is handed on (Vitomir's own): the button 1.1 hears and the flags it carries whatever is
     /// held. Act is the left button and cast the right (the mouse's bindings 1 and 2); the four direct flag
-    /// clicks are the left button with their flag (<see cref="FlagClicks"/>, the world's alone); and **the
-    /// Storyteller's move** is its own default, **the right button with Alt** (bit 0x4, which the Storyteller's
+    /// clicks are the left button with their flag (<see cref="FlagClicks"/>, the world's alone); and <b>the
+    /// Storyteller's move</b> is its own default, <b>the right button with Alt</b> (bit 0x4, which the Storyteller's
     /// move tests) — so a move bound elsewhere is still 1.1's Alt and the right button to everything
     /// that reads the click: in the seat it is the move, out of it the cast with the Alt flag as 1.1's.
     /// </summary>
@@ -349,21 +369,28 @@ public sealed partial class KeyBindings
     /// swivel, not the secondary click); without, those commands are read as nothing. While
     /// <paramref name="flying"/> — the free camera is up — a chord one of its commands has is
     /// the free camera's and acts as nothing here (the host polls it), as 1.1's mode 3 reads only
-    /// The camera's keys; a free-camera command is never one this returns.
+    /// The camera's keys; a free-camera command is never one this returns. The network game's keys are live only where
+    /// 1.1 reads them (<paramref name="net"/>, <see cref="Live"/>), and <b>in the Storyteller's seat a chord one of the
+    /// seat's six has is theirs alone</b> (not the attack stance's A beside it), after driving's: with driving on, A and S
+    /// drive there as everywhere.
     /// </summary>
-    public List<(KeyCommand Command, KeyChord Chord)> Pressed(int input, KeyMods held, bool driving, bool camera = false, bool flying = false)
+    public List<(KeyCommand Command, KeyChord Chord)> Pressed(int input, KeyMods held, bool driving, bool camera = false, bool flying = false,
+                                                              NetPlace net = default)
     {
         var found = new List<(KeyCommand, KeyChord)>();
         if (flying && Flies(input, held, driving)) return found;
         int best = -1;
         bool drivingHas = driving && Driving.Any(d => bound[d].Any(b => b.Input == input && (b.Mods & ~held) == 0));
         bool cameraHas = camera && Camera.Any(c => bound[c].Any(b => b.Input == input && (b.Mods & ~held) == 0));
+        bool seatHas = net.Seat && Seat.Any(c => bound[c].Any(b => b.Input == input && (b.Mods & ~held) == 0));
         bool stancesOff = driving && StancesCollide();
         foreach (var info in All)
         {
             if (info.Kind is not (CommandKind.Press or CommandKind.Click) || IsHostFirst(info.Command)) continue;
+            if (!Live(info.Command, net)) continue;
             if (Camera.Contains(info.Command) != cameraHas) continue;
             if (drivingHas) continue;
+            if (seatHas && !IsSeat(info.Command)) continue;
             if (stancesOff && Stances.Contains(info.Command)) continue;
             foreach (var b in bound[info.Command])
             {
@@ -377,20 +404,20 @@ public sealed partial class KeyBindings
         return found;
     }
 
-    /// <summary>Whether a chord pressed now is one of the free camera's (<see cref="Flying"/>; <see cref="FlyingDriven"/> only while <paramref name="driving"/>).</summary>
+    /// <summary>Returns whether a chord pressed now is one of the free camera's (<see cref="Flying"/>; <see cref="FlyingDriven"/> only while <paramref name="driving"/>).</summary>
     public bool Flies(int input, KeyMods held, bool driving = true) =>
         Flying.Any(c => (driving || !FlyingDriven.Contains(c)) && bound[c].Any(b => b.Input == input && (b.Mods & ~held) == 0));
 
-    /// <summary>Whether any stance key is also a driving key, which takes all three off while driving.</summary>
+    /// <summary>Returns whether any stance key is also a driving key, which takes all three off while driving.</summary>
     public bool StancesCollide() =>
         Stances.Any(s => bound[s].Any(b => Driving.Any(d => bound[d].Contains(b))));
 
-    /// <summary>Whether a held command is down: any of its chords with its input down and its modifiers held.</summary>
+    /// <summary>Returns whether a held command is down: any of its chords with its input down and its modifiers held.</summary>
     public bool Held(KeyCommand c, Func<int, bool> down, KeyMods held) =>
         bound[c].Any(b => down(b.Input) && (b.Mods & ~held) == 0);
 
     /// <summary>
-    /// Whether a click is held **as that click** — what the end of a swing and held
+    /// Returns whether a click is held <b>as that click</b> — what the end of a swing and held
     /// automatic fire read as the button still down: as <see cref="Held"/>, less any chord
     /// whose input the camera's drag has taken while <c>[qol] camera</c> is on. The middle button is
     /// 1.1's secondary click (the mouse's third binding), but with the switch on it is the
@@ -410,17 +437,19 @@ public sealed partial class KeyBindings
         return mask;
     }
 
-    /// <summary>Whether an input is one of 1.1's keys for a command that is read while held — the keys the game polls.</summary>
+    /// <summary>Returns whether an input is one of 1.1's keys for a command that is read while held — the keys the game polls.</summary>
     public static bool PolledDefault(int input) =>
         All.Any(i => i.Kind is CommandKind.Held or CommandKind.Flag && i.Defaults.Any(d => d.Input == input));
 
     /// <summary>
-    /// Whether an input is one of 1.1's keys for any command at all — but the free camera's, which
+    /// Returns whether an input is one of 1.1's keys for any command at all — but the free camera's, which
     /// take nothing from anybody (the arrows, Home and the keypad's / and * stay the harness's and
-    /// the reader's when the free camera is not up), and the full-screen toggle's Enter, which is not a
-    /// key of 1.1's (<see cref="HostFirst"/>).
+    /// the reader's when the free camera is not up), the full-screen toggle's Enter, which is not a
+    /// key of 1.1's (<see cref="HostFirst"/>), and the network game's (<see cref="Network"/>), which go on as pressed and
+    /// are named rather than handed on, so a key of theirs that has moved is the other readers' as it was (a dialog's Enter).
     /// </summary>
-    public static bool AnyDefault(int input) => All.Any(i => i.Kind != CommandKind.Fly && !IsHostFirst(i.Command) && i.Defaults.Any(d => d.Input == input));
+    public static bool AnyDefault(int input) => All.Any(i => i.Kind != CommandKind.Fly && !IsHostFirst(i.Command) && !IsNetwork(i.Command)
+                                                             && i.Defaults.Any(d => d.Input == input));
 
     // ---- the ini ---------------------------------------------------------------------------------
 
@@ -452,12 +481,12 @@ public sealed partial class KeyBindings
         All.Select(i => new KeyValuePair<string, string>(i.Id,
             bound[i.Command].Count == 0 ? "none" : string.Join(", ", bound[i.Command].Select(b => b.ToString()))));
 
-    /// <summary>Reads 1.1's keys, then each <c>vitomir.ini</c>'s <c>[keys]</c> (the one beside the executable, then the player's own). No side effect.</summary>
+    /// <summary>Reads 1.1's keys, then <c>vitomir.ini</c>'s <c>[keys]</c> (a caller's installed one when named, then the player's own). No side effect.</summary>
     public static KeyBindings Parse(string? installedDir = null, string? userPath = null, Action<string>? complain = null)
     {
         var keys = new KeyBindings();
-        var installed = Path.Combine(installedDir ?? Diag.InstalledFolder, Diag.FileName);
-        keys.Apply(IniFile.Read(installed), complain);
+        var installed = Diag.InstalledSettings(installedDir);
+        if (installed is not null) keys.Apply(IniFile.Read(installed), complain);
         var user = userPath ?? Diag.UserSettingsPath;
         if (!string.Equals(user, installed, StringComparison.OrdinalIgnoreCase)) keys.Apply(IniFile.Read(user), complain);
         return keys;
@@ -465,7 +494,7 @@ public sealed partial class KeyBindings
 
     /// <summary>
     /// Reads the chain and installs it as <see cref="Current"/>, the player's file first brought past the
-    /// quick keys' arrival (<see cref="KeypadMigration"/>). **Only the program calls this.**
+    /// quick keys' arrival (<see cref="KeypadMigration"/>). <b>Only the program calls this.</b>
     /// </summary>
     public static KeyBindings Configure(string? installedDir = null, Action<string>? complain = null)
     {
@@ -489,7 +518,7 @@ public sealed partial class KeyBindings
 }
 
 /// <summary>
-/// The names of the keys (ours): US names for the HID usage numbers SDL calls scan codes, which is
+/// The names of the keys (Vitomir's own): US names for the HID usage numbers SDL calls scan codes, which is
 /// what the ini holds and the key page shows. A key's name is its position's, so on a layout that
 /// is not the US one the name is the US key in that place — as 1.1, whose DirectInput scan codes are
 /// positions too.
@@ -511,7 +540,7 @@ public static class KeyNames
     /// <summary>The keypad's digits: 1 to 9 are 89 to 97, 0 is 98.</summary>
     public static int Keypad(int d) => d == 0 ? 98 : 88 + d;
 
-    /// <summary>Whether an input is Shift, Ctrl or Alt itself.</summary>
+    /// <summary>Returns whether an input is Shift, Ctrl or Alt itself.</summary>
     public static bool IsModifier(int input) => input is LCtrl or LShift or LAlt or RCtrl or RShift or RAlt;
 
     static readonly Dictionary<int, (string Name, string Short)> Named = Build();

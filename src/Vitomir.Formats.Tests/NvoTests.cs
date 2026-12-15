@@ -35,13 +35,13 @@ public class NvoTests
     }
 
     /// <summary>
-    /// **All three shipped files, read whole.** The check that matters is that nothing is dropped —
+    /// All three shipped files, read whole. The check that matters is that nothing is dropped —
     /// a row this reader could not take would be a line of dialogue the game has and Vitomir does
     /// not — and that the two identifier columns never disagree, which is what says the second one
     /// carries no information.
     ///
-    /// Then the join the whole format exists for: **1,749 of the 1,760 identifiers the 310 shipped
-    /// conversations use resolve to words**, and the eleven that do not are 1.1's own
+    /// Then the join the whole format exists for: <b>1,749 of the 1,760 identifiers the 310 shipped
+    /// conversations use resolve to words</b>, and the eleven that do not are 1.1's own
     /// gap.
     /// </summary>
     [Fact]

@@ -1,15 +1,16 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// **The round trip in the logs** (ours; his friends are across the US and in Australia, 150 to 250 ms away):
+// **The round trip in the logs** (Vitomir's own; his friends are across the US and in Australia, 150 to 250 ms away):
 // each joined player's measured round trip, on the host's side and on the player's, in the session's log and so in the log bundle.
 using System.Globalization;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Net;
 
 /// <summary>
-/// **Each joined player's round trip, said in the log**: the
-/// smoothed figure the transport keeps (<see cref="Connection.RoundTripMs"/>) with the least and the most measured since the player
-/// joined (<see cref="Connection.RoundTripLeastMs"/>, <see cref="Connection.RoundTripMostMs"/>) and how many were measured, as one
+/// Each joined player's round trip, logged: the
+/// smoothed figure the transport keeps (<see cref="INetConnection.RoundTripMs"/>) with the least and the most measured since the player
+/// joined (<see cref="INetConnection.RoundTripLeastMs"/>, <see cref="INetConnection.RoundTripMostMs"/>) and how many were measured, as one
 /// line: on the host for each player (<see cref="GameServer"/>) and on a player's machine for the host (<see cref="GameClient"/>),
 /// once a minute while the game goes on, when the player leaves or is lost, and when the session ends. The lines go where the
 /// session's other <c>net:</c> lines go (the console and the program's log) and into the game's own log (category
@@ -31,7 +32,7 @@ public static class RoundTrips
     /// The line for one connection: <c>net: round trip to Bob (1.2.3.4:4994): 212 ms smoothed, least 180 ms, most 262 ms, 1,204
     /// measured over 5 min 12 s</c>, and why it is said (<paramref name="when"/>: "", "; Bob disconnected", "; the session ended").
     /// </summary>
-    public static string Line(string to, Connection c, long nowMs, string when = "")
+    public static string Line(string to, INetConnection c, long nowMs, string when = "")
     {
         var over = TimeSpan.FromMilliseconds(Math.Max(0, nowMs - c.StartedMs));
         string span = over.TotalMinutes >= 1 ? $"{(int)over.TotalMinutes} min {over.Seconds} s" : $"{over.Seconds} s";
@@ -58,8 +59,8 @@ public static class RoundTrips
         lock (gate) return [.. last.OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => p.Value)];
     }
 
-    /// <summary>Whether a connection's line is due: a minute since the last (<paramref name="saidMs"/>, the transport's clock), or since it began.</summary>
-    public static bool Due(Connection c, long nowMs, ref long saidMs)
+    /// <summary>Returns whether a connection's line is due: a minute since the last (<paramref name="saidMs"/>, the transport's clock), or since it began.</summary>
+    public static bool Due(INetConnection c, long nowMs, ref long saidMs)
     {
         long from = saidMs != 0 ? saidMs : c.StartedMs;
         if (nowMs - from < EveryMs) return false;

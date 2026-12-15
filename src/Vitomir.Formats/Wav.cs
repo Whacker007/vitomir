@@ -29,7 +29,7 @@ public sealed record WavInfo(int Rate, int Bits, int Channels, int FormatTag, in
 
     /// <summary>
     /// How long it plays, as the engine records it:
-    /// <c>(int)(size × 8 ÷ (bits × rate) × 1000)</c>, and then **halved for a stereo file** — the
+    /// <c>(int)(size × 8 ÷ (bits × rate) × 1000)</c>, and then <b>halved for a stereo file</b> — the
     /// formula has no channel count in it, so the halving is what makes a stereo length right.
     /// </summary>
     public int LengthMs

@@ -73,7 +73,7 @@ public unsafe class InventoryFrameTests(Headless gpu)
     }
 
     /// <summary>
-    /// **It is a right-hand pane.** `visGroup=2`, and its quads run from x=320 to x=640 — so the
+    /// It is a right-hand pane. `visGroup=2`, and its quads run from x=320 to x=640 — so the
     /// left half of the screen is untouched and the character sheet can be up at the same time,
     /// which is what the base game does.
     /// </summary>
@@ -122,7 +122,7 @@ public unsafe class InventoryFrameTests(Headless gpu)
     }
 
     /// <summary>
-    /// **Cells count down and `.nui` space counts up**, so a row index is flipped against the
+    /// Cells count down and `.nui` space counts up, so a row index is flipped against the
     /// grid's own height. An item in row 0 of the 10 x 4 pack draws at the *top* of the grid, which
     /// in this space is the highest y — and the arithmetic is worth pinning without a GPU too.
     /// </summary>
@@ -140,7 +140,7 @@ public unsafe class InventoryFrameTests(Headless gpu)
     }
 
     /// <summary>
-    /// **Christof's own starting kit, end to end**: `misc/Christof.NPC` names two items, the
+    /// Christof's own starting kit, end to end: `misc/Christof.NPC` names two items, the
     /// templates supply them, `StartingKit` places them, and the pane draws them. Five pieces
     /// across three batches, and one assertion that fails if any of them is out.
     /// </summary>
@@ -174,7 +174,7 @@ public unsafe class InventoryFrameTests(Headless gpu)
     }
 
     /// <summary>
-    /// **A pair of gloves shows on both arms, and outlines on both**: Wilhem's
+    /// A pair of gloves shows on both arms, and outlines on both: Wilhem's
     /// `leathergloves`, worn on the right arm, draw in `invRightArm` (421,320) and `invLeftArm`
     /// (514,320); with the pointer on the left one both draw the red-outlined `_r` picture and nothing
     /// else on the pane changes.

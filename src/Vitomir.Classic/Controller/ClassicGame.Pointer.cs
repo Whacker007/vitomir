@@ -29,7 +29,7 @@ unsafe sealed partial class ClassicGame
     void Pointer(float winX, float winY, int width, int height)
     {
         var (ux, uy) = StatusBar.FromWindow(winX, winY, width, height);
-        // The same pixel in the space of the panes above the bar, which is not the bar's where they are centred above
+        // The same pixel in the space of the panes above the bar, which is not the bar's where they are centered above
         // it (UiLayout.Panes): the panes' hit tests take this one, the bar's and the boxes' the sheet's.
         var (px, py) = StatusBar.PaneFromWindow(winX, winY, width, height);
         cursorPass.X = ux;
@@ -54,7 +54,7 @@ unsafe sealed partial class ClassicGame
         // The advancement bar's OK and Revert carry hints too (statusBarADV.nui; AdvancementRollover).
         if (advancement is not null && advBarPass.Enabled && Vitomir.Engine.Ui.AdvancementRollover.Hint(advBarPass.Pane, ux, uy) is { } advHint)
             rolloverPass.Control = advHint;
-        // The shop's Buy and Sell carry hints ("Click here to buy item"), withheld while greyed
+        // The shop's Buy and Sell carry hints ("Click here to buy item"), withheld while grayed
         // (a button in state 3 shows none).
         if (buyPass.Enabled && buyPass.Pane is { } hintPane)
             foreach (var (name, live) in new[] { (Vitomir.Engine.Ui.BuySellPane.BuyButton, hintPane.BuyEnabled),
@@ -67,7 +67,7 @@ unsafe sealed partial class ClassicGame
         // not a cutscene, not a camera path, not the first-person look. Vitomir picked whatever the
         // camera was doing, so things lit up under a pointer the cutscene had hidden: in play,
         // items highlighted under the invisible cursor. The
-        // harness's own free camera (no game camera at all) still picks, which is ours.
+        // harness's own free camera (no game camera at all) still picks, which is Vitomir's own.
         // The Storyteller's view of another place: the pointer picks there (cast from the camera's sector; StoryView).
         // Through the rows the view drew, not the host's renderer's (`StoryView.Ray`).
         if (net?.View?.Place is not null && !(hud.Enabled && hud.Bar.Covers((int)ux, (int)uy)) && net.View.OnWorld(winX, winY, width, height))
@@ -80,7 +80,7 @@ unsafe sealed partial class ClassicGame
         // changed its context even on the status bar, when something else lay beneath it.
         //
         // `Covers` is the quads and nothing else, so the top corners of the bar's own row — which
-        // have no artwork over them — still reach the ground, which is the engine's behaviour too.
+        // have no artwork over them — still reach the ground, which is the engine's behavior too.
         if (hud.Enabled && hud.Bar.Covers((int)ux, (int)uy)) { SayPointer("hover", winX, winY, "the bar's"); return; }
         // And off the world's view — below its last row, beside its columns — there is nothing drawn at all, so
         // there is nothing to point at even where no pane's artwork reaches: the same test every click asks (`WorldHas`).
@@ -100,7 +100,7 @@ unsafe sealed partial class ClassicGame
     }
 
 
-    // **Whether the world has a pointer event that no pane took** (ours): whether
+    // **Whether the world has a pointer event that no pane took** (Vitomir's own): whether
     // its pixel is on the world's view, the columns and rows the world is drawn into this frame (`WorldFrame.Shows`,
     // the one test). **Everything of the pointer's that reaches the world asks here first** — the hover's pick, the left
     // button's order, the right button's cast, a held button's walk — so the hover and the click cannot disagree about
@@ -113,7 +113,7 @@ unsafe sealed partial class ClassicGame
         return has;
     }
 
-    // `--pointer-log` (ours): whose each pointer event is — a pane's, the bar's, the world's
+    // `--pointer-log` (Vitomir's own): whose each pointer event is — a pane's, the bar's, the world's
     // or nobody's — the hover's said when its answer or its pixel changes, a click's and a cast's every time.
     void SayPointer(string what, float winX, float winY, string whose)
     {
@@ -133,24 +133,13 @@ unsafe sealed partial class ClassicGame
     static InputModifier Modifiers() => KeyInput.Modifiers();
 
 
-    // Why a move order was turned down, for the log. "Busy (None)" read like a fault in batch
-    // a playtest and was not one: an action of None with the busy clock still running is an
-    // animation playing out — the feed's release, a swing's recovery — and the order waits for it.
-    static string Busy(WorldThing thing)
-    {
-        if (thing.Actor is not { } a) return "busy";
-        if (a.Has(Vitomir.Engine.World.Actor.Flag.Dead)) return "dead";
-        if (a.Has2(Vitomir.Engine.World.Actor.Flag2.Restrained)) return "held";
-        int left = a.BusyUntil - (thing.Place?.Milliseconds ?? 0);
-        return a.Action == Vitomir.Engine.Rpg.ActionMode.None
-            ? $"still playing an animation for {left} ms"
-            : $"busy ({a.Action}) for {left} ms";
-    }
+    // Why a move order was turned down, for the log (Actions.BusyWhy: the inventory's refusal says the same).
+    static string Busy(WorldThing thing) => Vitomir.Engine.Rpg.Actions.BusyWhy(thing, thing.Place?.Milliseconds ?? 0);
 
 
     // **The right button casts**: at the thing the pointer is resting
     // on, else at the ground under it — which first offers the click to an
-    // effect icon that may be cancelled. A refusal is the red cross and `NEGATIVE`.
+    // effect icon that may be canceled. A refusal is the red cross and `NEGATIVE`.
     void RightCast(float wx, float wy)
     {
         if (net?.View?.Cast(Modifiers()) is { } viewCast) { Console.WriteLine($"  story: cast: {viewCast}"); return; }   // the carried body's

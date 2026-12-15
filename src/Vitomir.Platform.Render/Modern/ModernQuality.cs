@@ -1,19 +1,19 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Modern/ModernQuality.cs at b4185ef, reworked for the platform.
+// Adapted from the earlier build's modern renderer (its ModernQuality.cs), reworked for the platform; the only copy since 2.0 (the tools draw with it too).
 using SDL;
 using static SDL.SDL3;
 
 namespace Vitomir.Platform.Render.Modern;
 
-/// <summary>The modern path's graphics quality presets (ours).</summary>
+/// <summary>The modern path's graphics quality presets (Vitomir's own).</summary>
 internal enum ModernQuality { Low, Medium, High, Ultra }
 
 /// <summary>How ambient occlusion is drawn: not at all, at half the picture's resolution, or at its own.</summary>
 internal enum ModernAoQuality { Off, Half, Full }
 
 /// <summary>
-/// **Ours.** One graphics quality preset: every setting that costs GPU time or memory, set together so
+/// Vitomir's own. One graphics quality preset: every setting that costs GPU time or memory, set together so
 /// that they make sense with each other — a laptop's integrated GPU (<see cref="ModernQuality.Low"/>) to a
 /// big desktop card drawing the whole map (<see cref="ModernQuality.Ultra"/>). The choice makes the
 /// modern path the only one for new levels, and the design's "view distance scales with the machine" (no
@@ -42,22 +42,22 @@ internal sealed record ModernQualityPreset(
     float Lod1Metres,              // a cell's second level of detail from this far
     float SkylineDetail)           // the skyline's level of detail, a scale on its switch distances (1: as built)
 {
-    /// <summary>Parallax occlusion's most steps (0: off), whether the relief shadows itself, and how far off it is gone (ours).</summary>
+    /// <summary>Parallax occlusion's most steps (0: off), whether the relief shadows itself, and how far off it is gone (Vitomir's own).</summary>
     public int ParallaxSteps { get; init; }
     public bool ParallaxShadow { get; init; }
     public float ParallaxMetres { get; init; }
-    /// <summary>Screen-space reflections' steps (0: off) and whether traced at full resolution (ours).</summary>
+    /// <summary>Screen-space reflections' steps (0: off) and whether traced at full resolution (Vitomir's own).</summary>
     public int SsrSteps { get; init; }
     public bool SsrFullResolution { get; init; }
-    /// <summary>Whether a level's baked light probes light it (ours): in every preset, low included, since they cost four texture reads a pixel and stand in for the ambient occlusion low has not.</summary>
+    /// <summary>Whether a level's baked light probes light it (Vitomir's own): in every preset, low included, since they cost four texture reads a pixel and stand in for the ambient occlusion low has not.</summary>
     public bool Probes { get; init; } = true;
-    /// <summary>Whether materials that ask for hex tiling get it (ours); a plain repeat at <c>low</c>, where it would cost a third more texture reads.</summary>
+    /// <summary>Whether materials that ask for hex tiling get it (Vitomir's own); a plain repeat at <c>low</c>, where it would cost a third more texture reads.</summary>
     public bool HexTiling { get; init; } = true;
 
     /// <summary>The preset with its name.</summary>
     public static ModernQualityPreset For(ModernQuality quality) => Costs(quality) with
     {
-        // Ours: the surfaces' relief and the screen's reflections, off on a laptop's integrated GPU.
+        // Vitomir's own: the surfaces' relief and the screen's reflections, off on a laptop's integrated GPU.
         ParallaxSteps = quality switch { ModernQuality.Low => 0, ModernQuality.High => 20, ModernQuality.Ultra => 32, _ => 12 },
         ParallaxShadow = quality >= ModernQuality.High,
         ParallaxMetres = quality switch { ModernQuality.Low => 0f, ModernQuality.High => 30f, ModernQuality.Ultra => 45f, _ => 20f },
@@ -128,7 +128,7 @@ internal sealed record ModernQualityPreset(
 }
 
 /// <summary>
-/// **Ours.** Which quality preset a run uses, and where it is kept: <c>--quality low|medium|high|ultra</c>
+/// Vitomir's own. Which quality preset a run uses, and where it is kept: <c>--quality low|medium|high|ultra</c>
 /// on the command line, else the <c>[modern] quality</c> key of the player's own <c>vitomir.ini</c> (the
 /// levels build keeps its own, <see cref="BuildFlavour"/>), else one picked for the GPU — low on an
 /// integrated one, medium on any other (<see cref="ForAdapter"/>).
@@ -168,7 +168,7 @@ internal static class ModernQualities
     /// </summary>
     public static ModernQuality ForAdapter(string? name) => IsIntegrated(name) ? ModernQuality.Low : Default;
 
-    /// <summary>Whether an adapter's name is an integrated GPU's (see <see cref="ForAdapter"/>).</summary>
+    /// <summary>Returns whether an adapter's name is an integrated GPU's (see <see cref="ForAdapter"/>).</summary>
     public static bool IsIntegrated(string? name)
     {
         if (string.IsNullOrWhiteSpace(name)) return false;

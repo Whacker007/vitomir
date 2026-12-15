@@ -29,7 +29,7 @@ public enum OrderKind : byte
     Move = 1,
     /// <summary>2: attack a thing or a point, with the attack's number and the weapon.</summary>
     Attack = 2,
-    /// <summary>3: pick up — only an item, a weapon or armour, and only one in the world.</summary>
+    /// <summary>3: pick up — only an item, a weapon or armor, and only one in the world.</summary>
     Take = 3,
     /// <summary>4: use.</summary>
     Use = 4,
@@ -46,7 +46,7 @@ public enum OrderKind : byte
 }
 
 /// <summary>
-/// One order as 1.1's order message carries it: who, what, at whom, where, and the extras an attack carries; and (ours, protocol 21) the
+/// One order as 1.1's order message carries it: who, what, at whom, where, and the extras an attack carries; and (Vitomir's own, protocol 21) the
 /// order's number on a player's machine that predicts her own walk (<see cref="OwnWalk"/>), which the host answers with
 /// <see cref="Msg.Taken"/> (0: not numbered, not answered; a recording made before it has none).
 /// </summary>
@@ -63,7 +63,7 @@ public readonly record struct NetOrder(int Actor, OrderKind Kind, int Target, Ve
 /// <summary>
 /// A discipline cast as 1.1's message 0x18 carries it: the caster, the target, a scroll
 /// being read (an item of type 0xb, or none), the input's modifiers, the point, and the discipline's
-/// name — the name, because each character has its own instance of it; and (ours, protocol 22) the cast's number on a
+/// name — the name, because each character has its own instance of it; and (Vitomir's own, protocol 22) the cast's number on a
 /// player's machine that predicts her own (<see cref="OwnCast"/>), from the same count as her orders' (<see cref="NetOrder.Seq"/>),
 /// which the host answers with <see cref="Msg.Taken"/> and why (0: not numbered, not answered, as 1.1's is not).
 /// </summary>
@@ -98,14 +98,14 @@ public enum PackKind : byte
     PutBack = 3,
     /// <summary>An item used — drunk, read, eaten (`Items.Use`; 1.1's 0x17).</summary>
     Use = 4,
-    /// <summary>A shop's drag starting: the item at a pane point, or a belt cell (slot <c>QuickUse</c>), lifted (`InventoryHands.ShopLift`, ours).</summary>
+    /// <summary>A shop's drag starting: the item at a pane point, or a belt cell (slot <c>QuickUse</c>), lifted (`InventoryHands.ShopLift`, Vitomir's own).</summary>
     ShopLift = 5,
-    /// <summary>A shop's drag ending: the item in hand put down at a pane point, a belt cell, or nowhere (`InventoryHands.ShopDrop`, ours).</summary>
+    /// <summary>A shop's drag ending: the item in hand put down at a pane point, a belt cell, or nowhere (`InventoryHands.ShopDrop`, Vitomir's own).</summary>
     ShopDrop = 6,
 }
 
 /// <summary>
-/// A move in the pack as a player's machine sends it (ours: the gesture, replayed on the host by the
+/// A move in the pack as a player's machine sends it (Vitomir's own: the gesture, replayed on the host by the
 /// same `InventoryHands` over the same pane, where 1.1 sends each of the moves it makes of — take
 /// 0x13, drop 0x14, wear 0x15, give 0x16, use 0x17; their bodies are read only as far as their
 /// checks).
@@ -136,7 +136,7 @@ public interface IOrderSink
 
 /// <summary>
 /// The client's side of the order functions. A place a network game is played in is registered
-/// here with its mode — **per place, not per process**, so a test can run a host and two clients side
+/// here with its mode — <b>per place, not per process</b>, so a test can run a host and two clients side
 /// by side — and each order function asks <see cref="Forward"/> first.
 /// </summary>
 public static class NetOrders
@@ -202,7 +202,7 @@ public static class NetOrders
 
     /// <summary>
     /// On a player's machine, tells the host about a move in the pack, and answers true; the move is
-    /// made on this machine too, for the pane (ours — the host replays it and its next sheet is the
+    /// made on this machine too, for the pane (Vitomir's own — the host replays it and its next sheet is the
     /// word). Anywhere else answers false.
     /// </summary>
     public static bool TellPack(WorldThing who, PackGesture move)
@@ -226,7 +226,7 @@ public static class NetOrders
     /// The cast order's client arm (message 0x18): on a client the cast goes to
     /// the host by the discipline's name and the order answers "started". 1.1 sends it from the middle
     /// of the order — after the busy gates and the discipline's own `cancast` script, and then plays
-    /// the cast's start on the player's machine too; **ours** sends it at the top, whatever her machine
+    /// the cast's start on the player's machine too; <b>Vitomir's own</b> sends it at the top, whatever her machine
     /// thinks of it, and the host does all of it, the animation coming back in the snapshot — unless
     /// the start is certain on her machine by the same rules on her copy, when its start is
     /// shown at once there (<see cref="OwnCast"/>) and the host's answer to the numbered cast bears it

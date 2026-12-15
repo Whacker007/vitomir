@@ -8,7 +8,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The console's `aitrace` writes every mode change in the message box**,
+/// The console's `aitrace` writes every mode change in the message box,
 /// with the engine's own one-short name table — so the line is as wrong as 1.1's is — and nothing
 /// while the trace bit is off.
 /// </summary>

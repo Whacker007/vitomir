@@ -8,12 +8,12 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Save;
 
 /// <summary>
-/// **A body lies where it fell after a load.** 1.1's model block writes, after the model's
+/// A body lies where it fell after a load. 1.1's model block writes, after the model's
 /// name, the animation on the model's track — its name and its flags
 /// — whenever those flags hold `0x1010`: `endpause`, or the engine's own "stopped at
 /// the end" bit. That is a corpse's death, and anything else a script left holding its last frame.
 /// The reader loads the animation and plays it again at 30 a second with the flags and
-/// **`0x800`**, which starts it at its last frame. Nothing else of what a character is playing is
+/// <b>`0x800`</b>, which starts it at its last frame. Nothing else of what a character is playing is
 /// kept, so everything else starts afresh.
 ///
 /// Vitomir's save did not keep it, and every body a load brought back stood up. <see cref="Of"/>

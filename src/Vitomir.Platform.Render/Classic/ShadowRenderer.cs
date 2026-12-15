@@ -11,23 +11,23 @@ namespace Vitomir.Platform.Render.Classic;
 
 /// <summary>
 /// Draws the characters' shadows (the engine's <c>Shadows</c> works them out, for the snapshot's <see cref="ClassicShadows"/>) as 1.1 hands them to the
-/// renderer's draw entry: each piece a fan of its points, every point coloured
-/// (shade, shade, shade, 255), in mode **30, <c>shadow</c>** — the texture times the colour, blended
+/// renderer's draw entry: each piece a fan of its points, every point colored
+/// (shade, shade, shade, 255), in mode <b>30, <c>shadow</c></b> — the texture times the color, blended
 /// <c>zero + invsrccolor</c>, so the frame under it is multiplied by one less the shade: white texels
 /// at full shade darken it to black, black texels leave it be. Back faces culled, texture clamped,
 /// z-bias 1, fogged.
 ///
-/// **Where**: 1.1 draws a thing's shadows right after the thing's model, inside the
+/// <b>Where</b>: 1.1 draws a thing's shadows right after the thing's model, inside the
 /// things' draw; here they go in one run after the opaque things, before the shells and the
 /// translucent batches. The blend multiplies, so the order among shadows does not show.
 ///
-/// **The pictures**: <c>shadowblob</c> and <c>silshadow</c> are materials, loaded here as the world
+/// <b>The pictures</b>: <c>shadowblob</c> and <c>silshadow</c> are materials, loaded here as the world
 /// comes up (1.1 loads them then). The full shadow's
 /// picture is one 128×128 bitmap in 1.1, drawn into and sent up again for each caster
 /// before its pieces are drawn; a frame recorded all at once needs one picture a caster,
 /// so here they share one texture, fifteen 128×128 cells a row with a clear texel round each (so
-/// the filtering at a cell's edge reads nothing of its neighbour), sent up once a frame in the
-/// frame's own copy pass (**ours**).
+/// the filtering at a cell's edge reads nothing of its neighbor), sent up once a frame in the
+/// frame's own copy pass (<b>Vitomir's own</b>).
 /// </summary>
 public sealed unsafe class ShadowRenderer : IDisposable
 {
@@ -43,6 +43,9 @@ public sealed unsafe class ShadowRenderer : IDisposable
     int capacity;
     SceneVertex[] vertices = [];
     int count;
+    SDL_GPUShader* silhouetteVertex, silhouetteFragment;
+    SDL_GPUGraphicsPipeline* silhouetteOneSided, silhouetteTwoSided;
+    readonly HashSet<int> drawnHere = [];
 
     /// <summary>A picture's cell, with its clear border.</summary>
     const int Cell = ClassicShadows.BitmapSize + 2;
@@ -79,7 +82,15 @@ public sealed unsafe class ShadowRenderer : IDisposable
         var polys = shadows.Pieces;
         if (polys.Count == 0) return false;
 
-        if (shadows.BitmapCount > 0) SendPictures(cmd, shadows);
+        if (shadows.BitmapCount > 0)
+        {
+            // The pictures the engine left to the GPU (Vitomir's own, 2.0; ClassicShadows.Silhouettes) are drawn into their cells; the
+            // rest are sent up as bitmaps first. With none of the CPU's, the atlas is cleared by the drawing pass alone.
+            EnsureAtlas(shadows.BitmapCount);
+            bool allDrawn = shadows.Silhouettes.Count >= shadows.BitmapCount;
+            if (!allDrawn) SendPictures(cmd, shadows);
+            if (shadows.Silhouettes.Count > 0) DrawPictures(cmd, shadows, clear: allDrawn);
+        }
         int need = 0;
         foreach (var p in polys) need += (p.Count - 2) * 3;
         Ensure(need);
@@ -100,15 +111,7 @@ public sealed unsafe class ShadowRenderer : IDisposable
         }
         if (count == 0) return false;
 
-        uint bytes = (uint)(count * sizeof(SceneVertex));
-        var map = SDL_MapGPUTransferBuffer(gpu.Device, transfer, true);
-        fixed (SceneVertex* src = vertices) Buffer.MemoryCopy(src, (void*)map, bytes, bytes);
-        SDL_UnmapGPUTransferBuffer(gpu.Device, transfer);
-        var copy = SDL_BeginGPUCopyPass(cmd);
-        var from = new SDL_GPUTransferBufferLocation { transfer_buffer = transfer, offset = 0 };
-        var to = new SDL_GPUBufferRegion { buffer = vertexBuffer, offset = 0, size = bytes };
-        SDL_UploadToGPUBuffer(copy, &from, &to, true);
-        SDL_EndGPUCopyPass(copy);
+        gpu.UploadCycled(cmd, transfer, vertexBuffer, vertices.AsSpan(0, count));
         return true;
     }
 
@@ -120,8 +123,8 @@ public sealed unsafe class ShadowRenderer : IDisposable
     };
 
     /// <summary>
-    /// The shade as the draw entry turns a colour float into a byte (rounded, halves to even) and
-    /// packs it: grey (shade, shade, shade), alpha 255.
+    /// The shade as the draw entry turns a color float into a byte (rounded, halves to even) and
+    /// packs it: gray (shade, shade, shade), alpha 255.
     /// </summary>
     public static uint Pack(float shade)
     {
@@ -146,9 +149,8 @@ public sealed unsafe class ShadowRenderer : IDisposable
     /// This frame's pictures into the atlas — white where a silhouette is, clear elsewhere — the
     /// atlas grown to hold them when it must, and the rows they fill sent up in the frame's copy pass.
     /// </summary>
-    void SendPictures(SDL_GPUCommandBuffer* cmd, ClassicShadows shadows)
+    void EnsureAtlas(int n)
     {
-        int n = shadows.BitmapCount, size = ClassicShadows.BitmapSize;
         usedRows = (n + PerRow - 1) / PerRow;
         var dev = gpu.Device;
         if (usedRows > atlasRows)
@@ -159,7 +161,8 @@ public sealed unsafe class ShadowRenderer : IDisposable
             var info = new SDL_GPUTextureCreateInfo
             {
                 type = SDL_GPUTextureType.SDL_GPU_TEXTURETYPE_2D, format = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM,
-                usage = SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_SAMPLER, width = AtlasWidth, height = (uint)(atlasRows * Cell),
+                usage = SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_COLOR_TARGET,
+                width = AtlasWidth, height = (uint)(atlasRows * Cell),
                 layer_count_or_depth = 1, num_levels = 1, sample_count = SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_1,
             };
             atlas = SDL_CreateGPUTexture(dev, &info);
@@ -169,11 +172,20 @@ public sealed unsafe class ShadowRenderer : IDisposable
             atlasTransfer = SDL_CreateGPUTransferBuffer(dev, &tinfo);
             if (atlasTransfer == null) throw new SdlException("SDL_CreateGPUTransferBuffer");
         }
+    }
+
+    void SendPictures(SDL_GPUCommandBuffer* cmd, ClassicShadows shadows)
+    {
+        int n = shadows.BitmapCount, size = ClassicShadows.BitmapSize;
+        var dev = gpu.Device;
+        drawnHere.Clear();
+        foreach (var s in shadows.Silhouettes) drawnHere.Add(s.Bitmap);
         int height = usedRows * Cell;
         var map = (uint*)SDL_MapGPUTransferBuffer(dev, atlasTransfer, true);
         new Span<uint>(map, AtlasWidth * height).Clear();
         for (int b = 0; b < n; b++)
         {
+            if (drawnHere.Contains(b)) continue;                 // the GPU's own, drawn after (DrawPictures)
             var bits = shadows.Bitmaps[b];
             int x0 = (b % PerRow) * Cell + 1, y0 = (b / PerRow) * Cell + 1;
             for (int y = 0; y < size; y++)
@@ -188,6 +200,75 @@ public sealed unsafe class ShadowRenderer : IDisposable
         var dst = new SDL_GPUTextureRegion { texture = atlas, w = AtlasWidth, h = (uint)height, d = 1 };
         SDL_UploadToGPUTexture(copy, &src, &dst, true);
         SDL_EndGPUCopyPass(copy);
+    }
+
+    /// <summary>
+    /// The pictures drawn by the GPU (Vitomir's own, 2.0): each silhouette's caster's triangles into its cell, white on clear, in one
+    /// pass of the atlas after the CPU's bitmaps (or clearing it, with none). A cell is the picture's 128 square inside its clear
+    /// border, and the faces away from the light are left out as the CPU's filler leaves them.
+    /// </summary>
+    void DrawPictures(SDL_GPUCommandBuffer* cmd, ClassicShadows shadows, bool clear)
+    {
+        EnsureSilhouettePipelines();
+        var target = new SDL_GPUColorTargetInfo
+        {
+            texture = atlas, clear_color = new SDL_FColor { r = 0, g = 0, b = 0, a = 0 },
+            load_op = clear ? SDL_GPULoadOp.SDL_GPU_LOADOP_CLEAR : SDL_GPULoadOp.SDL_GPU_LOADOP_LOAD, store_op = SDL_GPUStoreOp.SDL_GPU_STOREOP_STORE,
+            cycle = clear,                                       // a cleared atlas need not wait for last frame's draw to finish with it
+        };
+        var pass = SDL_BeginGPURenderPass(cmd, &target, 1, null);
+        if (world.BindSilhouettes(pass))
+        {
+            // Read by nothing; bound because every fragment shader here has its two slots (Gpu.FragmentSamplers).
+            Gpu.BindFragmentSampler(pass, new SDL_GPUTextureSamplerBinding { texture = world.White, sampler = world.ClampSampler });
+            int size = ClassicShadows.BitmapSize;
+            foreach (var s in shadows.Silhouettes)
+            {
+                int x0 = (s.Bitmap % PerRow) * Cell + 1, y0 = (s.Bitmap / PerRow) * Cell + 1;
+                var port = new SDL_GPUViewport { x = x0, y = y0, w = size, h = size, min_depth = 0, max_depth = 1 };
+                SDL_SetGPUViewport(pass, &port);
+                var cell = new SDL_Rect { x = x0, y = y0, w = size, h = size };
+                SDL_SetGPUScissor(pass, &cell);
+                var m = s.ToCell;
+                SDL_PushGPUVertexUniformData(cmd, 0, (nint)(&m), (uint)sizeof(Matrix4x4));
+                world.DrawSilhouette(pass, s.Thing, silhouetteOneSided, silhouetteTwoSided);
+            }
+        }
+        SDL_EndGPURenderPass(pass);
+    }
+
+    void EnsureSilhouettePipelines()
+    {
+        if (silhouetteOneSided != null) return;
+        silhouetteVertex = gpu.LoadShader("ClassicSilhouette", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_VERTEX, samplers: 0, uniformBuffers: 1);
+        silhouetteFragment = gpu.LoadShader("ClassicSilhouette", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, samplers: Gpu.FragmentSamplers, uniformBuffers: 0);
+        silhouetteOneSided = SilhouettePipeline(SDL_GPUCullMode.SDL_GPU_CULLMODE_BACK);
+        silhouetteTwoSided = SilhouettePipeline(SDL_GPUCullMode.SDL_GPU_CULLMODE_NONE);
+    }
+
+    /// <summary>
+    /// The silhouettes' pipeline: the world's vertices (their positions alone), no depth, no blending, into the atlas. The CPU's
+    /// filler keeps a face whose corners turn clockwise in the picture (its X across, its Y up); so does this, as the front.
+    /// </summary>
+    SDL_GPUGraphicsPipeline* SilhouettePipeline(SDL_GPUCullMode cull)
+    {
+        var vbDesc = new SDL_GPUVertexBufferDescription { slot = 0, pitch = (uint)sizeof(SceneVertex), input_rate = SDL_GPUVertexInputRate.SDL_GPU_VERTEXINPUTRATE_VERTEX };
+        var attr = new SDL_GPUVertexAttribute { location = 0, buffer_slot = 0, format = SDL_GPUVertexElementFormat.SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3, offset = 0 };
+        var color = new SDL_GPUColorTargetDescription { format = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM };
+        var info = new SDL_GPUGraphicsPipelineCreateInfo
+        {
+            vertex_shader = silhouetteVertex, fragment_shader = silhouetteFragment,
+            vertex_input_state = new SDL_GPUVertexInputState { vertex_buffer_descriptions = &vbDesc, num_vertex_buffers = 1, vertex_attributes = &attr, num_vertex_attributes = 1 },
+            primitive_type = SDL_GPUPrimitiveType.SDL_GPU_PRIMITIVETYPE_TRIANGLELIST,
+            rasterizer_state = new SDL_GPURasterizerState
+            {
+                fill_mode = SDL_GPUFillMode.SDL_GPU_FILLMODE_FILL, cull_mode = cull, front_face = SDL_GPUFrontFace.SDL_GPU_FRONTFACE_CLOCKWISE,
+            },
+            target_info = new SDL_GPUGraphicsPipelineTargetInfo { color_target_descriptions = &color, num_color_targets = 1 },
+        };
+        var p = SDL_CreateGPUGraphicsPipeline(gpu.Device, &info);
+        if (p == null) throw new SdlException("SDL_CreateGPUGraphicsPipeline");
+        return p;
     }
 
     void Ensure(int need)
@@ -250,7 +331,13 @@ public sealed unsafe class ShadowRenderer : IDisposable
         if (transfer != null) SDL_ReleaseGPUTransferBuffer(dev, transfer);
         if (atlas != null) SDL_ReleaseGPUTexture(dev, atlas);
         if (atlasTransfer != null) SDL_ReleaseGPUTransferBuffer(dev, atlasTransfer);
+        if (silhouetteOneSided != null) SDL_ReleaseGPUGraphicsPipeline(dev, silhouetteOneSided);
+        if (silhouetteTwoSided != null) SDL_ReleaseGPUGraphicsPipeline(dev, silhouetteTwoSided);
+        if (silhouetteVertex != null) SDL_ReleaseGPUShader(dev, silhouetteVertex);
+        if (silhouetteFragment != null) SDL_ReleaseGPUShader(dev, silhouetteFragment);
         atlas = null;
         atlasTransfer = null;
+        silhouetteOneSided = silhouetteTwoSided = null;
+        silhouetteVertex = silhouetteFragment = null;
     }
 }

@@ -6,7 +6,7 @@ using static Vitomir.Engine.Tests.ReadPaneTests;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The newest dialog takes every click**: the read dialog is the active pane
+/// The newest dialog takes every click: the read dialog is the active pane
 /// wherever the pointer is, so its press is settled before anything else — the status bar up or
 /// hidden. Earlier, Vitomir reached the dialog's scroll bar and OK button only from inside the
 /// status bar's branch, and with the bar hidden (a cutscene, a camera path, the Storyteller's seat)

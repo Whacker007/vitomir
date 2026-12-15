@@ -2,7 +2,7 @@
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 // The multiplayer front end: `mpSelect` (Host Game, Join Game, back), the join screen and the game's room (the lobby
 // `mpChat` in its modes), the character screens `mpPlayerSelect` and `mpPlayerCreate` over the room, `mpCreateGame` as
-// the host's Game Setup, and the wait on `NetworkLoadScreen`. The panes are 1.1's; the way through them is ours: 1.1
+// the host's Game Setup, and the wait on `NetworkLoadScreen`. The panes are 1.1's; the way through them is Vitomir's own: 1.1
 // chose Internet (WON, long gone) or LAN first, then the character, then a room — Vitomir hosts or joins first, and the
 // character and the chronicle are chosen in the room (protocol 23). The join screen keeps 1.1's LAN room and its
 // broadcast discovery, and joins by address too.
@@ -15,6 +15,7 @@ using Vitomir.Engine.Rpg;
 using Vitomir.Engine.Vfs;
 using Vitomir.Engine.World;
 using Vitomir.Formats;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Ui;
 
@@ -55,7 +56,7 @@ public sealed class MpMenus
     /// <summary>A game about to start: the host pressed Start, or a player's host did.</summary>
     public MpHandoff? Handoff { get; private set; }
     /// <summary>The port a game is hosted on (1.1's 4994).</summary>
-    public int Port { get; set; } = NetPeer.DefaultPort;
+    public int Port { get; set; } = NetLimits.DefaultPort;
     /// <summary>Whether a new game asks the router to map its port (UPnP).</summary>
     public bool Upnp { get; set; } = true;
     /// <summary>The console's account.</summary>
@@ -75,7 +76,7 @@ public sealed class MpMenus
 
     /// <summary>
     /// A new character as a thing of its own, for the advancement screen after Create — there is no
-    /// world in the front end (ours; 1.1 builds the actor from the template): the template's
+    /// world in the front end (Vitomir's own; 1.1 builds the actor from the template): the template's
     /// actor with its `.NPC` sheet and its clan's record, what the create screen chose (name, type, clan,
     /// purse), and the disciplines its AI file gives (as a mind's set-up would). Then Create's
     /// own set-up (<see cref="MpCreateSetUp"/>): the clans' groups, the Caitiff's every group, the
@@ -113,7 +114,7 @@ public sealed class MpMenus
 
     // ---- mpSelect ------------------------------------------------------------------------------
 
-    /// <summary>Request 11: the network selection screen — Host Game, Join Game, Main Menu (ours; 1.1's LAN, Internet and Main Menu).</summary>
+    /// <summary>Request 11: the network selection screen — Host Game, Join Game, Main Menu (Vitomir's own; 1.1's LAN, Internet and Main Menu).</summary>
     public void Open()
     {
         menus.Floating.Clear();
@@ -126,7 +127,7 @@ public sealed class MpMenus
         switch (pane.File)
         {
             case SelectFile:
-                // Ours: 1.1's LAN (buttonvalue 2, the first button) is Host Game, its Internet (1, WON's login) Join Game;
+                // Vitomir's own: 1.1's LAN (buttonvalue 2, the first button) is Host Game, its Internet (1, WON's login) Join Game;
                 // Main Menu (3) is 1.1's.
                 switch (e.Get("buttonvalue"))
                 {
@@ -154,7 +155,7 @@ public sealed class MpMenus
                 return true;
             case PlayerSelectFile:
                 // Enter (either one) is OK (the key hook), `lastplayer` written with it; 1.1 answers
-                // no other key here — Escape back to the room is ours.
+                // no other key here — Escape back to the room is Vitomir's own.
                 if (key == MenuKey.Enter) PlayerSelectClick("mppsokbutton");
                 else if (key == MenuKey.Escape) menus.PopLayer();
                 return true;
@@ -175,11 +176,11 @@ public sealed class MpMenus
         return false;
     }
 
-    /// <summary>The address box's title (ours: 1.1 has no words for an address, its Internet was WON).</summary>
+    /// <summary>The address box's title (Vitomir's own: 1.1 has no words for an address, its Internet was WON).</summary>
     public const string AddressTitle = "Host Address (host:port)";
 
     /// <summary>
-    /// **By Address…** on the join screen (ours): the input box asks for <c>host:port</c> (the port 4994 when left off), showing
+    /// By Address… on the join screen (Vitomir's own): the input box asks for <c>host:port</c> (the port 4994 when left off), showing
     /// the address last joined by (<see cref="MpSetup.LastAddress"/>) or nothing — never the loopback by itself. Its Cancel (or
     /// Escape) leaves the join screen as it was; a bad address is said in 1.1's `UI_NET_BADADDR` box; a good one is kept and
     /// joined (<see cref="Join"/>), and a join nobody answers is said within the transport's five seconds, naming the address.
@@ -189,8 +190,8 @@ public sealed class MpMenus
         menus.Input(AddressTitle, MpSetup.LastAddress(SettingsPath), 64, (result, text) =>
         {
             if (result != 1) return;
-            Vitomir.Platform.Presentation.StreamerMode.Hide(text);      // a host's name as typed is hidden on a stream, as an address is
-            if (Net.Connectors.Current.Find(text, Port) is not { } host)
+            Streamer.Hide(text);      // a host's name as typed is hidden on a stream, as an address is
+            if (Vitomir.Engine.Net.NetTape.Network.Connector.Find(text, Port) is not { } host)
             {
                 menus.Message(Text("UI_NET_CONNECTIONERROR"), Text("UI_NET_BADADDR"), ok: true, cancel: false);
                 return;
@@ -205,8 +206,8 @@ public sealed class MpMenus
 
     /// <summary>
     /// `mpPlayerSelect`: every kept character, the chosen one described — with nobody in use,
-    /// the last one taken into the lobby (`LastPlayer`). **An empty folder opens the
-    /// create screen at once** over it (the list counting none); the create
+    /// the last one taken into the lobby (`LastPlayer`). <b>An empty folder opens the
+    /// create screen at once</b> over it (the list counting none); the create
     /// screen's Cancel comes back to the empty list (<paramref name="emptyOpensCreate"/> false) — which, with nobody to
     /// show, gives way to the lobby on the next frame (<c>FollowCharacterScreens</c>).
     /// </summary>
@@ -321,8 +322,8 @@ public sealed class MpMenus
     static string ClanName(string clan) => clan.Length == 0 ? "" : char.ToUpperInvariant(clan[0]) + clan[1..];
 
     /// <summary>
-    /// The models on offer: `misc/mpcharacters.txt`'s lines, a template and its string key, **then every `misc/*.npm`'s
-    /// the same way** (1.1 lists the folder's `.npm` files and reads each as it read the first) — the hook every
+    /// The models on offer: `misc/mpcharacters.txt`'s lines, a template and its string key, <b>then every `misc/*.npm`'s
+    /// the same way</b> (1.1 lists the folder's `.npm` files and reads each as it read the first) — the hook every
     /// multiplayer character pack uses (CreaturesPack's `_creatures.npm`, the movie and Bloodlines skins), none shipped. A line
     /// whose template no file has is passed over, as 1.1 passes it; a key with no string shows as itself. The `.npm` files in
     /// name order (1.1's is the order its folder search meets them).
@@ -351,7 +352,7 @@ public sealed class MpMenus
     }
 
     /// <summary>
-    /// The clans a player may choose: every one not flagged 0x1, "not selectable in MP", **in the clan table's order** (the screen
+    /// The clans a player may choose: every one not flagged 0x1, "not selectable in MP", <b>in the clan table's order</b> (the screen
     /// walks the clan list: <see cref="Clans.Listed"/>, the file backwards) — Caitiff, Ventrue, Tremere, Malkavian,
     /// Giovanni, Toreador, Nosferatu, Gangrel, Cappadocian, Brujah, the first chosen. Earlier, Vitomir sorted them by name,
     /// Brujah first (1.1's screen shows the difference).
@@ -431,13 +432,11 @@ public sealed class MpMenus
             if (menus.IsUp(menus.Pane(PlayerSelectFile))) menus.PopLayer();   // and the select under it: the new one is chosen
             // The advancement screen opens on the new character, and its close
             // writes it and goes back. Without one, it is written now.
-            advancing = made;                              // loaded while the advancement is up
             if (AdvanceNew is { } advance) advance(made, Kept);
             else Kept(made);
         }
         void Kept(NetCharacter final)
         {
-            advancing = null;
             crypt.Save(final);
             Me = final;                                    // loaded, and chosen on the select screen; brought by its OK
             Log?.Invoke($"mp: {final.Name} created — {final.Template}, {final.Type}, {(final.Clan.Length > 0 ? final.Clan : "no clan")}"
@@ -467,9 +466,9 @@ public sealed class MpMenus
     // ---- the join screen and the game's room: mpChat ---------------------------------------------
 
     /// <summary>
-    /// **Join Game** (ours; 1.1's LAN room, mode 1, made the join screen): the games found on the local network by 1.1's broadcast
-    /// discovery on the right, the LAN room's talk on the left; **Join Game** joins the chosen row, **By Address…** (1.1's Change
-    /// Room button, WON's) asks for an address, **Back** (its Log Out) goes back to `mpSelect`. No character is asked for here: it
+    /// Join Game (Vitomir's own; 1.1's LAN room, mode 1, made the join screen): the games found on the local network by 1.1's broadcast
+    /// discovery on the right, the LAN room's talk on the left; <b>Join Game</b> joins the chosen row, <b>By Address…</b> (1.1's Change
+    /// Room button, WON's) asks for an address, <b>Back</b> (its Log Out) goes back to `mpSelect`. No character is asked for here: it
     /// is chosen in the game's room. <paramref name="lan"/> false opens no socket (a headless still, a test).
     /// </summary>
     public void OpenJoin(bool lan = true)
@@ -517,7 +516,7 @@ public sealed class MpMenus
         // The "game chat" title swaps in over "available games" in a game (the pane's own comment).
         if (mode == 1) pane.Hidden.Add("mpChatGameChatTitle");
         Title();
-        // Start greyed until every player is ready (`LobbyStart`).
+        // Start grayed until every player is ready (`LobbyStart`).
         pane.Grey("mpChatStartButton", !StartLit);
         // The games list cleared in every mode, shown only in a game and choosable
         // in the join screen (`LobbyGamesList`); the join screen's is drawn again from the next answer.
@@ -574,7 +573,7 @@ public sealed class MpMenus
     bool StartLit => LobbyStart.Lit(Mode == 4, StartStage, Server?.ReadyToStart ?? Client?.CanStart ?? shotReady);
 
     /// <summary>
-    /// **The character brought to the room's host** (the select screen's OK, ours): the host's own is checked by its server and a
+    /// The character brought to the room's host (the select screen's OK, Vitomir's own): the host's own is checked by its server and a
     /// player's sent to its host, and a refusal — 1.1's `UI_MPPC_NONAME`, `UI_NET_JOINDUPLICATE`, `UI_NET_BADTEMPLATE` — is a line
     /// in the room, the character in use before it kept. Outside a room nothing is sent.
     /// </summary>
@@ -595,8 +594,6 @@ public sealed class MpMenus
     /// <summary>A line in the room's list (`mpChatRoom`), where 1.1 puts a refusal of the game's.</summary>
     void Line(string text) => menus.Pane(ChatFile).Lists["mpChatRoom"].Add(text, -1);
 
-    /// <summary>The character Create made, while its advancement is up (still loaded in 1.1, ours).</summary>
-    NetCharacter? advancing;
 
     /// <summary>
     /// Join Game on a found game (`LobbyJoin`): its protocol and its chronicle checked, each refusal
@@ -620,7 +617,7 @@ public sealed class MpMenus
         menus.Input(Text("UI_NET_ENTERGAMEPASSWORD"), "", LobbyJoin.PasswordLimit,
                     (result, text) => { if (result == 1) Join(host, text); }, password: true);
 
-    /// <summary>Joined by the address box (ours), and with no password tried yet: a password refusal asks for one.</summary>
+    /// <summary>Joined by the address box (Vitomir's own), and with no password tried yet: a password refusal asks for one.</summary>
     bool byAddress;
     string triedPassword = "";
     System.Net.IPEndPoint? joining;
@@ -635,7 +632,7 @@ public sealed class MpMenus
         triedPassword = password;
         joining = host;
         Client?.Dispose();
-        Client = new GameClient(new NetPeer(0), host, Me, password)
+        Client = new GameClient(NetTape.Peer(), host, Me, password)
         {
             Find = find, StartsItself = false, Identity = Net.NetIdentity.Of(files),   // in by Start; the build and data
             HasChronicle = name => chronicles[name] is not null,
@@ -686,7 +683,7 @@ public sealed class MpMenus
     // ---- Host Game ------------------------------------------------------------------------------
 
     /// <summary>
-    /// **Host Game** (ours): the game made at once with the settings kept from the last Game Setup (<see cref="MpSetup.Kept"/>)
+    /// Host Game (Vitomir's own): the game made at once with the settings kept from the last Game Setup (<see cref="MpSetup.Kept"/>)
     /// or 1.1's create screen's defaults, the port mapped by the router (UPnP, NAT-PMP), and the host in its game's room
     /// (mode 4) — where it chooses its character (Player Setup) and may change the game (Game Setup) before Start. A port
     /// another program holds is said in 1.1's `UI_NET_CREATEGAMEERROR` box over `mpSelect`.
@@ -710,7 +707,7 @@ public sealed class MpMenus
     {
         try
         {
-            Server = new GameServer(settings, new NetPeer(Port), Me, Vitomir.Engine.Ai.Chance.Game?.NetDice.Next() ?? 1, plays: true)
+            Server = new GameServer(settings, NetTape.Peer(Port), Me, Vitomir.Engine.Ai.Chance.Game?.NetDice.Next() ?? 1, plays: true)
                 { Find = find, Identity = Net.NetIdentity.Of(files) };   // the dice: the launch's; the build and data
         }
         catch (System.Net.Sockets.SocketException ex)
@@ -721,7 +718,7 @@ public sealed class MpMenus
             return false;
         }
         Server.Log += s => Log?.Invoke(s);
-        // The host's wire kept alive while it is in its room (ours), as a player's is from the welcome (GameClient): a stalled
+        // The host's wire kept alive while it is in its room (Vitomir's own), as a player's is from the welcome (GameClient): a stalled
         // frame here — a slow machine's, as on a player's — must not cost it the players already in.
         hostKeepAlive?.Dispose();
         hostKeepAlive = Server.Peer.KeepAliveWhile();
@@ -729,12 +726,12 @@ public sealed class MpMenus
         Server.Heard += (_, text) => menus.Pane(ChatFile).Lists["mpChatGame"].Add(text, -1);
         Server.HostChat += (text, _) => menus.Pane(ChatFile).Lists["mpChatGame"].Add(text, -1);   // with no bar up, the room's list
         Log?.Invoke($"mp: hosting \"{settings.Name}\" — {settings.Chronicle} on UDP {Server.Peer.Port}");
-        if (Upnp) _ = Net.Connectors.Current.Offer(Server.Peer.Port, line => Log?.Invoke(line));   // the router asked (the connector seam)
+        if (Upnp) _ = Vitomir.Engine.Net.NetTape.Network.Connector.Offer(Server.Peer.Port, line => Log?.Invoke(line));   // the router asked (the connector seam)
         menus.Hide(menus.Pane(SelectFile));
         ShowLobby();
         SetMode(4);
-        // Ours ("Log messages are good to keep"): 1.1's own line, which it writes to the room's null
-        // chat output and never shows, shown here in the game's chat (`LobbyLines.Hosting`).
+        // Vitomir's own, since log messages are worth keeping: 1.1's own line, which it writes to the room's null chat output and never
+        // shows, is shown here in the game's chat (`LobbyLines.Hosting`).
         menus.Pane(ChatFile).Lists["mpChatGame"].Add(LobbyLines.Hosting(Server.Settings.Name, Text), -1);
         if (Me is null) Line(MpSetup.ChooseLine);
         return true;
@@ -745,8 +742,8 @@ public sealed class MpMenus
     List<Chronicle> offered = [];
 
     /// <summary>
-    /// **Game Setup** (ours; 1.1's `mpCreateGame`, opened by Create Game in its rooms): the game's name, every multiplayer
-    /// chronicle by its name (bit 2 of its flags), the password and the four boxes, and ours, the most players
+    /// Game Setup (Vitomir's own; 1.1's `mpCreateGame`, opened by Create Game in its rooms): the game's name, every multiplayer
+    /// chronicle by its name (bit 2 of its flags), the password and the four boxes, and Vitomir's own, the most players
     /// (<see cref="MostPlayersOption"/>) — filled from the game as it stands (or, with none, as Host Game would make it), its
     /// OK (1.1's Create Game button) changing the game for everybody in the room. 1.1 fills the screen afresh each time:
     /// `UI_NET_DEFAULTGAME`, the first chronicle, no password, Auto Storyteller alone.
@@ -805,9 +802,9 @@ public sealed class MpMenus
         }
     }
 
-    /// <summary>The network saves (`MP<n>`), which mpCreateGame's Load Saved lists; null hides nothing but loads nothing.</summary>
+    /// <summary>The network saves (<c>MP&lt;n&gt;</c>), which mpCreateGame's Load Saved lists; null hides nothing but loads nothing.</summary>
     public Save.SaveSlotFiles? NetSaves { get; set; }
-    /// <summary>The load screen is up for Load Saved, and its Load is ours.</summary>
+    /// <summary>The load screen is up for Load Saved, and its Load is Vitomir's own.</summary>
     bool loadingSaved;
     /// <summary>The save the game made by Load Saved starts from.</summary>
     string? savedPath;
@@ -840,7 +837,7 @@ public sealed class MpMenus
 
     /// <summary>
     /// Game Setup's OK (1.1's Create Game): a name is required (`UI_NET_PLEASEENTERNAME`), the two passwords must
-    /// match (`UI_NET_PWMISMATCH`), the most players must be 2 to 8 (ours, <see cref="MostPlayersOption"/>; the
+    /// match (`UI_NET_PWMISMATCH`), the most players must be 2 to 8 (Vitomir's own, <see cref="MostPlayersOption"/>; the
     /// game's limit), the four boxes become the game's flags — and the host's game is changed for everybody in the room
     /// (<see cref="GameServer.Change"/>), or, with no game yet, made (<see cref="Host"/>). What was set is kept for the next
     /// Host Game (<see cref="MpSetup.Keep"/>, never the password). <paramref name="from"/> puts it where a save was taken (Load Saved).
@@ -866,7 +863,7 @@ public sealed class MpMenus
             }
             password = pane.Edits["mpcgPW"].Text;
         }
-        // Ours: the most players, 2 to 8, refused in the same box as a missing name.
+        // Vitomir's own: the most players, 2 to 8, refused in the same box as a missing name.
         if (!MostPlayersOption.Parse(pane.Edits[MostPlayersOption.Edit].Text, out int most))
         {
             menus.Message(Text("UI_NET_CREATEGAMEERROR"), MostPlayersOption.Refusal, ok: true, cancel: false);
@@ -921,13 +918,13 @@ public sealed class MpMenus
                 games = now;
             }
         }
-        // Load Saved's list: its Load is ours (a network save to host from), its Cancel just closes it.
+        // Load Saved's list: its Load is Vitomir's (a network save to host from), its Cancel just closes it.
         if (loadingSaved)
         {
             if (menus.Request == MenuRequest.Restore) { var (_, slot) = menus.TakeRequest(); loadingSaved = false; LoadSaved(slot); }
             else if (!menus.IsUp(menus.Pane(FrontEnd.LoadFile))) loadingSaved = false;
         }
-        // The LAN room's talk is heard on the join screen, `<name> text` in the list's own colour (message kind 8); this
+        // The LAN room's talk is heard on the join screen, `<name> text` in the list's own color (message kind 8); this
         // player says it is there every 2 s once it has a name (message 0x4e) — the character's, else the last one kept.
         if (room is not null)
         {
@@ -950,7 +947,7 @@ public sealed class MpMenus
             if (c.State == ClientState.Gone)
             {
                 // A refused join (`LobbyJoin`): the session's own refusals in an error box, the
-                // game's answer's as a line in the room (`mpChatRoom`); a knock nobody answered (ours) names the address.
+                // game's answer's as a line in the room (`mpChatRoom`); a knock nobody answered (Vitomir's own) names the address.
                 string reason = c.Reason ?? "UI_NET_JOINFAILED";
                 Client = null;
                 SetMode(1);
@@ -958,7 +955,7 @@ public sealed class MpMenus
                     AskPassword(again);     // ours: an address has no game record to say it wants a password
                 else if (reason == "UI_NET_BADADDR" && joining is { } silent)
                 {
-                    Vitomir.Platform.Presentation.StreamerMode.Hide(silent.ToString());
+                    Streamer.Hide(silent.ToString());
                     Log?.Invoke($"mp: {MpSetup.NoAnswer(silent)}");
                     menus.Message(Text("UI_NET_CONNECTIONERROR"), MpSetup.NoAnswer(silent), ok: true, cancel: false);
                 }
@@ -996,7 +993,7 @@ public sealed class MpMenus
     /// <summary>
     /// The lobby's two lower lists, drawn from the state and rewritten only when a line differs. On the join screen
     /// `mpChatRoomStatus` is the LAN room's players as 1.1 draws them and `mpChatGameStatus` the chosen row's game; in a
-    /// game's room (ours) `mpChatRoomStatus` ("players in room") is the game's players, each by its character's name or
+    /// game's room (Vitomir's own) `mpChatRoomStatus` ("players in room") is the game's players, each by its character's name or
     /// *choosing a character*, and `mpChatGameStatus` whether the game is forming or under way and what it is — its name,
     /// chronicle and options, which the host's Game Setup may change.
     /// </summary>
@@ -1072,7 +1069,7 @@ public sealed class MpMenus
         // **No character, no select screen** (the portrait's draw hook, the select screen's too: with nobody loaded
         // and the select pane made, it pops the layer and goes on to the lobby). An empty folder's create screen given up —
         // Cancel or Escape put back the character in use before it, nobody — so gives the select screen up too, and the
-        // room is left as it was (ours: 1.1's lobby with nobody loaded goes to the main menu; the room waits for a character).
+        // room is left as it was (Vitomir's own: 1.1's lobby with nobody loaded goes to the main menu; the room waits for a character).
         if (menus.IsUp(select) && Me is null && characters.ElementAtOrDefault(select.Lists["mppsPlayerList"].CurrentData) is null)
         {
             menus.PopLayer();
@@ -1135,7 +1132,7 @@ public sealed class MpMenus
         }
     }
 
-    /// <summary>Whether a box is ticked (for the tests and the harness).</summary>
+    /// <summary>Returns whether a box is ticked (for the tests and the harness).</summary>
     public bool Checked(string pane, string box) => checks.GetValueOrDefault((pane, box));
 
     /// <summary>Check-box states keyed case-insensitively on both halves.</summary>
@@ -1174,11 +1171,11 @@ public sealed class MpMenus
                 menus.Hide(menus.Pane(FrontEnd.MainMenuFile));
                 Me = new NetCharacter { Name = "Anna", Template = "MP_Serena" };
                 OpenJoin(lan: false);
-                var here = new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, NetPeer.DefaultPort);
+                var here = new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, NetLimits.DefaultPort);
                 games =
                 [
-                    new FoundGame(new GameInfo("Anna's game", "MP_CurseDarkness", 2, 4, false, NetPeer.DefaultPort, GameFlags.AutoStoryteller | GameFlags.CoOp), here),
-                    new FoundGame(new GameInfo("Midnight at the Inn", "MP_DAInn", 1, 4, false, NetPeer.DefaultPort,
+                    new FoundGame(new GameInfo("Anna's game", "MP_CurseDarkness", 2, 4, false, NetLimits.DefaultPort, GameFlags.AutoStoryteller | GameFlags.CoOp), here),
+                    new FoundGame(new GameInfo("Midnight at the Inn", "MP_DAInn", 1, 4, false, NetLimits.DefaultPort,
                                                GameFlags.Password | GameFlags.Moderated | GameFlags.Locked), here),
                 ];
                 var gameRows = menus.Pane(ChatFile).Lists["mpChatGame"];
@@ -1203,7 +1200,7 @@ public sealed class MpMenus
                 // A join nobody answered, said within five seconds.
                 Shot("mplobby");
                 menus.Message(Text("UI_NET_CONNECTIONERROR"),
-                              MpSetup.NoAnswer(new System.Net.IPEndPoint(System.Net.IPAddress.Parse("192.168.1.20"), NetPeer.DefaultPort)), ok: true, cancel: false);
+                              MpSetup.NoAnswer(new System.Net.IPEndPoint(System.Net.IPAddress.Parse("192.168.1.20"), NetLimits.DefaultPort)), ok: true, cancel: false);
                 break;
             case "mplobbyfound":
                 // The same two games, nobody having clicked a row: none chosen, the game pane empty.
@@ -1217,7 +1214,7 @@ public sealed class MpMenus
                 Describe(menus.Pane(PlayerCreateFile), "mppc", creating);
                 break;
             case "mpgameroom":
-                // The host's room: Anna has her character, Bob is still choosing, Cecilie's install lacks the chronicle — Start greyed.
+                // The host's room: Anna has her character, Bob is still choosing, Cecilie's install lacks the chronicle — Start grayed.
                 ShotRoom("Anna", 4, ready: false, forming: true);
                 shotGame = (true, [(0, "Anna", false), (1, "", false), (2, "Cecilie", true)]);
                 menus.Pane(ChatFile).Lists["mpChatGame"].Add(LobbyLines.Hosting("Anna's game", Text), -1);   // ours
@@ -1238,7 +1235,7 @@ public sealed class MpMenus
                 menus.Pane(ChatFile).Lists["mpChatGame"].Add(LobbyLines.Joined("Anna's game", Text), -1);
                 break;
             case "mpgameforming":
-                // The same player in a game still forming: Start greyed.
+                // The same player in a game still forming: Start grayed.
                 Shot("mpgameunderway");
                 shotStage = Net.SessionStage.Forming;
                 shotReady = false;
@@ -1272,7 +1269,7 @@ public sealed class MpMenus
     {
         menus.Hide(menus.Pane(FrontEnd.MainMenuFile));
         Me = me is null ? null : new NetCharacter { Name = me, Template = "MP_Serena" };
-        shotInfo = new GameInfo("Anna's game", "MP_CurseDarkness", 2, 4, !forming, NetPeer.DefaultPort, GameFlags.AutoStoryteller | GameFlags.CoOp);
+        shotInfo = new GameInfo("Anna's game", "MP_CurseDarkness", 2, 4, !forming, NetLimits.DefaultPort, GameFlags.AutoStoryteller | GameFlags.CoOp);
         shotReady = ready;
         ShowLobby();
         SetMode(mode);

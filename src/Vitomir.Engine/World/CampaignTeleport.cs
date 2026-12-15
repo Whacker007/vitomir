@@ -13,15 +13,15 @@ public sealed partial class Campaign
     public const uint ShowInMap = 0x8;
 
     /// <summary>
-    /// **The location load on its own**: a location made ready without the party going there — the one the
+    /// The location load on its own: a location made ready without the party going there — the one the
     /// party is in, one still loaded, one a load parked (read back from its record, as 1.1 reads its
     /// `.nsw`), or one built fresh. The place is kept loaded, as 1.1's is (it counts towards the six
     /// the original keeps). Null for a location with no level.
     ///
     /// 1.1's load puts the loading plaque up whenever it builds, a cast of
-    /// Walk the Abyss included. **Vitomir does not, outside a journey**: the cast's load runs inside
+    /// Walk the Abyss included. <b>Vitomir does not, outside a journey</b>: the cast's load runs inside
     /// the simulation step that fires the script, and drawing a frame from there would step the
-    /// world again from inside itself. The game holds still for the load instead (ours).
+    /// world again from inside itself. The game holds still for the load instead (Vitomir's own).
     /// </summary>
     public Location? Load(int index)
     {
@@ -59,7 +59,7 @@ public sealed partial class Campaign
     /// <summary>
     /// The end of every arrival (the arrival's tail): the location's last-visited time is the
     /// clock now (which the six-place unload goes by) and it gains
-    /// <c>LOCATION_FLAG_SHOWINMAP</c> (<c>|= 8</c>) — **arriving somewhere puts it on the map**.
+    /// <c>LOCATION_FLAG_SHOWINMAP</c> (<c>|= 8</c>) — <b>arriving somewhere puts it on the map</b>.
     ///
     /// And after the party has been carried into a teleport's place (the arrival with entrance −2): stood
     /// round the end (<see cref="Teleports.Land"/>), and the place's arrival — where the camera and

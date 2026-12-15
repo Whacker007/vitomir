@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Modern/ModernRenderer.Extra.cs at b4185ef, reworked for the platform.
-// The geometry drawn beside the scene (ours): a cell level's characters and things (ModernExtra, CellThingPass).
+// Adapted from the earlier build's modern renderer (its ModernRenderer.Extra.cs), reworked for the platform; the only copy since 2.0 (the tools draw with it too).
+// The geometry drawn beside the scene (Vitomir's own): the people (ModernExtra, filled by CharacterPass).
 using System.Numerics;
 using SDL;
 using static SDL.SDL3;
@@ -11,7 +11,7 @@ namespace Vitomir.Platform.Render.Modern;
 internal sealed unsafe partial class ModernRenderer
 {
     /// <summary>
-    /// Geometry drawn with the scene this frame (ours): into the sun's cascades, the prepass and the
+    /// Geometry drawn with the scene this frame (Vitomir's own): into the sun's cascades, the prepass and the
     /// surfaces, by the same pipelines and shaders, so it casts and receives the sun's shadows, takes
     /// ambient occlusion, the clustered lights, the ambient light and the haze, and goes through the
     /// same tone mapping. Null for none (every <c>--view-gltf</c> still). Not drawn into the point
@@ -113,8 +113,8 @@ internal sealed unsafe partial class ModernRenderer
             bindings[1] = bindings[3] = extra.Map(d.Orm, normal: false);
             bindings[4] = extra.StandIn(normal: false);
             bindings[2] = extra.Map(d.Normal, normal: true);
-            bindings[5] = shared[0]; bindings[6] = shared[1]; bindings[7] = shared[2]; bindings[8] = bindings[9] = shared[3];
-            bindings[10] = extra.StandIn(normal: false);
+            bindings[5] = shared[0]; bindings[6] = shared[1]; bindings[7] = shared[2]; bindings[8] = shared[3];
+            bindings[9] = bindings[10] = extra.StandIn(normal: false);   // no glass, no height map
             bindings[11] = shared[4]; bindings[12] = shared[5]; bindings[13] = shared[6];
             bindings[14] = shared[7]; bindings[15] = SsrBinding(shared[1]);   // the light probes: characters are lit by them too; the screen's reflections
             SDL_BindGPUFragmentSamplers(pass, 0, bindings, SurfaceSamplers);

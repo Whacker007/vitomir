@@ -12,7 +12,7 @@ namespace Vitomir.Engine.Audio;
 /// <summary>
 /// Every recording the game has asked for, by name.
 ///
-/// A name is looked up with its folder and its extension **thrown away** and in lower
+/// A name is looked up with its folder and its extension <b>thrown away</b> and in lower
 /// case, so <c>Prague_Petrin.wav</c> and <c>prague_petrin.MP3</c> are the same sound — which is why a
 /// scene that names its music <c>.wav</c> still gets the <c>.mp3</c> (MON2 and MON3 do). What
 /// happens on a miss depends on whether the caller asked for a stream:
@@ -25,9 +25,9 @@ namespace Vitomir.Engine.Audio;
 /// folders.</item>
 /// </list>
 ///
-/// A hit on the cache answers the sound already loaded **whatever was asked for** — a name first
+/// A hit on the cache answers the sound already loaded <b>whatever was asked for</b> — a name first
 /// loaded as an effect is an effect for good. The cache is keyed on each record's own name, compared
-/// without regard to case, and a **stream's** record keeps the name exactly as it was
+/// without regard to case, and a <b>stream's</b> record keeps the name exactly as it was
 /// asked for, extension and all (the loader copies the argument, not the key). So a stream is looked
 /// up as <c>prague_petrin</c> and filed as <c>Prague_Petrin.mp3</c>, and is never found again: every
 /// request for a stream makes a new record. That is also why <c>GetMusicName</c> answers the name

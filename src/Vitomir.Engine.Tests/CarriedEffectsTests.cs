@@ -8,10 +8,10 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A character carried through a door is not born again.** In 1.1 the thing itself makes the journey:
+/// A character carried through a door is not born again. In 1.1 the thing itself makes the journey:
 /// a new game has Christof as guid 5, with the same two effects, through the
 /// convent, the convent by day and Old Town. Vitomir builds a fresh body in the new place, which the
-/// place's waking gives its birth effects (`Location.Awaken`), and moved the travelling character's
+/// place's waking gives its birth effects (`Location.Awaken`), and moved the traveling character's
 /// own list in beside them — so Christof got back at the first door the `ef_decreasefrenzy` the
 /// convent's opening takes off him when it makes him human (`CNVT_3_1`). The fresh body's own are
 /// discarded with its character now (`Campaign.Carry`).

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// A full screen at a video mode of its own kept above the task bar (ours; the rule and what set it are
-// `Platform.Windowing.DesktopRoom.StaysOnTop`). Windows only, and nothing of it can be run in the cloud.
+// A full screen at a video mode of its own kept above the task bar (Vitomir's own; the rule and what set it are
+// `Platform.Windowing.DesktopRoom.StaysOnTop`). Windows only, and none of it can run elsewhere.
 using System.Runtime.InteropServices;
 using SDL;
 using Vitomir.Platform.Windowing;
@@ -20,9 +20,9 @@ namespace Vitomir.Platform.Render.Windowing;
 /// </summary>
 static unsafe class OnTopHost
 {
-    /// <summary>How often a topmost window is looked for under the task bar (ours).</summary>
+    /// <summary>How often a topmost window is looked for under the task bar (Vitomir's own).</summary>
     const long LookMs = 250;
-    /// <summary>How many lifts are said in the log before it stops saying them (ours).</summary>
+    /// <summary>How many lifts are logged before it stops saying them (Vitomir's own).</summary>
     const int SaidLifts = 5;
 
     static bool on, refused;
@@ -69,7 +69,7 @@ static unsafe class OnTopHost
         }
     }
 
-    /// <summary>Whether <paramref name="other"/> is above <paramref name="hwnd"/> in the system's order of windows (the first 500 above it are looked at).</summary>
+    /// <summary>Returns whether <paramref name="other"/> is above <paramref name="hwnd"/> in the system's order of windows (the first 500 above it are looked at).</summary>
     public static bool Above(nint hwnd, nint other)
     {
         if (hwnd == 0 || other == 0) return false;

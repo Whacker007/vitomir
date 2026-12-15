@@ -30,7 +30,7 @@ public sealed class EffectIconsPass(UiCanvas ui) : IUiPass
         var icons = EffectIcons.Layout(Steered?.Invoke(), BarShown?.Invoke() ?? false);
         if (icons.Count == 0) return;
         ui.Begin(width, height);
-        // Mode 0xb with the blink in the colour's alpha (`round(fade) << 24 | 0xffffff`).
+        // Mode 0xb with the blink in the color's alpha (`round(fade) << 24 | 0xffffff`).
         foreach (var icon in icons)
             ui.Sub(icon.Bitmap, icon.X, icon.Y, EffectIcons.Width, EffectIcons.Height,
                    0f, 0f, EffectIcons.UvWidth, 1f, new Tint(1f, 1f, 1f, icon.Alpha));

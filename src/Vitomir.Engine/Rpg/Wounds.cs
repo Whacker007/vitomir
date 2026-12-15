@@ -13,10 +13,10 @@ public static class Wounds
 {
     /// <summary>
     /// Which rung a character is on (the ladder is inlined at every caller):
-    /// health over max above 0.69 → 0; above 0.39 → 1; above 0.19 → 2; above **0.9** → 3; above 0 →
+    /// health over max above 0.69 → 0; above 0.39 → 1; above 0.19 → 2; above <b>0.9</b> → 3; above 0 →
     /// 4; else 5. The fourth threshold reads 0.9, which is plainly meant to
-    /// be 0.09 — so **rung 3 can never be reached** and anybody at or under 19% is on rung 4. A
-    /// **frenzied** character is always on rung 0 (tested first).
+    /// be 0.09 — so <b>rung 3 can never be reached</b> and anybody at or under 19% is on rung 4. A
+    /// <b>frenzied</b> character is always on rung 0 (tested first).
     /// </summary>
     public static int Level(WorldThing thing, float health)
     {
@@ -34,7 +34,7 @@ public static class Wounds
 
     /// <summary>
     /// Health moved from <paramref name="was"/> to what the character has now: when the rung changed,
-    /// **or health went down at all**, the penalties are laid again for the new rung (the tail of
+    /// <b>or health went down at all</b>, the penalties are laid again for the new rung (the tail of
     /// the damage and of the heal, and the wound update).
     /// </summary>
     public static void Changed(WorldThing thing, float was)
@@ -45,8 +45,8 @@ public static class Wounds
     }
 
     /// <summary>
-    /// The penalties. Only for a player thing (type 7) — **or anybody at all in single
-    /// player** (`* == 0`): in a network game, host or player's machine, anybody else
+    /// The penalties. Only for a player thing (type 7) — <b>or anybody at all in single
+    /// player</b> (`* == 0`): in a network game, host or player's machine, anybody else
     /// is left as they are, their wound effects neither taken off nor laid (<see cref="Laid"/>). The three wound
     /// effects come off; then,
     /// unless the call is frenzy's (which strips and lays nothing):
@@ -54,7 +54,7 @@ public static class Wounds
     /// <item><term>1</term><description>`ef_dmg_dexterity` level 1</description></item>
     /// <item><term>2</term><description>dexterity 2, strength 2, and `ef_dmg_movespeed` 2 for 8 s</description></item>
     /// <item><term>3</term><description>dexterity 3, strength 3, movespeed 3 for 20 s (unreachable)</description></item>
-    /// <item><term>4</term><description>dexterity 3, strength 3, **movespeed 4** for 50 s</description></item>
+    /// <item><term>4</term><description>dexterity 3, strength 3, <b>movespeed 4</b> for 50 s</description></item>
     /// </list>
     /// The movespeed effect is the limp: `ef_dmg_movespeed` is 0.8 at level 2 and lower after, and
     /// MOVESPEED at or under 0.8 is what sets `THING_AF2_LIMPING` (<see cref="EffectRuntime.Recompute"/>).
@@ -76,7 +76,7 @@ public static class Wounds
     }
 
     /// <summary>
-    /// Whether the wound update lays anything on <paramref name="thing"/>: a player thing (type 7), or anybody
+    /// Returns whether the wound update lays anything on <paramref name="thing"/>: a player thing (type 7), or anybody
     /// outside a network game (`*`, here the mode of the thing's place, `Net.NetOrders.Mode`).
     /// </summary>
     public static bool Laid(WorldThing thing) =>

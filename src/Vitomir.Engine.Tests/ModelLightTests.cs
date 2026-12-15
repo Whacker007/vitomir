@@ -9,7 +9,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **How a model is lit, every frame**: the picker — its scores,
+/// How a model is lit, every frame: the picker — its scores,
 /// its array and the two slips that write past the end of it, the sun's gate — the base light
 /// the sector draw and the glow's raise, and the renderer's per-vertex arithmetic
 /// (`rlDirect.dll`'s vertex lighting). Then the whole of it on the

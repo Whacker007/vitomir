@@ -36,7 +36,7 @@ public sealed class CanonicalJsonTests
     [Fact]
     public void Strings_are_escaped_one_way_and_written_as_utf8()
     {
-        // An escaped é and a literal é are the same string, so they canonicalise the same.
+        // An escaped é and a literal é are the same string, so they canonicalize the same.
         Assert.Equal(Canon("\"caf\\u00e9 \\\"q\\\" \\n\""), Canon("\"café \\\"q\\\" \\n\""));
         var bytes = CanonicalJson.Canonicalize("\"1\\u20135 \\u0001\"");
         Assert.Equal("\"1–5 \\u0001\"", Encoding.UTF8.GetString(bytes));

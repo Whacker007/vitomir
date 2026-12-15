@@ -5,7 +5,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **An action stopped from outside eases back into the motion** (the motion channel's stop,
+/// An action stopped from outside eases back into the motion (the motion channel's stop,
 /// read): the action channel is cleared when it holds something, and then — whether it did or
 /// not — the fade starts from the pose last drawn at rate 5, the same fifth of a
 /// second an action that runs out fades over. Every stop of an action in 1.1 is this one (the

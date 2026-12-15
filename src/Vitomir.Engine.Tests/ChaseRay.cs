@@ -8,11 +8,11 @@ using Vitomir.Formats;
 
 namespace Vitomir.Engine.Tests;
 
-/// <summary>The tests' thin chase ray (ours: the game camera's pull-in is the engine's sweep, `CameraSweep.GameCamera`).</summary>
+/// <summary>The tests' thin chase ray (Vitomir's own: the game camera's pull-in is the engine's sweep, `CameraSweep.GameCamera`).</summary>
 static class ChaseRay
 {
     /// <summary>
-    /// How far behind a character the camera can actually sit. The engine casts a **fat ray** of
+    /// How far behind a character the camera can actually sit. The engine casts a <b>fat ray</b> of
     /// radius 10 from the character out towards where the camera wants to be and stops at the first
     /// thing that counts (the original's fat ray): a surface, a thing flagged THING_FLAG_CAMERABLOCK,
     /// or a region. Everything else — ordinary props, people — the camera passes straight through.
@@ -21,17 +21,17 @@ static class ChaseRay
     /// clicks land on the inside of that wall instead of where the player pointed, because the ray
     /// a click casts starts where the camera is.
     ///
-    /// **The game camera no longer uses this**: it casts the engine's own sweep,
+    /// <b>The game camera no longer uses this</b>: it casts the engine's own sweep,
     /// <see cref="CameraSweep.GameCamera"/>, the original's collision rules. What is left here is a
-    /// **thin ray pulled in by the same 10**, against the level alone, which the harness's own chase
+    /// <b>thin ray pulled in by the same 10</b>, against the level alone, which the harness's own chase
     /// camera (<see cref="Orbit"/>, `PathTests`) still uses.
     ///
-    /// **A real swept sphere was written and taken out again.** Play had shown the
+    /// <b>A real swept sphere was written and taken out again.</b> Play had shown the
     /// camera jitter in play, and a thin ray does slip through the gap beside a pillar and let the
     /// camera out for a frame — `probe k28` counts those reversals, and a sphere removed them in
     /// the monastery. But the same sphere stops dead on any wall it *grazes*, which in Prague's
     /// streets pulled the camera onto the character's shoulder three times as often as the ray
-    /// does: a swept-sphere camera has to **slide** along what it touches, and what the engine's
+    /// does: a swept-sphere camera has to <b>slide</b> along what it touches, and what the engine's
     /// own sweep does about that is in the collision query (one builds the query, another takes the
     /// nearest hit) and had not been read. It has now: the engine
     /// does not slide either — it stops on the first face its sphere reaches, and it counts a face
@@ -44,7 +44,7 @@ static class ChaseRay
     ///
     /// The ray is cast <b><see cref="Clearance"/> further than the camera wants to go</b>, and
     /// that is not a fudge — it is the fat ray's own reach. The engine sweeps a sphere of radius 10
-    /// whose <em>centre</em> travels the requested distance (the length and the radius go
+    /// whose <em>center</em> travels the requested distance (the length and the radius go
     /// into the query as two separate fields), so the
     /// sphere's <em>surface</em> touches anything within length + 10. A thin ray stopped at the
     /// length is blind to exactly that last 10 units — and since a pull-in leaves the camera sitting

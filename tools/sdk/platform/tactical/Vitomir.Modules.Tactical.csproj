@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The tactical test module, the platform SDK's worked example: tokens on a grid whose time goes in rounds that can pause, built
+       against the platform's API package alone (nuget.config names where it is). After a build the module folder the platform loads
+       is in bin\Release\net10.0\module\ (the package's build step lays it out). In Vitomir's own repository the same sources are
+       built against the API's project and run from their tests. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Vitomir.Modules.Tactical</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Vitomir.Platform.Api" Version="2.16.0" />
+  </ItemGroup>
+</Project>

@@ -6,9 +6,9 @@ namespace Vitomir.Engine.Tests;
 
 /// <summary>
 /// The two edit-field differences a comparison with 1.1 found (
-/// a-ui3's section): a **password field draws a star for each character** (the field's bit 0,
-/// set on the create-game screen's two password boxes), and **a text set outright keeps
-/// one fewer than the field's limit** (the terminator goes at the limit) while
+/// a-ui3's section): a <b>password field draws a star for each character</b> (the field's bit 0,
+/// set on the create-game screen's two password boxes), and <b>a text set outright keeps
+/// one fewer than the field's limit</b> (the terminator goes at the limit) while
 /// typing fills it. Both pinned here against the shipped panes.
 /// </summary>
 public class EditBoxAuditTests

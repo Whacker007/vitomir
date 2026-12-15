@@ -6,7 +6,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Scripting.Tests;
 
 /// <summary>
-/// **The story sweep** (<see cref="StorySweep"/>, ours; <c>--story-sweep</c>):
+/// The story sweep (<see cref="StorySweep"/>, Vitomir's own; <c>--story-sweep</c>):
 /// which places it starts, and the shape of what it writes. It exists to find breakage in chapters
 /// nobody has played, so what matters here is that it reaches every single-player place, that a scene's
 /// failure is caught and written down with the script's own stack rather than stopping the run, and that
@@ -62,6 +62,7 @@ public class StorySweepTests(Scripts s)
         var npe = findings.Single(f => f.Contains("ActorAIOff_TriggerOn: java.lang.NullPointerException", StringComparison.Ordinal));
         Assert.Contains("\tscript-failure\t", npe);
         Assert.Contains("ActorAIOff_TriggerOn.<init>:", npe);            // the script's own frame, with its line
+        Assert.DoesNotContain(findings, f => f.Contains("\tworld\t", StringComparison.Ordinal));   // every thing an entity (PlatformWorld)
 
         var md = File.ReadAllText(Path.Combine(dir, "story-sweep.md"));
         Assert.Contains("| kind | distinct | scenes affected |", md);

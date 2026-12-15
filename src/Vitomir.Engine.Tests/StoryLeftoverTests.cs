@@ -5,11 +5,12 @@ using System.Numerics;
 using Vitomir.Engine.Anim;
 using Vitomir.Engine.Net;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The Storyteller's and the chat's network leftovers** (a comparison with 1.1, *The Storyteller's*): a
+/// The Storyteller's and the chat's network leftovers (a comparison with 1.1, *The Storyteller's*): a
 /// player's cast is refused, in silence, only while the Storyteller has the body, and never for the pause;
 /// a possessed player's line is `MP_TRIEDTOSAY` in the host's own chat box alone;
 /// the moderated host's copies of a whisper (`MP_WHISPERALT`) and of another
@@ -241,10 +242,15 @@ public class StoryLeftoverTests
 
     // ---- the rig ----------------------------------------------------------------------------------
 
+    /// <summary>
+    /// Steps the two sides until <paramref name="done"/>, for up to 30 seconds of the clock: a join loads its place in the test's
+    /// own process, and with the whole suite running beside it that once took more than ten (an asserting wait ends as soon as it
+    /// is done, so a longer bound costs nothing when all is well).
+    /// </summary>
     static bool Until(Func<bool> done, params Action[] turns)
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
-        while (sw.ElapsedMilliseconds < 10000)
+        while (sw.ElapsedMilliseconds < 30000)
         {
             foreach (var t in turns) t();
             if (done()) return true;

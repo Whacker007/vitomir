@@ -1,13 +1,13 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Modern/ModernAtmosphere.cs at b4185ef, reworked for the platform.
+// Adapted from the earlier build's modern renderer (its ModernAtmosphere.cs), reworked for the platform; the only copy since 2.0 (the tools draw with it too).
 using System.Collections.Concurrent;
 using System.Numerics;
 
 namespace Vitomir.Platform.Render.Modern;
 
 /// <summary>
-/// **Ours: a physically based sky and aerial perspective**, after Hillaire's "A Scalable and
+/// Ours: a physically based sky and aerial perspective, after Hillaire's "A Scalable and
 /// Production Ready Sky and Atmosphere Rendering Technique" (EGSR 2020): an Earth-like atmosphere of air
 /// (Rayleigh scattering, falling off over 8 km), aerosols (Mie scattering and absorption over 1.2 km,
 /// strongly forward) and ozone (absorption in a layer round 25 km) over a ground of a given albedo, and four
@@ -27,9 +27,9 @@ namespace Vitomir.Platform.Render.Modern;
 /// </list>
 /// Hillaire works the last two out on the GPU each frame; here they are worked out on the CPU when the sun or
 /// the eye's height changes (a few tens of milliseconds) and uploaded, so the GPU only reads them — cheap on
-/// any GPU and on the software one in the cloud. All of it is per unit of the sun's illuminance above the air;
-/// <see cref="ModernLight"/> scales it by <see cref="ModernSettings.SunIntensity"/>. Distances in kilometres;
-/// the planet's centre at the origin, +Z up through the eye.
+/// any GPU and on a software one. All of it is per unit of the sun's illuminance above the air;
+/// <see cref="ModernLight"/> scales it by <see cref="ModernSettings.SunIntensity"/>. Distances in kilometers;
+/// the planet's center at the origin, +Z up through the eye.
 /// </summary>
 internal sealed class ModernAtmosphere
 {
@@ -234,7 +234,7 @@ internal sealed class ModernAtmosphere
 
     /// <summary>
     /// The light scattered towards the eye along a ray (per unit of the sun's illuminance above the air) and
-    /// the transmittance, from <paramref name="eye"/> (km, planet-centred) along unit <paramref name="d"/> for
+    /// the transmittance, from <paramref name="eye"/> (km, planet-centered) along unit <paramref name="d"/> for
     /// <paramref name="tMax"/> km in <paramref name="steps"/> steps that crowd towards the eye; the sunlit
     /// ground's light where the ray ends on it, if <paramref name="ground"/>.
     /// </summary>
@@ -292,7 +292,7 @@ internal sealed class ModernAtmosphere
     }
 
     /// <summary>
-    /// The sky-view table's mapping (ours, after Hillaire's): u the angle round from the sun's bearing, φ/π,
+    /// The sky-view table's mapping (Vitomir's own, after Hillaire's): u the angle round from the sun's bearing, φ/π,
     /// square-rooted so the columns crowd near the sun; v 0 at the zenith, ½ at the horizon, 1 at the nadir,
     /// square-rooted either side of the horizon so the rows crowd there.
     /// </summary>
@@ -359,7 +359,7 @@ internal sealed class ModernAtmosphere
     // ----- aerial perspective -----
 
     /// <summary>
-    /// The aerial perspective table's mapping (ours): u the angle round from the sun's bearing, φ/π; v the
+    /// The aerial perspective table's mapping (Vitomir's own): u the angle round from the sun's bearing, φ/π; v the
     /// elevation, ½ level, square-rooted either side so the rows crowd near level; slice k holds the ray's
     /// first ((k + 1) / 32)² of <see cref="ApRangeKm"/>.
     /// </summary>

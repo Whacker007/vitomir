@@ -41,7 +41,7 @@ public class HeldWeaponTests
     public void A_claw_is_named_for_the_character_that_grows_it()
     {
         // SPECIFIC MODELS (0x4000) sends the name through the specific-model lookup instead: the character's own
-        // model, then the armour, then the weapon.
+        // model, then the armor, then the weapon.
         var claw = Armed("claws", WeaponFlag.SpecificModels);
         Assert.Equal("christof_claws", HeldModel.Weapon(claw, 0, "christof.nod"));
         Assert.Equal("christof_plate_claws", HeldModel.Weapon(claw, 0, "christof.nod", "plate"));
@@ -173,7 +173,7 @@ public class HeldWeaponTests
     public void Equipping_a_weapon_is_what_arms_the_character()
     {
         // The engine's equip switches on ITEM_TYPE and hands a weapon to SetWeapon,
-        // which sets the weapon held. Until then ours moved an icon and nothing else, so Christof
+        // which sets the weapon held. Until then Vitomir's moved an icon and nothing else, so Christof
         // fought with his fists while holding a broadsword.
         using var files = Install.Open();
         var templates = new TemplateSet(files);

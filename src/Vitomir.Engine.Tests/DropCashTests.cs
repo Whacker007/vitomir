@@ -11,7 +11,7 @@ namespace Vitomir.Engine.Tests;
 /// Dropping money from the pack: the coin button's input box takes
 /// digits only and asks nothing of a character with no money; OK with a number the purse covers
 /// leaves a `GoldBag` of it at the character's feet and takes it from the party's purse; a number
-/// too large, 0, or Cancel does nothing. Also the input box's keys, which 1.1 honours only while
+/// too large, 0, or Cancel does nothing. Also the input box's keys, which 1.1 honors only while
 /// their button is on the box.
 /// </summary>
 public class DropCashTests
@@ -89,7 +89,7 @@ public class DropCashTests
     }
 
     /// <summary>
-    /// **The bag goes down beside the character, not under him** (the placing,
+    /// The bag goes down beside the character, not under him (the placing,
     /// distance 0 and flags 0xb — the placement a death's loot takes): "just clear" is the two
     /// bodies' radii, each counted only when it collides, times 1.1, in the first of the eight
     /// directions round the character's forward that has a floor. Found by a comparison with 1.1

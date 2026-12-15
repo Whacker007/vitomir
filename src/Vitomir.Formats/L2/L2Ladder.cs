@@ -7,7 +7,7 @@ using System.Text.Json.Serialization;
 namespace Vitomir.Formats.L2;
 
 /// <summary>
-/// <b>What a level says about traversal that the platform reads at run time</b> (ours, manifest key
+/// <b>What a level says about traversal that the platform reads at run time</b> (Vitomir's own, manifest key
 /// <c>traversal</c>): today its ladders. The layout's own <c>traversal</c> object also
 /// names the meshes not to be climbed or stood on, but those the cook turns into the collision's flags and never
 /// carries here; only <see cref="Ladders"/> come through. Absent when a level has none, so a package cooked before,
@@ -49,9 +49,9 @@ public sealed class L2Traversal
 }
 
 /// <summary>
-/// <b>A ladder</b> (ours; 1.1 has none): a straight line from a
+/// <b>A ladder</b> (Vitomir's own; 1.1 has none): a straight line from a
 /// <see cref="Foot"/> to a <see cref="Top"/>, <see cref="Width"/> wide, climbed from the side <see cref="Facing"/> looks
-/// to. In metres in the level's frame, Z up; the facing in degrees counter-clockwise from +X, as every yaw of the format.
+/// to. In meters in the level's frame, Z up; the facing in degrees counter-clockwise from +X, as every yaw of the format.
 ///
 /// <list type="bullet">
 /// <item><see cref="Foot"/>: the middle of the ladder's climbing face where it meets the ground below — the face the

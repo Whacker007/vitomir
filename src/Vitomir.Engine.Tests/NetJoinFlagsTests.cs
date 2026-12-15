@@ -6,11 +6,12 @@ using Vitomir.Engine.Rpg;
 using Vitomir.Engine.Ui;
 using Vitomir.Engine.Vfs;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The character's flags in the join**. 1.1's join carries the
+/// The character's flags in the join. 1.1's join carries the
 /// actor flags (written after the four names) and the host sets them whole on the joiner
 /// `flags = …`), so what Create set on the character (`FASTDRINKER` 0x800 for a Giovanni,
 /// `HUMANITYTRACK` 0x8000 for everybody) reaches the game. These make a character the way Create does
@@ -55,7 +56,7 @@ public class NetJoinFlagsTests
         }
     }
 
-    /// <summary>A host of MP_DAInn with <paramref name="character"/> joined; answers the host's character for her.</summary>
+    /// <summary>A host of MP_DAInn with <paramref name="character"/> joined; returns the host's character for her.</summary>
     static WorldThing Joined(GameFiles files, NetCharacter character)
     {
         var inn = ChronicleSet.Load(files)["MP_DAInn"]!;

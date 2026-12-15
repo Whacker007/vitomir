@@ -6,7 +6,7 @@ using Vitomir.Engine.Diagnostics;
 namespace Vitomir.Engine.World;
 
 /// <summary>
-/// **How the game camera looks, beyond the base game's own limits** (ours; presentation only, so neither a Fix nor
+/// How the game camera looks, beyond the base game's own limits (Vitomir's own; presentation only, so neither a Fix nor
 /// anything that makes a game modded).
 ///
 /// <list type="bullet">
@@ -17,7 +17,7 @@ namespace Vitomir.Engine.World;
 /// <item><b>Smoothing on steps</b> (<see cref="Steps"/>, on by default): a walker on the base game's stairs rises a
 /// whole riser in the one tick it crosses the riser's line, and the camera, which looks at the walker's head, jumps
 /// with it. With smoothing on, the camera's own point of interest takes the step out and pays it back over the ground
-/// covered and a short while (<see cref="Levels.Cells.CellStepEase.Next"/>'s rule); the walker is drawn and stands
+/// covered and a short while (<see cref="StepEase.Next"/>'s rule); the walker is drawn and stands
 /// exactly where the base game puts it.</item>
 /// <item><b>How far out it zooms</b> (<see cref="Out"/>): the base game's zoom only brings the camera in (a scale of 0.1 to 1
 /// on its distance, 1 the furthest). Vitomir lets the scale go out to <see cref="Out"/> times the base game's distance, by
@@ -142,7 +142,7 @@ public static class CameraChoices
     /// unless the developer's <see cref="XRayFlag"/> (<paramref name="xray"/>) asks for the x-ray or their
     /// <see cref="PlainFlag"/> (<paramref name="plain"/>) for none; a settings file's old
     /// <c>seethrough</c> key is complained about and passed over.
-    /// **Only the program calls this.** A word that does not read is complained about and passed over.
+    /// <b>Only the program calls this.</b> A word that does not read is complained about and passed over.
     /// </summary>
     public static void Configure(string? upFlag, string? stepsFlag, Action<string>? complain = null, string? settingsPath = null,
                                  string? outFlag = null, bool xray = false, bool plain = false)
@@ -224,7 +224,7 @@ public static class CameraChoices
     }
 }
 
-/// <summary>How what stands between the camera and whom it frames is seen through (ours, <see cref="CameraChoices.SeeThrough"/>).</summary>
+/// <summary>How what stands between the camera and whom it frames is seen through (Vitomir's own, <see cref="CameraChoices.SeeThrough"/>).</summary>
 public enum SeeThroughMode
 {
     /// <summary>The base game's: the camera pulls in in front of a wall, and nothing is faded.</summary>

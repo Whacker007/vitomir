@@ -314,7 +314,7 @@ public class ShopTests
     }
 
     /// <summary>
-    /// **A right click on a shelf row buys it at once, and the list stays where it was** (ours,
+    /// A right click on a shelf row buys it at once, and the list stays where it was (Vitomir's own,
     /// always on): a grind at Othelios' showed it: 1.1's rebuild after a purchase puts the list back at the
     /// top. The purse, the stock and the pack as a purchase asks.
     /// </summary>
@@ -352,7 +352,7 @@ public class ShopTests
         Assert.Equal(BuySellPane.ValueTooDear, pane.ValueColour);
     }
 
-    /// <summary>A right click on the player's own item sells it at once, by the shop's rules (ours).</summary>
+    /// <summary>A right click on the player's own item sells it at once, by the shop's rules (Vitomir's own).</summary>
     [Fact]
     public void A_right_click_on_an_item_sells_it_at_once_by_the_shops_rules()
     {

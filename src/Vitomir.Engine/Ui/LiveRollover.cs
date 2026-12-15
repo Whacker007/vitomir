@@ -7,7 +7,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Ui;
 
 /// <summary>
-/// **When the rollover boxes are written** — 1.1's rule, and the Fix <c>liverollover</c> that
+/// When the rollover boxes are written — 1.1's rule, and the Fix <c>liverollover</c> that
 /// keeps them current instead.
 ///
 /// 1.1 writes a rollover only when the hover changes. Each frame the interface's hover picks what is
@@ -21,12 +21,12 @@ namespace Vitomir.Engine.Ui;
 /// 1.1 does the same: it updates only when the pointer moves
 /// off and back over, which is a rendering bug.
 ///
-/// With <see cref="Fixes.LiveRollover"/> on, every rollover is rebuilt **every frame** while the
+/// With <see cref="Fixes.LiveRollover"/> on, every rollover is rebuilt <b>every frame</b> while the
 /// pointer rests — cheap, a few strings — so each shows what is true now: the party portraits, the
 /// item icons in the pack and the vault, the discipline pane's rows and the quick slots, the raise
 /// buttons' prices, the shop's shelf, and the world hover (a character's name tinted by its health,
-/// an item's name). **A candidate to become permanent** (a Fix for now, flagged
-/// as a candidate to be always on). Ours.
+/// an item's name). <b>A candidate to become permanent</b> (a Fix for now, flagged
+/// as a candidate to be always on). Vitomir's own.
 /// </summary>
 public static class LiveRollover
 {
@@ -47,11 +47,11 @@ public static class LiveRollover
 }
 
 /// <summary>
-/// **The world hover's boxes**, written as the hover writes them: when the thing under the pointer
+/// The world hover's boxes, written as the hover writes them: when the thing under the pointer
 /// changes, and again when that thing is hurt — which this sees as
-/// a fall in its health, ours — or an item under it is identified. A
+/// a fall in its health, Vitomir's own — or an item under it is identified. A
 /// character's name is tinted by its health, so in 1.1 a hovered character that heals keeps the
-/// colour it had when the pointer came onto it. With <c>liverollover</c> (<see cref="Fixes.LiveRollover"/>)
+/// color it had when the pointer came onto it. With <c>liverollover</c> (<see cref="Fixes.LiveRollover"/>)
 /// the lines are written every frame.
 /// </summary>
 public sealed class WorldHover

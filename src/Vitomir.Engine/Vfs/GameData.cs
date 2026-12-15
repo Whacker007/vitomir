@@ -8,9 +8,9 @@ using System.Text.Json.Serialization;
 namespace Vitomir.Engine.Vfs;
 
 /// <summary>
-/// **Vitomir's own game folder** (ours). Vitomir ships as a folder,
+/// Vitomir's own game folder (Vitomir's own). Vitomir ships as a folder,
 /// <c>Vitomir\</c>, with the program in <c>bin\</c>; the player's game files go into <c>game\</c>
-/// beside it, **unpacked out of 1.1's archives and laid out by kind** — models, animations, textures,
+/// beside it, <b>unpacked out of 1.1's archives and laid out by kind</b> — models, animations, textures,
 /// sounds, levels (<see cref="Layout"/>) — the bytes unchanged. After that Vitomir never needs the 1.1
 /// install again, except to list and import 1.1's own saves, which it reads from the install the copy
 /// came from while that is still there. A manifest (<see cref="ManifestName"/>) names every file: the
@@ -64,13 +64,13 @@ public static class GameData
 
     public static string ManifestPath(string gameDir) => Path.Combine(gameDir, ManifestName);
 
-    /// <summary>Whether <paramref name="dir"/> is a finished game folder of Vitomir's own.</summary>
+    /// <summary>Returns whether <paramref name="dir"/> is a finished game folder of Vitomir's own.</summary>
     public static bool IsLayout(string dir) => File.Exists(ManifestPath(dir));
 
     // ---- the layout ----------------------------------------------------------------------------
 
     /// <summary>
-    /// **Where each of 1.1's folders goes**, by the path 1.1 knows a file by (the archives' own paths,
+    /// Where each of 1.1's folders goes, by the path 1.1 knows a file by (the archives' own paths,
     /// and the install's loose folders): the longest match wins, and what matches nothing keeps its
     /// path under <c>other\</c> — so a mod's new folder is kept too. Below the folder named here, a
     /// file keeps 1.1's own sub-folders and name. The map is the one place that knows both sets of
@@ -102,7 +102,7 @@ public static class GameData
         ("classes.zip", "scripts/classes.zip"),
     ];
 
-    /// <summary>Where the file 1.1 knows as <paramref name="oneOne"/> lives in Vitomir's layout.</summary>
+    /// <summary>Returns where the file 1.1 knows as <paramref name="oneOne"/> lives in Vitomir's layout.</summary>
     public static string Place(string oneOne)
     {
         oneOne = oneOne.Replace('\\', '/').TrimStart('/');
@@ -137,7 +137,7 @@ public static class GameData
     static readonly string[] LeftOutNames =
         ["EULA.txt", "goglog.ini", "dxcfg.ini", "webcache.zip", "texture.dat", "kver.pub"];
 
-    /// <summary>Whether a file of the install, by its path relative to the install, stays out.</summary>
+    /// <summary>Returns whether a file of the install, by its path relative to the install, stays out.</summary>
     public static bool LeftOut(string relative)
     {
         relative = relative.Replace('\\', '/');
@@ -224,13 +224,13 @@ public static class GameData
     /// <summary>
     /// The 1.1 install a game folder stands for, where 1.1's own saves are: the folder itself when it
     /// is an install, the one the layout was made from when that is still there, or null. The base
-    /// game's data the platform's setup imported (`Vitomir.Platform.Setup.ImportedData`: the
+    /// game's data the platform's setup imported (the setup at the services door, `IGameSetup.OriginalOf`: the
     /// install's own shape, with a marker naming the install it came from) stands for that install
     /// while it is there, so the load screen still offers 1.1's own saves.
     /// </summary>
     public static string? OriginalInstall(string gameDir)
     {
-        if (!IsLayout(gameDir)) return Vitomir.Platform.Setup.ImportedData.SourceOf(gameDir) ?? gameDir;
+        if (!IsLayout(gameDir)) return PlatformDoor.Setup?.OriginalOf(gameDir) ?? gameDir;
         return ReadManifest(gameDir) is { Source.Length: > 0 } m && Directory.Exists(m.Source) ? m.Source : null;
     }
 
@@ -249,7 +249,7 @@ public static class GameData
     }
 
     /// <summary>
-    /// **Lays the install at <paramref name="source"/> out into <paramref name="gameDir"/>**, and checks
+    /// Lays the install at <paramref name="source"/> out into <paramref name="gameDir"/>, and checks
     /// every file byte for byte against the install before the manifest is written. The install is
     /// only read. Every archive the install mounts (<see cref="GameFiles.MountOrder"/>) is unpacked, and
     /// every loose file of the install copied; where both have a path, the loose file wins and the first
@@ -257,7 +257,7 @@ public static class GameData
     /// (`GameFiles`). Each file goes to a <c>.partial</c> beside its place and is moved in once whole,
     /// with its write time, so a run that stops half way leaves no half file under a real name, and a
     /// run again writes only what is not there at the same size and time. A file the folder has that
-    /// the install does not is **set aside** beside it (<c>set-aside\&lt;when&gt;\</c>), never deleted.
+    /// the install does not is <b>set aside</b> beside it (<c>set-aside\&lt;when&gt;\</c>), never deleted.
     /// The manifest goes last; a folder without one is one that did not finish.
     /// </summary>
     public static Report Make(string source, string gameDir, Action<string>? say = null, CancellationToken cancel = default)
@@ -425,7 +425,7 @@ public static class GameData
     // ---- checking it ------------------------------------------------------------------------------
 
     /// <summary>
-    /// Whether the game folder at <paramref name="gameDir"/> is as its manifest says: every file there
+    /// Returns whether the game folder at <paramref name="gameDir"/> is as its manifest says: every file there
     /// at its size — and, with <paramref name="hashes"/>, its SHA-256. Files the manifest does not name
     /// are counted, not held against it. Null when there is no manifest.
     /// </summary>

@@ -73,7 +73,7 @@ public sealed class FreeCamera
 
     /// <summary>
     /// A fixed chase viewpoint, for tests that need to look at a character from behind and click
-    /// through the picture. **Not the game's camera**: that is <see cref="WorldCamera"/>, from the
+    /// through the picture. <b>Not the game's camera</b>: that is <see cref="WorldCamera"/>, from the
     /// game's own numbers (−30°, 128 up, 300..512 back), and play is drawn
     /// from it. These were the harness's stand-in at first.
     /// </summary>
@@ -88,7 +88,7 @@ public sealed class FreeCamera
 
     public Matrix4x4 Projection(float aspect, float far) => Matrix4x4.CreatePerspectiveFieldOfView(VerticalFov, aspect, Near, far);
 
-    /// <summary>The view with the eye at the origin: for things drawn centred on the camera, like the sky.</summary>
+    /// <summary>The view with the eye at the origin: for things drawn centered on the camera, like the sky.</summary>
     public Matrix4x4 RotationView => Matrix4x4.CreateLookAt(Vector3.Zero, Forward, Up);
 
     public Matrix4x4 ViewProjection(float aspect) => View * Projection(aspect);

@@ -6,7 +6,7 @@ using Vitomir.Engine.Vfs;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// The interface's sheet on the picture (ours, `UiLayout`): 1.1's stretch, the fitted sheet and the 16:9
+/// The interface's sheet on the picture (Vitomir's own, `UiLayout`): 1.1's stretch, the fitted sheet and the 16:9
 /// stretch (the default; in 16:9's proportions on every picture), the pointer's way back, and finer
 /// art beside the original. None of these puts a layout or a seat in force — both are statics every pane reads, and
 /// other tests run beside these — so each names the layout it is about, and the seat where a sheet is shorter than
@@ -175,7 +175,7 @@ public class UiLayoutTests
     {
         Assert.False(UiLayout.Below16By9(w, h));
         IsTheStretchExactly(w, h, UiLayoutMode.Wide);
-        // And what an earlier build drew there, to the float: a tape of the earlier builds' and one of ours agree on a 16:9 picture.
+        // And what an earlier build drew there, to the float: a tape of the earlier builds' and one of Vitomir's agree on a 16:9 picture.
         Assert.Equal(UiLayout.On(w, h, UiLayoutMode.WideOneOneBelow16By9), UiLayout.On(w, h, UiLayoutMode.Wide));
     }
 
@@ -210,7 +210,7 @@ public class UiLayoutTests
         // In play the sheet stands on the picture's bottom edge, all the room above it.
         Assert.Equal(h - tall, bottom.Y, 3);
         Assert.Equal(h, bottom.Bottom, 3);
-        // Where the sheet is the whole screen it is centred: as much above as below.
+        // Where the sheet is the whole screen it is centered: as much above as below.
         Assert.Equal((h - tall) / 2f, centre.Y, 3);
         Assert.Equal(h - centre.Bottom, centre.Y, 3);
         // It reaches both sides, so the bar's rows are the bar's (no world beside it), and it is not 1.1's stretch.
@@ -268,7 +268,7 @@ public class UiLayoutTests
             // Above the sheet the pointer is off it (480 and up): in play no pane answers there and the world does.
             Assert.True(StatusBar.FromWindow(w / 2, top - 1, w, h, wide, seat).Y >= UiAssets.Height);
             Assert.True(StatusBar.FromWindow(w / 2, 0, w, h, wide, seat).Y >= UiAssets.Height);
-            // Below a centred one it is off it too, the other way; one at the bottom ends with the picture.
+            // Below a centered one it is off it too, the other way; one at the bottom ends with the picture.
             if (seat == SheetSeat.Centre) Assert.True(StatusBar.FromWindow(w / 2, h - 1, w, h, wide, seat).Y < 0);
             else Assert.InRange(StatusBar.FromWindow(w / 2, h - 1, w, h, wide, seat).Y, 0, skipped);
             // Every sheet point to the picture and back is itself, and every pixel's unit holds the pixel.
@@ -320,14 +320,14 @@ public class UiLayoutTests
     public void The_seat_places_the_sheet_only_where_it_is_shorter_than_the_picture()
     {
         // The 16:9 stretch narrower than 16:9, and nowhere else: there alone do the two seats give two maps, and there
-        // alone may what follows the seat (a centred sheet's black bands) draw anything.
+        // alone may what follows the seat (a centered sheet's black bands) draw anything.
         foreach (var (w, h) in new[] { (640, 480), (1024, 768), (1280, 1024), (1280, 800), (1680, 1050), (1920, 1080), (1366, 768), (2560, 1080), (7680, 1440), (640, 960) })
             foreach (var mode in Enum.GetValues<UiLayoutMode>())
             {
                 bool two = UiLayout.On(w, h, mode, SheetSeat.Bottom) != UiLayout.On(w, h, mode, SheetSeat.Centre);
                 Assert.Equal(two, UiLayout.Seated(w, h, mode));
                 Assert.Equal(mode is UiLayoutMode.Wide or UiLayoutMode.WidePanesOnSheet && UiLayout.Below16By9(w, h), two);
-                // The panes above the bar: centred in the rows above it where the sheet is shorter,
+                // The panes above the bar: centered in the rows above it where the sheet is shorter,
                 // whichever seat the sheet has; as recorded, on the sheet where it sits; the sheet's own map
                 // wherever the seats are one.
                 foreach (var seat in new[] { SheetSeat.Bottom, SheetSeat.Centre })
@@ -354,7 +354,7 @@ public class UiLayoutTests
             Assert.Equal(top, barTop - bottom, 3);
             Assert.Equal((h - UiAssets.Height * bar.ScaleY) / 2f, top, 3);
             Assert.Equal((bar.ScaleX, bar.ScaleY, bar.X), (panes.ScaleX, panes.ScaleY, panes.X));
-            // The advancement screen's bar is 160 units tall: the same 352 units centred in the rows above that.
+            // The advancement screen's bar is 160 units tall: the same 352 units centered in the rows above that.
             var advancing = UiLayout.Panes(w, h, UiLayoutMode.Wide, SheetSeat.Bottom, 160f);
             float advTop = UiLayout.ToPicture(0f, UiAssets.Height, advancing).Y, advBottom = UiLayout.ToPicture(0f, UiLayout.PaneBottom, advancing).Y;
             Assert.Equal(advTop, UiLayout.ToPicture(0f, 160f, bar).Y - advBottom, 3);
@@ -362,7 +362,7 @@ public class UiLayoutTests
             var unit = StatusBar.PaneFromWindow(w / 4, (int)advTop + 5, w, h, UiLayoutMode.Wide, SheetSeat.Bottom, 160f);
             Assert.InRange(unit.Y, UiAssets.Height - 1 - (int)(5f / bar.ScaleY) - 1, UiAssets.Height - 1);
         }
-        // Fitted on a picture taller than 4:3 the sheet has room above and below too, and it is centred whoever asks.
+        // Fitted on a picture taller than 4:3 the sheet has room above and below too, and it is centered whoever asks.
         Assert.Equal(new UiLayout.Map(1f, 1f, 0f, 240f), UiLayout.On(640, 960, UiLayoutMode.Fit, SheetSeat.Bottom));
         Assert.False(UiLayout.Seated(640, 960, UiLayoutMode.Fit));
     }
@@ -393,8 +393,8 @@ public class UiLayoutTests
     [Fact]
     public void A_recording_says_which_wide_it_was_made_in_and_the_old_word_is_read_as_it_was_meant()
     {
-        // Ours: `layout=wide sheet=16x9`. A build before it passes over the second word and reads its own wide.
-        // And `panes=centred`: the panes above the bar centred in the rows above it; an earlier build passes over that one.
+        // Vitomir's own: `layout=wide sheet=16x9`. A build before it passes over the second word and reads its own wide.
+        // And `panes=centred`: the panes above the bar centered in the rows above it; an earlier build passes over that one.
         Assert.Equal(["layout=wide", "sheet=16x9", "panes=centred"], UiLayout.TapeFields(UiLayoutMode.Wide));
         Assert.Equal(["layout=fit"], UiLayout.TapeFields(UiLayoutMode.Fit));
         Assert.Equal(["layout=stretch"], UiLayout.TapeFields(UiLayoutMode.Stretch));
@@ -532,7 +532,7 @@ public class UiLayoutTests
         finally { Directory.Delete(dir, true); }
     }
 
-    /// <summary>An uncompressed 32-bit picture of one colour, as 1.1's own interface art is stored.</summary>
+    /// <summary>An uncompressed 32-bit picture of one color, as 1.1's own interface art is stored.</summary>
     static byte[] Tga(int width, int height, byte shade)
     {
         var data = new byte[18 + width * height * 4];

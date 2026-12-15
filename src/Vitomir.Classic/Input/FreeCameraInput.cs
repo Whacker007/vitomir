@@ -9,7 +9,7 @@ using Vitomir.Engine.World;
 namespace Vitomir;
 
 /// <summary>
-/// The free camera's keys as the host reads them (ours: the engine half is <see cref="FreeCameraKeys"/>).
+/// The free camera's keys as the host reads them (Vitomir's own: the engine half is <see cref="FreeCameraKeys"/>).
 /// <see cref="Up"/> says whether the free camera is up this frame, which is what makes its keys live —
 /// <see cref="KeyInput"/> gives a chord one of them has to it alone while it is (1.1's camera mode 3 reads
 /// nothing else, camera mode 3), and nothing at all while it is not.
@@ -20,7 +20,7 @@ static class FreeCameraInput
     public static bool Up { get; private set; }
 
     /// <summary>
-    /// Whether the drag look is held this frame (ours: <c>[qol] driving</c>, the free camera up and
+    /// Whether the drag look is held this frame (Vitomir's own: <c>[qol] driving</c>, the free camera up and
     /// reading keys) — the host pins the pointer for it as it does for the swivel — and whether that
     /// changed this frame.
     /// </summary>
@@ -47,7 +47,7 @@ static class FreeCameraInput
         (KeyCommand.FlyLookDown, FreeKeys.LookDown), (KeyCommand.FlyLookUp, FreeKeys.LookUp),
         (KeyCommand.FlyRollLeft, FreeKeys.RollLeft), (KeyCommand.FlyRollRight, FreeKeys.RollRight),
         (KeyCommand.FlyLevel, FreeKeys.Level),
-        // Ours, read by the driving's handling alone.
+        // Vitomir's own, read by the driving's handling alone.
         (KeyCommand.FlyLevelView, FreeKeys.LevelView), (KeyCommand.FlyDrag, FreeKeys.Drag),
         // 1.1's Shift; Vitomir's fast is the driving's run, as the driving camera's.
         (KeyCommand.Run, FreeKeys.Fast),
@@ -61,7 +61,7 @@ static class FreeCameraInput
     /// <paramref name="open"/>: whether Ctrl+P's way in is open — <c>[qol] freecamera</c> or <c>--devmode</c>, not on a
     /// player's machine, on a host only in a moderated game (<see cref="FreeCameraGate"/>).
     /// <paramref name="mouse"/>: the mouse's movement this frame, which the drag look turns by.
-    /// Answers whether the camera went into or out of the free camera.
+    /// Returns whether the camera went into or out of the free camera.
     /// </summary>
     public static bool Frame(FreeCamera view, WorldCamera camera, bool up, bool reading, float seconds, bool driving,
                              WorldThing? steered, bool open, Vector2 mouse = default)
@@ -108,7 +108,7 @@ static class FreeCameraInput
     }
 
     /// <summary>
-    /// The window gained or lost the focus (ours; <c>KeyInput.LetGo</c>): the camera's held keys come
+    /// The window gained or lost the focus (Vitomir's own; <c>KeyInput.LetGo</c>): the camera's held keys come
     /// to rest, as if every key had been let go — and a Ctrl+P held across it is not a press when the window
     /// comes back. The drag look ends on the next frame, when its button reads up and <see cref="DragChanged"/>
     /// tells the host to let the pointer go.

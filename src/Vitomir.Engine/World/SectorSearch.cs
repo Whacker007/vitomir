@@ -14,7 +14,7 @@
 // above it is **4 units over the floor** (sectors 43 and 44 up to z = −248, the floor at −252, sectors
 // 169 and 172 above). 1.1's own save says where it put the party (`SaveGames\SP4`, the record's
 // sector, as an index into the world's sector array): Christof in 43 and Wilhem in 44, the
-// sectors of their feet. Vitomir's walker had put them in the sector of a point 16 units up (ours),
+// sectors of their feet. Vitomir's walker had put them in the sector of a point 16 units up (Vitomir's own),
 // 169 and 172 — and 172 is a sector with no surfaces and no lights, so Wilhem was drawn black where
 // 1.1 lights him from the corridor's torches (as screenshots show).
 using System.Numerics;
@@ -23,16 +23,16 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.World;
 
 /// <summary>
-/// **The sector search**: the sector a point is in given the one it was in, exactly: the
-/// given sector when the point is inside every one of its boundary planes; otherwise the **first
-/// sector in the level's order** that holds it; and, when none does, the given sector again — it
+/// The sector search: the sector a point is in given the one it was in, exactly: the
+/// given sector when the point is inside every one of its boundary planes; otherwise the <b>first
+/// sector in the level's order</b> that holds it; and, when none does, the given sector again — it
 /// never answers "nowhere". The inside test is the engine's own, strict and without slack: a point is out
 /// of a sector as soon as it is behind one of its planes by any amount (<c>n·p − d &lt; 0</c>), and
 /// on a plane is in. A sector with no boundary planes holds every point.
 /// </summary>
 /// <remarks>
 /// <see cref="Collision.SectorAt"/> asks the same question the way Vitomir's collision wants it —
-/// a quarter-unit of slack, the hint's neighbours before the rest, and −1 for nowhere (ours). The
+/// a quarter-unit of slack, the hint's neighbors before the rest, and −1 for nowhere (Vitomir's own). The
 /// thing's own sector, which decides its lights, is this one.
 /// </remarks>
 public static class SectorSearch

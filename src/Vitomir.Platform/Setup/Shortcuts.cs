@@ -14,16 +14,16 @@ public enum ShortcutPlace { Desktop, StartMenu }
 public sealed record ShortcutLink(string Target, string WorkingFolder, string IconPath);
 
 /// <summary>
-/// **The shortcuts' hand on the machine**: the two folders and the <c>.lnk</c> files in them. Windows' is
-/// <see cref="WindowsShortcutWriter"/> (the shell's own <c>IShellLinkW</c>, through COM); a test gives its own.
+/// How the shortcuts reach the machine: the two folders and the <c>.lnk</c> files in them. Windows' is <see cref="WindowsShortcutWriter"/>
+/// (the shell's own <c>IShellLinkW</c>, through COM); a test supplies its own.
 /// </summary>
 public interface IShortcutWriter
 {
-    /// <summary>The folder a place's shortcut goes in, or null when the machine has none.</summary>
+    /// <summary>Returns the folder a place's shortcut goes in, or null when the machine has none.</summary>
     string? Folder(ShortcutPlace place);
-    /// <summary>The shortcut at <paramref name="path"/>, or null when there is none (or it does not read as one).</summary>
+    /// <summary>Reads the shortcut at <paramref name="path"/>, or returns null when there is none (or it can't be read as one).</summary>
     ShortcutLink? Read(string path);
-    /// <summary>Makes (or makes again) the shortcut at <paramref name="path"/>.</summary>
+    /// <summary>Creates (or recreates) the shortcut at <paramref name="path"/>.</summary>
     void Write(string path, ShortcutLink link);
     /// <summary>Removes the file at <paramref name="path"/>.</summary>
     void Delete(string path);
@@ -36,11 +36,11 @@ public enum ShortcutState
     Off,
     /// <summary>Vitomir's, opening this Vitomir folder's launcher.</summary>
     On,
-    /// <summary>Vitomir's, but opening a launcher in another folder (the Vitomir folder was moved): Update re-targets it.</summary>
+    /// <summary>Vitomir's, but opening a launcher in another folder (the Vitomir folder was moved): Update points it at this one.</summary>
     Moved,
-    /// <summary>A <c>Vitomir.lnk</c> that does not open a Vitomir launcher: not Vitomir's, never touched.</summary>
+    /// <summary>A <c>Vitomir.lnk</c> that doesn't open a Vitomir launcher: not Vitomir's, so never touched.</summary>
     NotOurs,
-    /// <summary>The machine has no such folder (or no shortcuts: not Windows).</summary>
+    /// <summary>The machine has no such folder (or no shortcuts, when it isn't Windows).</summary>
     NoFolder,
 }
 
@@ -48,32 +48,32 @@ public enum ShortcutState
 public sealed record ShortcutStatus(ShortcutPlace Place, ShortcutState State, string? Path, string? PointsAt);
 
 /// <summary>
-/// **The Desktop and Start menu shortcuts** (the launcher's Setup page and <c>--setup shortcut</c>; offered, never imposed: nothing
-/// is made until the player asks, and only the user's own folders are written, so no administrator is needed). A shortcut is
-/// <c>Vitomir.lnk</c> (shown as "Vitomir"), opening <c>vitomir-launcher.exe</c> at the top of the Vitomir folder, in that folder,
-/// with the launcher's own icon. Off removes only a shortcut Vitomir made: one that opens a <c>vitomir-launcher.exe</c>.
+/// The Desktop Shortcut and Start Menu Shortcut (on the launcher's Setup page and through <c>--setup shortcut</c>). They are offered, never
+/// imposed: nothing is created until the player asks, and only the user's own folders are written, so no administrator is needed. A
+/// shortcut is <c>Vitomir.lnk</c> (shown as "Vitomir"), opening <c>vitomir-launcher.exe</c> at the top of the Vitomir folder, in that
+/// folder, with the launcher's own icon. Turning one off removes only a shortcut Vitomir made: one that opens a <c>vitomir-launcher.exe</c>.
 /// </summary>
 public sealed class Shortcuts(IShortcutWriter writer, string vitomirFolder)
 {
-    /// <summary>The shortcut's file name: the name the desktop and the Start menu show is "Vitomir".</summary>
+    /// <summary>The shortcut's file name; the desktop and the Start menu show the name "Vitomir".</summary>
     public const string FileName = "Vitomir.lnk";
 
     /// <summary>The program a shortcut opens.</summary>
     public const string LauncherName = "vitomir-launcher.exe";
 
-    /// <summary>This machine's writer: Windows', else null (there are no shortcuts to make).</summary>
+    /// <summary>Returns this machine's writer: Windows', or else null (there are no shortcuts to make).</summary>
     public static IShortcutWriter? ThisMachine() => OperatingSystem.IsWindows() ? new WindowsShortcutWriter() : null;
 
     /// <summary>The launcher a shortcut of this Vitomir folder opens.</summary>
     public string Launcher => System.IO.Path.Combine(vitomirFolder, LauncherName);
 
-    /// <summary>The place's word for the command line and the log: desktop or startmenu.</summary>
+    /// <summary>Returns the place's word for the command line and the log: desktop or startmenu.</summary>
     public static string Word(ShortcutPlace place) => place == ShortcutPlace.Desktop ? "desktop" : "startmenu";
 
-    /// <summary>The place's name for a person: the desktop, the Start menu.</summary>
+    /// <summary>Returns the place's name for a person: the desktop, the Start menu.</summary>
     public static string Name(ShortcutPlace place) => place == ShortcutPlace.Desktop ? "the desktop" : "the Start menu";
 
-    /// <summary>A place from its word (desktop, startmenu, start-menu, start), or null.</summary>
+    /// <summary>Parses a place from its word (desktop, startmenu, start-menu, start), or returns null.</summary>
     public static ShortcutPlace? Parse(string word) => word.ToLowerInvariant() switch
     {
         "desktop" => ShortcutPlace.Desktop,
@@ -81,7 +81,7 @@ public sealed class Shortcuts(IShortcutWriter writer, string vitomirFolder)
         _ => null,
     };
 
-    /// <summary>The place's shortcut as it is on disk now.</summary>
+    /// <summary>Returns the place's shortcut as it is on disk now.</summary>
     public ShortcutStatus Status(ShortcutPlace place)
     {
         string? folder;
@@ -98,9 +98,9 @@ public sealed class Shortcuts(IShortcutWriter writer, string vitomirFolder)
     }
 
     /// <summary>
-    /// **The switch turned**: on makes the shortcut (and re-targets one of Vitomir's that opens another folder); off removes it when
-    /// it is Vitomir's. A shortcut named Vitomir that is not Vitomir's is left as it is, either way. Answers the state found after,
-    /// and a line saying what was done.
+    /// Turns the switch: on creates the shortcut (and points one of Vitomir's that opens another folder at this one); off removes it when it
+    /// is Vitomir's. A shortcut named Vitomir that isn't Vitomir's is left as it is, either way. Returns the state found afterwards, and a
+    /// line saying what was done.
     /// </summary>
     public (ShortcutStatus Status, string Line) Set(ShortcutPlace place, bool on)
     {
@@ -125,7 +125,7 @@ public sealed class Shortcuts(IShortcutWriter writer, string vitomirFolder)
         }
     }
 
-    /// <summary>**Update**: a shortcut of Vitomir's that opens another folder pointed at this one.</summary>
+    /// <summary>Update: points a shortcut of Vitomir's that opens another folder at this one.</summary>
     public (ShortcutStatus Status, string Line) Update(ShortcutPlace place)
     {
         var now = Status(place);
@@ -142,7 +142,7 @@ public sealed class Shortcuts(IShortcutWriter writer, string vitomirFolder)
                                                         : $"A Vitomir shortcut was made on {where}.");
     }
 
-    /// <summary>A line for the Setup page's row (empty when nothing needs saying).</summary>
+    /// <summary>Returns a line for the Setup page's row (empty when there is nothing to say).</summary>
     public static string Note(ShortcutStatus s) => s.State switch
     {
         ShortcutState.Moved => $"It opens Vitomir where it was before: {s.PointsAt}.",
@@ -151,7 +151,7 @@ public sealed class Shortcuts(IShortcutWriter writer, string vitomirFolder)
         _ => "",
     };
 
-    /// <summary>Vitomir made it: it opens a Vitomir launcher (here or wherever the Vitomir folder was).</summary>
+    /// <summary>Returns whether Vitomir made it: it opens a Vitomir launcher (here, or wherever the Vitomir folder was).</summary>
     static bool Ours(ShortcutLink link) =>
         System.IO.Path.GetFileName(link.Target.Trim().Trim('"')).Equals(LauncherName, StringComparison.OrdinalIgnoreCase);
 
@@ -165,9 +165,9 @@ public sealed class Shortcuts(IShortcutWriter writer, string vitomirFolder)
 }
 
 /// <summary>
-/// **Windows' shortcuts**: the folders are the user's known folders — the Desktop (wherever it is redirected, OneDrive's included)
-/// and Programs (the Start menu's Programs folder) — and a <c>.lnk</c> is read and written by the shell's
-/// own ShellLink object (<c>IShellLinkW</c> and <c>IPersistFile</c>, through COM), as Explorer makes one: no script.
+/// Windows' shortcuts: the folders are the user's known folders, the Desktop (wherever it is redirected, OneDrive's included) and Programs
+/// (the Start menu's Programs folder), and a <c>.lnk</c> is read and written by the shell's own ShellLink object (<c>IShellLinkW</c> and
+/// <c>IPersistFile</c>, through COM), as Explorer makes one, with no script.
 /// </summary>
 [SupportedOSPlatform("windows")]
 public sealed class WindowsShortcutWriter : IShortcutWriter

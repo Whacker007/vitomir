@@ -1,9 +1,9 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Full screen (1.1 starts full screen unless `-window`; the rest is ours — `Platform.Windowing.FullScreen`
+// Full screen (1.1 starts full screen unless `-window`; the rest is Vitomir's own — `Platform.Windowing.FullScreen`
 // has the rules). This file is the part that asks SDL: the display's modes, the change of mode, the way
 // back to the window, and Alt+Enter. Every SDL call here fails soft: a false answer is said on the console
-// and the window is kept as it was (the cloud's offscreen driver offers no modes at all).
+// and the window is kept as it was (SDL's offscreen driver offers no modes at all).
 using SDL;
 using Vitomir.Platform.Windowing;
 using static SDL.SDL3;
@@ -46,7 +46,7 @@ static unsafe class FullScreenHost
         wanted = start.Mode ?? (start.Full ? null : kept.Mode);
         lastExclusive = kept.Mode;
         worldSize = FullScreen.ReadWorldSize(ini);
-        // Ours: `[window] borderless = WxH` and `--borderless`, over all of that when they apply (Borderless.Start).
+        // Vitomir's own: `[window] borderless = WxH` and `--borderless`, over all of that when they apply (Borderless.Start).
         return BorderlessHost.Plan(start, ini, borderless, sizeGiven, windowFlag, fullscreenFlag);
     }
 
@@ -102,7 +102,7 @@ static unsafe class FullScreenHost
     static string Density(float d) => d is 0f or 1f ? "" : $", {d:0.##} pixels a point";
 
     /// <summary>
-    /// Alt+Enter (the <c>fullscreen</c> command, ours): full screen at the mode wanted, or back to the
+    /// Alt+Enter (the <c>fullscreen</c> command, Vitomir's own): full screen at the mode wanted, or back to the
     /// window the run had before it — its place and size, its title bar or none, and maximised if it was
     /// (<see cref="WindowPlaceHost.BackToPlace"/>), the window noted just before full screen is entered.
     /// The new state is written at once. Nothing happens in a replay but the line on the console.
@@ -234,7 +234,7 @@ static unsafe class FullScreenHost
         && Desktop() is { } desk ? FullScreen.WorldSizeOn(desk, worldSize) : null;
 
     /// <summary>
-    /// The size the world is drawn at this frame when it is not the picture's own (ours):
+    /// The size the world is drawn at this frame when it is not the picture's own (Vitomir's own):
     /// in borderless full screen with a size picked that is smaller than the picture
     /// (<see cref="Picture.WorldSizeIn"/>); null otherwise. The picture and the world's size are said in
     /// the log when either changes.
@@ -258,7 +258,7 @@ static unsafe class FullScreenHost
         return now is { Item3: { } w } ? (w.Width, w.Height) : null;
     }
 
-    /// <summary>Which of <see cref="FullScreen.WindowModes"/> the window is in now.</summary>
+    /// <summary>Returns which of <see cref="FullScreen.WindowModes"/> the window is in now.</summary>
     public static int WindowMode() =>
         window == null ? FullScreen.ModeWindow
         : FullScreen.WindowModeOf(IsFull, SDL_GetWindowFullscreenMode(window) != null,
@@ -285,7 +285,7 @@ static unsafe class FullScreenHost
         IsFull && WindowPlaceHost.Normal is { } kept ? new ScreenMode(kept.Width, kept.Height) : Size();
 
     /// <summary>
-    /// The usable part of the window's display **as the desktop** (<see cref="DesktopRoom.UsableOnDesktop"/>):
+    /// The usable part of the window's display <b>as the desktop</b> (<see cref="DesktopRoom.UsableOnDesktop"/>):
     /// SDL's bounds and usable bounds are the current video mode's, which in full screen at a mode of its
     /// own is not the desktop a window will find itself on. Null when SDL will not give the bounds.
     /// </summary>
@@ -333,7 +333,7 @@ static unsafe class FullScreenHost
     }
 
     /// <summary>
-    /// The video modes a window-mode row offers (ours): a window's sizes that fit the display
+    /// The video modes a window-mode row offers (Vitomir's own): a window's sizes that fit the display
     /// (<see cref="FullScreen.SizesThatFit"/> — less the task bar and the frame with a title bar, the
     /// whole desktop without); for borderless full screen the same sizes up to the desktop's own, each
     /// the picture's shape and the world's size; the display's own modes for full screen.
@@ -376,12 +376,12 @@ static unsafe class FullScreenHost
     }
 
     /// <summary>
-    /// The Display screen's OK (ours): the window made the row's kind at the mode picked.
+    /// The Display screen's OK (Vitomir's own): the window made the row's kind at the mode picked.
     /// A window gets or loses its title bar and takes the size — one without a title bar put in the
     /// middle of its display; borderless full screen is the desktop's size, the picture the shape of
     /// the size picked and the world drawn at that size (<see cref="Picked"/>,
     /// <see cref="WorldSize"/>, <c>PictureHost</c>); full screen takes the mode (the closest the display has). Between the two kinds of full screen the window never
-    /// leaves full screen. Everything is written at once and said in the log. False when nothing
+    /// leaves full screen. Everything is written at once and logged. False when nothing
     /// changed: refused, or a replay. The window it makes is noted as the run's window (it was not, and
     /// Alt+Enter brought back the one before); a row and size that are the window the run had before full screen
     /// go back to its place (<see cref="WindowPlaceHost.IsNoted"/>), as Alt+Enter does, rather than to the middle.

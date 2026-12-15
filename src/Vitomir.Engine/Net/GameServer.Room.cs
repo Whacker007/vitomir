@@ -1,10 +1,12 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The host's half of the game's room (ours, protocol 23): each player's character chosen or changed there and checked in
+// The host's half of the game's room (Vitomir's own, protocol 23): each player's character chosen or changed there and checked in
 // 1.1's words, the host's settings changed there and sent to everybody, whether each player's install has the chronicle,
 // and whether every player is ready for the host's Start. 1.1 takes the character with the join itself and checks its name
 // and template there; its lobby has no way to change the game's settings once it is made. The player's half is
 // GameClient.Room.cs.
+using Vitomir.Platform.Net;
+
 namespace Vitomir.Engine.Net;
 
 public sealed partial class NetPlayer
@@ -39,12 +41,12 @@ public sealed partial class GameServer
     }
 
     /// <summary>
-    /// **A player's character, chosen in the room** (or changed there, before the player is let in): its name must be
+    /// A player's character, chosen in the room (or changed there, before the player is let in): its name must be
     /// a name (`UI_MPPC_NONAME`), no other player's (`UI_NET_JOINDUPLICATE`, compared as 1.1's join compares, case and all —
     /// the host's own box saying "&lt;name&gt; rejected - duplicate name", `UI_NET_DUPLICATENAME`), and once the host's place is
     /// up its template one the place has (`UI_NET_BADTEMPLATE`) — 1.1's own checks of its join, made here. Accepted, the player is
     /// told (<see cref="Msg.Chose"/>, empty), everybody learns the slot's name (<see cref="Msg.Joined"/>) and the room hears
-    /// `UI_NET_HASJOINED` the first time, or that the player changed character (ours) after. Refused, the player is told
+    /// `UI_NET_HASJOINED` the first time, or that the player changed character (Vitomir's own) after. Refused, the player is told
     /// 1.1's reason and keeps what it had.
     /// </summary>
     void Choose(NetPlayer p, NetCharacter character)
@@ -61,7 +63,7 @@ public sealed partial class GameServer
     }
 
     /// <summary>
-    /// **The host's own character, chosen in its room** (the lobby's Player Setup): checked as a player's is
+    /// The host's own character, chosen in its room (the lobby's Player Setup): checked as a player's is
     /// (<see cref="Choose"/>), and 1.1's refusal's key answered, or null when it is taken.
     /// </summary>
     public string? ChooseHost(NetCharacter character)
@@ -97,7 +99,7 @@ public sealed partial class GameServer
         RoomChanged?.Invoke();
     }
 
-    /// <summary>A line of ours (no 1.1 key) to the whole room.</summary>
+    /// <summary>A line of Vitomir's (no 1.1 key) to the whole room.</summary>
     void Words(string words)
     {
         Posted?.Invoke(words, 0xffffffffu);
@@ -106,7 +108,7 @@ public sealed partial class GameServer
     }
 
     /// <summary>
-    /// **The host's settings changed in the room** (the lobby's Game Setup; ours — 1.1's game is made once and kept): the
+    /// The host's settings changed in the room (the lobby's Game Setup; Vitomir's own — 1.1's game is made once and kept): the
     /// chronicle, the name, the password, the options and the most players, before the game starts. The place the game is
     /// played in follows the chronicle (<see cref="GameSettings.For"/>). Everybody is sent the new settings
     /// (<see cref="Msg.Setup"/>), and a player whose machine says whether it has the chronicle is not ready until it says so again.
@@ -127,7 +129,7 @@ public sealed partial class GameServer
     }
 
     /// <summary>
-    /// **Whether the host's Start is lit** (ours: 1.1's is lit for the host whatever): every player has a character the host
+    /// Whether the host's Start is lit (Vitomir's own: 1.1's is lit for the host whatever): every player has a character the host
     /// accepted — the host's own too, when it plays — and every player's install has the chronicle.
     /// </summary>
     public bool ReadyToStart => Players.All(p => (p.Host && !HostPlays) || (p.HasCharacter && p.HasChronicle));

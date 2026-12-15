@@ -10,7 +10,7 @@ namespace Vitomir.Engine.Tests;
 
 /// <summary>
 /// A master's pets as a list: they take his new target — and drop it with
-/// him — unless afraid, dazed, mesmerised, frenzied or possessed (from <c>SetTarget</c>);
+/// him — unless afraid, dazed, mesmerized, frenzied or possessed (from <c>SetTarget</c>);
 /// they are all let go when the party leaves a place and when their master's
 /// body is taken away — a summoned one runs and fades, a beckoned one goes
 /// home. Earlier, a pet took its master's target only as it joined, stayed behind in pet mode through
@@ -43,7 +43,7 @@ public class PetListTests
     }
 
     /// <summary>
-    /// **The master's target is the pets' target**: Christof takes a Cappadocian and his
+    /// The master's target is the pets' target: Christof takes a Cappadocian and his
     /// elemental takes her too; he lets her go and so does it — <c>SetTarget(0)</c> is handed on
     /// like any other.
     /// </summary>
@@ -64,8 +64,8 @@ public class PetListTests
     }
 
     /// <summary>
-    /// **A pet in a mode of its own is passed over**: afraid, dazed,
-    /// mesmerised, frenzied, or possessed — each keeps what it had.
+    /// A pet in a mode of its own is passed over: afraid, dazed,
+    /// mesmerized, frenzied, or possessed — each keeps what it had.
     /// </summary>
     [Theory]
     [InlineData(AiMode.Afraid)]
@@ -88,7 +88,7 @@ public class PetListTests
     }
 
     /// <summary>
-    /// **The master's body taken away lets his pets go**. A summon's own
+    /// The master's body taken away lets his pets go. A summon's own
     /// effect dies with its creator (at the end of the kill), which lets a disciplined
     /// elemental go the moment its summoner dies; this is for the pet whose joining does not — one a
     /// script or an effect without that flag made. It stays hers while she lies dead, and when her
@@ -116,7 +116,7 @@ public class PetListTests
     }
 
     /// <summary>
-    /// **The party leaving a place lets every pet go**, through the campaign's
+    /// The party leaving a place lets every pet go, through the campaign's
     /// own journey: Christof's summoned elemental runs and fades in the place left behind, and a
     /// beckoned one — a pet without <c>THING_AF_SUMMONED</c> — loses the mark and goes back to its home
     /// mode. His list is empty.

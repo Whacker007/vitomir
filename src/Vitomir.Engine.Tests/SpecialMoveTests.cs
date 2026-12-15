@@ -10,7 +10,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The special-move throw**: a strike with a `THROW` attack against a character can become
+/// The special-move throw: a strike with a `THROW` attack against a character can become
 /// a grab on a roll of the weapon's chance — the two face each other, the
 /// victim is put the throw distance in front of the thrower and restrained, and both play their
 /// throw motions, busy for exactly their length; the victim's tick, the thrower's,
@@ -167,7 +167,7 @@ public class SpecialMoveTests
 
     /// <summary>
     /// A thrower killed in the throw drops its victim: the victim's thrown
-    /// motion is stopped, it is cancelled forced and `ef_restrain` comes off — back on its feet where
+    /// motion is stopped, it is canceled forced and `ef_restrain` comes off — back on its feet where
     /// it was put, at once.
     /// </summary>
     [Fact]

@@ -34,7 +34,7 @@ public sealed class Collision(NilLevel level)
     /// <summary>
     /// The heights above a walker's feet at which its body is tested. A wall runs the whole height
     /// of a room, so what matters is that something is tested between knee and shoulder; these are
-    /// ours, not the engine's.
+    /// Vitomir's own, not the engine's.
     /// </summary>
     public static readonly float[] Body = [16f, 48f, 80f];
 
@@ -71,7 +71,7 @@ public sealed class Collision(NilLevel level)
         return least;
     }
 
-    /// <summary>Whether a point is in a sector's volume (with <see cref="Slack"/>).</summary>
+    /// <summary>Returns whether a point is in a sector's volume (with <see cref="Slack"/>).</summary>
     public bool Contains(int sector, Vector3 p) => sector >= 0 && sector < Level.Sectors.Length && Inside(Level.Sectors[sector], p);
 
     static bool Inside(NilSector sector, Vector3 p)
@@ -82,7 +82,7 @@ public sealed class Collision(NilLevel level)
     }
 
     /// <summary>
-    /// Whether a point is inside something. A point in **no** sector is not called solid: sectors
+    /// Returns whether a point is inside something. A point in <b>no</b> sector is not called solid: sectors
     /// do not quite tile the world — 0.3% of points a body's height above a walkable floor fall
     /// outside every sector's planes, and most of those are in doorways, where the two sectors meet
     /// — and calling those solid walls people out of doorways. Staying inside the level is the walk
@@ -94,7 +94,7 @@ public sealed class Collision(NilLevel level)
         return sector >= 0 && Solid(Level.Sectors[sector], p);
     }
 
-    /// <summary>Whether one sector's tree calls a point solid.</summary>
+    /// <summary>Returns whether one sector's tree calls a point solid.</summary>
     public static bool Solid(NilSector sector, Vector3 p)
     {
         int count = sector.BspCount;
@@ -114,8 +114,8 @@ public sealed class Collision(NilLevel level)
     }
 
     /// <summary>
-    /// Whether a walker standing with its feet at <paramref name="feet"/> is clear of everything
-    /// solid. Its body is sampled at <see cref="Body"/> heights, at the centre and at eight points
+    /// Returns whether a walker standing with its feet at <paramref name="feet"/> is clear of everything
+    /// solid. Its body is sampled at <see cref="Body"/> heights, at the center and at eight points
     /// around it, which is a cheap stand-in for sweeping a real capsule through the trees.
     /// </summary>
     public bool Fits(Vector3 feet, float radius, int hint = -1)
@@ -138,21 +138,20 @@ public sealed class Collision(NilLevel level)
     public int SectorsWithTrees => Level.Sectors.Count(s => s.BspCount > 0);
 
     /// <summary>
-    /// **The flier's sight ray**, reached only through the flier's line test and only by a flier choosing
+    /// The flier's sight ray, reached only through the flier's line test and only by a flier choosing
     /// its next perch. True when nothing stops a ray from
     /// <paramref name="from"/>, in <paramref name="sector"/>, along <paramref name="direction"/>, for
     /// <paramref name="reach"/> units of the direction's own length.
     ///
     /// It walks the sector graph rather than the level: a sector's surfaces first, then every
-    /// neighbour whose portal **plane** the ray crosses from the front — the portal's corners are not
+    /// neighbor whose portal <b>plane</b> the ray crosses from the front — the portal's corners are not
     /// looked at, so the walk goes wider than the ray does — each sector once (the stamp at
     /// a stamp on each sector, bumped per call). A surface stops the ray only when the ray meets
-    /// it **from its front** and the point where it meets the plane is inside the surface;
+    /// it <b>from its front</b> and the point where it meets the plane is inside the surface;
     /// sky included, which is what matters out of doors.
     /// </summary>
     public bool Clear(Vector3 from, int sector, Vector3 direction, float reach)
     {
-        if (Levels.Cells.CellLevel.Of(Level) is { } cells) return Levels.Cells.CellSceneSweeps.Clear(cells, from, direction, reach);   // a cooked level's triangles (ours)
         if (sector < 0 || sector >= Level.Sectors.Length) return true;
         return Clear(from, sector, direction, reach, new HashSet<int>());
     }

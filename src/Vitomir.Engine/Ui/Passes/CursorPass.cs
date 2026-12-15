@@ -6,9 +6,9 @@
 // after the world, after every pane. So this pass is appended after all the others and nothing can
 // cover it.
 //
-// The quad is drawn **white**: the draw passes 255 for all four vertex colours with no path that
+// The quad is drawn **white**: the draw passes 255 for all four vertex colors with no path that
 // changes them, so neither a glyph nor a carried item is ever tinted. The glow the base game puts
-// on a hovered object is on the object's own model (the hover writes the colour
+// on a hovered object is on the object's own model (the hover writes the color
 // into its model), not on the cursor.
 using Vitomir.Engine.World;
 using Vitomir.Platform.Windowing;
@@ -47,15 +47,16 @@ public sealed class CursorPass : IUiPass
     public void Emit(int width, int height, FreeCamera camera, Simulation sim)
     {
         if (width <= 0 || height <= 0) return;
-        // The grip of a window with no title bar (ours, Engine.Ui.WindowGrip), under the cursor;
-        // with the pointer on it the system's own cursor shows, so the game's is not drawn.
-        if (WindowGrip.Shown)
+        // The grip of a window with no title bar (Vitomir's own, WindowGrip; whether it shows is the window's, at the services door),
+        // under the cursor; with the pointer on it the system's own cursor shows, so the game's is not drawn.
+        if (PlatformDoor.Window is { GripShown: true } window)
         {
+            bool over = window.GripOver;
             ui.Begin(width, height);
             foreach (var b in WindowGripMarks.Boxes(width, height))
-                ui.Box(b.X, b.Y, b.W, b.H, b.Mark ? new Tint(0.92f, 0.92f, 0.92f, WindowGrip.Over ? 1f : 0.8f)
-                                                  : new Tint(0f, 0f, 0f, WindowGrip.Over ? 0.8f : 0.5f));
-            if (WindowGrip.Over) return;
+                ui.Box(b.X, b.Y, b.W, b.H, b.Mark ? new Tint(0.92f, 0.92f, 0.92f, over ? 1f : 0.8f)
+                                                  : new Tint(0f, 0f, 0f, over ? 0.8f : 0.5f));
+            if (over) return;
         }
         if (!Enabled || State is not { } state) return;
         ui.Begin(width, height);

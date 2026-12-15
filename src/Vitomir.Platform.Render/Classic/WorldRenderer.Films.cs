@@ -12,7 +12,7 @@ public sealed unsafe partial class WorldRenderer
     /// The pictures a material film has painted since the last frame, sent to the card again: 1.1's
     /// <c>bHWUpdate</c> (the card's copy made when there is none, else
     /// reloaded from the picture). A film started without it paints the picture and the card never
-    /// hears of it (the engine's <c>MaterialFilms</c>; the snapshot's <see cref="ClassicScene.Repainted"/>). Ours: the smaller mip levels are
+    /// hears of it (the engine's <c>MaterialFilms</c>; the snapshot's <see cref="ClassicScene.Repainted"/>). Vitomir's own: the smaller mip levels are
     /// made again from the new picture; whether rlDirect's reload remakes them is not read.
     /// Called from <see cref="Sync"/>, outside the frame's command buffer, after any new material's
     /// textures are made.

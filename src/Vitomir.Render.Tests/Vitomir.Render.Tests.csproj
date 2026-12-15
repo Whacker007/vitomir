@@ -19,6 +19,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Vitomir.Engine\Vitomir.Engine.csproj" />
+    <ProjectReference Include="..\Vitomir.LevelCook\Vitomir.LevelCook.csproj" />
     <ProjectReference Include="..\Vitomir.Render\Vitomir.Render.csproj" />
     <ProjectReference Include="..\Vitomir.Scripting\Vitomir.Scripting.csproj" />
     <!-- The frame controller's library: a place's frame as the module says it, its layers, the developer overlay's laying out. -->
@@ -33,7 +34,7 @@
     <Using Include="Vitomir.Platform.Render" />
     <!-- The 1.1 look, moved from Vitomir.Render. -->
     <Using Include="Vitomir.Platform.Render.Classic" />
-    <!-- The module's side of a frame: its layers (ListLayers.Of), the developer overlay's laying out. -->
+    <!-- The module's side of a frame: its layers (ListLayer), the developer overlay's laying out. -->
     <Using Include="Vitomir.Classic" />
   </ItemGroup>
 </Project>

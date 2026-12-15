@@ -6,13 +6,13 @@
 #   (the zip's root)
 #     vitomir-launcher.exe   what a player starts (Play, Setup, Modules, Folders, About)
 #     README.txt             for the player (tools\package\README.txt)
-#     LICENSE.txt            Vitomir's licence (the repository's LICENSE)
-#     THIRD_PARTY.txt        what else the package carries, and under which licences (tools\package\THIRD_PARTY.txt)
-#     licences\              each of those components' licence in full, and where its source is (tools\package\licences)
+#     LICENSE.txt            Vitomir's license (the repository's LICENSE)
+#     THIRD_PARTY.txt        what else the package carries, and under which licenses (tools\package\THIRD_PARTY.txt)
+#     licenses\              each of those components' license in full, and where its source is (tools\package\licenses)
 #     bin\                   everything else: vitomir-platform.exe (the game), vitomir-platform-cli.exe (the same program for a
 #                            console), the Classic module (bin\Modules\Classic\), the game list (bin\Games\classic.json), the
 #                            launcher's own files, the .NET runtime (self-contained for 64-bit Windows: no .NET install is
-#                            needed), build-info.json and files.sha256
+#                            needed), build-info.json, files.sha256 and releases\ (the earlier releases' lists of their files)
 #     People\                only with -WithPeople: the models repository's people (tools\platform\package-people.ps1)
 #
 # and SHA256SUMS.txt beside the zip (the zip's SHA-256 in the coreutils format, `sha256sum -c SHA256SUMS.txt`). This is the
@@ -30,8 +30,8 @@
 # (a few hundred KB). bin\ keeps no second vitomir-launcher.exe.
 #
 # **What the package refuses**, each before the zip is made: a stage without the programs, the Classic module or its game; the
-# developer's tools (vitomir-tools); a vitomir.ini (the player's own: README.txt shows an example); the Enhanced module and its game (left out of release 1; its code stays in the source,
-# and tools\package-platform.ps1 packages it for a developer); a game list naming any game but classic; a people file or a
+# developer's tools (vitomir-tools); a vitomir.ini (the player's own: README.txt shows an example); anything of the enhanced game (its library, its module or its
+# game: its own repository since 2.0, Vitomir-enhanced, which packages it for a developer); a game list naming any game but classic; a people file or a
 # People\ folder without -WithPeople; any of the game's file types (no game content: docs\ORIGINAL_CONTENT_POLICY.md); and
 # in any text file, a path of this machine (the repository's folder, the user's profile), the user's or the machine's name, or
 # an absolute path that is not one a player is told (C:\Games\..., the Program Files folder, and vitomir.ini's example D:\Vitomir-data).
@@ -65,16 +65,12 @@ if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }        # the last p
 New-Item -ItemType Directory -Force -Path $bin | Out-Null
 
 # The game (vitomir-platform), the same program for a console (vitomir-platform-cli) and the launcher, self-contained into one
-# bin\, each laying the modules out beside it (src\Vitomir.ModuleLayout.targets).
+# bin\, each laying the modules out beside it (src\Vitomir.ModuleLayout.targets). A package is the release version alone: built
+# with no development tag (VitomirBatch empty, so its vitomir-batch.txt files are empty), whatever tree it is made from; the
+# tag, where the tree has one, is in bin\build-info.json below and on no screen, in no log and in no file the program writes.
 foreach ($project in "Vitomir.Platform.Host", "Vitomir.Platform.Cli", "Vitomir.Launcher") {
-    dotnet publish (Join-Path $repo "src\$project\$project.csproj") -c Release -r $Runtime --self-contained true -o $bin "-p:VitomirNotice=$Notice"
+    dotnet publish (Join-Path $repo "src\$project\$project.csproj") -c Release -r $Runtime --self-contained true -o $bin "-p:VitomirNotice=$Notice" "-p:VitomirBatch="
     if ($LASTEXITCODE -ne 0) { throw "the publish of $project failed" }
-}
-# Release 1 is the base game alone: the Enhanced module and its game, which the programs' builds lay out, are taken out of
-# the stage (and refused below should one be left).
-foreach ($left in "Modules\Enhanced", "Games\enhanced.json") {
-    $path = Join-Path $bin $left
-    if (Test-Path $path) { Remove-Item $path -Recurse -Force }
 }
 
 # The launcher at the top: bin\'s app host with the program it starts changed to bin\vitomir-launcher.dll (above). The name is
@@ -101,8 +97,12 @@ if ($Notice) {
 }
 Copy-Item (Join-Path $repo "LICENSE") (Join-Path $stage "LICENSE.txt")
 Copy-Item (Join-Path $PSScriptRoot "package\THIRD_PARTY.txt") (Join-Path $stage "THIRD_PARTY.txt")
-# Each component's licence in full, with its copyright lines and where its source is (THIRD_PARTY.txt names each file).
-Copy-Item (Join-Path $PSScriptRoot "package\licences") (Join-Path $stage "licences") -Recurse
+# Each component's license in full, with its copyright lines and where its source is (THIRD_PARTY.txt names each file).
+Copy-Item (Join-Path $PSScriptRoot "package\licenses") (Join-Path $stage "licenses") -Recurse
+# The earlier releases' lists of their files (tools\package\releases\<version>.sha256, each that release's own bin\files.sha256),
+# by which the launcher finds the files an earlier release left in the folder (Folders, Remove old Vitomir program folder files).
+Copy-Item (Join-Path $PSScriptRoot "package\releases") (Join-Path $bin "releases") -Recurse
+if (-not (Get-ChildItem (Join-Path $bin "releases") -Filter *.sha256)) { throw "no earlier release's list in bin\releases" }
 
 # The people, only when asked (beside bin\, where the program looks for People\).
 $peopleList = @(Get-Content (Join-Path $PSScriptRoot "platform\people-files.txt") | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith("#") })
@@ -133,15 +133,19 @@ try {
 $files = @(Get-ChildItem $stage -Recurse -File)
 function Rel([IO.FileInfo]$f) { $f.FullName.Substring($stage.Length + 1).Replace('\', '/') }
 
-foreach ($need in "vitomir-launcher$exe", "bin\vitomir-launcher.dll", "bin\vitomir-platform$exe", "bin\vitomir-platform-cli$exe", "bin\Modules\Classic\module.json", "bin\Modules\Classic\bin\Vitomir.Modules.Classic.dll", "bin\Games\classic.json", "README.txt", "LICENSE.txt", "THIRD_PARTY.txt", "licences\dotnet.txt", "licences\IKVM.txt", "licences\ECJ.txt") {
+foreach ($need in "vitomir-launcher$exe", "bin\vitomir-launcher.dll", "bin\vitomir-platform$exe", "bin\vitomir-platform-cli$exe", "bin\Modules\Classic\module.json", "bin\Modules\Classic\bin\Vitomir.Modules.Classic.dll", "bin\Games\classic.json", "README.txt", "LICENSE.txt", "THIRD_PARTY.txt", "licenses\dotnet.txt", "licenses\IKVM.txt", "licenses\ECJ.txt") {
     if (-not (Test-Path (Join-Path $stage $need))) { throw "the package has no $need" }
 }
 # Not a player's: the developer's tools (and the old program, by any of its files' names).
 $notPlayers = $files | Where-Object { $_.Name -match '^(vitomir|vitomir-tools|Vitomir\.Tools)(\.(exe|dll|pdb|deps\.json|runtimeconfig\.json))?$' }
 if ($notPlayers) { throw "not a player's program in the package: $(($notPlayers | ForEach-Object { Rel $_ }) -join ', ')" }
-# Release 1 carries the base game alone.
-$enhanced = $files | Where-Object { (Rel $_) -match '(^|/)Modules/Enhanced/' -or $_.Name -like "Vitomir.Modules.Enhanced.*" }
-if ($enhanced) { throw "the Enhanced module in the package: $(($enhanced | ForEach-Object { Rel $_ }) -join ', ')" }
+# Release 1 carries the base game alone: nothing of the enhanced game (its library, its module, its game file), which no
+# program here builds or lays out since 2.0.
+$enhanced = $files | Where-Object { (Rel $_) -match '(^|/)Modules/Enhanced/' -or $_.Name -like "Vitomir.Enhanced.*" -or $_.Name -like "Vitomir.Modules.Enhanced.*" -or $_.Name -eq "enhanced.json" }
+if ($enhanced) { throw "the enhanced game in the package: $(($enhanced | ForEach-Object { Rel $_ }) -join ', ')" }
+# The tactical test module is the platform's test game and worked example, never a player's.
+$tactical = $files | Where-Object { (Rel $_) -match '(^|/)Modules/Tactical/' -or $_.Name -like "Vitomir.Modules.Tactical.*" }
+if ($tactical) { throw "the tactical test module in the package: $(($tactical | ForEach-Object { Rel $_ }) -join ', ')" }
 # The Classic module's Java runtime image (IKVM's ikvm\<runtime>\ and its native library) is the one for the machine that built
 # the module, so a package for another runtime than the building machine's would carry the wrong one: build it on that runtime.
 $ikvm = Join-Path $bin "Modules\Classic\bin\ikvm"
@@ -160,6 +164,9 @@ if (-not $WithPeople) {
 # No vitomir.ini: it is the player's own (where the user folder is), so a new version unzipped over the folder never overwrites it.
 $ini = $files | Where-Object { $_.Name -ieq "vitomir.ini" -or $_.Name -ieq "vitomir.ini.previous" }
 if ($ini) { throw "a vitomir.ini in the package (the player's own, never shipped): $(($ini | ForEach-Object { Rel $_ }) -join ', ')" }
+# No development tag: every vitomir-batch.txt empty (read with .NET: Windows PowerShell's Get-Content gives an empty file no string).
+$tagged = @($files | Where-Object { $_.Name -eq "vitomir-batch.txt" -and ([System.IO.File]::ReadAllText($_.FullName).Trim().Length -gt 0) })
+if ($tagged) { throw "a development tag in the package: $(($tagged | ForEach-Object { Rel $_ }) -join ', ')" }
 # No game content.
 $gameTypes = '.nob','.nil','.nod','.nad','.nsd','.not','.nsc','.nsw','.nsg','.tga','.bik','.wav','.mp3','.nlp','.java','.class'
 $bad = $files | Where-Object { $gameTypes -contains $_.Extension.ToLowerInvariant() }

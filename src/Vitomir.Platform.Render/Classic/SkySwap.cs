@@ -7,7 +7,7 @@ using Vitomir.Platform.Presentation.Classic;
 namespace Vitomir.Platform.Render.Classic;
 
 /// <summary>
-/// **The sky a place has now, not the one it had when its renderer was made.** 1.1's chapter swap lets
+/// The sky a place has now, not the one it had when its renderer was made. 1.1's chapter swap lets
 /// the old chapter's sky go as it tears the scene down (the model's mixer and its animation) and reads the new chapter's with the rest of the scene;
 /// the renderer draws the world's current scene's sky every frame (the world's current scene's,
 /// else the level scene's). So a party standing in a place whose chapter changes

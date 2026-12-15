@@ -1,19 +1,19 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Modern/ModernLooks.cs at b4185ef, reworked for the platform.
+// Adapted from the earlier build's modern renderer (its ModernLooks.cs), reworked for the platform; the only copy since 2.0 (the tools draw with it too).
 using System.Numerics;
 using System.Text.Json;
 
 namespace Vitomir.Platform.Render.Modern;
 
 /// <summary>
-/// The modern path's looks (ours): named sets of sun, sky, haze,
+/// The modern path's looks (Vitomir's own): named sets of sun, sky, haze,
 /// exposure and grade, matched to the three looks of the Prague 1141 concept stills
 /// (the levels generator's concept render). Their values are Blender's own — the sun's irradiance in its watts
-/// per square metre, the sky's radiance, the haze's density, exposure in stops, AgX and its contrast —
+/// per square meter, the sky's radiance, the haze's density, exposure in stops, AgX and its contrast —
 /// so the engine and the path tracer start from the same light:
 /// <list type="bullet">
-/// <item><b>chronicle</b> (look A): a soft overcast, a pale grey sky with a cloud pattern and a large,
+/// <item><b>chronicle</b> (look A): a soft overcast, a pale gray sky with a cloud pattern and a large,
 /// dim sun whose shadows are wide and soft;</item>
 /// <item><b>golden</b> (look B): a low, warm sun down the street through a haze that scatters it forward
 /// into shafts;</item>
@@ -25,8 +25,8 @@ namespace Vitomir.Platform.Render.Modern;
 /// solar time on the level's day (<see cref="ModernSettings.Day"/>; <see cref="SeasonDay"/>, mid-May,
 /// without one: about 50° up in the south-east; late August's about 43°); a clear blue sky, paler at
 /// the horizon; fair-weather cumulus over about a third of it, whose shadows drift over the town
-/// (<see cref="ModernClouds"/>); a light haze (30 km) that tints the distance blue-grey. Not one of the
-/// concept stills': it is the default for cell levels (<see cref="CellLooks"/>, ours).</item>
+/// (<see cref="ModernClouds"/>); a light haze (30 km) that tints the distance blue-gray. Not one of the
+/// concept stills': it is the default for cell levels (<see cref="CellLooks"/>, Vitomir's own).</item>
 /// </list>
 /// Blender measures a sun's azimuth from its +X towards +Y, which is the engine's yaw (the engine is 72 ×
 /// Blender's coordinates), so a look sets north at yaw 0 and the sun's compass bearing as minus that angle.
@@ -36,7 +36,7 @@ internal static class ModernLooks
     public static readonly string[] Names = ["chronicle", "golden", "dusk", "morning"];
 
     /// <summary>
-    /// The day of the year the morning look's sun stands on when nothing says otherwise: 135, mid-May (ours;
+    /// The day of the year the morning look's sun stands on when nothing says otherwise: 135, mid-May (Vitomir's own;
     /// <see cref="Vitomir.Formats.L2.L2Date.DefaultDay"/>). Now the date is the level's own
     /// (<see cref="ModernSettings.Day"/>, from its manifest's <c>date</c>; Prague at the start
     /// in late summer, Vienna in winter, Prague again in spring); this is the day of a level without one.
@@ -73,7 +73,7 @@ internal static class ModernLooks
                 s.SkyHorizon = new Vector3(0.95f, 0.78f, 0.6f);
                 s.SkyZenith = new Vector3(0.42f, 0.5f, 0.66f);
                 s.CloudCover = 0f;
-                // Blender's haze: 0.0016 per metre (2.4 km visibility) up to 45 m, cream, strongly forward-scattering.
+                // Blender's haze: 0.0016 per meter (2.4 km visibility) up to 45 m, cream, strongly forward-scattering.
                 s.HazeVisibilityMetres = 3.912f / 0.0016f; s.HazeHeightMetres = 45f;
                 s.HazeColour = new Vector3(1.0f, 0.92f, 0.82f) * 0.55f;
                 s.HazeAnisotropy = 0.82f; s.HazeSunScale = 0.6f;
@@ -87,11 +87,11 @@ internal static class ModernLooks
                 s.SkyZenith = new Vector3(0.006f, 0.01f, 0.028f);
                 s.SkyGlow = new Vector3(0.16f, 0.12f, 0.16f); s.GlowYaw = 200f;
                 s.CloudCover = 0f;
-                // Blender's fog: 0.009 per metre (435 m visibility), cool blue, mildly forward-scattering.
+                // Blender's fog: 0.009 per meter (435 m visibility), cool blue, mildly forward-scattering.
                 s.HazeVisibilityMetres = 3.912f / 0.009f; s.HazeHeightMetres = 45f;
                 s.HazeColour = new Vector3(0.004f, 0.007f, 0.02f);   // the fog colour times the sky light it scatters
                 s.HazeAnisotropy = 0.45f; s.HazeSunScale = 0.5f;
-                s.Exposure = MathF.Pow(2f, 2.3f);
+                s.Exposure = MathF.Pow(2f, DuskStops);
                 Grade(s, contrast: 1.2f, saturation: 0.95f, lift: 0.004f, vignette: 0.35f);
                 s.BloomIntensity = 0.03f;
                 s.LensFlare = false;
@@ -105,9 +105,9 @@ internal static class ModernLooks
     }
 
     /// <summary>
-    /// The morning look (ours): the sun's place from the sun-path code, its colour the air's reddening at
+    /// The morning look (Vitomir's own): the sun's place from the sun-path code, its color the air's reddening at
     /// that height (warm white at 50°), the procedural clear sky that follows it, the cumulus, a light
-    /// blue-grey haze, AgX with a little contrast.
+    /// blue-gray haze, AgX with a little contrast.
     /// </summary>
     static void Morning(ModernSettings s)
     {
@@ -138,8 +138,8 @@ internal static class ModernLooks
         Grade(s, contrast: 1.15f, saturation: 1.15f, lift: 0f, vignette: 0.15f);
         s.BloomIntensity = 0.015f;
         s.LensFlare = true;
-        // Ours: the physically based sky and air (ModernAtmosphere) instead of the procedural sky,
-        // with a summer town's aerosols, so the distance hazes blue-grey and the sky pales to the horizon; the
+        // Vitomir's own: the physically based sky and air (ModernAtmosphere) instead of the procedural sky,
+        // with a summer town's aerosols, so the distance hazes blue-gray and the sky pales to the horizon; the
         // height haze stays for the town's own (the shafts' air), thinner, since the atmosphere now carries the
         // distance. The grade towards Kingdom Come's natural daylight: AgX base, gentle contrast, saturation
         // as it is, a little lift in the darks.
@@ -150,10 +150,19 @@ internal static class ModernLooks
         Grade(s, contrast: 1.05f, saturation: 1.0f, lift: 0.004f, vignette: 0.12f);
     }
 
-    /// <summary>The morning's aerosols, times clear air's (ours): a light summer haze over a town of hearths.</summary>
+    /// <summary>The morning's aerosols, times clear air's (Vitomir's own): a light summer haze over a town of hearths.</summary>
     public const float MorningAerosols = 3f;
-    /// <summary>The morning's exposure under the physically based sky (ours; 0.85, with the light probes lighting the shade), set by eye on the Old Town's views.</summary>
+    /// <summary>The morning's exposure under the physically based sky (Vitomir's own; 0.85, with the light probes lighting the shade), set by eye on the Old Town's views.</summary>
     public const float MorningExposure = 0.85f;
+
+    /// <summary>The dusk look's exposure, in stops over 1 (Vitomir's own): the look the platform draws a night in.</summary>
+    public const float DuskStops = 2.3f;
+
+    /// <summary>
+    /// How many stops the night's look (dusk) lifts the picture over the day's (morning) (Vitomir's own): what a level's areas
+    /// count their night from (<see cref="Vitomir.Formats.L2.L2Area.StopsBy"/>), about 2.5.
+    /// </summary>
+    public static float NightLiftStops => DuskStops - MathF.Log2(MorningExposure);
 
     static void Sun(ModernSettings s, float elevation, float blenderAzimuth, float irradiance, Vector3 colour, float angle, float disc)
     {
@@ -178,7 +187,7 @@ internal static class ModernLooks
 }
 
 /// <summary>
-/// A scene's dressing for a look (ours): extra point and
+/// A scene's dressing for a look (Vitomir's own): extra point and
 /// spot lights, and changes to named materials, read from a small JSON file given to
 /// <c>--view-gltf --lights</c>. For scenes whose lights did not come through the export (Blender does not
 /// export its lights by default) and whose emissive materials change with the look (a torch's flame hidden
@@ -188,8 +197,8 @@ internal static class ModernLooks
 ///                 "direction": [x, y, z], "inner": 20, "outer": 30 } ],
 ///   "materials": { "name": { "emissive": [r, g, b], "strength": 9, "fraction": 0.58, "seed": 1, "hidden": false } } }
 /// </code>
-/// Positions are metres, Z up (Blender's axes; the engine's are 72 times them); intensity is the relative
-/// irradiance one metre away (Blender's watts over 4π for its point lights); range, in metres, is optional
+/// Positions are meters, Z up (Blender's axes; the engine's are 72 times them); intensity is the relative
+/// irradiance one meter away (Blender's watts over 4π for its point lights); range, in meters, is optional
 /// (else the reach where the light falls to <see cref="ModernSettings.LightCutoff"/>); a direction and cone
 /// angles in degrees make a spot. A material's <c>fraction</c> lights only that share of the primitives
 /// that use it, picked by a hash of their index (half a street's windows, say); <c>hidden</c> drops them.
@@ -261,6 +270,8 @@ internal static class ModernDressing
         NormalTexture = m.NormalTexture, NormalScale = m.NormalScale, OcclusionTexture = m.OcclusionTexture,
         OcclusionStrength = m.OcclusionStrength, EmissiveFactor = m.EmissiveFactor, EmissiveTexture = m.EmissiveTexture,
         EmissiveStrength = m.EmissiveStrength, SpecularFactor = m.SpecularFactor, AlphaMode = m.AlphaMode, AlphaCutoff = m.AlphaCutoff, DoubleSided = m.DoubleSided,
+        Transmission = m.Transmission, TransmissionTexture = m.TransmissionTexture,
+        DiffuseTransmission = m.DiffuseTransmission, DiffuseTransmissionColor = m.DiffuseTransmissionColor, DiffuseTransmissionTexture = m.DiffuseTransmissionTexture,
     };
 
     static Vector3 V3(JsonElement e) => new(e[0].GetSingle(), e[1].GetSingle(), e[2].GetSingle());

@@ -7,7 +7,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// The interface art tool's arithmetic (ours, `PaneArt`): a pane's tiles laid out as the picture they
+/// The interface art tool's arithmetic (Vitomir's own, `PaneArt`): a pane's tiles laid out as the picture they
 /// make, and a picture painted at four times that cut back into files the engine takes as finer art.
 /// </summary>
 public class PaneArtTests
@@ -39,7 +39,7 @@ public class PaneArtTests
         Assert.Equal(sheet.Width * sheet.Height * 4, original.Length);
         Assert.Equal(255, original[((sheet.Height - 1) * sheet.Width + 20) * 4 + 3]);
         Assert.Contains(Enumerable.Range(0, sheet.Width), x => original[((sheet.Height - 30) * sheet.Width + x) * 4 + 3] == 0);
-        // The outline is the pane's shape and nothing of its art: three greys and two line colours at most.
+        // The outline is the pane's shape and nothing of its art: three grays and two line colors at most.
         var outline = PaneArt.Template(assets, sheet, 4);
         Assert.Equal(sheet.Width * 4 * sheet.Height * 4 * 4, outline.Length);
         var colours = new HashSet<(byte, byte, byte, byte)>();

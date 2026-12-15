@@ -5,7 +5,7 @@ using Vitomir.Platform.Audio;
 namespace Vitomir.Platform.Tests;
 
 /// <summary>
-/// **The platform's audio output**: it tops a device's queue up from a
+/// The platform's audio output: it tops a device's queue up from a
 /// source to a tenth of a second, more after a long frame; the amount hook is told what the device wants and its answer is
 /// what is mixed; the tap sees what the device was sent; with no device only the hook's frames are mixed, and with neither
 /// nothing is.
@@ -112,5 +112,47 @@ public class AudioOutputTests
         Assert.Throws<InvalidOperationException>(() => output.Pump(new Counting(new AudioFormat(44_100, 2))));
         output.Dispose();
         Assert.True(device.Closed);
+    }
+
+    [Fact]
+    public void The_master_volume_scales_what_the_device_is_sent_and_never_what_is_mixed_or_tapped()
+    {
+        var device = new Device(Mixer);
+        var tapped = new List<short>();
+        using var output = new AudioOutput(device) { Gain = 0.5f, Tap = s => tapped.AddRange(s.ToArray()) };
+        output.Pump(new Counting(Mixer), _ => 100);
+        Assert.Equal(200, device.Sent.Count);
+        for (int i = 0; i < 200; i++)
+        {
+            Assert.Equal((short)i, tapped[i]);                                      // the mix as it was
+            Assert.Equal((short)MathF.Round(i * 0.5f), device.Sent[i]);             // halved on its way out
+        }
+        output.Gain = 7f;
+        Assert.Equal(1f, output.Gain);
+    }
+
+    [Fact]
+    public void The_program_s_sound_opens_a_game_s_own_format_or_the_platform_mixer_s_and_a_muted_run_opens_nothing()
+    {
+        var opened = new List<AudioFormat>();
+        var mixer = new AudioMixer();
+        var sound = new SoundOutputs(f => { opened.Add(f); return new Device(f); }, mixer) { MasterVolume = 0.25f };
+        using (var classic = sound.ForGame(Mixer))
+        {
+            Assert.True(classic.Live);
+            Assert.Equal(Mixer, classic.Device!.Format);                             // the game's own rate, unresampled
+            Assert.Equal(0.25f, classic.Gain);
+        }
+        using (var platform = sound.ForPlatform())
+        {
+            Assert.Equal(new AudioFormat(AudioMixer.DefaultRate, 2), platform.Device!.Format);
+            Assert.True(platform.Pump(mixer) > 0);                                   // the platform's mixer to the speakers
+        }
+        Assert.Equal([Mixer, new AudioFormat(AudioMixer.DefaultRate, 2)], opened);
+
+        sound.Muted = true;
+        Assert.False(sound.ForGame(Mixer).Live);
+        Assert.False(new SoundOutputs(f => new Device(f)).ForPlatform().Live);        // no mixer given: nothing to play
+        Assert.Equal(2, opened.Count);
     }
 }

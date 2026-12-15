@@ -121,7 +121,7 @@ public static class Combat
     /// Which soak, and whether Stamina and Fortitude count, depends on the damage type:
     /// <list type="bullet">
     /// <item>NORMAL — soak[0] + Stamina, full Fortitude.</item>
-    /// <item>LETHAL — soak[1] + Stamina, but a **human** gets no Stamina against it; full Fortitude.</item>
+    /// <item>LETHAL — soak[1] + Stamina, but a <b>human</b> gets no Stamina against it; full Fortitude.</item>
     /// <item>AGGRAVATED — soak[2] alone, full Fortitude.</item>
     /// <item>ELECTRIC, FIRE, SUN, FAITH, COLD — half the soak and half the Fortitude.</item>
     /// <item>POISON, DISEASE — the soak alone, and Fortitude does not count.</item>
@@ -169,7 +169,7 @@ public static class Combat
     }
 
     /// <summary>
-    /// How much a blow raises a vampire's or a ghoul's frenzy. Three stats pull on it
+    /// Returns how much a blow raises a vampire's or a ghoul's frenzy. Three stats pull on it
     /// and fire makes it worse:
     /// <code>
     ///   frenzy = damage
@@ -201,7 +201,7 @@ public static class Combat
 
     /// <summary>
     /// What a party member takes off a shot from somebody outside the party, and what a
-    /// **Cappadocian** takes extra from FAITH damage — the one place in the combat code
+    /// <b>Cappadocian</b> takes extra from FAITH damage — the one place in the combat code
     /// where a clan is named.
     /// </summary>
     public const float PartyShotShare = 0.75f, CappadocianFaith = 1.5f;

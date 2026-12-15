@@ -29,25 +29,25 @@ public sealed partial class Minds
     public static readonly float[] DangerBands = [3f, 2f, 1f, 0.9f, 0.8f, 0.5f];
 
     /// <summary>
-    /// **How much trouble the character is in** — the number the
-    /// discipline ladder unlocks its rungs against. It is **not a head
-    /// count**: it is the balance of strength within <see cref="ThreatRange"/>.
+    /// How much trouble the character is in — the number the
+    /// discipline ladder unlocks its rungs against. It is <b>not a head
+    /// count</b>: it is the balance of strength within <see cref="ThreatRange"/>.
     ///
     /// <list type="number">
     /// <item>The sphere query (over the sector flood) round the character's position, from
-    /// its sector, on a freshly reset query — so its flag word is **zero** and it does not pass
-    /// over the dead, and it leaves nobody out (its exclusion is zero: **the character
-    /// itself is found**); only the type mask is set (<see cref="ThreatTypeMask"/>), so it answers
+    /// its sector, on a freshly reset query — so its flag word is <b>zero</b> and it does not pass
+    /// over the dead, and it leaves nobody out (its exclusion is zero: <b>the character
+    /// itself is found</b>); only the type mask is set (<see cref="ThreatTypeMask"/>), so it answers
     /// characters and nothing else — no prop, door or item ever comes back. `DISABLE COLLIDE` and a
     /// body the sphere does not touch are passed over as for every sphere query.</item>
     /// <item>Everything found that is not a pet (its mind's bit <c>0x4</c>) and that the
     /// character does not count a friend adds its <see cref="Strength"/> to the foes'
     /// side. The foes' side includes whoever is merely not on the character's
-    /// team — a villager is a foe to a Cappadocian here — and **the dead**, at their score less the
+    /// team — a villager is a foe to a Cappadocian here — and <b>the dead</b>, at their score less the
     /// penalties for having no health.</item>
     /// <item>Foes worth nothing — none at all, or scores that sum to exactly zero — answer
     /// <b>0</b>.</item>
-    /// <item>Everything found that is not a pet and that it counts a friend — **itself among them**,
+    /// <item>Everything found that is not a pet and that it counts a friend — <b>itself among them</b>,
     /// being on its own team — adds to the friends' side.</item>
     /// <item>The ratio friends ÷ foes (the friends' sum loaded as an unsigned 64-bit
     /// integer, the foes' divided in as a signed 32-bit one, in single precision) picks
@@ -58,7 +58,7 @@ public sealed partial class Minds
     /// So the ladder's <c>danger &gt; 1</c> means "my side is not three times as strong", and its
     /// <c>danger &lt; 2</c> means "no foes, or my side is more than three times as strong". A
     /// companion facing one strong enemy throws everything it has; one mopping up a crowd of weak
-    /// ones need not. Once this counted the enemies in sight within 512 (ours), which ran
+    /// ones need not. Once this counted the enemies in sight within 512 (Vitomir's own), which ran
     /// the ladder the other way round in both cases.
     /// </summary>
     public int Threat(Mind mind)
@@ -116,7 +116,7 @@ public sealed partial class Minds
     public static readonly int[] ReservePenalty = [20, 50, 75, 100, 150];
 
     /// <summary>
-    /// **One character's strength** (whole, as in 1.1; its only caller is
+    /// One character's strength (whole, as in 1.1; its only caller is
     /// <see cref="Threat"/>, which always asks for the full score). In the engine's order, each step
     /// in single precision and each truncated to a whole number where 1.1 does:
     /// <list type="number">

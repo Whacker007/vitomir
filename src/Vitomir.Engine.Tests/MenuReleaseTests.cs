@@ -8,7 +8,7 @@ namespace Vitomir.Engine.Tests;
 /// A key held into a menu and let go there is let go for the game too (`MenuReleases`, once "not built"):
 /// 1.1's key-state array follows the keyboard whatever is up (read each frame of the game's
 /// sequence) and its held keys are read from that state (the swivel's X), so the key is up when the menu
-/// goes. Earlier, Vitomir's menu took the release and the binding layer kept the key down — a held X swivelled
+/// goes. Earlier, Vitomir's menu took the release and the binding layer kept the key down — a held X swiveled
 /// on after the escape menu — unless a focus change let go of everything.
 /// </summary>
 public class MenuReleaseTests

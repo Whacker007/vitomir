@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Render/Shaders/ModernFoliage.hlsli at b4185ef, reworked for the platform.
+// Taken from the earlier build's modern renderer (its ModernFoliage.hlsli at b4185ef), reworked for the platform; the one copy since 2.0 (the tools draw with it).
 // Foliage swaying in the wind (ours). Shared by every vertex
 // stage that draws the world — the surfaces and their prepass (ModernSurface.hlsli) and the shadows
 // (ModernShadow.hlsl: the sun's cascades, the lights' cubes, the sky's height map) — so a leaf is where

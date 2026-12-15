@@ -103,7 +103,7 @@ public class QolTests
     }
 
     /// <summary>
-    /// **The guard on the bug this file caused.** `Configure` installs a process-wide static and
+    /// The guard on the bug this file caused. `Configure` installs a process-wide static and
     /// xUnit runs test classes in parallel, so a test that calls it changes what every other test
     /// running at that moment sees — which is how six new tests here broke two physics tests and an
     /// inventory one in other classes. `Parse` answers the same question and installs nothing, and
@@ -125,7 +125,7 @@ public class QolTests
     }
 
     /// <summary>
-    /// **The rule, enforced rather than remembered.** Both registers are process-wide statics that
+    /// The rule, enforced rather than remembered. Both registers are process-wide statics that
     /// engine code reads, and xUnit runs test classes in parallel — so one test writing one is a
     /// race with every other test in the assembly, and a `finally` that puts it back only narrows
     /// the window. Every place that reads one takes an optional argument instead

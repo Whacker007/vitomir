@@ -55,7 +55,7 @@ public sealed class ModuleTests
         }
     }
 
-    static string Manifest(string id, string version = "1.0.0", string kind = "content", string deps = "", string platform = "1.0.0", string extra = "") =>
+    static string Manifest(string id, string version = "1.0.0", string kind = "content", string deps = "", string platform = "2.0.0", string extra = "") =>
         $$"""{ "id": "{{id}}", "name": "module {{id}}", "version": "{{version}}", "platform": "{{platform}}", "kind": "{{kind}}", "dependencies": { {{deps}} }{{(extra.Length > 0 ? ", " + extra : "")}} }""";
 
     static GameList Game(params string[] modules) => new("test", "the test game", modules);
@@ -204,12 +204,12 @@ public sealed class ModuleTests
         s.Add("Rules", Manifest("rules", kind: "rules", deps: "\"people\": \"1.3.0\", \"arms\": \"2.0.0\", \"city\": \"1.0.0\""));
         s.Add("People", Manifest("people", version: "1.2.9"));
         s.Add("Arms", Manifest("arms", version: "3.0.0"));
-        s.Add("City", Manifest("city", version: "1.0.0", platform: "2.0.0"));
+        s.Add("City", Manifest("city", version: "1.0.0", platform: "3.0.0"));
         s.Add("Story", Manifest("story", deps: "\"rules\": \"1.0.0\""));
         var check = ModuleChecker.Check([s.Root], Game("people", "rules", "nowhere"));
         Assert.Contains("module rules needs module people at least 1.3.0 within major 1, and people is 1.2.9", check.Problems);
         Assert.Contains("module rules needs module arms at least 2.0.0 within major 2, and arms is 3.0.0", check.Problems);
-        Assert.Contains(check.Problems, p => p.StartsWith("module city is refused: it was built for platform API 2.0.0", StringComparison.Ordinal));
+        Assert.Contains(check.Problems, p => p.StartsWith("module city is refused: it was built for platform API 3.0.0", StringComparison.Ordinal));
         Assert.Contains("content module story depends on rules module rules; content never depends on rules", check.Problems);
         Assert.Contains(check.Problems, p => p.StartsWith("game test loads module rules, which needs module arms, and the game does not list it (it is in ", StringComparison.Ordinal));
         Assert.Contains("game test lists module nowhere, which is not there", check.Problems);
@@ -217,21 +217,23 @@ public sealed class ModuleTests
     }
 
     [Fact]
-    public void A_module_asking_for_platform_1_6_0_is_refused_and_one_asking_for_1_5_0_is_not()
+    public void A_module_asking_for_a_newer_minor_or_another_major_is_refused_and_one_asking_for_2_0_0_is_not()
     {
-        // The platform API was 1.4.0 (the window's rules and settings, the developer switch); 1.5.0 (the pushed frame). A
-        // module built for a newer minor may use what this platform does not have, so it is refused, naming both; one built for 1.5.0
-        // or before loads.
-        Assert.Equal(new ModuleVersion(1, 5, 0), PlatformApi.Version);
+        // The platform API is 2.16.0 (a game's part of the program's menus; 2.0.0 one loop for every module, the modules' own loops
+        // retired: another major). A module built for a newer minor may use what this platform does not have, and one built for 1.x
+        // may use what it no longer has, so both are refused, naming both versions; one built for 2.16.0 or 2.0.0 loads.
+        Assert.Equal(new ModuleVersion(2, 16, 0), PlatformApi.Version);
         using var s = new Scratch();
-        s.Add("Now", Manifest("now", platform: "1.5.0"));
-        s.Add("Older", Manifest("older", platform: "1.0.0"));
-        s.Add("Next", Manifest("next", platform: "1.6.0"));
-        var check = ModuleChecker.Check([s.Root], Game("now", "older", "next"));
-        Assert.Contains("module next is refused: it was built for platform API 1.6.0, a newer minor than this platform's 1.5.0", check.Problems);
-        Assert.DoesNotContain(check.Problems, p => p.Contains("module now ", StringComparison.Ordinal) || p.Contains("module older ", StringComparison.Ordinal));
+        s.Add("Now", Manifest("now", platform: "2.16.0"));
+        s.Add("Earlier", Manifest("earlier", platform: "2.0.0"));
+        s.Add("Older", Manifest("older", platform: "1.26.0"));
+        s.Add("Next", Manifest("next", platform: "2.17.0"));
+        var check = ModuleChecker.Check([s.Root], Game("now", "earlier", "older", "next"));
+        Assert.Contains("module next is refused: it was built for platform API 2.17.0, a newer minor than this platform's 2.16.0", check.Problems);
+        Assert.Contains("module older is refused: it was built for platform API 1.26.0, and this platform is 2.16.0 (another major: incompatible)", check.Problems);
+        Assert.DoesNotContain(check.Problems, p => p.Contains("module now ", StringComparison.Ordinal) || p.Contains("module earlier ", StringComparison.Ordinal));
         Assert.False(check.Ok);
-        Assert.True(ModuleChecker.Check([s.Root], Game("now", "older")).Ok);
+        Assert.True(ModuleChecker.Check([s.Root], Game("now", "earlier")).Ok);
     }
 
     [Fact]
@@ -416,6 +418,41 @@ public sealed class ModuleTests
         Assert.Equal(2, w.Get<Made>(e).Role);
     }
 
+    /// <summary>
+    /// A module that uses another module's code depends on it (Q310: refused with the reason): an
+    /// assembly a code module references that is neither in its own folder nor beside the program, but in another module's,
+    /// is that module's code, and the checker refuses the module unless it lists that module among its dependencies (or
+    /// depends on it through another). So a module written against the platform cannot take on a game's code by accident.
+    /// Here the "game" ships xunit's asserts in its folder and the program has nothing beside it.
+    /// </summary>
+    [Fact]
+    public void A_module_using_another_modules_code_without_depending_on_it_is_refused_by_name()
+    {
+        using var s = new Scratch();
+        var gameBin = Path.Combine(s.AddCode("Game", "game", "1.0.0", typeof(ProbeModule)), "bin");
+        string assert = typeof(Assert).Assembly.Location, name = typeof(Assert).Assembly.GetName().Name!;   // xunit's asserts
+        File.Copy(assert, Path.Combine(gameBin, Path.GetFileName(assert)));
+        s.AddCode("Mod", "mod", "1.0.0", typeof(ProbeModule));
+        var nothing = new HashSet<string>();
+        var problems = new List<string>();
+        var found = ModuleChecker.Find([s.Root], problems);
+        Assert.Empty(problems);
+        Assert.Equal([("mod", "game", name)], ModuleCode.Borrowed(found, nothing).Select(b => (b.User.Id, b.Owner.Id, b.Assembly)));
+        var refused = ModuleChecker.Check(found, Game("game", "mod"), program: nothing);
+        Assert.Contains($"module mod uses {name}, module game's own code, and does not depend on module game: list game among the "
+                        + "dependencies in its module.json, or use only the platform's API", refused.Problems);
+        // Beside the program it is anybody's; and a module that depends on the game may use the game's code.
+        Assert.DoesNotContain(ModuleChecker.Check(found, Game("game", "mod"), program: new HashSet<string> { name }).Problems,
+                              p => p.Contains("own code", StringComparison.Ordinal));
+        string me = typeof(ModuleTests).Assembly.Location;
+        var dep = s.Add("Dep", Manifest("dep", kind: "rules", deps: "\"game\": \"1.0.0\"",
+                                        extra: $"\"assembly\": \"bin/{Path.GetFileName(me)}\", \"type\": \"{typeof(ProbeModule).FullName}\""));
+        Directory.CreateDirectory(Path.Combine(dep, "bin"));
+        File.Copy(me, Path.Combine(dep, "bin", Path.GetFileName(me)));
+        found = ModuleChecker.Find([s.Root], problems);
+        Assert.DoesNotContain(ModuleChecker.Check(found, Game("game", "dep"), program: nothing).Problems, p => p.StartsWith("module dep uses", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void A_module_refusing_is_given_a_hint_naming_its_switches_and_bad_code_is_refused_by_name()
     {
@@ -454,21 +491,11 @@ public sealed class ModuleTests
         Assert.Contains(bad, p => p.Contains("unknown field 'mods'"));
     }
 
-    /// <summary>
-    /// **A command line that names no game plays the base game where it is the only one**: a games folder with the default's file
-    /// (or with neither) leaves the default; one with <c>classic.json</c> and no <c>enhanced.json</c>, as release 1's package's
-    /// <c>bin\Games\</c>, plays the base game.
-    /// </summary>
+    /// <summary>With no game named, the program plays the Classic game (Q400): the one 2.0's package carries.</summary>
     [Fact]
-    public void With_no_game_named_the_base_game_is_played_where_it_is_the_only_one()
+    public void With_no_game_named_the_classic_game_is_played()
     {
-        using var s = new Scratch();
-        Assert.Null(ModuleLoader.WhenNoneNamed(s.Root));
-        File.WriteAllText(Path.Combine(s.Root, "classic.json"), "{}");
-        Assert.Equal(ModuleLoader.ClassicGame, ModuleLoader.WhenNoneNamed(s.Root));
-        File.WriteAllText(Path.Combine(s.Root, ModuleLoader.DefaultGame + ".json"), "{}");
-        Assert.Null(ModuleLoader.WhenNoneNamed(s.Root));
-        Assert.Null(ModuleLoader.WhenNoneNamed(Path.Combine(s.Root, "none")));
+        Assert.Equal(ModuleLoader.ClassicGame, ModuleLoader.DefaultGame);
     }
 
     // ---- recordings ----
@@ -525,5 +552,29 @@ public sealed class ModuleTests
         w.Service<PeopleHooks>().Made(w.Create(), PersonRole.Player);
         Assert.Equal(["first Player", "second Player"], said);
         Assert.Same(b.People, w.Service<PeopleHooks>());
+    }
+
+    // ---- a game's own start ----
+
+    /// <summary>A game's start of the tests: it answers the world's seed it was asked for.</summary>
+    public sealed class ProbeEntry : Hosting.IGameEntry
+    {
+        public Hosting.GameStart Start(Hosting.GameEntryContext context) => new() { Seed = 42 };
+    }
+
+    [Fact]
+    public void A_games_own_start_is_made_from_the_first_module_that_names_one_and_a_wrong_one_is_refused_by_name()
+    {
+        using var scratch = new Scratch();
+        var problems = new List<string>();
+        var plain = ModuleManifest.Read(scratch.AddCode("plain", "plain", "1.0.0", typeof(ProbeModule)), problems)!;
+        var good = ModuleManifest.Read(scratch.AddCode("good", "good", "1.0.0", typeof(ProbeModule), $"\"entry\": \"{typeof(ProbeEntry).FullName}\""), problems)!;
+        var wrong = ModuleManifest.Read(scratch.AddCode("wrong", "wrong", "1.0.0", typeof(ProbeModule), $"\"entry\": \"{typeof(ProbeModule).FullName}\""), problems)!;
+        Assert.Empty(problems);
+        Assert.Null(ModuleLoader.Entry([plain], _ => { }));
+        Assert.IsType<ProbeEntry>(ModuleLoader.Entry([plain, good, wrong], _ => { }));
+        var refused = Assert.Throws<ModuleCheckException>(() => ModuleLoader.Entry([wrong, good], _ => { }));
+        Assert.Contains("its entry " + typeof(ProbeModule).FullName + " is not a game's start", refused.Problems[0]);
+        Assert.Contains(Problems(Manifest("data", extra: "\"entry\": \"Some.Entry\"")), p => p.Contains("'entry' names a type in the module's assembly"));
     }
 }

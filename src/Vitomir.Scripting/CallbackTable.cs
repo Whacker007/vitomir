@@ -7,7 +7,7 @@ namespace Vitomir.Scripting;
 /// <summary>
 /// 1.1's callback table, in its own order: entry <c>n</c> is resolved with JNI's
 /// <c>GetMethodID(class, name, signature)</c> into the class wrapper's slot <c>n</c>, and a
-/// class that does not declare that exact name **and signature — return type included** — gets a null
+/// class that does not declare that exact name <b>and signature — return type included</b> — gets a null
 /// slot and is never sent it. Vitomir's lookup matches the same way (<see cref="ScriptRuntime.TryInvoke"/>),
 /// and every callback Vitomir sends is sent with its signature from here: a signature that
 /// is not the table's is refused rather than silently never found.
@@ -37,9 +37,9 @@ public static class CallbackTable
     static readonly HashSet<(string, string)> entries = [.. All.Select(e => (e.Name, e.Signature))];
     static readonly HashSet<string> names = [.. All.Select(e => e.Name)];
 
-    /// <summary>Whether <paramref name="name"/> with <paramref name="signature"/> is one of the table's entries.</summary>
+    /// <summary>Returns whether <paramref name="name"/> with <paramref name="signature"/> is one of the table's entries.</summary>
     public static bool Holds(string name, string signature) => entries.Contains((name, signature));
 
-    /// <summary>Whether <paramref name="name"/> is a callback at all (in any of its shapes).</summary>
+    /// <summary>Returns whether <paramref name="name"/> is a callback at all (in any of its shapes).</summary>
     public static bool Names(string name) => names.Contains(name);
 }

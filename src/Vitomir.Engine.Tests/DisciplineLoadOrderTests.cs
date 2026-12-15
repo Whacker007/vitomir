@@ -7,7 +7,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A load turns a character's discipline list round** (from the first reading of version 5 saves):
+/// A load turns a character's discipline list round (from the first reading of version 5 saves):
 /// 1.1 writes the list head first and reads it back through its own way in — each
 /// record found or made on the front, its level set, which opens the group's next on the
 /// front. 1.1 holds Christof's list from <c>celerity</c> on after a load where its own save
@@ -64,7 +64,7 @@ public class DisciplineLoadOrderTests
     }
 
     /// <summary>
-    /// **1.1 itself, a load apart**: A University Haven save (SP3, 02:16:26) loaded
+    /// 1.1 itself, a load apart: A University Haven save (SP3, 02:16:26) loaded
     /// and saved again in West London (SP4, 02:22:51) — Serena's seventeen disciplines in the second file
     /// are the first file's, rebuilt by exactly this rule (Christof's and Wilhem's match too). Summon Soul
     /// opens Plague Wind at the front early on, so Plague Wind's own record, when it comes, keeps that

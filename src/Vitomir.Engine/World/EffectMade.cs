@@ -1,13 +1,13 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// What an effect's script made (ours): the record a save needs to make an effect's looks again after a load,
+// What an effect's script made (Vitomir's own): the record a save needs to make an effect's looks again after a load,
 // kept as the script runs. The repair `loadedeffects`; the save's half is `Save/LoadedEffects.cs`.
 using Vitomir.Engine.Rpg;
 
 namespace Vitomir.Engine.World;
 
 /// <summary>
-/// **Knowing what an effect's script made** (ours; 1.1 keeps no such record — the script holds a pad's GUID and
+/// Knowing what an effect's script made (Vitomir's own; 1.1 keeps no such record — the script holds a pad's GUID and
 /// nothing holds the script's effect). A discipline's effect script makes its looks as the effect starts: it
 /// spawns a pad or a trail and attaches it to the character, and sets a shell on the character's model. None of
 /// it is in a save — the things are flagged <c>SAVE NEVER</c> in 1.1's data, and a model's shell is not written
@@ -20,7 +20,7 @@ namespace Vitomir.Engine.World;
 /// As it ends, every thing made meanwhile that no save keeps is marked with the effect's GUID
 /// (<see cref="WorldThing.MadeByEffect"/>); and a shell a script sets while one is open is marked the same way
 /// on its model (<see cref="Current"/>, read by the <c>SetShell</c> native; <see cref="ModelFx.ShellEffect"/>).
-/// **Nothing here changes what the game does**: the marks are read by a save (<c>Save.LoadedEffects</c>) and by
+/// <b>Nothing here changes what the game does</b>: the marks are read by a save (<c>Save.LoadedEffects</c>) and by
 /// nothing else.
 /// </summary>
 public static class EffectMade

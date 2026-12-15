@@ -5,7 +5,7 @@ using Vitomir.Formats.L2;
 namespace Vitomir.Formats.Tests;
 
 /// <summary>
-/// **The additions to L2**: the collision's
+/// The additions to L2: the collision's
 /// <see cref="L2Surface.NoClimb"/> bit comes back from <c>COLL</c> 1's bytes beside Solid and Walk, a byte for each
 /// triangle as before; the manifest's <c>navigation</c> (<see cref="L2Navigation"/>) is read and written back, and a
 /// manifest without it is written without it; an area's <c>climb</c> is kept among its unknown keys.

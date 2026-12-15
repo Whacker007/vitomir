@@ -6,7 +6,7 @@ namespace Vitomir.Engine.Ai;
 public sealed partial class Minds
 {
     /// <summary>
-    /// **A revive resets the mind** (called by the actor's revive for any
+    /// A revive resets the mind (called by the actor's revive for any
     /// actor with a mind, dead or not, after its effects have come off and its body
     /// is back up). In 1.1's order:
     /// <list type="bullet">

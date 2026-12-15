@@ -7,7 +7,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Which chronicle a place belongs to when two chronicles name it** (<see cref="ChronicleSet.For(string, string, Chronicle?)"/>):
+/// Which chronicle a place belongs to when two chronicles name it (<see cref="ChronicleSet.For(string, string, Chronicle?)"/>):
 /// the one being played, as 1.1 has only that one loaded. A mod's chronicle can start in 1.1's own places — Age of
 /// Redemption's starts in the convent — and was given 1.1's Prague by the set's own answer, so the convent's scripts'
 /// <c>Jump("ConventAfter", 0)</c> went to a location 1.1's Prague does not have and did nothing. Nothing here needs the game:

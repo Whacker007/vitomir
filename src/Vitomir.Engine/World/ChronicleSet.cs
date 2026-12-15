@@ -50,7 +50,6 @@ public sealed class ChronicleSet
         }
         set.Sort();
         set.Index();
-        Levels.Cells.CellPlaces.Apply(set);                                     // ours: places played as cell levels; nothing unless asked (CellPlaces.cs)
         Diag.For<ChronicleSet>().LogInformation("{Count} chronicles, {Locations} locations",
                                                 set.all.Count, set.all.Sum(c => c.Count));
         return set;
@@ -80,9 +79,6 @@ public sealed class ChronicleSet
         int r = Rank(a).CompareTo(Rank(b));
         return r != 0 ? r : string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase);
     });
-
-    /// <summary>Files every level and scene again, after a place's level has been changed (ours: <c>CellPlaces.Apply</c>).</summary>
-    public void Reindex() => Index();
 
     void Index()
     {

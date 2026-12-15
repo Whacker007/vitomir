@@ -8,13 +8,13 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A companion and feeding**, from a play-test on the `SP3` save (Monastery 1,
+/// A companion and feeding, from a play-test on the `SP3` save (Monastery 1,
 /// Christof and Wilhem). Two questions, both answered by what 1.1 does:
 ///
 /// <list type="bullet">
 /// <item><b>Why Wilhem, with 100 of 120 blood, goes to feed.</b> Not because anything reads
 /// Christof's blood: the ladder's short-of-blood test reads the mind's own actor at every
-/// call (the mind is the one asking throughout). It is the ladder's **whatever-its-blood** roll — 10%
+/// call (the mind is the one asking throughout). It is the ladder's <b>whatever-its-blood</b> roll — 10%
 /// for a party vampire, 5% for anyone else — and the other half of the same
 /// reading is the surprise: a character short of blood with danger 3 or less never reaches the feed
 /// rung at all. In 1.1 Wilhem at 100 of 120 goes
@@ -145,7 +145,7 @@ public class PartyFeedTests
     }
 
     /// <summary>
-    /// **The whole of it, in the simulation.** Wilhem's stand-in is fighting the Cappadocian; Christof
+    /// The whole of it, in the simulation. Wilhem's stand-in is fighting the Cappadocian; Christof
     /// bites her; at its next think the party fight lets her go (`SetTarget(0)`) and the
     /// attack-stance hunt passes her over for as long as the feed lasts — in 1.1
     /// Wilhem's target goes to nothing a fraction of a second after the bite. When the feed ends she is a target
@@ -180,7 +180,7 @@ public class PartyFeedTests
     }
 
     /// <summary>
-    /// **A companion's walk up to feed lasts one think** (as in 1.1, where
+    /// A companion's walk up to feed lasts one think (as in 1.1, where
     /// Wilhem goes `attack → approachfeed` and back to `approachfeed → attack` about 0.55 s
     /// on, one `attackRate` of 500 ms after the think that cast it). The feed rung arms its own
     /// cooldown when it casts, so on the next think the party fight passes the

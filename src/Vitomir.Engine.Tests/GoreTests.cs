@@ -47,7 +47,7 @@ public class GoreTests
 
     /// <summary>
     /// Rejection sampling: a point out of the cube, thrown away unless it fell inside the unit
-    /// sphere, then normalised. So every answer is a unit vector — and the rejection is what makes
+    /// sphere, then normalized. So every answer is a unit vector — and the rejection is what makes
     /// the directions even rather than crowded towards the cube's corners.
     /// </summary>
     [Fact]
@@ -80,7 +80,7 @@ public class GoreTests
     // ---- the bone pick ----------------------------------------------------------------
 
     /// <summary>
-    /// `(int)(rand01 × count)`, and the engine clamps the top at **count**, not count − 1. `rand01`
+    /// `(int)(rand01 × count)`, and the engine clamps the top at <b>count</b>, not count − 1. `rand01`
     /// reaches 1.0 exactly, so one draw in 32,768 asks for a bone one past the end of the array and
     /// the engine reads whatever is there. Vitomir takes the last bone instead; this is the test
     /// that records the difference rather than hiding it.
@@ -99,7 +99,7 @@ public class GoreTests
         for (int i = 0; i < 10_000; i++) Assert.InRange(Gore.RandomBone(44, rng), 0, 43);
     }
 
-    // ---- turning a bone's matrix back into three angles (ours) -----------------------------------
+    // ---- turning a bone's matrix back into three angles (Vitomir's own) -----------------------------------
 
     [Fact]
     public void An_orientation_survives_the_trip_through_a_matrix_and_back()
@@ -180,7 +180,7 @@ public class GoreTests
     }
 
     /// <summary>
-    /// The hit path is a **roll**, not a threshold: `rand01 × health &lt; 2 × damage`. The health is
+    /// The hit path is a <b>roll</b>, not a threshold: `rand01 × health &lt; 2 × damage`. The health is
     /// what is left after the blow, so the same blow sheds a chunk more and more readily as the
     /// victim weakens.
     /// </summary>
@@ -216,16 +216,33 @@ public class GoreTests
     public void The_no_gore_setting_refuses_a_chunk_outright()
     {
         var thing = Character(Body());
-        try
-        {
-            Gore.NoBlood = true;
+        using (Gore.Own(true))
             Assert.Null(Gore.Spray(thing, "gib_2_0", Gore.HeadTag, new Rng(1)));
-        }
-        finally { Gore.NoBlood = false; }
     }
 
     /// <summary>
-    /// The launch is a **jitter**, not the launch: 20 units a second, in a direction that is random
+    /// A machine's own no-gore setting held for a scope (a network player's machine applying the host's word) is that thread's
+    /// alone: another thread, or the next test beside this one, still sees the game's setting.
+    /// </summary>
+    [Fact]
+    public void A_no_gore_setting_held_for_a_scope_is_its_own_thread_s()
+    {
+        Assert.False(Gore.NoBlood);
+        using (Gore.Own(true))
+        {
+            Assert.True(Gore.NoBlood);
+            bool elsewhere = true;
+            var other = new Thread(() => elsewhere = Gore.NoBlood);
+            other.Start();
+            other.Join();
+            Assert.False(elsewhere);
+            using (Gore.Own(null)) Assert.True(Gore.NoBlood);   // none given: as it is
+        }
+        Assert.False(Gore.NoBlood);
+    }
+
+    /// <summary>
+    /// The launch is a <b>jitter</b>, not the launch: 20 units a second, in a direction that is random
     /// except that its Z is taken as an absolute value. Gore is never kicked downwards.
     /// </summary>
     [Fact]
@@ -247,7 +264,7 @@ public class GoreTests
 
     /// <summary>
     /// The shipped gib templates are the proof that the physics tags are read: a chunk is a
-    /// **projectile** that **moves by physics**, with gravity of its own (300 for flesh, 500 for the
+    /// <b>projectile</b> that <b>moves by physics</b>, with gravity of its own (300 for flesh, 500 for the
     /// golem's stone), an elasticity well under 1, a launch velocity that already points upward, a
     /// spin, and five seconds to live.
     /// </summary>
@@ -285,8 +302,8 @@ public class GoreTests
     /// <summary>
     /// A thing that is not `MOVETYPE 3` keeps the constructor's numbers whatever its template says,
     /// because the setter refuses every physics tag before it looks at which one it has. That rule
-    /// is why a dropped sword stays where it is put: **no item, weapon or armour template in the
-    /// game sets `MOVETYPE` or a single `PHYSICS_*` tag**, so nothing an actor carries can fall.
+    /// is why a dropped sword stays where it is put: <b>no item, weapon or armor template in the
+    /// game sets `MOVETYPE` or a single `PHYSICS_*` tag</b>, so nothing an actor carries can fall.
     /// </summary>
     [Theory]
     [InlineData("BroadSword")]     // a weapon

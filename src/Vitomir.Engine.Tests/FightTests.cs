@@ -281,8 +281,8 @@ public class FightTests
     }
 
     /// <summary>
-    /// **The monastery's Cappadocians leave the monks alone, and it took seven readings to get
-    /// here.** Play showed it twice, rightly both times: the Cappadocians never turn on
+    /// The monastery's Cappadocians leave the monks alone, and it took seven readings to get
+    /// here. Play showed it twice, rightly both times: the Cappadocians never turn on
     /// those monks in the base game. Six explanations were tried against the
     /// game and eliminated (neutrality, team, the enemy qualifier, range,
     /// `AISetMainFlags`, the AI class); the seventh was a divergence this tree introduced.
@@ -296,9 +296,9 @@ public class FightTests
     ///
     /// Twenty seconds of simulation, which was ten times what it took to reproduce.
     ///
-    /// **Scope, and it matters.** This asserts the monks are safe **while the party lives**, which
-    /// is what the shipped game does. In 1.1, then, with **both party members
-    /// dead** and a monk in line of sight, the Cappadocians really do hunt them — no special rule,
+    /// <b>Scope, and it matters.</b> This asserts the monks are safe <b>while the party lives</b>, which
+    /// is what the shipped game does. In 1.1, then, with <b>both party members
+    /// dead</b> and a monk in line of sight, the Cappadocians really do hunt them — no special rule,
     /// just a searcher with no nearer target, on its way home from wherever the chase left it. That is
     /// faithful; the Fix that would change it is
     /// named `monasterymonks` and is not built. So this test must not be

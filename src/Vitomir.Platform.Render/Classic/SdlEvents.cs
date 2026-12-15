@@ -8,7 +8,7 @@ using static SDL.SDL3;
 namespace Vitomir.Platform.Render.Classic;
 
 /// <summary>
-/// **The one conversion of SDL's events into the platform's neutral ones** (moved here from
+/// The one conversion of SDL's events into the platform's neutral ones (moved here from
 /// the old program's <c>SdlInput</c>): <c>vitomir-tools</c>' host and <c>vitomir-platform</c>'s Classic host both
 /// make their <see cref="LoopInput"/>s here, so a tape recorded through one is the same events through the other. The numbers
 /// are SDL 3's own (<c>NeutralInputTests</c> pins them), so nothing is converted but the event's shape.

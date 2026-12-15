@@ -41,10 +41,11 @@ static partial class KeyInput
         if (was.Any(w => w.Kind != LoopInputKind.KeyDown || !Opens(w.Code)))
             Console.WriteLine($"  keys: {new KeyChord(input)} let go under a menu; released for the game too");
         Release(was, e);
-        while (pending.TryDequeue(out var up)) worldReleases.Enqueue(up);
+        while (pending.TryDequeue(out var up)) worldReleases.Enqueue(up.Event);
     }
 
-    /// <summary>1.1's keys that open something with the keyboard: the console, the map, the chat line.</summary>
+    /// <summary>1.1's keys that open something with the keyboard: the console, the map, the chat line (its keys wherever they are bound).</summary>
     static bool Opens(int key) =>
-        key is LoopScancode.Grave or LoopScancode.M or LoopScancode.Return;
+        key is LoopScancode.Grave or LoopScancode.M or LoopScancode.Return
+        || KeyBindings.ChatLine.Any(c => Bindings[c].Any(b => b.Input == key));
 }

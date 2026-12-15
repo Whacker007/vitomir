@@ -12,7 +12,7 @@ public static class RunSettings
 {
     static readonly string[] settingValued = ["--game", "--data", "--recooked", "--player-module", "--size", "--gpu", "--fix", "--qol", "--no-qol", "--log", "--log-file",
                               "--log-folder", "--log-keep", "--config", "--gamma", "--record-sound", "--frames",
-                              "--frame-times", "--replay-size", "--ui-layout", "--menu-lettering", "--camera-up", "--camera-steps", "--camera-out",       // a row a frame, for every game of the session (FrameTimes)
+                              "--frame-times", "--replay-size", "--ui-layout", "--threads", "--menu-lettering", "--camera-up", "--camera-steps", "--camera-out",       // a row a frame, for every game of the session (FrameTimes)
                               // The seed a recording writes into its launch (InputTape.Launch) is a setting, not a start:
                               // without it here a recorded play went straight to the haven instead of the title screen.
                               // The streams are started once, on the first run, so carrying it changes nothing.
@@ -26,7 +26,7 @@ public static class RunSettings
     // `--journal` among them (bare, not with a path), so a play-test started from the menus writes a
     // journal for every game it plays.
     static readonly string[] settingBare = ["--debug", "--no-log-file", "--no-log-console", "--mute", "--gpu-debug", "--rebuild-scripts", "--script-sources",
-                            "--strict-scripts", "--no-cursor", "--journal", "--save-strict-json", "--no-prefetch",
+                            "--strict-scripts", "--no-cursor", "--journal", "--save-strict-json", "--no-prefetch", "--cpu-silhouettes", "--cpu-poses",
                             "--offer-imports",
                             "--pointer-log",                                                    // whose each pointer event is, for every game of the session
                             "--window", "--fullscreen", "--no-vsync",                           // so `vitomir --window` is the front end in a window
@@ -64,10 +64,10 @@ public static class RunSettings
 
     static bool Bare(string flag) => Array.IndexOf(settingBare, flag) >= 0 || RunAdditions.Names(flag, a => a.BareSettings);
 
-    /// <summary>Whether the arguments ask for the front end: nothing but settings, or <c>--menu</c> or <c>--credits</c>.</summary>
+    /// <summary>Returns whether the arguments ask for the front end: nothing but settings, or <c>--menu</c> or <c>--credits</c>.</summary>
     public static bool FrontEndWanted(string[] given)
     {
-        // `--menu-steps` (a harness's input on the menus, ours) is the front end's own: it starts nothing.
+        // `--menu-steps` (a harness's input on the menus, Vitomir's own) is the front end's own: it starts nothing.
         if (Array.IndexOf(given, "--menu-steps") is var ms and >= 0) given = [.. given.Where((_, i) => i != ms && i != ms + 1)];
         return Array.IndexOf(given, "--menu") >= 0 || Array.IndexOf(given, "--credits") >= 0
             || (given.Length > 0 && Settings(given).Length == given.Length) || given.Length == 0;

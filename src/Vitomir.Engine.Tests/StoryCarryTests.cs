@@ -3,11 +3,12 @@
 using System.Numerics;
 using Vitomir.Engine.Net;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The Storyteller's carried body** (`Net.StoryHand`, `Campaign.Visit`; 1.1's mover's last
+/// The Storyteller's carried body (`Net.StoryHand`, `Campaign.Visit`; 1.1's mover's last
 /// branch). In a play-test, `/carry civ07drunk 1` on a
 /// windowed host stood the host's own character beside the drunk in the Temesvar street, and the drunk
 /// took no orders there. A place loaded for somebody else has nobody of the party in it — only the
@@ -114,7 +115,7 @@ public class StoryCarryTests
     }
 
     /// <summary>
-    /// **The Storyteller goes on steering the body there** (the mover leaves the control on it): taken in
+    /// The Storyteller goes on steering the body there (the mover leaves the control on it): taken in
     /// hand, its own mind does not walk it; a click on the ground ahead of it (the ray straight down) walks it
     /// there with its walk; let go, its mind has it again.
     /// </summary>
@@ -155,11 +156,11 @@ public class StoryCarryTests
     }
 
     /// <summary>
-    /// **The pointer and the clicks in the carried body's place** (cast from the camera's
+    /// The pointer and the clicks in the carried body's place (cast from the camera's
     /// sector). Out of the seat the pointer offers the body's player what it would offer
     /// any player — never the body itself — and a click on it is the body's order by the cursor's verb; in
     /// the seat it offers anything but the target, and a click makes the thing the target and takes the
-    /// ghost out of the world when it is not the one steered.
+    /// ghost out of the world when it is not the steered character.
     /// </summary>
     [Fact]
     public void The_pointer_offers_the_body_s_place_and_a_click_is_its_order_or_the_seat_s_target()
@@ -209,7 +210,7 @@ public class StoryCarryTests
     }
 
     /// <summary>
-    /// **Possess again on a body let go in another place**: 1.1's control is one, so the body is
+    /// Possess again on a body let go in another place: 1.1's control is one, so the body is
     /// steered in its own place again — the host's place keeps its own — and a second Possess lets it go.
     /// </summary>
     [Fact]
@@ -234,7 +235,7 @@ public class StoryCarryTests
     }
 
     /// <summary>
-    /// **The carried body's mind goes as it is** (the mover's last branch, `MoverMinds.Carried`): no
+    /// The carried body's mind goes as it is (the mover's last branch, `MoverMinds.Carried`): no
     /// possession ended and no reset — those are a player's — so the drunk, afraid in the inn, is afraid in
     /// the street, and his interest spots are the street's.
     /// </summary>
@@ -258,7 +259,7 @@ public class StoryCarryTests
     // ---- the view's click, the held button, the seat's click and Alt in the host's own place ----------
 
     /// <summary>
-    /// **A click in the carried body's view goes through the pixel under the pointer**. The view draws the
+    /// A click in the carried body's view goes through the pixel under the pointer. The view draws the
     /// street into the rows above the status bar (`FrameRenderer.WorldViewport`), and its pick asked the host's
     /// renderer for its rows — which, stepped and never drawn while the view is up, answered the whole window.
     /// With a carried drunk and the bar up, the white dot for the move location was well above where the mouse
@@ -305,7 +306,7 @@ public class StoryCarryTests
     }
 
     /// <summary>
-    /// **A held left button swings the body in hand again** (`StoryHand.Repeat`). Holding the
+    /// A held left button swings the body in hand again (`StoryHand.Repeat`). Holding the
     /// left button repeats the attack in 1.1; an earlier view gave one swing a click. With the *auto repeat attack*
     /// option and the button held on somebody to attack, the drunk's swing ends in another; let go, the next
     /// swing's end stops him — and a body not in hand (not the control) is never asked.
@@ -368,9 +369,9 @@ public class StoryCarryTests
     }
 
     /// <summary>
-    /// **The seat's click in the host's own place** (the click's seat branch): as in the carried body's place, the
-    /// thing becomes the target, **the camera goes to it** and the ghost, when it is in the world and not
-    /// the one steered, is taken out. An earlier build made it the target and nothing more. A region takes nothing.
+    /// The seat's click in the host's own place (the click's seat branch): as in the carried body's place, the
+    /// thing becomes the target, <b>the camera goes to it</b> and the ghost, when it is in the world and not
+    /// the steered character, is taken out. An earlier build made it the target and nothing more. A region takes nothing.
     /// </summary>
     [Fact]
     public void A_seat_click_in_the_host_s_own_place_gives_the_thing_the_camera_and_takes_the_ghost_out()
@@ -401,7 +402,7 @@ public class StoryCarryTests
     }
 
     /// <summary>
-    /// **The ground move, in the seat** (the ground click's first branch): the target stops and is put at the spot,
+    /// The ground move, in the seat (the ground click's first branch): the target stops and is put at the spot,
     /// its sector found again; with Space too it only turns to face it. 1.1's
     /// key is bit 0x4 of the click's mask — Alt (DirectInput's LMENU/RMENU), not Ctrl; it is the key
     /// command `storymove`, Alt and the right button by default (`StorySeatTests`). Out of the seat the arm is

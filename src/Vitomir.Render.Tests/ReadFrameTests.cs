@@ -68,7 +68,7 @@ public unsafe class ReadFrameTests(Headless gpu)
     }
 
     /// <summary>
-    /// **The letter, end to end**: `prague.ntx` → the pane → wrapped lines → pixels. And it is a
+    /// The letter, end to end: `prague.ntx` → the pane → wrapped lines → pixels. And it is a
     /// dialog, so it sits in the middle rather than in a half: the far corners stay clear.
     /// </summary>
     [Fact]

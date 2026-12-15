@@ -9,7 +9,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **`CONV_XFLAG_STOPACTORS`** (`0x100`): a conversation begun with it stops every walker in the
+/// `CONV_XFLAG_STOPACTORS` (`0x100`): a conversation begun with it stops every walker in the
 /// place ticked before the thing tick ends — the begin sets the world's stop bit, the
 /// walker's update stops on it, and the thing tick clears it. Codex.java
 /// defines the flag and no shipped script passes it, so these conversations are a script's that

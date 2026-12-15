@@ -6,7 +6,7 @@ using Vitomir.Engine.Diagnostics;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **`--frame-times`: a row for every frame** (ours). The log is an instrument, so
+/// `--frame-times`: a row for every frame (Vitomir's own). The log is an instrument, so
 /// what is pinned is that it can be trusted as one: every frame gets a row, the first of a run included; a row
 /// holds the numbers <see cref="SlowFrames"/> measured, in the header's columns, written the same on any
 /// machine's locale; one file serves a process's game loops in turn, each numbered; and writing a row
@@ -17,7 +17,7 @@ public class FrameTimesTests
     static string Temp() => Path.Combine(Path.GetTempPath(), $"vitomir-frametimes-{Guid.NewGuid():n}.tsv");
 
     static FrameTimes.Detail Detail(long sim, bool focused = true) =>
-        new(sim, 0.25, 1.5, 2.5, 0, 0.75, 0.125, 7, 3, 51, 15, 2, 1, 4, 0.5, focused);
+        new(sim, 0.25, 1.5, 2.5, 0, 0.75, 0.125, 7, 3, 51, 15, 2, 1, 4, 0.5, focused, 0.375, 1.25, 0.5, 2.25, 1.75);
 
     [Fact]
     public void Every_frame_gets_a_row_in_the_header_s_columns_and_a_second_loop_appends_as_run_two()
@@ -65,6 +65,7 @@ public class FrameTimesTests
                 Assert.Equal(0, Number("submit"));
                 Assert.Equal((0.25, 1.5, 2.5, 0.75, 0.125), (Number("step"), Number("animated"), Number("shadows"), Number("world"), Number("interface")));
                 Assert.Equal((7, 3, 51, 15), (Number("posed"), Number("passed"), Number("things"), Number("minds")));
+                Assert.Equal((0.375, 1.25, 0.5, 2.25, 1.75), (Number("walk"), Number("poses"), Number("lighting"), Number("snapshot"), Number("cast")));
                 Assert.Equal((2, 1, 4, 0.5, 1), (Number("textures_made"), Number("buffers_rebuilt"), Number("files_read"), Number("read_ms"), Number("focused")));
                 Assert.True(Number("alloc_kb") >= 0);
             }

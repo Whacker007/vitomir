@@ -9,15 +9,15 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Rpg;
 
 /// <summary>
-/// **The one item you can pick up that rides a bone.** A sword is a second model skinned by the
+/// The one item you can pick up that rides a bone. A sword is a second model skinned by the
 /// character's own bones and a shield the same; a utility item is its own
-/// thing, put in the world and **attached** to the hand — the only place 1.1 turns a motion set's
+/// thing, put in the world and <b>attached</b> to the hand — the only place 1.1 turns a motion set's
 /// `tag` line into an attachment. What it carries then rides with it: the torch's
 /// script hangs its flame on the torch's own `USER0` bone when it hears `worn`, and the flame's
 /// dynamic light and particles follow the hand.
 ///
-/// And while the item's flags carry <see cref="CarrySpecial"/> the holder is in the **utility
-/// stance**: it stands, walks, runs and swings in the `util_` motions.
+/// And while the item's flags carry <see cref="CarrySpecial"/> the holder is in the <b>utility
+/// stance</b>: it stands, walks, runs and swings in the `util_` motions.
 /// Of the shipped utility items the torch, the flashlight, the flare, the martyr's fire, the Gangrel
 /// eye and the holy statuette carry it — every one of them.
 /// </summary>
@@ -30,7 +30,7 @@ public static class Utility
     public const int CarrySpecial = 0x800;
 
     /// <summary>
-    /// The flags the utility's set attaches with: **none** — snap onto the bone, take the offset, the rotation
+    /// The flags the utility's set attaches with: <b>none</b> — snap onto the bone, take the offset, the rotation
     /// the bone's own (Euler zeros). See <see cref="Attachments"/>.
     /// </summary>
     public const uint AttachFlags = 0;
@@ -38,19 +38,19 @@ public static class Utility
     /// <summary>The highest motion tag + 1 the setter will look up (0x2c).</summary>
     public const int TagLimit = 0x2c;
 
-    /// <summary>Whether a character is in the utility stance: a utility item held whose flags carry <see cref="CarrySpecial"/>.</summary>
+    /// <summary>Returns whether a character is in the utility stance: a utility item held whose flags carry <see cref="CarrySpecial"/>.</summary>
     public static bool Stance(Actor? actor) =>
         actor?.Utility is { } item && ((int)item.Flags & CarrySpecial) != 0;
 
     /// <summary>
     /// `gameActor::SetUtility`. With an item (asserted `ITEM_TYPE_UTILITY`, 10):
     /// <list type="number">
-    /// <item>the item's thing is put **in the world at the holder's transform**;</item>
+    /// <item>the item's thing is put <b>in the world at the holder's transform</b>;</item>
     /// <item>its `ITEM_TAG` is looked up in the holder's motion set (the tag table,
     /// five dwords a record: tag, bone, x, y, z) — a tag of 0 or past
     /// <see cref="TagLimit"/>, a holder with no render model, or a set without the tag leaves bone 0
     /// and offset zero;</item>
-    /// <item>it is **attached** to the holder on that bone with that offset, Euler zeros and flags
+    /// <item>it is <b>attached</b> to the holder on that bone with that offset, Euler zeros and flags
     /// 0;</item>
     /// <item>the item's flag 0x40 — `NO HIGHLIGHT`, so the pointer passes over it;</item>
     /// <item>the utility item and the item's owner are set;</item>
@@ -60,7 +60,7 @@ public static class Utility
     /// Without an item, what was held is let go, taken out of the world, loses
     /// `NO HIGHLIGHT`, the utility item is cleared, and the locomotion is chosen again.
     ///
-    /// **Ours:** a thing already riding something is let go first. The engine's attach refuses a
+    /// <b>Vitomir's own:</b> a thing already riding something is let go first. The engine's attach refuses a
     /// child that already rides, and its scene exit lets the torch go before the
     /// party leaves, so in 1.1 the case never arises; here a load or a re-equip may meet
     /// it, and the torch would otherwise stay on the old hand.
@@ -105,7 +105,7 @@ public static class Utility
 
     /// <summary>
     /// The bone and offset a utility item rides on: the holder's motion-set tag
-    /// of that number. **Bone 0, not −1**, when there is none — the engine starts the bone at zero, so
+    /// of that number. <b>Bone 0, not −1</b>, when there is none — the engine starts the bone at zero, so
     /// an item whose tag the set lacks rides the root bone.
     /// </summary>
     public static (int Bone, Vector3 Offset) Bone(WorldThing holder, int tag)
@@ -118,7 +118,7 @@ public static class Utility
 
     /// <summary>
     /// The inventory's second question before a wear, after the item may be used at
-    /// all: a **two-handed weapon** (`ITEM_TYPE` 1 with flag 0x8000) will not go on while
+    /// all: a <b>two-handed weapon</b> (`ITEM_TYPE` 1 with flag 0x8000) will not go on while
     /// a shield or a utility item is held, and a shield or a utility item will not go on while the
     /// weapon held is two-handed. The wear asks the same before it equips.
     /// </summary>
@@ -131,7 +131,7 @@ public static class Utility
         return true;
     }
 
-    /// <summary>Whether the weapon in the hand is an item flagged two-handed.</summary>
+    /// <summary>Returns whether the weapon in the hand is an item flagged two-handed.</summary>
     static bool HeldTwoHanded(Actor actor)
     {
         if (actor.Weapon is not { } weapon) return false;

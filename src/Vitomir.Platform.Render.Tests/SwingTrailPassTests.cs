@@ -8,7 +8,7 @@ namespace Vitomir.Platform.Render.Tests;
 
 /// <summary>
 /// The swing's trail drawn, without a GPU (<c>Overlay/SwingTrailPass.cs</c>): a ribbon for each piece of the
-/// tip's path, the blade and the miss, a star for the reticle's point and the nearest pass, each in its kind's colour,
+/// tip's path, the blade and the miss, a star for the reticle's point and the nearest pass, each in its kind's color,
 /// fading with its trail; nothing for a faded line or none.
 /// </summary>
 public sealed class SwingTrailPassTests
@@ -33,7 +33,7 @@ public sealed class SwingTrailPassTests
         var star = Built(new SwingTrailLine(a, a, SwingTrailKind.Reticle, 1f));
         Assert.Equal(3 * 6, star.Count);                                                          // three crossed strokes
         Assert.Equal(3 * 6, Built(new SwingTrailLine(b, b, SwingTrailKind.Nearest, 1f)).Count);
-        // Each in its colour: the reticle's magenta, the nearest pass's yellow, the tip's cyan, the blade faint.
+        // Each in its color: the reticle's magenta, the nearest pass's yellow, the tip's cyan, the blade faint.
         Assert.All(star, v => Assert.Equal(SwingTrailPass.Colours[(int)SwingTrailKind.Reticle], v.Colour));
         Assert.True(Built(new SwingTrailLine(a, b, SwingTrailKind.Blade, 1f))[0].Colour.W < Built(new SwingTrailLine(a, b, SwingTrailKind.Tip, 1f))[0].Colour.W);
         // A star stands round its point: every corner within its arm and the stroke's width of it.

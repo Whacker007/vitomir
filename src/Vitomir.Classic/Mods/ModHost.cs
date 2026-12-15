@@ -12,13 +12,13 @@ using Vitomir.Platform.PlayerModules;
 namespace Vitomir.Classic.Mods;
 
 /// <summary>
-/// **The player modules' code, hosted** (1.2.0, the module SDK, <see cref="IClassicMod"/>). One for the process:
+/// The player modules' code, hosted (1.2.0, the module SDK, <see cref="IClassicMod"/>). One for the process:
 /// the first run that has modules with <c>code</c> loads each one's assembly (into the default load context, its own <c>bin\</c>
 /// searched for what it needs), checks the SDK version it was built for, makes its <see cref="IClassicMod"/> and calls
 /// <see cref="IClassicMod.Load"/>, in the modules' order. A run's game (<see cref="Begin"/>, <see cref="End"/>) is handed to the
-/// events; the actions and commands they registered are done when asked. **With no module of code, nothing here does anything**:
+/// events; the actions and commands they registered are done when asked. <b>With no module of code, nothing here does anything</b>:
 /// every hook is a test of an empty list, and the base game is the base game (the replays prove it).
-/// <para>A module whose code fails to load or throws in <see cref="IClassicMod.Load"/> is said in the log and left out (its
+/// <para>A module whose code fails to load or throws in <see cref="IClassicMod.Load"/> is logged and left out (its
 /// registrations taken back); a handler that throws is said once and not called again in that run.</para>
 /// </summary>
 public sealed class ModHost
@@ -48,7 +48,7 @@ public sealed class ModHost
     public IGame? Game => game;
 
     /// <summary>
-    /// **The modules' code, loaded once for the process** from the game's player modules (<paramref name="layers"/>, in order): those
+    /// The modules' code, loaded once for the process from the game's player modules (<paramref name="layers"/>, in order): those
     /// with <c>code</c> only. A second call (the next run) changes nothing: the modules a process plays with are chosen before it
     /// starts (the launcher starts the game again for another set). Null when none has code.
     /// </summary>
@@ -60,7 +60,7 @@ public sealed class ModHost
         // without its being one of the game's modules (so the game's identity, a save's and a tape's, is unchanged): a replay with a
         // module's code listening must match the replay without (ReplayBaselineTests).
         if (Environment.GetEnvironmentVariable(ExtraModule) is { Length: > 0 } extra)
-            try { withCode.Add(PlayerModuleLayer.Open(extra)); log($"mods: {ExtraModule}: {extra}"); }
+            try { withCode.Add(Vitomir.Engine.PlatformDoor.OpenLayer(extra)); log($"mods: {ExtraModule}: {extra}"); }
             catch (InvalidDataException e) { log($"mods: {ExtraModule}: {e.Message}"); }
         if (withCode.Count == 0) return null;
         var host = new ModHost(log);
@@ -171,8 +171,8 @@ public sealed class ModHost
     public const int SaveDataLimit = 1_000_000;
 
     /// <summary>
-    /// **The modules' blocks for a save being written** (<see cref="ISaveData"/>): each module that keeps one asked for it; a block that is
-    /// empty is left out, one that throws or is over <see cref="SaveDataLimit"/> is said in the log and left out (the save itself is made).
+    /// The modules' blocks for a save being written (<see cref="ISaveData"/>): each module that keeps one asked for it; a block that is
+    /// empty is left out, one that throws or is over <see cref="SaveDataLimit"/> is logged and left out (the save itself is made).
     /// </summary>
     public IEnumerable<(string Id, ModuleSave Block)> Saving()
     {
@@ -238,7 +238,7 @@ public sealed class ModHost
     // ---- the interface ---------------------------------------------------------------------------------
 
     /// <summary>
-    /// **The modules' buttons for one status bar** (<see cref="IInterfaceRegistry.AddStatusBarButton"/>), in the order they were added,
+    /// The modules' buttons for one status bar (<see cref="IInterfaceRegistry.AddStatusBarButton"/>), in the order they were added,
     /// each with its module and its action as the bar's bindings know it. A button whose action no module's code does after all (its
     /// module failed to load) is left out, and said.
     /// </summary>

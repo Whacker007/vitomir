@@ -15,7 +15,7 @@ namespace Vitomir.Engine.World;
 /// black. The screen shows the <em>lowest</em> of the running fades, and — this is the part to
 /// know — <b>when the last fade finishes the level stays where it ended</b>. A script that fades to
 /// black and does nothing else leaves the screen black until another fade brings it back.</item>
-/// <item>A <b>flash</b> runs an intensity (0..255) and a colour; the strongest running flash
+/// <item>A <b>flash</b> runs an intensity (0..255) and a color; the strongest running flash
 /// wins, and it too holds its last value once none is running.</item>
 /// <item>A <b>filter</b> is a tint on a timer, on while its time lasts.</item>
 /// </list>
@@ -25,7 +25,7 @@ namespace Vitomir.Engine.World;
 ///
 /// They are drawn over everything, the interface included (the frame draws them after the UI): a
 /// fade is a white quad in <c>materials/General/fade.nam</c>'s <c>subblend</c> with every channel
-/// <c>255 − level</c>, and a flash is <c>whiteFlash.nam</c>'s <c>addblend</c> with the colour scaled
+/// <c>255 − level</c>, and a flash is <c>whiteFlash.nam</c>'s <c>addblend</c> with the color scaled
 /// by <c>intensity / 255</c>.
 /// </summary>
 public sealed class ScreenEffects
@@ -59,19 +59,19 @@ public sealed class ScreenEffects
     /// </summary>
     public float FadeLevel { get; private set; } = 255f;
 
-    /// <summary>The flash's intensity (<c>_DAT_0061584c</c>, 0..255) and colour (0xRRGGBB).</summary>
+    /// <summary>The flash's intensity (<c>_DAT_0061584c</c>, 0..255) and color (0xRRGGBB).</summary>
     public float FlashIntensity { get; private set; }
     /// <inheritdoc cref="FlashIntensity"/>
     public uint FlashColor { get; private set; }
 
-    /// <summary>Whether the tint is on and its colour.</summary>
+    /// <summary>Whether the tint is on and its color.</summary>
     public bool FilterOn { get; private set; }
     /// <inheritdoc cref="FilterOn"/>
     public uint FilterColor { get; private set; }
 
     /// <summary>
     /// A fade: the level from <paramref name="initial"/> to <paramref name="target"/>
-    /// over <paramref name="ms"/>. Answers the slot's id, or 0 when all eight are busy.
+    /// over <paramref name="ms"/>. Returns the slot's id, or 0 when all eight are busy.
     /// </summary>
     public int AddFade(float initial, float target, int ms, bool bounce, int nowMs)
     {
@@ -89,7 +89,7 @@ public sealed class ScreenEffects
         return s.Id;
     }
 
-    /// <summary>A flash: as a fade, with a colour.</summary>
+    /// <summary>A flash: as a fade, with a color.</summary>
     public int AddFlash(float initial, float target, int ms, uint color, bool bounce, int nowMs)
     {
         var s = Free();

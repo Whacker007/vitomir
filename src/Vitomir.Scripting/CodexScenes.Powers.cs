@@ -77,7 +77,7 @@ public sealed partial class CodexScenes : IScriptObjects
         // Its timers go, and every capture it holds is released.
         timers.RemoveAll(t => t.Guid == entry.Guid);
         carriedTimers.RemoveAll(t => t.Timer.Guid == entry.Guid);
-        foreach (var k in kept.Values) k.Timers.RemoveAll(t => t.Guid == entry.Guid);
+        foreach (var place in kept.Keys) timers.RemoveAllIn(place, t => t.Guid == entry.Guid);
         foreach (var thing in location?.Things ?? [])
             thing.Captures.RemoveAll(c => c.Script == entry.Guid);
     }
@@ -145,7 +145,7 @@ public sealed partial class CodexScenes : IScriptObjects
     }
 
     /// <summary>
-    /// **A test's**: called after an effect's script has heard <c>effectstarted</c>, so a test can do there what a mod's
+    /// A test's: called after an effect's script has heard <c>effectstarted</c>, so a test can do there what a mod's
     /// script does (put on another effect, say) without a mod of its own. Nothing in the game sets it.
     /// </summary>
     public Action<WorldThing, Effect>? EffectStartedHook { get; set; }
@@ -182,7 +182,7 @@ public sealed partial class CodexScenes : IScriptObjects
     }
 
     /// <summary>
-    /// **What a player's machine may read for a discipline's <c>cancast</c>** (<see cref="Judge"/>): the natives the shipped
+    /// What a player's machine may read for a discipline's <c>cancast</c> (<see cref="Judge"/>): the natives the shipped
     /// classes' <c>cancast</c> call whose answers that machine has as the host has them — whether a GUID is a character, a player or an
     /// item (the same things, by the same numbers); a character's flags and second flags (her own in her sheet, another's in the flags
     /// message, sent when they change: <see cref="Vitomir.Engine.Net.ThingFlags"/>), its type (her own in her sheet; another's is its template's,
@@ -253,8 +253,8 @@ public sealed partial class CodexScenes : IScriptObjects
 
     /// <inheritdoc/>
     /// <remarks>
-    /// **The capture loop has the original game's bug, kept.** For each capture on the caster whose class
-    /// declares `actorcast`, 1.1 calls **the caster's own script's** `actorcast` again with that
+    /// The capture loop has the original game's bug, kept. For each capture on the caster whose class
+    /// declares `actorcast`, 1.1 calls <b>the caster's own script's</b> `actorcast` again with that
     /// capture's id, not the capturing script's. With no script of its
     /// own the original dereferences null; that case is logged and skipped. In the shipped content
     /// only `player_christof` declares `actorcast` and it captures nothing, so it never shows.
@@ -601,7 +601,7 @@ public sealed partial class CodexScenes : IScriptObjects
         });
         Engine.On("CodexActor.AIGetMode", (self, _) => CodexHost.Box(MindOf(self) is { } m ? (int)m.Mode : -1));
         // The lock is bit 0x1 of the mind's flags — the same bit that keeps the mind-altering modes
-        // out, so a locked mind cannot be mesmerised either.
+        // out, so a locked mind cannot be mesmerized either.
         Engine.On("CodexActor.AIIsModeLocked", (self, _) =>
             CodexHost.Box(MindOf(self) is { } m && (m.Flags & Mind.FlagUnaffected) != 0));
         // The lock natives answer the old bit — and **255 when they fail** (`al = 0xff`), which a
@@ -662,7 +662,7 @@ public sealed partial class CodexScenes : IScriptObjects
         // name, else the default — so a shell is turned off only when not even `dflt` is there.
         // Earlier, this asked for the file without its extension, found nothing, and turned every
         // scripted shell off the moment it was set.
-        // A shell set inside an effect's own stretch is marked that effect's on the model (ours,
+        // A shell set inside an effect's own stretch is marked that effect's on the model (Vitomir's own,
         // `World/EffectMade.cs`): read by a save, and by nothing else.
         Engine.On("CodexThing.SetShell", (self, a) =>
         {
@@ -673,7 +673,7 @@ public sealed partial class CodexScenes : IScriptObjects
             t.Model3D.ShellBy(EffectMade.Current);
         });
         Engine.On("CodexThing.EndShell", (self, _) => Modelled(self)?.Model3D.EndShell());
-        // A freeze set inside an effect's own stretch is marked that effect's on the model (ours, as a shell is:
+        // A freeze set inside an effect's own stretch is marked that effect's on the model (Vitomir's own, as a shell is:
         // `World/EffectMade.cs`): read by a save, and by nothing else.
         Engine.On("CodexThing.FreezeAnimations", (self, _) =>
         {
@@ -695,7 +695,7 @@ public sealed partial class CodexScenes : IScriptObjects
     {
         bool Is(object?[] a, params ThingType[] types) =>
             location?.Thing(CodexHost.Int(a, 0)) is { } t && types.Contains(t.Type);
-        // By the thing's type. An item is item, weapon or armour — **not** a
+        // By the thing's type. An item is item, weapon or armor — **not** a
         // container; a prop is a prop and nothing else.
         Engine.On("Codex.IsActorGuid", (_, a) => CodexHost.Box(Is(a, ThingType.Actor, ThingType.Player)));
         Engine.On("Codex.IsItemGuid", (_, a) => CodexHost.Box(Is(a, ThingType.Item, ThingType.Weapon, ThingType.Armor)));
@@ -761,7 +761,7 @@ public sealed partial class CodexScenes : IScriptObjects
         {
             if (Of(self) is not { } t) return CodexHost.Box(false);
             // A carried item's script too, made now if it has none yet (`Own`): 1.1 gives every thing its Codex object, in a pack or
-            // not. Until 2026-12-03 only a script on the live list heard it, so after a load an Age of Redemption archer's bow, its
+            // not. Before 1.2 only a script on the live list heard it, so after a load an Age of Redemption archer's bow, its
             // script made again for the pack, never heard the shot that tells it to loose the arrow.
             var own = Own(t);
             if (own.Length == 0) return CodexHost.Box(true);
@@ -776,7 +776,7 @@ public sealed partial class CodexScenes : IScriptObjects
             return CodexHost.Box(true);
         });
 
-        // Items' flags: an item, weapon or armour; set ORs and answers the old word.
+        // Items' flags: an item, weapon or armor; set ORs and answers the old word.
         Engine.On("CodexItem.GetItemFlags", (self, _) =>
             CodexHost.Box(Of(self) is { Type: ThingType.Item or ThingType.Weapon or ThingType.Armor, Item: { } i } ? (int)i.Flags : 0));
         Engine.On("CodexItem.SetItemFlags", (self, a) =>
@@ -960,7 +960,7 @@ public sealed partial class CodexScenes : IScriptObjects
             bool carried = IsChronicleScript(t.Guid)
                 || (loose.TryGetValue(t.Guid, out var e) && e.Owner.Actor is { } who && who.Has(Actor.Flag.Party));
             if (!carried) continue;
-            carriedTimers.Add((t, t.At - now));
+            carriedTimers.Add((t, (float)(t.At - now)));
             timers.Remove(t);
         }
     }

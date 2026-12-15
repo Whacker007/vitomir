@@ -13,22 +13,22 @@ namespace Vitomir.Platform.Render.Classic;
 /// Draws the dynamic lights on the walls: every light blob the engine's <c>DynamicLights</c> gathered this
 /// frame (the snapshot's <see cref="ClassicBlob"/>s, laid on their surfaces by the producer), as `rlDirect.dll` draws one (from the surface-group draw).
 ///
-/// **A blob is the surface drawn again, with the light's texture laid over it.** Each vertex of the
+/// <b>A blob is the surface drawn again, with the light's texture laid over it.</b> Each vertex of the
 /// surface keeps its position; its texture coordinates are its place in the plane measured from the
 /// foot of the light and scaled so that the blob texture spans the circle where a sphere of the
 /// light's intensity cuts the plane (<c>DynamicLights.BlobUv</c>); every vertex carries one
-/// colour, the light's colour times what is left of its intensity at the plane over 392, packed
+/// color, the light's color times what is left of its intensity at the plane over 392, packed
 /// without a clamp (<c>DynamicLights.BlobColor</c>). It is drawn in mode 29, `lightblob`:
 /// one + one, depth tested and not written, back faces culled, no fog, clamped, z-bias 2 — with the
 /// light's own material, or the engine's `lightblob` when it has none.
 ///
-/// **Where the light goes into the surface: ours in method.** The original draws the blob in the
+/// <b>Where the light goes into the surface: Vitomir's in method.</b> The original draws the blob in the
 /// middle of the surface's own plan (the surface's plan has a slot for it): the lightmap
 /// layers, then the blobs, then the texture multiplied over both (`fullmodulate`) — so the wall's
-/// texture colours the torchlight, and the frame buffer clamps light + blob before the texture
+/// texture colors the torchlight, and the frame buffer clamps light + blob before the texture
 /// multiplies. Here the surface is drawn as it always is and the blob goes over it afterwards with
 /// the wall's texture multiplied in through the second stage — texture × blob added to texture ×
-/// light. The two agree wherever light + blob stays under full white, and ours is brighter where it
+/// light. The two agree wherever light + blob stays under full white, and Vitomir's is brighter where it
 /// does not. That plan has no slot for a masked, alpha-textured, fully lit or Trans 33/66 surface
 /// (the plan's first test: material bits 0x20, 0x40, 0x1000 and group bits 0x6000) nor for a
 /// material with `pass` lines and no `$lightadd` pass — no shipped material has one — so those get
@@ -100,19 +100,11 @@ public sealed unsafe class LightBlobRenderer : IDisposable
         if (count > runStart) runs.Add(new Run(runBlob, runSurf, runStart, count - runStart, runSeen));
         if (count == 0) return false;
 
-        uint bytes = (uint)(count * sizeof(SceneVertex));
-        var map = SDL_MapGPUTransferBuffer(gpu.Device, transfer, true);
-        fixed (SceneVertex* src = vertices) Buffer.MemoryCopy(src, (void*)map, bytes, bytes);
-        SDL_UnmapGPUTransferBuffer(gpu.Device, transfer);
-        var copy = SDL_BeginGPUCopyPass(cmd);
-        var from = new SDL_GPUTransferBufferLocation { transfer_buffer = transfer, offset = 0 };
-        var to = new SDL_GPUBufferRegion { buffer = vertexBuffer, offset = 0, size = bytes };
-        SDL_UploadToGPUBuffer(copy, &from, &to, true);
-        SDL_EndGPUCopyPass(copy);
+        gpu.UploadCycled(cmd, transfer, vertexBuffer, vertices.AsSpan(0, count));
         return true;
     }
 
-    /// <summary>A point of the surface with the blob's coordinates (the light's texture) and the wall's own, in the blob's colour.</summary>
+    /// <summary>A point of the surface with the blob's coordinates (the light's texture) and the wall's own, in the blob's color.</summary>
     void Vertex(SceneVertex point, uint color) => vertices[count++] = point with { Color = color };
 
     void Ensure(int need)

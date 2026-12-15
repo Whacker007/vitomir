@@ -5,12 +5,12 @@
 // The game's scripts were compiled in 2000 by JDK 1.1 javac, which accepted some code a
 // standards-conforming compiler rejects. The one case in the shipped Codex tree is a local
 // variable read on a path where it may be unassigned (DisciplineEyesOfChaos: a switch without a
-// default). The 1.1 bytecode reads an uninitialised slot on that path; the 1998 VM did not verify
+// default). The 1.1 bytecode reads an uninitialized slot on that path; the 1998 VM did not verify
 // local classes, so it ran. Modern compilers, ECJ included, refuse to compile it.
 //
 // Fix: when the only compile errors are "may not have been initialized", give each such local its
 // default value (null / 0 / false) in a *shadow copy* of the file (the player's file is never
-// touched) and compile again. The only behaviour this changes is the unreachable-in-practice read
+// touched) and compile again. The only behavior this changes is the unreachable-in-practice read
 // of garbage, which is a code bug, not a functional one. Every fix is printed so it stays visible.
 using System.Text;
 using System.Text.RegularExpressions;

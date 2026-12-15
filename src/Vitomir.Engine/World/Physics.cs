@@ -33,7 +33,7 @@ public static class Physics
     // ---- 1.1's own constants ------------------------------------------
 
     /// <summary>
-    /// Which way down is (three f32). It is a **unit vector**, hard-coded, and
+    /// Which way down is (three f32). It is a <b>unit vector</b>, hard-coded, and
     /// there is no global gravity magnitude anywhere — the strength is per thing
     /// (<see cref="WorldThing.Gravity"/>). Nothing in any data file sets the direction.
     /// </summary>
@@ -41,7 +41,7 @@ public static class Physics
 
     /// <summary>
     /// Physics bit 1 — gravity applies to this thing. Cleared when a thing is switched to
-    /// <see cref="WorldThing.MovePhysics"/>, so a physics thing does **not** fall until
+    /// <see cref="WorldThing.MovePhysics"/>, so a physics thing does <b>not</b> fall until
     /// something turns it on.
     /// </summary>
     public const uint Gravity = 0x1;
@@ -73,7 +73,7 @@ public static class Physics
     /// <summary>
     /// Under what all three axes must be for the thing to fall asleep — and the Z threshold is a
     /// different constant from the other two (1 for X and Y, 10 for Z), which
-    /// is deliberate in the original and easy to miss. **Signed**, not speeds: see <see cref="Contact"/>.
+    /// is deliberate in the original and easy to miss. <b>Signed</b>, not speeds: see <see cref="Contact"/>.
     /// </summary>
     public const float RestSpeedXY = 1f, RestSpeedZ = 10f;
 
@@ -84,10 +84,10 @@ public static class Physics
 
     /// <summary>
     /// One thing, one tick (`simThing::MovePhysics`). The order is the engine's and it is
-    /// observable, so it matters: **velocity is updated by gravity first, and the position then
-    /// integrates the new velocity** — semi-implicit Euler, not the explicit kind.
+    /// observable, so it matters: <b>velocity is updated by gravity first, and the position then
+    /// integrates the new velocity</b> — semi-implicit Euler, not the explicit kind.
     ///
-    /// On a blocked move the engine writes **nothing**: no slide along the surface, no partial step
+    /// On a blocked move the engine writes <b>nothing</b>: no slide along the surface, no partial step
     /// up to the contact point, no clamp. The position simply stays where it was and the thing
     /// retries the identical move next frame. The only thing a contact changes is the velocity, and
     /// that happens inside <see cref="Contact"/>.
@@ -108,7 +108,7 @@ public static class Physics
 
     /// <summary>
     /// The half of the step that touches nothing but the thing: the sleep gate, gravity, and the
-    /// two integrations. Answers false when this thing does not move at all this tick, and
+    /// two integrations. Returns false when this thing does not move at all this tick, and
     /// otherwise hands back where it is *trying* to go — which the caller may refuse.
     ///
     /// Split out from <see cref="Step"/> so it can be exercised with no level around it; the engine
@@ -168,10 +168,10 @@ public static class Physics
     /// thing itself left out and no type mask; then every result, nearest first,
     /// offered to the mover until one finishes the move:
     ///
-    /// * a **surface** — first the frame's gravity delta-v is rewound by the part of the move not
+    /// * a <b>surface</b> — first the frame's gravity delta-v is rewound by the part of the move not
     ///   travelled, *before* the response is asked and whether or not it blocks; then the
     ///   `OnSurfaceContact` virtual: <see cref="Contact"/>, or the projectile's own;
-    /// * a **thing** — the `OnThingContact` virtual. Only `gameProjectile` overrides it;
+    /// * a <b>thing</b> — the `OnThingContact` virtual. Only `gameProjectile` overrides it;
     /// the ten other classes keep the base's answer, 0, "not
     ///   finished" — so a dropped item passes through every body, barrel and table in its way and
     ///   stops only at a surface. A gib chunk or a severed head is a projectile (`TYPE 4`), so a body,
@@ -231,11 +231,11 @@ public static class Physics
 
     /// <summary>
     /// `simThing::OnSurfaceContact` — the default response, and the one every physics
-    /// thing that is not a projectile gets. It is a textbook restitution impulse with **two
-    /// untextbook additions**, both of which this applies unconditionally because they are what the
+    /// thing that is not a projectile gets. It is a textbook restitution impulse with <b>two
+    /// untextbook additions</b>, both of which this applies unconditionally because they are what the
     /// original does: the normal speed is floored at −1 before the impulse is computed (so a thing
     /// touching a floor at a hundredth of a unit is bounced as hard as one arriving at a full unit),
-    /// and a bare **0.1** is added to the impulse, belonging to no term of any
+    /// and a bare <b>0.1</b> is added to the impulse, belonging to no term of any
     /// restitution formula. Both were switchable until then (the bounce Fixes, gone with their parameter).
     ///
     /// Returns true when the contact blocks the move.
@@ -285,12 +285,12 @@ public static class Physics
     /// A direction at random — what the gib spray scatters a chunk with, and the only
     /// place in the engine a uniform direction is wanted.
     ///
-    /// It is **rejection sampling**, and the rejection is the whole point: a point is drawn from the
+    /// It is <b>rejection sampling</b>, and the rejection is the whole point: a point is drawn from the
     /// cube [−1, 1]³ and thrown away if it fell outside the unit sphere, so the directions come out
-    /// even instead of bunching towards the cube's eight corners. Otherwise it is normalised and
+    /// even instead of bunching towards the cube's eight corners. Otherwise it is normalized and
     /// returned.
     ///
-    /// Two details are the engine's own. A draw of **exactly zero length** is not normalised — the
+    /// Two details are the engine's own. A draw of <b>exactly zero length</b> is not normalized — the
     /// divide is skipped and the raw (0, 0, 0) is what the caller gets, because the length test then
     /// passes. And the arithmetic is kept in the engine's order (x² added to y² + z², and a
     /// reciprocal multiplied rather than a divide) so the same seed gives the same chunk.

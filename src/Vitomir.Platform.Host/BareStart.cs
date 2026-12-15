@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The game started on its own (vitomir-platform.exe double-clicked, no command line) before Vitomir is set up: a message box
+// The game started on its own (vitomir-platform.exe double-clicked, with no command line) before Vitomir is set up: a message box
 // that sends the player to the launcher.
 using System.Diagnostics;
 using System.Runtime.InteropServices;
@@ -10,19 +10,19 @@ using static SDL.SDL3;
 
 namespace Vitomir.Platform.Host;
 
-/// <summary>The box a start with no command line shows when Vitomir is not set up: its title, its text, and whether the launcher can be opened.</summary>
+/// <summary>The box a start with no command line shows when Vitomir isn't set up: its title, its text, and whether the launcher can be opened.</summary>
 public interface IStartDialog
 {
-    /// <summary>Shows it and waits; answers true for **Open the launcher**, false for **Close** (or the box closed).</summary>
+    /// <summary>Shows the box and waits; returns true for <b>Open the launcher</b>, or false for <b>Close</b> (or when the box is closed).</summary>
     bool AskOpenLauncher(string title, string text, bool launcherFound);
 }
 
 /// <summary>
-/// **A start with no command line** (<c>vitomir-platform.exe</c> double-clicked, the launcher not run): the readiness check
-/// (<see cref="Readiness.ForGame"/>) first; when anything a start needs is not ready, a Windows message box,
-/// <i>Vitomir isn't set up yet: open the launcher to set it up.</i>, naming what is not ready, with **Open the launcher** (it is
-/// started, and this program ends) and **Close**; exit code 3. With a command line (a developer's, the launcher's own start, the tests)
-/// there is no box: the start's own refusals and exit codes, as before.
+/// A start with no command line (<c>vitomir-platform.exe</c> double-clicked, without the launcher). It runs the readiness check
+/// (<see cref="Readiness.ForGame"/>) first; when anything a start needs isn't ready, it shows a Windows message box,
+/// <i>Vitomir isn't set up yet: open the launcher to set it up.</i>, naming what isn't ready, with <b>Open the launcher</b> (which
+/// starts it, and this program ends) and <b>Close</b>, and exits with code 3. With a command line (a developer's, the launcher's own
+/// start, the tests) there is no box: the start's own refusals and exit codes apply, as before.
 /// </summary>
 public static class BareStart
 {
@@ -36,8 +36,8 @@ public static class BareStart
     public const string OpenWord = "Open the launcher", CloseWord = "Close";
 
     /// <summary>
-    /// The box's text split for a dialog that has a main line and a detail (Windows' TaskDialog): the main line is the text up to its first
-    /// blank line (<see cref="Lead"/>), the detail the rest.
+    /// Splits the box's text for a dialog that has a main line and a detail (Windows' TaskDialog): the main line is the text up to its
+    /// first blank line (<see cref="Lead"/>), and the detail is the rest.
     /// </summary>
     public static (string Main, string Detail) Split(string text)
     {
@@ -45,12 +45,12 @@ public static class BareStart
         return at < 0 ? (text, "") : (text[..at], text[(at + 2)..]);
     }
 
-    /// <summary>The box's text: <see cref="Lead"/>, then each item that stops the start, by its name and line.</summary>
+    /// <summary>Returns the box's text: <see cref="Lead"/>, then each item that stops the start, by its name and line.</summary>
     public static string Text(ReadinessReport report, bool launcherFound) =>
         Lead + "\n\n" + string.Join("\n", report.Items.Where(i => i.Stops && i.State == ReadyState.Failed).Select(i => $"{i.Name}: {SetupWords.Plain(i.Line)}"))
         + (launcherFound ? "" : "\n\nvitomir-launcher.exe is not beside this program: unzip Vitomir's whole zip again.");
 
-    /// <summary>The launcher this program would open: <c>vitomir-launcher.exe</c> at the top of the Vitomir folder (the package's), else beside this program (a developer's build), or null.</summary>
+    /// <summary>Returns the launcher this program would open: <c>vitomir-launcher.exe</c> at the top of the Vitomir folder (in a package), or else next to this program (in a developer's build), or null.</summary>
     public static string? LauncherPath(string programFolder)
     {
         string name = OperatingSystem.IsWindows() ? "vitomir-launcher.exe" : "vitomir-launcher";
@@ -60,8 +60,9 @@ public static class BareStart
     }
 
     /// <summary>
-    /// **The check and the box**: null when every item a start needs is ready (the game goes on), else the exit code (3) after the box
-    /// (<paramref name="dialog"/>) was answered; <paramref name="open"/> starts the launcher (answers why not, or null). Each step said.
+    /// Runs the check and the box: returns null when every item a start needs is ready (the game carries on), or else the exit code (3)
+    /// after the box (<paramref name="dialog"/>) was answered. <paramref name="open"/> starts the launcher (returning the reason it
+    /// couldn't, or null). Each step is logged.
     /// </summary>
     public static int? Run(ReadinessReport report, IStartDialog dialog, string? launcher, Func<string, string?> open, Action<string> say)
     {
@@ -74,9 +75,9 @@ public static class BareStart
     }
 
     /// <summary>
-    /// **Why a run with a command line may not use the user folder**, or null: the user folder's readiness item failed (an ini with a
-    /// problem, its folder or drive not there, Program Files, not writable). A first start's "no user folder yet" is not a refusal there:
-    /// the usual place is used and made when first needed, as before (a developer's <c>--setup</c> on a new machine).
+    /// Returns why a run with a command line may not use the user folder, or null: the user folder's readiness item failed (an ini with a
+    /// problem, its folder or drive missing, under Program Files, or not writable). A first start's "no user folder yet" isn't a refusal
+    /// here: the default location is used and created when first needed, as before (for a developer's <c>--setup</c> on a new machine).
     /// </summary>
     public static string? CommandLineRefusal(UserFolderChoice choice, FolderPlaces places)
     {
@@ -84,11 +85,11 @@ public static class BareStart
         return item.State == ReadyState.Failed && item.Fix != "choices" ? SetupWords.Plain(item.Line) : null;
     }
 
-    /// <summary>This program's own check: its user folder's choice, this machine's places, a developer's <c>VTMR_GAME_DIR</c>, its modules beside it.</summary>
+    /// <summary>This program's own check: its user folder's choice, this machine's places, a developer's <c>VTMR_GAME_DIR</c>, and its modules next to it.</summary>
     public static ReadinessReport Check() =>
         Readiness.ForGame(UserData.Choice, FolderPlaces.ThisMachine(), Environment.GetEnvironmentVariable("VTMR_GAME_DIR"), ModuleLoader.ProgramModules, ModuleLoader.ProgramGames);
 
-    /// <summary>Starts the launcher as a process of its own; null when started, else why not.</summary>
+    /// <summary>Starts the launcher as a process of its own; returns null when it started, or else the reason it didn't.</summary>
     public static string? Open(string launcher)
     {
         try
@@ -100,7 +101,7 @@ public static class BareStart
     }
 }
 
-/// <summary>The box as SDL shows it (Windows' own message box): **Open the launcher** (Enter) and **Close** (Escape).</summary>
+/// <summary>The box as SDL shows it (Windows' own message box), with <b>Open the launcher</b> (Enter) and <b>Close</b> (Escape).</summary>
 public sealed unsafe class SdlStartDialog : IStartDialog
 {
     public static readonly SdlStartDialog Instance = new();
@@ -137,18 +138,19 @@ public sealed unsafe class SdlStartDialog : IStartDialog
 }
 
 /// <summary>
-/// **The box as Windows' own TaskDialog** (comctl32 6's <c>TaskDialogIndirect</c>): SDL's message box sizes its buttons too narrowly on
-/// Windows and cut their words ("pen the launche"); the TaskDialog sizes its buttons to their words. Its title <see cref="BareStart.Title"/>,
-/// its main line <see cref="BareStart.Lead"/>, the detail the items not ready, the buttons **Open the launcher** (Enter, when the launcher is
-/// there) and **Close** (Escape). comctl32 6 is reached through an activation context made for the call (the program has no manifest of
-/// its own: shell32.dll's resource 124, else a manifest file written to the temporary folder and read at once). Anything that fails falls
-/// back to SDL's box (<see cref="SdlStartDialog"/>), and elsewhere than Windows SDL's box is used outright.
+/// The box as Windows' own TaskDialog (comctl32 6's <c>TaskDialogIndirect</c>). SDL's message box sizes its buttons too narrowly on
+/// Windows and cuts off their words; the TaskDialog sizes its buttons to fit. Its title is <see cref="BareStart.Title"/>, its main
+/// line <see cref="BareStart.Lead"/>, the detail the items that aren't ready, and the buttons <b>Open the launcher</b> (Enter, when the
+/// launcher is there) and <b>Close</b> (Escape). comctl32 6 is reached through an activation context made for the call (the program
+/// has no manifest of its own, so it uses shell32.dll's resource 124, or else a manifest file written to the temporary folder and read
+/// at once). If anything fails, it falls back to SDL's box (<see cref="SdlStartDialog"/>); on systems other than Windows, SDL's box is
+/// used outright.
 /// </summary>
 public sealed class WindowsStartDialog : IStartDialog
 {
     public static readonly WindowsStartDialog Instance = new();
 
-    /// <summary>The dialog used on this machine: this one on Windows, SDL's elsewhere.</summary>
+    /// <summary>The dialog used on this machine: this one on Windows, and SDL's elsewhere.</summary>
     public static IStartDialog ForThisMachine => OperatingSystem.IsWindows() ? Instance : SdlStartDialog.Instance;
 
     const int OpenId = 1001, CloseId = 2;   // Close is IDCANCEL, so Escape and the title bar's close answer it
@@ -166,7 +168,7 @@ public sealed class WindowsStartDialog : IStartDialog
         return SdlStartDialog.Instance.AskOpenLauncher(title, text, launcherFound);
     }
 
-    /// <summary>The TaskDialog shown in comctl32 6's activation context; true or false for its answer, null when it could not be shown.</summary>
+    /// <summary>Shows the TaskDialog in comctl32 6's activation context; returns true or false for its answer, or null when it couldn't be shown.</summary>
     static unsafe bool? Show(string title, string text, bool launcherFound)
     {
         var (main, detail) = BareStart.Split(text);
@@ -205,7 +207,7 @@ public sealed class WindowsStartDialog : IStartDialog
         }
     }
 
-    /// <summary>An activation context for comctl32 6: shell32.dll's own manifest (resource 124), else one written for the call; or invalid.</summary>
+    /// <summary>Returns an activation context for comctl32 6: shell32.dll's own manifest (resource 124), or else one written for the call; or an invalid handle.</summary>
     static IntPtr Context()
     {
         string system = Environment.SystemDirectory;
@@ -263,7 +265,7 @@ public sealed class WindowsStartDialog : IStartDialog
         public IntPtr Module;
     }
 
-    // commctrl.h declares both in pshpack1.h: packed, on 32 and 64 bits alike.
+    // commctrl.h declares both inside pshpack1.h: packed, on 32-bit and 64-bit alike.
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
     struct TaskDialogButton
     {

@@ -8,7 +8,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Ui;
 
 /// <summary>
-/// **The rows of `mpPlayerSelect`'s list**. 1.1 lists every `Crypt\*.npf` whose header
+/// The rows of `mpPlayerSelect`'s list. 1.1 lists every `Crypt\*.npf` whose header
 /// reads, numbering them from 1 in the order the folder gives them, each row
 /// <c>"%d. %s (%s)"</c>: the number, the character's name (from the header) and its
 /// clan's name (which the file's writer copies from the clan record — the

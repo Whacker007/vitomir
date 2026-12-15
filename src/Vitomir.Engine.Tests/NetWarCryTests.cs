@@ -9,7 +9,7 @@ using static Vitomir.Engine.Tests.NetShopsTests;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The war cry on the players' machines** (`Net.StrikeRolls`, the strike's foley, replayed
+/// The war cry on the players' machines (`Net.StrikeRolls`, the strike's foley, replayed
 /// on each machine). 1.1 rolls a strike's `vox_attack` on each machine's own `rand()` and plays it there; a
 /// player's machine replays every strike it is sent, so it rolls one for each. Vitomir's player's machine
 /// has no minds to roll on and played none; it rolls now — on the launch's fight stream in a game, on the

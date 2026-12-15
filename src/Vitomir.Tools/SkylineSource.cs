@@ -2,20 +2,20 @@
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 // Part of vitomir-tools.
 using System.Numerics;
-using Vitomir.Engine.Levels.Cells;
+using Vitomir.LevelCook;
 using Vitomir.Formats.L2;
-using Vitomir.Render.Modern;
+using Vitomir.Platform.Render.Modern;
 
 namespace Vitomir;
 
 /// <summary>
-/// **Ours.** <c>vitomir --cook-l2 … --skyline city.glb</c>: the city round a cell level, drawn only.
+/// Vitomir's own. <c>vitomir --cook-l2 … --skyline city.glb</c>: the city round a cell level, drawn only.
 /// Read before the level is cooked — its materials, textures and
 /// images are appended to the level's scene so they are cooked with the level's and named in its
 /// manifest, and the level's meshes its note (<c>city.json</c>) says it replaces are taken out of the
 /// level — and cooked after (<see cref="CellSkyline.Cook"/>), its entry written into the manifest.
 /// </summary>
-public sealed class SkylineSource
+internal sealed class SkylineSource
 {
     readonly string path;
     readonly GltfScene scene;

@@ -9,7 +9,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **`dropcash` and `say` act on the party's selected member**
+/// `dropcash` and `say` act on the party's selected member
 /// (the steered character, except while a possession lasts), not on its first member, which is what
 /// Vitomir used until a comparison with 1.1. With Wilhem steered the bag lands beside Wilhem.
 /// </summary>

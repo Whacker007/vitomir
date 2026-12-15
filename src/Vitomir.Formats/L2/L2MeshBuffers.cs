@@ -7,9 +7,9 @@ using System.Runtime.InteropServices;
 namespace Vitomir.Formats.L2;
 
 /// <summary>
-/// One vertex of a <c>MESH</c> version 2 buffer (ours): the modern renderer's own interleaved layout,
-/// 60 bytes — position (metres, Z up), normal, tangent (xyz along u, w the bitangent's side), two
-/// texture coordinates and a linear RGBA8 colour, R in the lowest byte — so a loader copies a cell's
+/// One vertex of a <c>MESH</c> version 2 buffer (Vitomir's own): the modern renderer's own interleaved layout,
+/// 60 bytes — position (meters, Z up), normal, tangent (xyz along u, w the bitangent's side), two
+/// texture coordinates and a linear RGBA8 color, R in the lowest byte — so a loader copies a cell's
 /// bytes to the GPU as they lie, after scaling the positions to engine units.
 /// </summary>
 [StructLayout(LayoutKind.Sequential)]
@@ -28,15 +28,15 @@ public struct L2Vertex
 
 /// <summary>
 /// One draw of a level of detail: a material (an index into the manifest's <c>materials</c>), its
-/// indices' range in the level's index buffer, its box in metres, and its texture density — how many
-/// texture repeats (UV units) a metre of its surface holds, the median over its triangles — from which
+/// indices' range in the level's index buffer, its box in meters, and its texture density — how many
+/// texture repeats (UV units) a meter of its surface holds, the median over its triangles — from which
 /// the texture streamer works out the mip a draw needs at a distance.
 /// </summary>
 public readonly record struct L2MeshDraw(int Material, int FirstIndex, int IndexCount, Vector3 Min, Vector3 Max, float UvDensity);
 
 /// <summary>
 /// One level of detail of a cell's mesh: its vertices and indices (u32, relative to its own vertices)
-/// and its draws. <see cref="Error"/> is how far (metres) the simplifier let the surface move from the
+/// and its draws. <see cref="Error"/> is how far (meters) the simplifier let the surface move from the
 /// full mesh; 0 for the full mesh.
 /// </summary>
 public sealed class L2MeshLod
@@ -51,14 +51,14 @@ public sealed class L2MeshLod
 }
 
 /// <summary>
-/// <c>MESH</c> version 2 (ours, Phase 3): a cell's mesh as GPU-ready buffers — one or more levels of
+/// <c>MESH</c> version 2 (Vitomir's own, Phase 3): a cell's mesh as GPU-ready buffers — one or more levels of
 /// detail, each interleaved vertices (<see cref="L2Vertex"/>), u32 indices and per-material draws. A
 /// block's far version is a cell file holding one of these with a single level. Version 1 (a reference
 /// to the package's glTF asset, <see cref="L2Mesh"/>) is still read.
 ///
-/// Bytes, little-endian: u32 vertex stride (60); u32 levels; per level: f32 error (metres), u32
+/// Bytes, little-endian: u32 vertex stride (60); u32 levels; per level: f32 error (meters), u32
 /// vertices, u32 indices, u32 draws, then each draw as u16 material, u16 0, u32 first index, u32 index
-/// count, its box (six f32, metres) and f32 texture density; then the vertices (stride bytes each) and
+/// count, its box (six f32, meters) and f32 texture density; then the vertices (stride bytes each) and
 /// the indices (u32 each).
 /// </summary>
 public sealed class L2MeshBuffers

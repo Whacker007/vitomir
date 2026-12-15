@@ -1,16 +1,16 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// A set of switches being edited under the registry's rules: what the Fixes page's boxes stand on (ours).
+// A set of switches being edited under the registry's rules: what the Fixes page's boxes stand on (Vitomir's own).
 namespace Vitomir.Engine.Features;
 
 /// <summary>
-/// **The switches being edited** (ours): which features are on, held to what the registry allows one tick at a
+/// The switches being edited (Vitomir's own): which features are on, held to what the registry allows one tick at a
 /// time. The Fixes page's boxes are a picture of this (<see cref="Ui.FixesPage"/>); it knows nothing of panes, so a
 /// test can press it with invented features.
 ///
 /// - A tick the registry refuses does not take, and the reason comes back (<see cref="Tick"/>).
-/// - A feature that <see cref="Feature.Refines">refines</see> another is **locked** while that one is off
-///   (<see cref="LockedUnder"/>): it cannot be ticked, and the page greys it.
+/// - A feature that <see cref="Feature.Refines">refines</see> another is <b>locked</b> while that one is off
+///   (<see cref="LockedUnder"/>): it cannot be ticked, and the page grays it.
 /// - Unticking a feature unticks every feature that needed it, and says which (<see cref="Ticked.AlsoOff"/>).
 /// </summary>
 public sealed class FeatureTicks(FeatureRegistry registry)
@@ -19,7 +19,7 @@ public sealed class FeatureTicks(FeatureRegistry registry)
 
     public FeatureRegistry Registry => registry;
 
-    /// <summary>Whether a feature is on. One with no switch always is.</summary>
+    /// <summary>Returns whether a feature is on. One with no switch always is.</summary>
     public bool On(Feature feature) => !feature.Switchable || on.Contains(feature);
 
     /// <summary>The switchable features that are on, in the registry's order.</summary>

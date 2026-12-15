@@ -3,7 +3,7 @@
 namespace Vitomir.Platform.Interface.Tests;
 
 /// <summary>
-/// **A list's rows reordered by the pointer and the keyboard** (a list's <c>reorder</c> and a row's <c>handle</c>): a press on the handle
+/// A list's rows reordered by the pointer and the keyboard (a list's <c>reorder</c> and a row's <c>handle</c>): a press on the handle
 /// and a move past a few pixels drags the row, the drop line between the rows it would land between, and the release fires the list's
 /// action with the row's index and its new one; a move shorter than that does nothing, as a press and release on the handle does;
 /// Alt+Up and Alt+Down on a row's checkbox move the row, the focus going with it; the handle is no stop of the keyboard's focus; a list

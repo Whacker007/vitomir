@@ -122,7 +122,7 @@ public class FlightTests
                   .Single(s => Vector3.Distance(s.Position, at) < 1f);
 
     /// <summary>
-    /// **A flier looks along the wrong line, and 1.1's crows prove it.** The engine hands its sight
+    /// A flier looks along the wrong line, and 1.1's crows prove it. The engine hands its sight
     /// trace the perch's *position* where the ray's direction belongs (a quirk the original
     /// has, kept), so the ray runs along the perch's coordinates from the level's origin, not towards
     /// the perch (`Minds.Sighted`). Of the sixteen flights 1.1's crow made on Petrin Hill, this reading
@@ -174,7 +174,7 @@ public class FlightTests
     }
 
     /// <summary>
-    /// **The crow's flight is its run.** The flight passes the flier's run speed, 250, and the locomotion choice picks the
+    /// The crow's flight is its run. The flight passes the flier's run speed, 250, and the locomotion choice picks the
     /// run for anything over 200; the crow's set lists `crow_fly` for `walk` and for `run` with the same flags. So Vitomir
     /// plays the run, as 1.1 does.
     /// </summary>

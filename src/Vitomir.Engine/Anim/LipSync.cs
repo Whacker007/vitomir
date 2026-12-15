@@ -8,36 +8,36 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Anim;
 
 /// <summary>
-/// Lip-sync, as the original does it. A spoken line's recording carries a **track** — a mouth
+/// Lip-sync, as the original does it. A spoken line's recording carries a <b>track</b> — a mouth
 /// shape, 0 to 8, for every thirtieth of a second, read from the `.nlp` beside it
-/// (<see cref="Nlp"/>) — and a character's **motion set** carries what each shape means: a `mouth`
+/// (<see cref="Nlp"/>) — and a character's <b>motion set</b> carries what each shape means: a `mouth`
 /// line naming a bone (the jaw) and three angles. Every frame, a character whose line is
 /// still running has its jaw turned by the two shapes either side of the moment, blended.
 ///
-/// **Which line.** When a line starts, the speaker is told the channel it is on and when it ends
+/// <b>Which line.</b> When a line starts, the speaker is told the channel it is on and when it ends
 /// <see cref="WorldThing.MouthChannel"/>,
 /// <see cref="WorldThing.MouthBusyUntil"/>). A conversation's lines and a
 /// script's `PlayVoice` tell it the real channel; a foley `voice` bark tells it
-/// the free marker 0xff before the play has given it one, which never resolves — so **a bark never
-/// moves the mouth**, only recorded speech does.
+/// the free marker 0xff before the play has given it one, which never resolves — so <b>a bark never
+/// moves the mouth</b>, only recorded speech does.
 ///
-/// **Each frame** (from the actor's frame, for anything with a model and a
+/// <b>Each frame</b> (from the actor's frame, for anything with a model and a
 /// motion set): while the game clock is short of the line's end and its channel is still playing a
 /// sound that has a track, the moment is the seconds since the channel started
-/// (`(clock − channel start) × 0.001`, never below 0) times 30; the frame is its **floor**
+/// (`(clock − channel start) × 0.001`, never below 0) times 30; the frame is its <b>floor</b>
 /// (the float-to-int under round-down) and the blend is what is left.
 /// The two shapes are the track's at that frame and the next, the frame first held to the track's
 /// length less two (an unsigned compare, so a track of fewer than two frames reads past its end in
-/// 1.1 — ours reads shape 0 there). The pose is then added to the body model (with
+/// 1.1 — Vitomir's reads shape 0 there). The pose is then added to the body model (with
 /// its motion set), and — for a party member (type 7) with a portrait head — to the head
-/// (with its own set), so **the portrait talks too**.
+/// (with its own set), so <b>the portrait talks too</b>.
 ///
-/// **The pose**: after the model's mixer has worked out this frame's pose (the
-/// animation, then the blend between two modes), each shape's angles are **added** to its bone's
+/// <b>The pose</b>: after the model's mixer has worked out this frame's pose (the
+/// animation, then the blend between two modes), each shape's angles are <b>added</b> to its bone's
 /// rotation, the first weighted <c>1 − lerp</c> and the second <c>lerp</c>. The `mouth` parser
 /// stores the line's angles twice in the shape's record (two `sscanf`s of the same token into
-/// both are added, so **each shape turns the jaw by twice the angles
-/// its line writes** — reproduced. Nothing is added when a weight is exactly 0. The pose is not kept:
+/// both are added, so <b>each shape turns the jaw by twice the angles
+/// its line writes</b> — reproduced. Nothing is added when a weight is exactly 0. The pose is not kept:
 /// the next frame's pose is worked out afresh, so when the line ends the jaw is simply the
 /// animation's again.
 /// </summary>

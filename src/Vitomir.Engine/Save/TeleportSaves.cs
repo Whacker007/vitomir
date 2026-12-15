@@ -28,7 +28,7 @@ public sealed class TeleportSave
 public static class TeleportSaves
 {
     /// <summary>
-    /// The slots in use. **A free slot is left out**, where 1.1 writes all sixteen with whatever a
+    /// The slots in use. <b>A free slot is left out</b>, where 1.1 writes all sixteen with whatever a
     /// closed pair left in them — nothing reads a free slot's ends, so nothing is lost.
     /// </summary>
     public static List<TeleportSave> Take(Teleports table, Chronicle? chronicle)

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// One readiness check, shared by the launcher's Play page and the game started on its own: each thing a start needs, its state,
-// one plain line and the page that fixes it.
+// One readiness check, shared by the launcher's Play page and the game started on its own: each thing a start needs, its state, one
+// plain line, and the page that fixes it.
 using System.Globalization;
 using Vitomir.Platform.Assets;
 using Vitomir.Platform.Modules;
@@ -9,45 +9,45 @@ using Vitomir.Platform.PlayerModules;
 
 namespace Vitomir.Platform.Setup;
 
-/// <summary>An item's state: ✓ ready, ✗ not (a start is refused), ! a risk or a lack the player may play with, … not checked yet.</summary>
+/// <summary>An item's state: ✓ ready, ✗ not ready (a start is refused), ! a risk or a lack the player may play with, … not checked yet.</summary>
 public enum ReadyState { Ready, Failed, Warning, Waiting }
 
 /// <summary>
 /// One thing a start needs: its key (<c>userfolder</c>, <c>gamefiles</c>, <c>modules</c>, <c>program</c>, <c>ffmpeg</c>), its name, its
-/// state, one plain line, the launcher's page that fixes it (<c>setup</c>, <c>modules</c>, <c>folders</c>, <c>choices</c> for the
-/// first start's choices; empty when no page does) and whether a start needs it (FFmpeg does not).
+/// state, one plain line, the launcher's page that fixes it (<c>setup</c>, <c>modules</c>, <c>folders</c>, or <c>choices</c> for the first
+/// start's choices; empty when no page does), and whether a start needs it (FFmpeg isn't needed).
 /// </summary>
 public sealed record ReadyItem(string Key, string Name, ReadyState State, string Line, string Fix, bool Required = true)
 {
-    /// <summary>Whether it stops a start: required and not ready (a warning does not stop one).</summary>
+    /// <summary>Whether it stops a start: it is required and not ready (a warning doesn't stop one).</summary>
     public bool Stops => Required && State is ReadyState.Failed or ReadyState.Waiting;
 
-    /// <summary>Its mark as text (the log's, the box's): <c>ok</c>, <c>NOT READY</c>, <c>warning</c>, <c>waiting</c>.</summary>
+    /// <summary>Its mark as text (for the log and the box): <c>ok</c>, <c>NOT READY</c>, <c>warning</c>, <c>waiting</c>.</summary>
     public string Word => State switch { ReadyState.Ready => "ok", ReadyState.Failed => "NOT READY", ReadyState.Warning => "warning", _ => "waiting" };
 }
 
-/// <summary>The items in order; ready when none stops a start.</summary>
+/// <summary>The items, in order; ready when none of them stops a start.</summary>
 public sealed record ReadinessReport(IReadOnlyList<ReadyItem> Items)
 {
-    /// <summary>Whether a start may go on: no required item failed or waiting.</summary>
+    /// <summary>Whether a start may go ahead: no required item failed or is waiting.</summary>
     public bool Ready => !Items.Any(i => i.Stops);
 
     /// <summary>The first item that stops a start (Play's reason, the box's line), or null.</summary>
     public ReadyItem? FirstStopping => Items.FirstOrDefault(i => i.Stops);
 
-    /// <summary>The item of <paramref name="key"/>, or null.</summary>
+    /// <summary>The item with <paramref name="key"/>, or null.</summary>
     public ReadyItem? this[string key] => Items.FirstOrDefault(i => i.Key == key);
 }
 
 /// <summary>
-/// The machine's places a user folder must not be in (Program Files, by the known folders' paths, as the launcher's own folder is
-/// checked) and the synced folders it should not be in (OneDrive's folders as Windows names them in <c>%OneDrive%</c>,
-/// <c>%OneDriveConsumer%</c>, <c>%OneDriveCommercial%</c>; and a folder of the path named as OneDrive's, Dropbox's, Google Drive's or
-/// iCloud Drive's are), and whether a drive is there. A test gives its own.
+/// The machine's places that a user folder must not be in (Program Files, found by the known folders' paths, as the launcher's own
+/// folder is checked) and the synced folders it shouldn't be in (OneDrive's folders as Windows names them in <c>%OneDrive%</c>,
+/// <c>%OneDriveConsumer%</c> and <c>%OneDriveCommercial%</c>, and a folder in the path named as OneDrive's, Dropbox's, Google Drive's or
+/// iCloud Drive's are), and whether a drive is there. A test supplies its own.
 /// </summary>
 public sealed record FolderPlaces(IReadOnlyList<string> ProgramFiles, IReadOnlyList<string> Synced, Func<string, bool> DriveThere, Func<string, string?> WriteTest)
 {
-    /// <summary>This machine's.</summary>
+    /// <summary>Returns this machine's places.</summary>
     public static FolderPlaces ThisMachine()
     {
         static IEnumerable<string> Some(params string?[] all) => all.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p!);
@@ -57,10 +57,10 @@ public sealed record FolderPlaces(IReadOnlyList<string> ProgramFiles, IReadOnlyL
         return new([.. programs.Distinct(StringComparer.OrdinalIgnoreCase)], [.. synced.Distinct(StringComparer.OrdinalIgnoreCase)], Directory.Exists, FolderWrite.Test);
     }
 
-    /// <summary>The Program Files folder <paramref name="folder"/> is in, or null.</summary>
+    /// <summary>Returns the Program Files folder that <paramref name="folder"/> is in, or null.</summary>
     public string? ProgramFilesOf(string folder) => ProgramFiles.FirstOrDefault(p => p.Length > 0 && UserFolderMarks.Under(folder, p));
 
-    /// <summary>The synced folder's service <paramref name="folder"/> is in (<c>OneDrive</c>, <c>Dropbox</c>, …), or null.</summary>
+    /// <summary>Returns the service whose synced folder <paramref name="folder"/> is in (<c>OneDrive</c>, <c>Dropbox</c>, …), or null.</summary>
     public string? SyncedBy(string folder)
     {
         if (Synced.FirstOrDefault(s => UserFolderMarks.Under(folder, s)) is { } root) return Path.GetFileName(Path.TrimEndingDirectorySeparator(root)).StartsWith("OneDrive", StringComparison.OrdinalIgnoreCase) ? "OneDrive" : Path.GetFileName(root);
@@ -75,10 +75,10 @@ public sealed record FolderPlaces(IReadOnlyList<string> ProgramFiles, IReadOnlyL
     }
 }
 
-/// <summary>Whether a folder can be written: a file of its own made, a byte written, and deleted again.</summary>
+/// <summary>Tests whether a folder can be written: a file of its own is created, a byte written, and the file deleted again.</summary>
 public static class FolderWrite
 {
-    /// <summary>Null when a test file (<c>.vitomir-write-test-&lt;guid&gt;.tmp</c>, new) could be made and deleted in <paramref name="folder"/>, else why not.</summary>
+    /// <summary>Returns null when a test file (<c>.vitomir-write-test-&lt;guid&gt;.tmp</c>, always new) could be created and deleted in <paramref name="folder"/>, or else the reason it couldn't.</summary>
     public static string? Test(string folder)
     {
         string path = Path.Combine(folder, $".vitomir-write-test-{Guid.NewGuid():N}.tmp");
@@ -97,28 +97,30 @@ public static class FolderWrite
 }
 
 /// <summary>
-/// **The readiness check**, one for the launcher's Play page and the game started on its own (<c>vitomir-platform.exe</c> with no
-/// command line): each item a start needs, with its state, one plain line and the page that fixes it.
+/// The readiness check, one for both the launcher's Play page and the game started on its own (<c>vitomir-platform.exe</c> with no command
+/// line): each item a start needs, with its state, one plain line, and the page that fixes it.
 /// <list type="number">
-/// <item>**the user folder** (<see cref="UserFolder"/>): chosen (a first start asks: <see cref="UserFolderSetup"/>), its ini read
-/// without a problem, there (a missing drive said as one), not in Program Files, writable; in a synced folder (OneDrive, …) a warning;</item>
-/// <item>**the game's files imported** (<see cref="GameFiles"/>): the import's marker, its manifest this program's, every file at its
-/// size (<see cref="ImportedData.Open"/>: no hashing; Verify files stays on demand), or a developer's <c>VTMR_GAME_DIR</c>;</item>
-/// <item>**the modules on** (<see cref="Modules"/>): no error, warnings accepted for the combination (the player modules' checks, cached);</item>
-/// <item>**Vitomir's own files** (<see cref="Program"/>): the game's program and the Classic module and its game list beside it (a start
-/// without them is refused: a package unzipped in part); a warning when Vitomir sits inside the original game's own folder;</item>
-/// <item>**FFmpeg** (<see cref="FFmpeg"/>): optional, a warning only (the films are skipped).</item>
+/// <item><b>the user folder</b> (<see cref="UserFolder"/>): chosen (a first start asks: <see cref="UserFolderSetup"/>), its ini read
+/// without a problem, present (a missing drive is reported as such), not in Program Files, and writable; in a synced folder (OneDrive, …)
+/// it is a warning;</item>
+/// <item><b>the game's files imported</b> (<see cref="GameFiles"/>): the import's marker, its manifest this program's, every file at its
+/// size (<see cref="ImportedData.Open"/>: no hashing; Verify Files stays on demand), or a developer's <c>VTMR_GAME_DIR</c>;</item>
+/// <item><b>the enabled modules</b> (<see cref="Modules"/>): no errors, and warnings accepted for the combination (the player modules'
+/// checks, cached);</item>
+/// <item><b>Vitomir's own files</b> (<see cref="Program"/>): the game's program, and the Classic module and its game list next to it (a
+/// start without them, from a partly unzipped package, is refused); a warning when Vitomir sits inside the original game's own folder;</item>
+/// <item><b>FFmpeg</b> (<see cref="FFmpeg"/>): optional, and only a warning (the movies are skipped).</item>
 /// </list>
-/// Each item is pure over what it is given, so the tests set each failing and passing.
+/// Each item depends only on what it is given, so the tests can make each one fail and pass.
 /// </summary>
 public static class Readiness
 {
     static string N(long n) => n.ToString("N0", CultureInfo.InvariantCulture);
 
-    /// <summary>**The user folder**: chosen, its ini without a problem, there, not in Program Files, writable; synced a warning.</summary>
+    /// <summary>Checks the user folder: chosen, its ini without a problem, present, not in Program Files, and writable; in a synced folder, a warning.</summary>
     public static ReadyItem UserFolder(UserFolderChoice choice, FolderPlaces places)
     {
-        const string name = "Your user folder";
+        const string name = "Your User Folder";
         if (choice.Problems.Count > 0)
         {
             var bad = choice.Problems[0];
@@ -130,8 +132,8 @@ public static class Readiness
             return new("userfolder", name, ReadyState.Failed, "Not chosen yet.", "choices");
         string folder = choice.Folder;
         bool there = Directory.Exists(folder);
-        // A relative (portable) folder that is not there yet is made on first use, when the Vitomir folder can be written (a fresh
-        // unzip with user = UserData); an absolute one that is missing was moved, or its drive is unplugged (below).
+        // A relative (portable) folder that isn't there yet is created on first use, when the Vitomir folder can be written (a fresh unzip
+        // with user = UserData); a missing absolute one was moved, or its drive is unplugged (below).
         if (!there && choice.Relative)
         {
             if (places.WriteTest(choice.Place.TopFolder) is { } cannot)
@@ -168,18 +170,18 @@ public static class Readiness
     }
 
     /// <summary>
-    /// **The game's files**: imported and whole by size against this program's manifest (with <paramref name="developer"/>, a developer's
-    /// manifest taken), else the install a developer's <paramref name="gameDir"/> (<c>VTMR_GAME_DIR</c>) names; waiting while the user folder
-    /// is not ready (<paramref name="userFolderReady"/>).
+    /// Checks the game's files: imported and whole by size against this program's manifest (with <paramref name="developer"/>, a developer's
+    /// manifest is used), or else the install that a developer's <paramref name="gameDir"/> (<c>VTMR_GAME_DIR</c>) names; waiting while the
+    /// user folder isn't ready (<paramref name="userFolderReady"/>).
     /// </summary>
     public static ReadyItem GameFiles(string userData, bool developer, string? gameDir, bool userFolderReady = true) =>
         userFolderReady ? GameFiles(ImportedData.Open(userData, DataManifest.Builtin, developer), gameDir)
-            : new("gamefiles", "The original game's files", ReadyState.Waiting, "After your user folder.", "setup");
+            : new("gamefiles", "Original Game Files", ReadyState.Waiting, "After your user folder.", "setup");
 
-    /// <summary>The game's files from the imported data's state as a start finds it (<see cref="ImportedData.Open"/>) and a developer's <paramref name="gameDir"/>.</summary>
+    /// <summary>Checks the game's files from the imported data's state as a start finds it (<see cref="ImportedData.Open"/>) and a developer's <paramref name="gameDir"/>.</summary>
     public static ReadyItem GameFiles(ImportedState state, string? gameDir)
     {
-        const string name = "The original game's files";
+        const string name = "Original Game Files";
         if (state.Ready)
         {
             var m = state.Marker!;
@@ -190,16 +192,17 @@ public static class Readiness
             return new("gamefiles", name, ReadyState.Ready, $"{Path.GetFullPath(dev)}, VTMR_GAME_DIR's (a developer's: {(state.None ? "nothing is imported" : "the imported files are not usable")}).", "setup");
         if (state.None)
             return new("gamefiles", name, ReadyState.Failed, "Not imported yet.", "setup");
-        return new("gamefiles", name, ReadyState.Failed, "Some imported files are missing or changed: on Setup, select Import again.", "setup");
+        return new("gamefiles", name, ReadyState.Failed, "Some imported files are missing or changed - on the Setup page, click 'Import'.", "setup");
     }
 
     /// <summary>
-    /// **The modules on**, from the player modules' check of the combination (<paramref name="start"/>, cached; null when the game has no
-    /// list), <paramref name="checking"/> while the launcher checks them, <paramref name="listProblem"/> when the list does not read.
+    /// Checks the enabled modules, from the player modules' check of the combination (<paramref name="start"/>, cached; null when the game
+    /// has no list), with <paramref name="checking"/> while the launcher checks them, and <paramref name="listProblem"/> when the list can't
+    /// be read.
     /// </summary>
     public static ReadyItem Modules(ModuleStart? start, bool checking = false, string? listProblem = null, bool ready = true)
     {
-        const string name = "The enabled modules";
+        const string name = "Enabled Modules";
         if (!ready) return new("modules", name, ReadyState.Waiting, "After the original game's files.", "modules");
         if (checking) return new("modules", name, ReadyState.Waiting, "Checking the enabled modules…", "modules");
         if (listProblem is not null) return new("modules", name, ReadyState.Failed, $"The modules' list cannot be read ({SetupWords.Plain(listProblem)}).", "modules");
@@ -216,12 +219,12 @@ public static class Readiness
     }
 
     /// <summary>
-    /// **Vitomir's own files**: the game's program (<paramref name="gameProgram"/>, when the launcher asks) and the Classic module (a folder of
-    /// <paramref name="modulesFolder"/> whose <c>module.json</c> reads with the id <c>classic</c>) and its game list in <paramref name="gamesFolder"/>.
+    /// Checks Vitomir's own files: the game's program (<paramref name="gameProgram"/>, when the launcher asks) and the Classic module (a folder
+    /// of <paramref name="modulesFolder"/> whose <c>module.json</c> reads with the id <c>classic</c>) and its game list in <paramref name="gamesFolder"/>.
     /// </summary>
     public static ReadyItem Program(string modulesFolder, string gamesFolder, string? gameProgram = null)
     {
-        const string name = "Vitomir's own files";
+        const string name = "Vitomir Program Files";
         var missing = new List<string>();
         if (gameProgram is not null && !File.Exists(gameProgram)) missing.Add(Path.GetFileName(gameProgram));
         bool classic = false;
@@ -243,8 +246,8 @@ public static class Readiness
     }
 
     /// <summary>
-    /// The original game's install that <paramref name="folder"/> is, or is inside (it or a folder above it has <c>Resource.nob</c>), or
-    /// null: Vitomir unzipped into the game's own folder (Steam's <c>steamapps\\common</c>, GOG's, a CD install's).
+    /// Returns the original game's install that <paramref name="folder"/> is, or is inside (it or a folder above it has <c>Resource.nob</c>),
+    /// or null: Vitomir unzipped into the game's own folder (Steam's <c>steamapps\\common</c>, GOG's, a CD install's).
     /// </summary>
     public static string? InsideGameInstall(string? folder)
     {
@@ -256,15 +259,15 @@ public static class Readiness
         return null;
     }
 
-    /// <summary>**FFmpeg**: optional, a warning only when it is not found (the films are skipped).</summary>
+    /// <summary>Checks FFmpeg: optional, and only a warning when it isn't found (the movies are skipped).</summary>
     public static ReadyItem FFmpeg(FFmpegFound? found) =>
         found is not null
-            ? new("ffmpeg", "FFmpeg, for the movies", ReadyState.Ready, "Found.", "setup", Required: false)
-            : new("ffmpeg", "FFmpeg, for the movies", ReadyState.Warning, "Not found: the movies will be skipped.", "setup", Required: false);
+            ? new("ffmpeg", "FFmpeg for Movies", ReadyState.Ready, "Found.", "setup", Required: false)
+            : new("ffmpeg", "FFmpeg for Movies", ReadyState.Warning, "Not found: the movies will be skipped.", "setup", Required: false);
 
     /// <summary>
-    /// **The game's own check at a start with no command line** (the launcher not run): the user folder, the game's files, the modules on
-    /// (the player modules' cached check over the base game's files) and Vitomir's own files beside the program; FFmpeg is not looked for
+    /// The game's own check at a start with no command line (without the launcher): the user folder, the game's files, the enabled modules
+    /// (the player modules' cached check over the base game's files), and Vitomir's own files next to the program; FFmpeg isn't looked for
     /// (it is optional). <paramref name="gameDir"/> is a developer's <c>VTMR_GAME_DIR</c>.
     /// </summary>
     public static ReadinessReport ForGame(UserFolderChoice choice, FolderPlaces places, string? gameDir, string modulesFolder, string gamesFolder)

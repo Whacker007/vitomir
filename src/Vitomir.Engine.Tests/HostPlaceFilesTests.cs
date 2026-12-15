@@ -7,11 +7,12 @@ using Vitomir.Engine.Save;
 using Vitomir.Engine.Ui;
 using Vitomir.Engine.Vfs;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A host's places are remembered as the host last left them** (`CampaignFiles.cs`, 1.1's
+/// A host's places are remembered as the host last left them (`CampaignFiles.cs`, 1.1's
 /// the save, the mover, the unload and the swap). 1.1's host writes a place's file only
 /// when its own party leaves it (and at a save, for the place it is in); a save copies every file as it
 /// stands, and a place let go comes back from its file — so what players change in a place after the
@@ -95,8 +96,8 @@ public class HostPlaceFilesTests
     }
 
     /// <summary>
-    /// **The mover stops the host's own character** (the mover's player branch for slot 0): before the
-    /// place is filed, the host's character is cancelled forced as a release and its walk
+    /// The mover stops the host's own character (the mover's player branch for slot 0): before the
+    /// place is filed, the host's character is canceled forced as a release and its walk
     /// stopped — so the body left in the place is not still walking. A single-player journey
     /// does not go through the mover, and neither does a host's advance.
     /// </summary>
@@ -187,7 +188,7 @@ public class HostPlaceFilesTests
     }
 
     /// <summary>
-    /// **Over the wire**: a host of *To Curse the Darkness* goes to Sorvena's cottage alone while Anna stays
+    /// Over the wire: a host of *To Curse the Darkness* goes to Sorvena's cottage alone while Anna stays
     /// in the inn and plays on there (the inn is hers now, stepped and kept). What changes in the inn after
     /// the host has gone is not in the save the host takes in the cottage — the inn is as the host left it,
     /// with nobody's character in it — and the inn is never let go while she is in it.

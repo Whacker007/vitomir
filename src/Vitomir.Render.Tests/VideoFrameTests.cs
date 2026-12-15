@@ -52,7 +52,7 @@ public unsafe class VideoFrameTests(Headless gpu)
         return pixels;
     }
 
-    /// <summary>The pixel at (x, y) counted from the **top** left, which is how the download comes back.</summary>
+    /// <summary>The pixel at (x, y) counted from the <b>top</b> left, which is how the download comes back.</summary>
     static (int R, int G, int B) At(byte[] rgba, int x, int y)
     {
         int i = (y * W + x) * 4;
@@ -62,7 +62,7 @@ public unsafe class VideoFrameTests(Headless gpu)
     static bool Black((int R, int G, int B) p) => p.R < 8 && p.G < 8 && p.B < 8;
 
     /// <summary>
-    /// **The film keeps its shape and is centred.** `Sunset.bik` is 640x346, so fitted to a 640x480
+    /// The film keeps its shape and is centered. `Sunset.bik` is 640x346, so fitted to a 640x480
     /// screen it fills the width and leaves a black band of 67 rows above and below. Anything that
     /// stretched it to the screen, or put it in a corner, fails here.
     /// </summary>
@@ -90,7 +90,7 @@ public unsafe class VideoFrameTests(Headless gpu)
     }
 
     /// <summary>
-    /// **And it is the right way up.** Every texture in this engine is stored bottom row first and
+    /// And it is the right way up. Every texture in this engine is stored bottom row first and
     /// FFmpeg hands its rows over top first, so this is the one thing about drawing a film that is
     /// easy to get upside down. `Sunset.bik` is a sky over a dark horizon: the top half of the
     /// picture is brighter than the bottom, and that is what is checked.

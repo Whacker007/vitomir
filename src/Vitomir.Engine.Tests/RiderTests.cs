@@ -6,7 +6,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A thing riding another is carried, not put** (found by a comparison with 1.1): each
+/// A thing riding another is carried, not put (found by a comparison with 1.1): each
 /// frame the child is set at its attach point and, when the parent is in a world, filed in the
 /// sector it is now in — and no region test is run for it (the region test is
 /// SetPosition's, and a rider does not move itself). Vitomir had put the child through

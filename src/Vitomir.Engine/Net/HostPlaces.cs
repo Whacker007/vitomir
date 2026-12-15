@@ -29,12 +29,12 @@ public sealed class HostPlace
 }
 
 /// <summary>
-/// **The host's places** (1.1 keeps one world per chronicle location, and each player slot the
+/// The host's places (1.1 keeps one world per chronicle location, and each player slot the
 /// location it is in). The host's own place — where the game's run is, where the host's character and camera are
 /// — is <see cref="Home"/>; every other place a player has gone to alone is kept here beside it with a
 /// <see cref="Simulation"/> of its own, and stepped while a player is in it.
 ///
-/// **What moves whom** (the host's one mover): a remote player's character is taken out of
+/// <b>What moves whom</b> (the host's one mover): a remote player's character is taken out of
 /// its place — its scripts hear `endscene` with its GUID — and its player is sent the new
 /// place to load (message 0x3f, here `Msg.Travel` to that player alone); when their machine says it has
 /// the place the host makes the character there at the entrance and sends that place's
@@ -43,11 +43,11 @@ public sealed class HostPlace
 /// character nobody plays goes only when it is the one being steered — the Storyteller's possessed
 /// body — made again in the other place at the entrance's first start (the mover's last branch).
 ///
-/// **Which places are stepped**: the host's own, by the run, and every other place it has loaded,
+/// <b>Which places are stepped</b>: the host's own, by the run, and every other place it has loaded,
 /// whoever is in it (on a host the original ticks every location with a world;
 /// <c>HostPlaces.Loaded.cs</c>). A single player's game steps only the place the party is in.
 ///
-/// **When a place goes** is the campaign's rule (`CampaignUnload.cs`): past eleven, the one loaded
+/// <b>When a place goes</b> is the campaign's rule (`CampaignUnload.cs`): past eleven, the one loaded
 /// earliest goes, passing over — on a host — every place a player's character is in (the unload's
 /// slot walk, <see cref="Occupied"/>). A place the campaign lets go is forgotten here
 /// (<see cref="Forget"/>).
@@ -127,7 +127,7 @@ public sealed partial class HostPlaces : ITeleportNetwork
         return byLevel;
     }
 
-    /// <summary>Whether a remote player's character is in a place, or on its way there — the unload lets no such place go.</summary>
+    /// <summary>Returns whether a remote player's character is in a place, or on its way there — the unload lets no such place go.</summary>
     public bool Occupied(Location place) =>
         server.Players.Any(p => !p.Host && ReferenceEquals(server.PlaceOf(p), place));
 
@@ -138,7 +138,7 @@ public sealed partial class HostPlaces : ITeleportNetwork
     public Location? Watched { get; set; }
 
     /// <summary>
-    /// Whether a place stays loaded when the campaign lets one go: a player is in it (<see cref="Occupied"/>),
+    /// Returns whether a place stays loaded when the campaign lets one go: a player is in it (<see cref="Occupied"/>),
     /// or it is the one the camera is in (<see cref="Watched"/>) — the unload passes over "the camera's"
     /// place as well as the players'. Every place loaded is stepped, kept or not (<see cref="Step"/>).
     /// </summary>
@@ -194,7 +194,7 @@ public sealed partial class HostPlaces : ITeleportNetwork
     /// <summary>
     /// The place the host is working in now — the one being stepped, or whose player's order is being
     /// carried out — and otherwise the host's own. What a script names by GUID is looked for here
-    /// (`HostTexts`): a GUID names a thing of one place (ours: 1.1's GUIDs are the whole game's).
+    /// (`HostTexts`): a GUID names a thing of one place (Vitomir's own: 1.1's GUIDs are the whole game's).
     /// </summary>
     public Location? Working => working ?? Home?.Place;
 
@@ -233,7 +233,7 @@ public sealed partial class HostPlaces : ITeleportNetwork
 
     /// <summary>
     /// A character takes an exit on the host (the exit taken in net mode 2, handed to the mover): the exit
-    /// is the one of **the character's own place** (the location its world belongs to), checked by the
+    /// is the one of <b>the character's own place</b> (the location its world belongs to), checked by the
     /// same three gates the single player's `TakeExit` has — there, not closed, leads somewhere — and the
     /// character is moved alone (<see cref="Move"/>). False when it is refused, or when the character is
     /// not a remote player's (the caller's own journey takes it then).
@@ -250,7 +250,7 @@ public sealed partial class HostPlaces : ITeleportNetwork
     }
 
     /// <summary>
-    /// **Moves one character to a location**: a remote player's goes alone and their machine
+    /// Moves one character to a location: a remote player's goes alone and their machine
     /// loads the place; true when it went. The host's own answers false — it is the chronicle's journey,
     /// which the caller takes — and a character nobody plays goes by
     /// <see cref="Carry"/> (the mover's last branch). A player's character going has its possessions ended
@@ -274,20 +274,20 @@ public sealed partial class HostPlaces : ITeleportNetwork
     }
 
     /// <summary>
-    /// **A character nobody plays, moved to a location** (the mover's last branch). Only the one
+    /// A character nobody plays, moved to a location (the mover's last branch). Only the one
     /// being steered goes (the current control — on a host in the
     /// Storyteller's seat, a possessed body); any other answers false and nothing happens, as 1.1's
     /// mover does nothing for it. The place is loaded, the start is the entrance's first
     /// (group <paramref name="entrance"/>, order 1, the place's own starts);
-    /// **nothing it was doing is cancelled and its walk is not stopped** — the cancel and the stop
+    /// <b>nothing it was doing is canceled and its walk is not stopped</b> — the cancel and the stop
     /// are the player branch's alone, so its action, busy time and effects go with
     /// it as they are (the whole actor is carried); it leaves its
-    /// place (that place's machines are told) — its scripts hear **no** `endscene` on
+    /// place (that place's machines are told) — its scripts hear <b>no</b> `endscene` on
     /// this branch — and stands in the other at the start, on the ground; the
     /// other place's machines are told of it and its scripts hear `beginscene(guid, 0)`,
     /// and its mind is attached there — the mind going as it is, with no
     /// possession ended and no reset, which are the player branch's (<see cref="MoverMinds.Carried"/>).
-    /// **Ours**: the character is made again from its template at the start and given its own actor —
+    /// <b>Vitomir's own</b>: the character is made again from its template at the start and given its own actor —
     /// sheet, pack, effects, disciplines — as the party's journey carries a companion
     /// (<see cref="Campaign"/>'s `Carry`), so it has a new GUID there (<see cref="Carried"/>). Two things
     /// do not go, where in 1.1 the thing itself keeps them: the walk — the new thing's walker is its own
@@ -321,11 +321,11 @@ public sealed partial class HostPlaces : ITeleportNetwork
     }
 
     /// <summary>
-    /// **The Storyteller's Jump to Location**: the Storyteller's current target (in
+    /// The Storyteller's Jump to Location: the Storyteller's current target (in
     /// the seat) must be a character (type 0 or 7) not already in the
     /// chosen location, and goes there at entrance 0 through the mover — a player's alone, a
     /// character nobody plays only when it is the one being steered (<see cref="Carry"/>). The host's own character takes the
-    /// chronicle's journey **alone**, as its exit does: the request is remembered as
+    /// chronicle's journey <b>alone</b>, as its exit does: the request is remembered as
     /// <see cref="HostAlone"/>, which the windowed host's run reads when it takes it. False when nothing went.
     /// </summary>
     public bool JumpTo(WorldThing who, int index)
@@ -349,7 +349,7 @@ public sealed partial class HostPlaces : ITeleportNetwork
     /// `TeleportPartyToConversation(guid, n)` on a host for a remote player's character (the native's
     /// network branch): that character alone to the first start of conversation group
     /// <paramref name="group"/> in its own place (kind 1) — stood there and
-    /// the ground under it found without moving it, **and nothing more**:
+    /// the ground under it found without moving it, <b>and nothing more</b>:
     /// the placing stops no walk and cancels no order, unlike the party's move (which cancels
     /// each member's unforced — <see cref="Location.TeleportPartyToConversation"/>). A comparison with 1.1
     /// flagged the outright action clear here; 1.1 cancels nothing there at all, so

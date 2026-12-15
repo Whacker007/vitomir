@@ -9,16 +9,16 @@ using static SDL.SDL3;
 namespace Vitomir.Platform.Render.Windowing;
 
 /// <summary>
-/// **SDL's events in the platform's terms**: the one place
+/// SDL's events in the platform's terms: the one place
 /// a host (both programs') turns an <c>SDL_Event</c> into a <see cref="LoopInput"/>. The frame controller, the binding layer
 /// (<see cref="KeyInput"/>) and the tape (<see cref="InputTape"/>) read only what this makes. The numbers carry over as
 /// they are (a key's scan code and key code, the modifiers' bits, a button's number, the buttons held), since the
 /// platform's are SDL 3's own; an event of a kind nothing past the host reads (a window shown or exposed, its pixels'
-/// size, a device added) makes none. As the tape's live side (<see cref="IInputHost"/>) it polls SDL through the picture
+/// size, a device added) makes none. As the input's live side it polls SDL through the picture
 /// (<see cref="PictureHost.Poll"/>, the pointer in the picture's pixels before a tape writes it) and reads SDL's mouse,
 /// modifiers and keyboard, for the host's window.
 /// </summary>
-sealed unsafe class SdlInput(Func<nint> window) : IInputHost
+sealed unsafe class SdlInput(Func<nint> window)
 {
     SDL_Window* Window => (SDL_Window*)window();
 
@@ -81,7 +81,7 @@ sealed unsafe class SdlInput(Func<nint> window) : IInputHost
     {
         var made = Window;
         if (made == null) return;
-        // A shrunk replay (ours): the picture takes the recorded size and the window stays small.
+        // A shrunk replay (Vitomir's own): the picture takes the recorded size and the window stays small.
         if (PictureHost.Shrunk is not null)
         {
             PictureHost.Shrunk = (w, h);
@@ -98,7 +98,7 @@ sealed unsafe class SdlInput(Func<nint> window) : IInputHost
     }
 
     /// <summary>
-    /// **The one place an <c>SDL_Event</c> becomes a <see cref="LoopInput"/>**: the platform renderer's
+    /// The one place an <c>SDL_Event</c> becomes a <see cref="LoopInput"/>: the platform renderer's
     /// <see cref="SdlEvents.From"/>, which both hosts call (this program's and <c>vitomir-platform</c>'s Classic host), so
     /// the two make the same events of the same SDL events.
     /// </summary>

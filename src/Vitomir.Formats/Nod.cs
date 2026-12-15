@@ -26,7 +26,7 @@ public sealed record NodMeshGroup(int Material, byte[] Reserved, int NumFaces, i
         int nf = r.U16(), nv = r.U16(), mv = r.U16(), gf = r.U16();
         byte bone = r.U8(), mesh = r.U8();
         r.Skip(2);                     // struct tail padding (the SDK doc omits it)
-        // Only bits 0-1 (HASLOD, NOWEIGHTS) mean anything; bits 2-15 are MSVC uninitialised fill.
+        // Only bits 0-1 (HASLOD, NOWEIGHTS) mean anything; bits 2-15 are MSVC uninitialized fill.
         return new NodMeshGroup(mat, res, nf, nv, mv, gf & 0x3, bone, mesh);
     }
 }
@@ -106,6 +106,34 @@ public sealed class NodModel
         {
             Version = version, Materials = materials, Bones = bones, MeshNames = meshNames, Flags = flags,
             BoundsMin = bmin, BoundsMax = bmax, Vertices = verts, LodCollapse = lod, Indices = indices, Groups = groups,
+        };
+    }
+
+    /// <summary>
+    /// A model made rather than read (Vitomir's own, 2.0: a module's glTF item as the 1.1 look draws it): its groups in order, each
+    /// of consecutive vertices and faces (its indices relative to its first vertex, as a file's are), its offsets worked out as
+    /// <see cref="Read"/> works them out and its box from its vertices. No level of detail.
+    /// </summary>
+    public static NodModel Made(string[] materials, NodBone[] bones, NodVertex[] vertices, ushort[] indices,
+                                IReadOnlyList<(int Material, int Faces, int Vertices, byte Bone)> groups)
+    {
+        var made = new NodMeshGroup[groups.Count];
+        int v0 = 0, f0 = 0;
+        for (int i = 0; i < groups.Count; i++)
+        {
+            var (material, faces, count, bone) = groups[i];
+            made[i] = new NodMeshGroup(material, new byte[12], faces, count, count, 0, bone, 0) { FirstVertex = v0, FirstFace = f0 };
+            v0 += count; f0 += faces;
+        }
+        if (v0 != vertices.Length || f0 * 3 != indices.Length)
+            throw new ArgumentException($"the groups hold {v0} vertices and {f0} faces, the model {vertices.Length} and {indices.Length / 3}");
+        var min = new Vector3(float.MaxValue); var max = new Vector3(float.MinValue);
+        foreach (var v in vertices) { min = Vector3.Min(min, v.Position); max = Vector3.Max(max, v.Position); }
+        if (vertices.Length == 0) min = max = Vector3.Zero;
+        return new NodModel
+        {
+            Version = Version7, Materials = materials, Bones = bones, MeshNames = ["mesh"], Flags = 0,
+            BoundsMin = min, BoundsMax = max, Vertices = vertices, Indices = indices, Groups = made,
         };
     }
 

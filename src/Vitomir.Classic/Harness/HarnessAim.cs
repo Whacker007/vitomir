@@ -1,13 +1,13 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// `--ui-click`'s `@template` steps: where on the window a thing is, so a scripted click can land on it (ours).
+// `--ui-click`'s `@template` steps: where on the window a thing is, so a scripted click can land on it (Vitomir's own).
 using System.Numerics;
 using Vitomir.Engine.World;
 
 namespace Vitomir;
 
 /// <summary>
-/// Aiming the scripted-input harness at a thing (ours). A <c>--ui-click</c> step written
+/// Aiming the scripted-input harness at a thing (Vitomir's own). A <c>--ui-click</c> step written
 /// <c>r:@cappadocian</c>, <c>move:@cappadocian</c> or <c>@cappadocian</c> is resolved on the frame it
 /// goes in: the nearest living thing of that template to the steered character, a little above its
 /// middle, projected through the camera the frame was drawn with — the inverse of <see cref="Pick.Ray"/>
@@ -15,7 +15,7 @@ namespace Vitomir;
 /// </summary>
 static class HarnessAim
 {
-    /// <summary>How far up a character the click lands, as a share of its height (ours: the chest).</summary>
+    /// <summary>How far up a character the click lands, as a share of its height (Vitomir's own: the chest).</summary>
     const float Chest = 0.6f;
 
     /// <summary>The thing <paramref name="template"/> names: the nearest living one to <paramref name="from"/>.</summary>

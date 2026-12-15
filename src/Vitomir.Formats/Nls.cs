@@ -37,7 +37,7 @@ public sealed class NlsFile
     readonly Dictionary<string, string> entries = new(StringComparer.Ordinal);
 
     /// <summary>
-    /// Keys this file states more than once. The engine keeps the **first**, and so does this, but
+    /// Keys this file states more than once. The engine keeps the <b>first</b>, and so does this, but
     /// a table that shadows itself is worth being able to see — a mod will do it on purpose.
     /// </summary>
     public IReadOnlyList<string> Duplicates => duplicates;
@@ -74,10 +74,10 @@ public sealed class NlsFile
     /// <summary>
     /// 1.1's reading, line by line: the line ends at its carriage return or newline; spaces and tabs
     /// before the key are skipped; a line whose first character past them is `#`, `//`, or the line's
-    /// end is a comment or blank — **only there**, so a `#` or a `//` later in the line is
+    /// end is a comment or blank — <b>only there</b>, so a `#` or a `//` later in the line is
     /// part of the value; the key runs to the next space or tab; the blanks after it are skipped
-    /// and **the value is the rest of the line verbatim**, blanks at its end included (copied up to the
-    /// carriage return). **Ours**: 1.1 scans a key 32 characters at most and a longer one runs into its
+    /// and <b>the value is the rest of the line verbatim</b>, blanks at its end included (copied up to the
+    /// carriage return). <b>Vitomir's own</b>: 1.1 scans a key 32 characters at most and a longer one runs into its
     /// value; here the key is whole (the longest shipped is 31).
     /// </summary>
     public static NlsFile Parse(string text, string name = "")

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 // Lays a `WatchReport` out on the screen. The engine decided what to say (Diagnostics/Watch.cs);
-// this decides where it goes and what colour it is. Moved from src/Vitomir.Render (the module never draws): it lays the
+// this decides where it goes and what color it is. Moved from src/Vitomir.Render (the module never draws): it lays the
 // overlay's quads out, which the host's renderer draws.
 using System.Numerics;
 using Vitomir.Engine.Diagnostics;
@@ -76,7 +76,7 @@ public static class WatchOverlay
         float pad = 3f * overlay.Scale;
         float block = lines.Count * overlay.CellHeight + bar + pad * 2f;
 
-        // Centred on the body, sitting above the head, and kept on screen plate and all.
+        // Centered on the body, sitting above the head, and kept on screen plate and all.
         float x = Math.Clamp(at.X - w / 2f, pad, Math.Max(pad, width - w - pad));
         float y = Math.Clamp(at.Y - block - 2f * overlay.Scale, pad, Math.Max(pad, height - block));
 

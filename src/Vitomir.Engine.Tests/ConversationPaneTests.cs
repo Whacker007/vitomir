@@ -14,7 +14,7 @@ namespace Vitomir.Engine.Tests;
 /// </summary>
 public class ConversationPaneTests
 {
-    // The two shipped panes, verbatim, so the shape of what is being modelled is visible here.
+    // The two shipped panes, verbatim, so the shape of what is being modeled is visible here.
     const string ReplyNui = """
         name=conversationPane
         pos=64,32
@@ -44,7 +44,7 @@ public class ConversationPaneTests
     }
 
     /// <summary>
-    /// **It is two panes.** The replies are a list with an opaque black background; the transcript
+    /// It is two panes. The replies are a list with an opaque black background; the transcript
     /// is a plain text box with none, which is why the lines sit straight on the scene and the
     /// reply box does not.
     /// </summary>
@@ -65,7 +65,7 @@ public class ConversationPaneTests
     }
 
     /// <summary>
-    /// **Consecutive lines alternate white and grey**, and it is per line rather than per speaker —
+    /// Consecutive lines alternate white and gray, and it is per line rather than per speaker —
     /// The transcript toggles a flag on every call. Starting again puts it back to white.
     /// </summary>
     [Fact]
@@ -86,7 +86,7 @@ public class ConversationPaneTests
     }
 
     /// <summary>
-    /// A line too wide for the box is wrapped on words and each piece keeps the line's colour —
+    /// A line too wide for the box is wrapped on words and each piece keeps the line's color —
     /// which is why one long speech is three rows of the same shade rather than three alternating.
     /// </summary>
     [Fact]
@@ -131,7 +131,7 @@ public class ConversationPaneTests
     }
 
     /// <summary>
-    /// **A reply is listed bare** — no speaker in front of it — and gets one only once it has been
+    /// A reply is listed bare — no speaker in front of it — and gets one only once it has been
     /// said, which is the one place a reply is formatted like a line.
     /// </summary>
     [Fact]
@@ -166,7 +166,7 @@ public class ConversationPaneTests
     }
 
     /// <summary>
-    /// **Five replies fit in 1.1** (in play at Unorna's shop the fifth hung under the box).
+    /// Five replies fit in 1.1 (in play at Unorna's shop the fifth hung under the box).
     /// The list's <c>itemspacing=0x04</c> is read with <c>sscanf("%d")</c>, which makes it 0,
     /// so with <c>defaultFont</c>'s 10-pixel line the rows sit at 50, 40, 30, 20 and 10 from the box's
     /// bottom — Vitomir had read the spacing as hex, 4, and put the fifth at −6.
@@ -185,7 +185,7 @@ public class ConversationPaneTests
     }
 
     /// <summary>
-    /// **More than fit scroll to the last, as 1.1's add does**: the last reply brought up to a
+    /// More than fit scroll to the last, as 1.1's add does: the last reply brought up to a
     /// quarter line (2) above the box's bottom, the first rows pushed off the top, where the box cuts
     /// them. Six scroll by 2; seven by 12, which puts the first wholly out of sight.
     /// </summary>
@@ -270,7 +270,7 @@ public class ConversationPaneTests
         Assert.Equal(ConversationPane.Dim, pane.Said[1].Colour);
     }
 
-    /// <summary>The player's own files, as they ship — the layout above is theirs, not ours.</summary>
+    /// <summary>The player's own files, as they ship — the layout above is theirs, not Vitomir's own.</summary>
     [Fact]
     public void The_shipped_panes_are_the_ones_this_models()
     {

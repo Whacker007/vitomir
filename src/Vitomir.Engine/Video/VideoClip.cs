@@ -62,7 +62,7 @@ public sealed partial class VideoClip : IFilm
     public bool Ended => ended;
 
     /// <summary>
-    /// Opens a film. Answers null when the file is not there, when FFmpeg will not describe it, or
+    /// Opens a film. Returns null when the file is not there, when FFmpeg will not describe it, or
     /// when what it says makes no sense — the caller's job in every one of those cases is to carry
     /// on without a film.
     /// </summary>
@@ -149,7 +149,7 @@ public sealed partial class VideoClip : IFilm
     bool StartPicture()
     {
         pixels = new byte[Info.Width * Info.Height * 4];
-        // An improved film (an MP4 the player made, ours) is decoded with the graphics card's help where it offers it: it is up to
+        // An improved film (an MP4 the player made, Vitomir's own) is decoded with the graphics card's help where it offers it: it is up to
         // four times 1.1's size. 1.1's own Bink films have no such help and are decoded as they always were.
         string[] help = Path.GetExtension(path).Equals(".bik", StringComparison.OrdinalIgnoreCase) ? [] : ["-hwaccel", "auto"];
         video = Spawn(tool.FFmpeg,
@@ -163,7 +163,7 @@ public sealed partial class VideoClip : IFilm
     /// frame that is already late — a slow machine drops frames rather than playing the film in slow
     /// motion, which is what every other player does and what the sound forces anyway.
     ///
-    /// Answers whether there is a frame to draw. False once the film has run out.
+    /// Returns whether there is a frame to draw. False once the film has run out.
     /// </summary>
     public bool Advance(int ms)
     {

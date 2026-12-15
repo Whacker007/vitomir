@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The original's text files laid out as tables from the tools (ours), each proved to read as it did.
+// The original's text files laid out as tables from the tools (Vitomir's own), each proved to read as it did.
 using System.Text.Json;
 using Vitomir.Engine.Rpg;
 using Vitomir.Formats;
@@ -17,7 +17,7 @@ static class FormatCommands
     };
 
     /// <summary>
-    /// **What the game reads from a text file**, written out in full (every value of the reader's result), so two files that read the
+    /// What the game reads from a text file, written out in full (every value of the reader's result), so two files that read the
     /// same give the same answer: the reader the game reads the file with, by its extension. A treasure file is read with every template
     /// there and every effect (each by its name alone), so a line is kept or dropped by its own words only.
     /// </summary>

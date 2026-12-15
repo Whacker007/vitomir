@@ -6,20 +6,20 @@
 namespace Vitomir.Engine.World;
 
 /// <summary>
-/// **1.1's sine and cosine**: a quarter-wave table of 4,096 sines, read with a
-/// straight-line blend between neighbours, not the library's. The angle, in degrees, is first put in
+/// 1.1's sine and cosine: a quarter-wave table of 4,096 sines, read with a
+/// straight-line blend between neighbors, not the library's. The angle, in degrees, is first put in
 /// 0..360 (<see cref="WorldCamera.Wrap"/>), its quadrant picked against 90, 180 and 270,
 /// and scaled by 4096 / 90 — the whole part, truncated, is the
 /// entry and the rest the blend.
 ///
-/// Two things make its answers differ from the true ones. The table holds the sines to **six decimal
-/// places** (entry 1 is 0.000383), and the cosine is read from the table backwards **one entry short**
+/// Two things make its answers differ from the true ones. The table holds the sines to <b>six decimal
+/// places</b> (entry 1 is 0.000383), and the cosine is read from the table backwards <b>one entry short</b>
 /// — entry 0xFFF − i rather than 0x1000 − i, so every cosine is the true one of an angle 90/4096° larger.
 /// At the game camera's starting pitch that is cos 75° = 0.258449 against 0.258819, and the steady
 /// distance 300 + 212 × that = <b>354.79</b> — the very number the camera is built at
 /// (`0x43b1653f`), and the 354.8 1.1's camera stands at, where Vitomir's library cosine gave 354.87.
 ///
-/// **Ours**: the table is made here from the formula, not copied: round(sin(i·π/8192), 6). 4,025 of the
+/// <b>Vitomir's own</b>: the table is made here from the formula, not copied: round(sin(i·π/8192), 6). 4,025 of the
 /// 4,096 entries are 1.1's to the bit; the other 71 are a millionth out, the last digit of a rounding the
 /// shipped table made some other way (the number that comes out of any use of it moves by at most that).
 /// Only the game camera's distance easing uses it so far; every other sine and cosine in

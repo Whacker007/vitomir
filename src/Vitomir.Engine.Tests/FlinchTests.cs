@@ -8,7 +8,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The hit reaction** (the start of the damage reaction and the flinch): the chance of a flinch, the 3.5 s in which
+/// The hit reaction (the start of the damage reaction and the flinch): the chance of a flinch, the 3.5 s in which
 /// a character that has flinched neither flinches nor cries out again, what it plays, and what it
 /// cuts short, as 1.1's blows have them;
 /// these tests pin the rules those blows follow.

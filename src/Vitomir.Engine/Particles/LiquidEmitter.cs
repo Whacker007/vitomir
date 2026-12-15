@@ -6,9 +6,9 @@ using System.Numerics;
 namespace Vitomir.Engine.Particles;
 
 /// <summary>
-/// **Liquid** (kind 3: <c>liquid</c>, <c>waterspray</c>, <c>blood0old</c>; the first two are
+/// Liquid (kind 3: <c>liquid</c>, <c>waterspray</c>, <c>blood0old</c>; the first two are
 /// templates nothing in the shipped scenes or scripts makes, the third has no template). A liquid
-/// has <c>numgroups</c> **clumps**, each thrown along the thing's Y axis mixed with a random
+/// has <c>numgroups</c> <b>clumps</b>, each thrown along the thing's Y axis mixed with a random
 /// direction (weighted <c>1 − cohesion</c>), from an offset <c>mindist</c>..<c>maxdist</c> out along
 /// that direction, at <c>minspeed</c>..<c>maxspeed</c>, holding <c>mingroup</c>..<c>maxgroup</c>
 /// drops. The births walk round the clumps; each clump, when its turn comes, sheds its next drop
@@ -17,8 +17,8 @@ namespace Vitomir.Engine.Particles;
 /// <c>endcolor</c> is read and never used.
 ///
 /// The random numbers are the shared generator's, stepped in the engine's order, several of them
-/// read straight from its mantissa bits; **the clump the walk is at is one global for every liquid
-/// emitter**. Ours keeps it on the system and folds it into this emitter's
+/// read straight from its mantissa bits; <b>the clump the walk is at is one global for every liquid
+/// emitter</b>. Vitomir's keeps it on the system and folds it into this emitter's
 /// clumps when another has left it past the end (1.1 would read past the array).
 /// </summary>
 public sealed class LiquidEmitter : Emitter

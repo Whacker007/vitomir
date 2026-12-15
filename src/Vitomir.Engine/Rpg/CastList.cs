@@ -8,19 +8,19 @@ using Vitomir.Engine.World;
 
 /// <summary>
 /// The engine's two cast lists, which every lookup by cast name goes through (a
-/// conversation's speakers, and <c>GuidFromCastID</c>). The **party's** list is
-/// asked first (rebuilt from the roster whenever it changes), then the **place's**
+/// conversation's speakers, and <c>GuidFromCastID</c>). The <b>party's</b> list is
+/// asked first (rebuilt from the roster whenever it changes), then the <b>place's</b>
 /// (built on entering a place from the world's thing list): a character — thing kind 0 or
-/// 7 — with a cast id, **not carrying `THING_AF_PARTY` (`0x20000000`)**, since the party has its own
-/// list, and **at most 64 of them** (`0x40`). A second character with a cast id already in a list is not added —
+/// 7 — with a cast id, <b>not carrying `THING_AF_PARTY` (`0x20000000`)</b>, since the party has its own
+/// list, and <b>at most 64 of them</b> (`0x40`). A second character with a cast id already in a list is not added —
 /// the hash insert refuses it — so the first in the world's order wins.
 /// <para>
-/// **The place's list is made once, on arrival, and never grows** (a comparison with 1.1
+/// The place's list is made once, on arrival, and never grows (a comparison with 1.1
 /// gap). The scene start makes it before it stands the party and
 /// before any script hears <c>beginscene</c>; the add, which would add a later
 /// arrival, is never used in 1.1. And each rebuild of the
 /// party's list (the arrival's, every conversation start's, a join's, a
-/// leave's) takes every member's **name** out of the place's list (the hash's
+/// leave's) takes every member's <b>name</b> out of the place's list (the hash's
 /// remove), never to be put back. So a character a script spawns after arrival — in its
 /// <c>beginscene</c> or later — or one that has joined and then left the party answers to no cast
 /// id: no speaker in a conversation (no talk, listen or lip sync; the subtitle is still shown, since
@@ -33,9 +33,9 @@ using Vitomir.Engine.World;
 /// The two lists are asked in that order and the place's is the one kept here, per place
 /// (<see cref="Arrive"/>); the party's is read live from the roster, which is what 1.1's is after
 /// every change. A place whose arrival Vitomir did not mark (the engine's tests, a run without
-/// scripts, a player's machine in multiplayer) gets its list at its first lookup (ours). A character
+/// scripts, a player's machine in multiplayer) gets its list at its first lookup (Vitomir's own). A character
 /// that has been destroyed since arrival answers to nobody here, where 1.1's list keeps a pointer to
-/// freed memory (ours; no shipped script names one after removing it). No shipped place has anywhere
+/// freed memory (Vitomir's own; no shipped script names one after removing it). No shipped place has anywhere
 /// near 64 named characters.
 /// </para>
 /// </summary>
@@ -44,7 +44,7 @@ public static class CastList
     /// <summary>How many characters the place's list holds (`< 0x40`).</summary>
     public const int PlaceCapacity = 64;
 
-    /// <summary>Each place's list as the engine left it (ours: 1.1 has one, for the place it is in).</summary>
+    /// <summary>Each place's list as the engine left it (Vitomir's own: 1.1 has one, for the place it is in).</summary>
     static readonly ConditionalWeakTable<Location, PlaceCast> Places = new();
 
     /// <summary>
@@ -74,7 +74,7 @@ public static class CastList
     {
         // Every change to the roster rebuilds the party's list in 1.1, so a current member's name
         // is always out of the place's; taking them out here too covers the joins Vitomir's own
-        // harness makes (`--companions`) without the rebuild (ours).
+        // harness makes (`--companions`) without the rebuild (Vitomir's own).
         var kept = Kept(place);
         var party = place.PartyMembers().ToList();
         kept.TakeOut(party);
@@ -140,7 +140,7 @@ public static class CastList
         }
 
         /// <summary>
-        /// Who in it still answers: a name not taken out, and a character still in this place (ours —
+        /// Who in it still answers: a name not taken out, and a character still in this place (Vitomir's own —
         /// see the class).
         /// </summary>
         public IEnumerable<WorldThing> Answering(Location? place)

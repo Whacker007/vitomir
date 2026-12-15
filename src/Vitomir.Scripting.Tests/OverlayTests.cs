@@ -18,7 +18,7 @@ public sealed class OverlayCache : IDisposable
 }
 
 /// <summary>
-/// **The Codex folder over the shipped classes** (the overlay): the SDK's own sources, byte for byte the setup
+/// The Codex folder over the shipped classes (the overlay): the SDK's own sources, byte for byte the setup
 /// manifest's, are ignored (the shipped class wins); a changed or new source is compiled against the shipped classes into the
 /// overlay, which the loader searches first; a loose class goes in as it is (bridged if a `Codex*` one, a local read unassigned
 /// fixed); the overlay is made again when its folder is not what its marker lists. The fixtures are written at run time into
@@ -47,7 +47,7 @@ public class OverlayTests(OverlayCache cache) : IClassFixture<OverlayCache>
     }
 
     /// <summary>
-    /// **The modified scene** (the proof's fixture): Old Town's chapter scene as the SDK has it, with a field added and its
+    /// The modified scene (the proof's fixture): Old Town's chapter scene as the SDK has it, with a field added and its
     /// <c>beginscene</c> first printing a line to the game's console, written to <paramref name="into"/>'s <c>SP</c>.
     /// </summary>
     public static string ModifiedScene(string install, string into)

@@ -192,7 +192,7 @@ public class CharacterSheetTests
         if (a.Weapon is { TrailGuid: > 0 } w) Assert.True(w.TrailGuid < serena.Guid);
     }
     /// <summary>
-    /// **Serena as 1.1 makes her** (as she is
+    /// Serena as 1.1 makes her (as she is
     /// made for her joining): the nineteen stats in `ACTOR_STAT_*` order — blood 100, not the
     /// sheet's 120 — the dagger worn, four vitae on the belt, and the ten disciplines with their levels.
     /// </summary>

@@ -3,16 +3,17 @@
 using System.Numerics;
 using Vitomir.Engine.World;
 using Vitomir.Formats.L2;
-using Vitomir.Render.Modern;
+using Vitomir.Platform.Render.Modern;
+using FreeCamera = Vitomir.Platform.Render.Modern.FreeCamera;
 
 namespace Vitomir.Render.Tests;
 
 /// <summary>
-/// The light probes as the GPU draws them (ours; ModernProbes.hlsli): the street of
+/// The light probes as the GPU draws them (Vitomir's own; ModernProbes.hlsli): the street of
 /// <see cref="ModernProbeTests"/> — two walls 6 m apart, the sun on the west one's face — baked and handed to
 /// the renderer. The east wall's shaded face is brighter with the probes' bounce than with it scaled to
 /// nothing, and the probes' sky alone lights it about as the CPU's twin says. The shaders compile and run on
-/// any device, the cloud's software Vulkan included.
+/// any device, a software Vulkan device included.
 /// </summary>
 [Collection("headless")]
 public class ModernProbeFrameTests(Headless h)
@@ -68,6 +69,61 @@ public class ModernProbeFrameTests(Headless h)
                 sum += new Vector3(pixels[o], pixels[o + 1], pixels[o + 2]);
             }
         return sum / 144f;
+    }
+
+    /// <summary>
+    /// The mean of the floor's strip along the foot of a shut room's north wall (1.2 m thick, the street sunlit beyond it), seen
+    /// from inside, with the room among the probes' rooms or not.
+    /// </summary>
+    Vector3 FootOfTheWall(bool room)
+    {
+        // A room 6 m by 6 m inside, its walls 1.2 m thick, a roof; the ground round it open to the sun over +x.
+        var b = new ModernProbeTests.Builder()
+            .Ground(20f, new Vector3(0.4f))
+            .Box(new(-4.2f, -4.2f, 0), new(-3f, 4.2f, 4), new Vector3(0.5f))
+            .Box(new(3f, -4.2f, 0), new(4.2f, 4.2f, 4), new Vector3(0.5f))
+            .Box(new(-3f, -4.2f, 0), new(3f, -3f, 4), new Vector3(0.5f))
+            .Box(new(-3f, 3f, 0), new(3f, 4.2f, 4), new Vector3(0.5f))
+            .Box(new(-4.2f, -4.2f, 4), new(4.2f, 4.2f, 4.6f), new Vector3(0.5f));
+        var toSun = ModernMath.SunDirection(0f, 45f, 0f);
+        var grid = b.Bake(new Vector3(-8, -8, 0.5f), new Vector3(8, 8, 7), toSun, rays: 128);
+        var settings = new ModernSettings();
+        ModernLooks.Apply(settings, "morning");
+        settings.Clouds.Cover = 0f;
+        settings.SunAzimuth = 0f; settings.NorthYaw = 0f; settings.SunElevation = 45f;
+        settings.Bloom = false; settings.LensFlare = false; settings.Volumetric = false; settings.AmbientOcclusion = false; settings.SkyOcclusion = false;
+        settings.Probes = true; settings.ProbeBounce = 1f;
+        using var scene = new ModernScene(h.Gpu!, SceneOf(b));
+        using var p = new ModernProbes(grid);
+        if (room) p.Rooms = [new ModernProbeRoom(new Vector3(-3, -3, 0), 0f, new Vector3(6, 6, 4), "room")];
+        scene.Probes = p;
+        using var renderer = new ModernRenderer(h.Gpu!, settings, h.Gpu!.ColorFormat);
+        // From the room's middle, 1.7 m up, looking north and down at the floor by the north wall.
+        var camera = new FreeCamera { Position = new Vector3(0, 0, 1.7f * M), Yaw = 90f, Pitch = -35f };
+        var pixels = renderer.RenderToImage(scene, camera, W, H);
+        var sum = Vector3.Zero;
+        int n = 0;
+        for (int y = H / 2 - 30; y < H / 2 + 30; y++)
+            for (int x = W / 2 - 60; x < W / 2 + 60; x++)
+            {
+                int o = (y * W + x) * 4;
+                sum += new Vector3(pixels[o], pixels[o + 1], pixels[o + 2]);
+                n++;
+            }
+        return sum / n;
+    }
+
+    /// <summary>
+    /// A shut room's floor takes no light from the street through its wall: without the room among the probes'
+    /// rooms the probes outside a wall light the floor along its foot; with it, the floor is the room's own dark.
+    /// </summary>
+    [Fact]
+    public void A_shut_room_s_floor_by_its_wall_is_not_lit_by_the_street_beyond_it()
+    {
+        Assert.SkipWhen(h.Skip is not null, h.Skip ?? "");
+        var leaked = FootOfTheWall(room: false);
+        var kept = FootOfTheWall(room: true);
+        Assert.True(kept.X + kept.Y + kept.Z < 0.5f * (leaked.X + leaked.Y + leaked.Z), $"with the room {kept}, without it {leaked}");
     }
 
     [Fact]

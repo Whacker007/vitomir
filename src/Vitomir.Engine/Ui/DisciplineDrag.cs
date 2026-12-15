@@ -46,7 +46,7 @@ public sealed class DisciplineDrag
     /// How far the mouse moves, either way, before a held press is a drag (the sums of its
     /// motion are compared with 3). 1.1 counts the mouse's own DirectInput counts; Vitomir counts the
     /// pointer's window pixels, the nearest thing it has — a count is a pixel at Windows' default
-    /// pointer speed (ours).
+    /// pointer speed (Vitomir's own).
     /// </summary>
     public const float Threshold = 3f;
 
@@ -72,8 +72,8 @@ public sealed class DisciplineDrag
     /// that makes the press a drag (event 6), the slot the pointer was on before this move is asked
     /// for its discipline — <paramref name="under"/>, given a window pixel, answers for a pane row or
     /// a quick slot and null for anything else, `sbCurrentDiscipline` included — and it is lifted onto
-    /// the cursor when the slot's lift handler allows. Answers the discipline lifted, or null. 1.1's "before" is the
-    /// last frame's pointer; Vitomir's is the last motion's, which is the same or a little later (ours).
+    /// the cursor when the slot's lift handler allows. Returns the discipline lifted, or null. 1.1's "before" is the
+    /// last frame's pointer; Vitomir's is the last motion's, which is the same or a little later (Vitomir's own).
     /// </summary>
     /// <param name="advancing">The advancement screen is up: nothing lifts.</param>
     /// <param name="cursorBusy">Something is on the cursor already — a held item's icon.</param>
@@ -106,9 +106,9 @@ public sealed class DisciplineDrag
     /// A discipline let go while its icon is on the cursor (heard through
     /// <see cref="DisciplineBook.LetGo"/>): the cursor is itself again, so the drag's drop
     /// (<see cref="Release"/>) has nothing to drop. 1.1 compares the cursor's icon with the icon of
-    /// the discipline's **definition**, which every instance of it shares:
+    /// the discipline's <b>definition</b>, which every instance of it shares:
     /// a temporary Awe let go takes the player's own Awe off the cursor too. Nothing else about the
-    /// drag changes — the button is still down and the motion is still a drag. Answers whether it was
+    /// drag changes — the button is still down and the motion is still a drag. Returns whether it was
     /// on the cursor, for the caller to put the cursor back.
     /// </summary>
     public bool LetGo(Discipline d)

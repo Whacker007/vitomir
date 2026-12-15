@@ -5,11 +5,12 @@ using Vitomir.Engine;
 using Vitomir.Engine.Net;
 using Vitomir.Engine.Vfs;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Scripting.Tests;
 
 /// <summary>
-/// **A host's scripts in several places** (`CodexScenes.Places.cs`, `Net.HostPlaces`): with *To Curse
+/// A host's scripts in several places (`CodexScenes.Places.cs`, `Net.HostPlaces`): with *To Curse
 /// the Darkness* hosted and Anna sent alone from the inn to Temesvar, Temesvar's scripts are made
 /// beside the inn's without the host leaving the inn (the chronicle's current location stays the
 /// inn's), the scripts work in Temesvar while it is stepped and in the inn after, the bar keeper's

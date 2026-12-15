@@ -6,8 +6,8 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Rpg;
 
 /// <summary>
-/// **A click on the ground with something on the pointer puts it down there** (<see
-/// cref="Actions.Put"/>), and a put-down that walks leaves **the walk-target ring** at
+/// A click on the ground with something on the pointer puts it down there (<see
+/// cref="Actions.Put"/>), and a put-down that walks leaves <b>the walk-target ring</b> at
 /// the point, as a move order does: at the end of the order, for the character the player is steering,
 /// at the point — in single player once the walk is given, and
 /// on a player's machine once the order is on its way to the host. Only a put-down that
@@ -20,7 +20,7 @@ public static class PutDownOrder
 {
     /// <summary>
     /// The put-down of <paramref name="item"/> at the struck surface <paramref name="at"/> by the
-    /// steered character <paramref name="who"/>, and the ring when it walks. Answers the order's result.
+    /// steered character <paramref name="who"/>, and the ring when it walks. Returns the order's result.
     /// </summary>
     public static OrderResult Click(Simulation sim, WorldThing who, Item item, Hit at, int nowMs,
                                     InputModifier mods = InputModifier.None)

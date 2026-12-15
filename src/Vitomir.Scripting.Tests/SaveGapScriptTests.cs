@@ -11,7 +11,7 @@ namespace Vitomir.Scripting.Tests;
 public partial class SaveScriptTests
 {
     /// <summary>
-    /// **A discipline running on the party keeps its timers across a save** (1.1's timer section is the
+    /// A discipline running on the party keeps its timers across a save (1.1's timer section is the
     /// whole game's). Majesty ticks every two seconds, putting `ef_disc_majesty2` on whoever is
     /// near; its timer was left out of the save, so after a load the effect ran on and did nothing.
     /// </summary>
@@ -44,7 +44,7 @@ public partial class SaveScriptTests
         Assert.Contains(back.Place.Things, t => t.Effects.Find("ef_disc_majesty2") is not null);
     }
 
-    /// <summary>**The weather a script asked for comes back with the chronicle**.</summary>
+    /// <summary>The weather a script asked for comes back with the chronicle.</summary>
     [Fact]
     public void The_weather_a_script_set_comes_back()
     {

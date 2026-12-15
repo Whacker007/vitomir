@@ -1,48 +1,77 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
+using Vitomir.Platform.Audio;
 using Vitomir.Platform.Assets;
+using Vitomir.Platform.Core;
 using Vitomir.Platform.Modules;
 using Vitomir.Platform.Render.Classic;
 
 namespace Vitomir.Platform.Host;
 
 /// <summary>
-/// **A game whose module keeps its own time**: <c>--game &lt;id&gt;</c> naming a game one of
-/// whose modules offers a frame loop (<see cref="IModule.Loop"/>; the Classic game, <c>Games\classic.json</c>) is run by that
-/// loop, not by the platform's session and its fixed ticks. A loop that plays on the program's host (the Classic module's) is
-/// handed the host and its frames run by the host's frame loop: in a window, as a still (<c>--headless &lt;file.png&gt;</c>), or
-/// headless, <c>--headless --frames &lt;n&gt; --frame-ms &lt;ms&gt; --size &lt;w&gt;x&lt;h&gt;</c> (60 of 33 ms at 640x480 by default):
-/// the same frame on the host made with no window, its picture drawn into a target of that size and never shown
-/// (<c>SdlHost.Windowless</c>; the module's own headless copy of the frame, is retired). A loop that does not play on
-/// the host is run headless by the platform's <see cref="HeadlessLoop"/> (none does now). The rest of the command line is the
-/// module's (the Classic module reads the old program's <c>--level</c>, <c>--player</c>, <c>--new-game</c>, <c>--seed</c>,
-/// <c>--digest</c>, <c>--digest-check</c> …). The module is given its own folder, its own user folder
-/// (<c>&lt;user data&gt;\Modules\&lt;id&gt;\</c>) and the 1.1 install (<c>--oneone</c>, as for the enhanced game). The enhanced game, and any
-/// game whose modules offer no loop, is not touched: this answers null and the program goes on as before.
+/// Plays a game one frame at a time (the program's one loop). <c>--game &lt;id&gt;</c> naming a game whose world keeps the frame's
+/// time (<see cref="Core.FrameTime"/>; the Classic game, <c>Games\classic.json</c>) is stepped once a frame on the program's host,
+/// not by the platform's session and its fixed ticks: in a window, as a still (<c>--headless &lt;file.png&gt;</c>), or headless with
+/// <c>--headless --frames &lt;n&gt; --frame-ms &lt;ms&gt; --size &lt;w&gt;x&lt;h&gt;</c> (by default 60 frames of 33 ms at 640x480),
+/// where the same frame is made on the host with no window, its picture drawn into a target of that size and never shown
+/// (<c>SdlHost.Windowless</c>). The game's systems read the frame through the program's door (<see cref="Hosting.IProgram"/>), which
+/// also hands them the rest of the command line (the Classic game reads the original program's <c>--level</c>, <c>--player</c>,
+/// <c>--new-game</c>, <c>--seed</c>, <c>--digest</c>, <c>--digest-check</c> …), each module's own folder and user folder
+/// (<c>&lt;user data&gt;\Modules\&lt;id&gt;\</c>), and the 1.1 install (<c>--oneone</c>). A game whose world keeps fixed ticks and
+/// draws nothing a frame at a time isn't handled here: this returns null and the program carries on as before. [Q276 (a)]
 /// </summary>
 public static class LoopCommand
 {
-    /// <summary>Frames a headless loop runs when <c>--frames</c> is not given.</summary>
+    /// <summary>How many frames a headless run plays when <c>--frames</c> isn't given.</summary>
     public const int DefaultFrames = 60;
 
-    /// <summary>Each frame's time when <c>--frame-ms</c> is not given: 33 ms, the old harness's settle step.</summary>
+    /// <summary>Each frame's time when <c>--frame-ms</c> isn't given: 33 ms, the old test harness's settle step.</summary>
     public const double DefaultFrameMs = 33;
 
-    /// <summary>The module's own user folder under the program's.</summary>
+    /// <summary>Returns the module's own user folder under the program's.</summary>
     public static string UserFolderOf(string moduleId) => Path.Combine(UserData.Folder, "Modules", moduleId);
 
-    /// <summary>The game's window settings under the program's user folder: <c>Games\&lt;id&gt;\window.json</c>.</summary>
+    /// <summary>Returns the game's window settings file under the program's user folder: <c>Games\&lt;id&gt;\window.json</c>.</summary>
     public static string WindowSettingsOf(string gameId) => Vitomir.Platform.Windowing.GameWindowSettings.PathFor(UserData.Folder, gameId);
 
-    /// <summary>The program's own switches, which 1.1's command line never sees: the game, the modules' folder, the install, the log file.</summary>
-    static readonly string[] Ours = ["--game", "--modules", "--oneone", "--log-file"];
+    /// <summary>The program's own switches, which 1.1's command line never sees: the game, the modules folder, the install, the log file, the screens opened at the start, and the advanced graphics rows.</summary>
+    static readonly string[] Ours = ["--game", "--modules", "--oneone", "--log-file", "--open-screen",
+                                     "--anisotropy", "--ambient-occlusion", "--anti-aliasing", "--bloom", "--sharpen", "--render-scale", "--multisample", "--draw-distance",
+                                     "--developer-page"];
 
-    /// <summary>The program's own switches with no value: the developer switch, which opens the module's undeclared ones and changes nothing in the game; the log window, the program's.</summary>
-    static readonly string[] OursBare = [DeveloperSwitch.Flag, "--log-window"];
+    /// <summary>The program's own switches with no value: the developer switch (which allows a module's undeclared switches and changes nothing in the game), the program's log window, the graphics test, and the developer window.</summary>
+    static readonly string[] OursBare = [DeveloperSwitch.Flag, "--log-window", GraphicsTest.Flag, "--developer-window"];
+
+    /// <summary>Returns whether <paramref name="name"/> is a switch the program takes itself (its own, with or without a value, or, for a game played with the program's menus, one of <see cref="ProgramPlay.Switches"/>).</summary>
+    public static bool IsProgramSwitch(string name, bool programMenus) =>
+        Ours.Contains(name) || OursBare.Contains(name) || programMenus && ProgramPlay.Switches.Contains(name);
+
+    /// <summary>The program's notice over the game (a line at the top that takes no input; the graphics test uses it).</summary>
+    static readonly Modules.AssetId NoticeId = Interface.ScreenService.Platform("notice");
+
+    /// <summary>Returns whether the player pressed a key or a button in the frame (which the graphics test marks in its step).</summary>
+    static bool Touched(IReadOnlyList<Modules.LoopInput> input) =>
+        input.Any(e => e.Kind is Modules.LoopInputKind.KeyDown or Modules.LoopInputKind.ButtonDown);
+
+    /// <summary>Ends the graphics test: restores the player's rows, writes the report into the game's logs folder and logs it, and ends the program.</summary>
+    static void EndGraphicsTest(GraphicsTest test, ClassicHost host, Render.GraphicsChoice? playerRows, string gameId, Cli cli, PlatformSettings settings,
+                                ProgramDoor door, HostLog log)
+    {
+        host.Graphics = playerRows;
+        string folder = Path.Combine(UserFolderOf(gameId), "Logs");
+        Directory.CreateDirectory(folder);
+        string file = Path.Combine(folder, $"graphics-test-{DateTime.Now:yyyyMMdd-HHmmss}.txt");
+        string machine = $"{System.Runtime.InteropServices.RuntimeInformation.OSDescription}; {Environment.ProcessorCount} logical processors; "
+                       + $"the GPU through {host.GpuDriver}; vsync {(ProgramPlay.VSyncOn(cli, new Vitomir.Platform.Windowing.GameWindowSettings(WindowSettingsOf(gameId)).Read()) ? "on" : "off")}. A row a look does not "
+                       + "draw (multisampling and the draw distance on the modern look) measures as the look's own.";
+        File.WriteAllText(file, test.Report(gameId, machine));
+        log.Say($"graphics test: done; the report is {file}");
+        if (!door.Quitting) door.Quit(0, "the graphics test done");
+    }
 
     /// <summary>
-    /// **1.1's command line, from the program's**: the program's own switches and their values taken out, and the 1.1
-    /// install named as 1.1's controller names it (<c>--game &lt;folder&gt;</c>), when the program found one.
+    /// Returns 1.1's command line, made from the program's: the program's own switches and their values are taken out, and the 1.1 install
+    /// is named the way 1.1's controller names it (<c>--game &lt;folder&gt;</c>), when the program found one.
     /// </summary>
     public static string[] OneOneArgs(IReadOnlyList<string> args, string? install)
     {
@@ -58,30 +87,77 @@ public static class LoopCommand
     }
 
     /// <summary>
-    /// **A headless run's 1.1 command line**: <c>--headless</c> taken out (to 1.1's controller it names a still's picture), and
-    /// the frames' count, their time and the picture's size given as this program's headless loop had them by default
-    /// (<see cref="DefaultFrames"/> of <see cref="DefaultFrameMs"/> ms, 640x480) when the line does not say.
+    /// Returns a headless run's 1.1 command line: <c>--headless</c> is taken out (to 1.1's controller it names a still's picture), and the
+    /// frame count, the frame time and the picture's size are added as this program's headless loop had them by default
+    /// (<see cref="DefaultFrames"/> frames of <see cref="DefaultFrameMs"/> ms, 640x480) when the line doesn't give them.
     /// </summary>
     public static string[] HeadlessArgs(IReadOnlyList<string> oneOne)
     {
         var made = oneOne.Where(a => a != "--headless").ToList();
         if (!made.Contains("--frames")) made.AddRange(["--frames", DefaultFrames.ToString(System.Globalization.CultureInfo.InvariantCulture)]);
         if (!made.Contains("--frame-ms")) made.AddRange(["--frame-ms", DefaultFrameMs.ToString(System.Globalization.CultureInfo.InvariantCulture)]);
-        if (!made.Contains("--size")) made.AddRange(["--size", $"{HeadlessLoop.PictureWidth}x{HeadlessLoop.PictureHeight}"]);
+        if (!made.Contains("--size")) made.AddRange(["--size", $"{ProgramLoop.PictureWidth}x{ProgramLoop.PictureHeight}"]);
         return [.. made];
     }
 
-    /// <summary>Runs the game's module loop and answers the exit code, or null when the game asked for has none (the program goes on).</summary>
+    /// <summary>
+    /// Returns the program's own switches in <paramref name="args"/>, with their values: what a restarted game keeps
+    /// (<see cref="Hosting.IProgram.Restart"/>), with its own command line after them.
+    /// </summary>
+    public static string[] ProgramSwitches(IReadOnlyList<string> args)
+    {
+        var kept = new List<string>();
+        for (int i = 0; i < args.Count; i++)
+        {
+            if (Ours.Contains(args[i])) { kept.Add(args[i]); if (i + 1 < args.Count) kept.Add(args[++i]); }
+            else if (OursBare.Contains(args[i])) kept.Add(args[i]);
+        }
+        return [.. kept];
+    }
+
+    /// <summary>
+    /// Runs the game's module loop and returns the exit code, or null when the requested game has none (the program carries on). A game
+    /// that asks to be restarted (<see cref="Hosting.IProgram.Restart"/>) runs again with its new command line in the same window.
+    /// </summary>
     public static int? Run(Cli cli, PlatformSettings settings, HostLog log)
     {
-        if (ModulesCommand.GameChoice(cli) is not { } chosen || chosen == ModuleLoader.DefaultGame) return null;
-        var game = ModuleLoader.FindGame(chosen, ModulesCommand.GameFolders);
-        // A switch no module of the game declares is refused before anything else is asked, the base game's files among them: what
-        // the start refuses for its words alone needs no install (the same refusal as below, from the manifests read off the disk).
-        if (!cli.Flag(DeveloperSwitch.Flag))
+        ClassicHost? kept = null;
+        while (true)
         {
-            var declared = ModuleChecker.Find(ModulesCommand.ModuleFolders(cli.Arg("--modules")), [])
-                                        .Where(m => game.Modules.Contains(m.Id)).SelectMany(m => m.Switches).ToList();
+            var code = RunOnce(cli, settings, log, ref kept, out var restart);
+            if (restart is null || code is null) return code;
+            cli = new Cli([.. ProgramSwitches(cli.Args), .. restart]);
+            log.Say($"game: started again in the same window, its command line: {SecretSwitches.Line(restart)}");
+        }
+    }
+
+    static int? RunOnce(Cli cli, PlatformSettings settings, HostLog log, ref ClassicHost? keptHost, out IReadOnlyList<string>? restart)
+    {
+        restart = null;
+        var chosen = ModulesCommand.GameChoice(cli) ?? ModuleLoader.DefaultGame;
+        var game = ModuleLoader.FindGame(chosen, ModulesCommand.GameFolders);
+        // The game's modules' manifests, in the game's order. A game with its own start (a manifest's entry) reads its own command line and
+        // reports what is loaded, so none of its switches is checked against a manifest, its command line names no install, and it
+        // decides itself whether it needs the base game's files.
+        var allManifests = ModuleChecker.Find(ModulesCommand.ModuleFolders(cli.Arg("--modules")), []);
+        var gameManifests = game.Modules.Select(id => allManifests.FirstOrDefault(m => m.Id == id)).OfType<ModuleManifest>().ToList();
+        bool ownStart = gameManifests.Any(m => m.Entry is not null);
+        // A game whose manifest asks for the program's pause menu and Controls page reads its screens with the menus over them
+        // (ProgramMenus); its part of the page is its world's IGameControls, found when the page opens.
+        bool programMenus = ProgramMenus.Asked(gameManifests);
+        // The program's menus drawn over the game to a picture (--headless-screen pause|controls|graphics), for a game that has them.
+        var menuStill = MenuStill.Of(cli, out var stillProblem);
+        if (stillProblem is not null || menuStill is not null && !programMenus)
+        {
+            log.Say(stillProblem ?? $"{MenuStill.Flag} {menuStill!.Name}: the game {game.Id} has menus of its own; the program's are drawn over a game "
+                                    + "that asks for them (its manifest's \"menus\": \"program\")");
+            return 2;
+        }
+        // A switch that no module of the game declares is refused before anything else is asked for, including the base game's files: what
+        // the start refuses for its words alone needs no install (the same refusal as below, from the manifests read from the disk).
+        if (!cli.Flag(DeveloperSwitch.Flag) && !ownStart)
+        {
+            var declared = gameManifests.SelectMany(m => m.Switches).ToList();
             var early = DeveloperSwitch.Undeclared(declared, OneOneArgs(cli.Args, null));
             if (declared.Count > 0 && early.Count > 0)
             {
@@ -91,18 +167,20 @@ public static class LoopCommand
                 return 2;
             }
         }
-        // The setup, item 8: the base game's files are the imported data (--setup), or --oneone's (a developer's override), or
-        // VTMR_GAME_DIR's (a developer's); with none, the start says plainly that the setup is needed and how, and ends (exit code 3).
+        // The base game's files are the imported data (--setup), or --oneone's (a developer's override), or VTMR_GAME_DIR's (a developer's).
+        // With none, the start says plainly that setup is needed and how, and ends (exit code 3).
         var data = SetupCommand.Resolve(cli, UserData.Folder);
-        if (data.Refusal is { } notSetUp)
+        if (data.Refusal is { } notSetUp && !ownStart)
         {
             log.Say($"game {game.Id}: {notSetUp}");
             Program.ShowError("Vitomir Platform", notSetUp, cli);
             return data.Code;
         }
-        log.Say($"game {game.Id}: {data.Line}");
-        // The user folder held, shared, for the game's run (games may run side by side): a move of it is refused meanwhile, and a game
-        // does not start while one copies it.
+        // A game with its own start plays without the base game's files if it can (for example, with a ground built in code and its own levels).
+        string? dataFolder = data.Refusal is null ? data.Folder : Program.GameFolder(cli, settings);
+        log.Say($"game {game.Id}: {(data.Refusal is null ? data.Line : $"the base game's files: {dataFolder ?? "none"} (the game plays with its own start)")}");
+        // The user folder is held, shared, for the game's run (games may run side by side): a move of it is refused meanwhile, and a game
+        // doesn't start while a move is copying it.
         using var held = Vitomir.Platform.Setup.UserFolderLock.HoldShared(UserData.Folder, out bool moving);
         if (moving)
         {
@@ -111,134 +189,246 @@ public static class LoopCommand
             Program.ShowError("Vitomir Platform", words, cli);
             return SetupCommand.Exit.NotTheData;
         }
-        using var install = GameInstall.TryOpen(data.Folder);
-        // The improved films the player made and chose on the launcher's Films page (ours): this user folder's, played in place of 1.1's.
+        using var install = GameInstall.TryOpen(dataFolder);
+        // The improved movies the player made and chose on the launcher's Movies page (Vitomir's own), from this user folder, played instead of 1.1's.
         Vitomir.Platform.Films.FilmVersions.Active = new Vitomir.Platform.Films.FilmVersions(UserData.Folder);
-        // The player's modules: the game's list resolved and checked before anything runs. Errors refuse the start (exit code 7) and
-        // warnings not accepted for this combination do too (8), every problem said; the modules on are handed to the game as layers.
+        // The player's modules: the game's list is resolved and checked before anything runs. Errors refuse the start (exit code 7), and so
+        // do warnings not accepted for this combination (8), with every problem reported; the enabled modules are handed to the game as layers.
         var (playerModules, modulesRefused, modulesWords) = SetupCommand.StartModules(game.Id, install, log.Say);
         if (modulesRefused is { } refusedCode)
         {
             Program.ShowError("Vitomir Platform", modulesWords, cli);
             return refusedCode;
         }
+        // The kind of run, from its command line alone: a still (`--headless <file.png>`, 1.1's command line: no window, the picture
+        // written), or `--headless` with no picture (the same frame made on the same host with no window, SdlHost.Windowless, with the frame
+        // count, time and picture size passed to 1.1's command line), or a window.
+        bool still = cli.Arg("--headless") is { } png && png.EndsWith(".png", StringComparison.OrdinalIgnoreCase);
+        bool windowless = cli.Flag("--headless") && !still || menuStill is not null;
+        var oneOne = OneOneArgs(cli.Args, ownStart ? null : install?.Root);   // a game with its own start reads the install from the door
+        if (windowless) oneOne = HeadlessArgs(oneOne);
+        oneOne = [.. oneOne, .. playerModules.SelectMany(folder => new[] { "--player-module", folder })];
+        // The program's door (IProgram: the game's command line, its folders, the frame, its end) and the program's host are made before the
+        // modules are loaded, so both are offered at the services door along with the window, clock, keyboard, pointer and clipboard
+        // services, the 1.1 look's opening, the speakers and the network (and the developer services, only with --developer); the Classic
+        // game makes its host contract from them. The window's keys are the platform's, kept per game.
+        IReadOnlyDictionary<string, string> moduleFolders = new Dictionary<string, string>();   // each module's own, once loaded
+        var door = new ProgramDoor(oneOne, install?.Root, windowless,
+            id => new Hosting.ModuleFolders(moduleFolders.TryGetValue(id, out var own) ? own : "", UserFolderOf(id), Path.Combine(UserFolderOf(id), "cache")),
+            log.Say) { Developer = cli.Flag(DeveloperSwitch.Flag), ProgramSwitches = name => IsProgramSwitch(name, programMenus) };
+        var window = new Vitomir.Platform.Windowing.GameWindowSettings(WindowSettingsOf(game.Id), log.Say);
+        ClassicHost? host = null;
+        // The developer window: in developer mode only, its pages are offered to the game at the services door. [Q329–Q333]
+        var developer = cli.Flag(DeveloperSwitch.Flag) ? new DeveloperWindow(log.Say) : null;
+        // Its drawing in the world (IDebugDraw): lines and labels that anything may add, taken and drawn by the game that draws the frame.
+        var debugDraw = developer is not null ? new Hosting.DebugDrawList() : null;
+        var reuse = keptHost;   // a game started again keeps the window (its host: the GPU, the window, the looks)
+        var screensOffer = Interface.ScreenService.Offer(log.Say);   // the modules' screens, drawn by the game over its interface
+        World? built = null;
+        // A game played with the program's menus and the modern look: the player's actions from their bindings, the window, look and saves
+        // setup offered, each frame's input read, the frame cap, and the screenshot.
+        var play = programMenus ? new ProgramPlay(cli, settings, log) : null;
+        // The game's own start, before its modules are loaded: it reads its command line and settings, and reports what is loaded (a save's
+        // or a recording's own switches and data overrides) and the world's seed; the services it adds go to the door.
+        var asked = new Hosting.GameAsk { Game = chosen, ModulesFolder = cli.Arg("--modules"), Switches = ModulesCommand.Switches(cli), Say = log.Say };
+        var entryServices = new ServiceSet();
+        var start = ModuleLoader.Entry(gameManifests, log.Say)?.Start(new Hosting.GameEntryContext(door, game.Id, PlatformVersion.Text, asked, entryServices, ProgramGameLoader.Instance));
+        if (start?.Refusal is { } refusedStart)
+        {
+            log.Say($"game {game.Id}: {refusedStart}");
+            Program.ShowError("Vitomir Platform", refusedStart, cli);
+            door.End();
+            return 2;
+        }
+        var load = start?.Ask ?? asked;
         var loaded = ModuleLoader.Load(new ModuleLoadOptions
         {
-            ModuleFolders = ModulesCommand.ModuleFolders(cli.Arg("--modules")),
+            ModuleFolders = ModulesCommand.ModuleFolders(load.ModulesFolder),
             Game = game,
             OneOne = install,
-            Switches = ModulesCommand.Switches(cli),
+            Switches = load.Switches,
+            DataOverrides = Vitomir.Platform.Modules.DataOverrides.FromNote(load.DataOverrides),
             Say = log.Say,
+            MoreServices = (services, assets, problems) =>
+            {
+                services.AddAll(entryServices);   // the game's start's own
+                if (!programMenus)
+                {
+                    screensOffer(services, assets, problems);
+                    // The program's Graphics page, opened over the game's own interface where 1.1 opened its Advanced display screen.
+                    if (services.Find<Interface.IScreensOver>() is { } over)
+                        services.Add<Hosting.IGraphicsPage>(new GraphicsPageOverScreens(over, settings, () => host?.Graphics ?? new Render.GraphicsChoice(),
+                                                                                        g => { if (host is not null) host.Graphics = g; }, UserData.SettingsPath, log.Say,
+                                                                                        () => host?.LookDefaults ?? Render.GraphicsChoice.OneOneLook,
+                                                                                        () => host?.ModernLook is not null));
+                }
+                else
+                {
+                    var own = new Interface.ScreenService(assets, services.Find<Text.IStrings>(), log.Say);
+                    own.Check(problems);
+                    var menus = new ProgramMenus(own, settings, () => built is not null && built.TryService<Control.IGameControls>(out var c) ? c : null,
+                                                 code => door.Quit(code, "the pause menu's Quit"), log.Say, UserData.SettingsPath);
+                    services.Add<Interface.IScreens>(own).Add<Interface.IScreensOver>(menus);
+                    // The Graphics page: the rows drawn now (the settings, with a run's switches applied), each change shown on the host's look.
+                    menus.Menus.GraphicsNow = () => host?.Graphics ?? new Render.GraphicsChoice();
+                    menus.Menus.GraphicsPreview = g => { if (host is not null) host.Graphics = g; };
+                    menus.Menus.GraphicsDefaults = () => host?.LookDefaults ?? Render.GraphicsChoice.OneOneLook;
+                    menus.Menus.GraphicsModernLook = () => host?.ModernLook is not null;
+                    play?.Menus(menus);
+                    log.Say($"game {game.Id}: the program's pause menu and Controls page (its manifest asks)");
+                }
+                // The game's sound goes through the program's (the device, the player's master volume); the Classic game brings its own mixer,
+                // played at its own format.
+                var sound = new SoundOutputs(format => ClassicSpeakers.Open(format, log.Say), services.Find<IAudio>() as AudioMixer)
+                {
+                    Muted = programMenus && (cli.Flag("--mute") || windowless),   // a game the program mixes (the Classic game's is its own)
+                };
+                host = reuse ?? new ClassicHost(log.Say, window, windowless: windowless, sound: sound);
+                host.UseSound(sound);
+                host.Graphics = settings.GraphicsFor(cli);   // the advanced graphics page's rows, for whichever look the game opens
+                log.Say($"graphics: {host.Graphics!.Line()}");
+                services.Add<Hosting.IProgram>(door).Add<Hosting.IWindow>(host).Add<Hosting.IHostClock>(host)
+                        .Add<Hosting.IKeyboard>(host).Add<Hosting.IPointer>(host).Add<Hosting.IClipboard>(host)
+                        .Add<Hosting.IClassicLooks>(host).Add<Hosting.IModernLooks>(host)   // the 1.1 look's opening, the modern look's
+                        .Add<Hosting.IGraphicsRows>(host)                                   // the rows a game applies itself (the draw distance)
+                        .Add<Hosting.ISpeakers>(host)                                       // the sound device
+                        .AddPlatform(Vitomir.Platform.Films.FilmVersions.Active)   // the network (Q272 (a)), the films, streamer mode, the setup, the release
+                        .Add<Hosting.IGameLoader>(ProgramGameLoader.Instance);      // a game's own modules loaded on its ask (its tools' worlds, a save's game)
+                if (cli.Flag(DeveloperSwitch.Flag)) services.Add<Hosting.IDeveloperHost>(host);
+                if (developer is not null) services.Add<Hosting.IDeveloperPages>(developer);
+                if (debugDraw is not null) services.Add<Hosting.IDebugDraw>(debugDraw);
+                play?.Offer(services, windowless, game.Id, window);
+            },
         });
-        if (loaded.Loop is not { } kept)
+        door.Game = ProgramGameLoader.View(loaded);   // the game's modules as loaded, read by the game through the door
+        keptHost = host;
+        moduleFolders = loaded.Modules.ToDictionary(m => m.Manifest.Id, m => m.Manifest.Folder, StringComparer.Ordinal);
+        // The program's one loop: the game's world is built (every module registered in the game's order) and stepped as its time policy
+        // says, on this program's host. A world that keeps the frame's time (the Classic game's) is played a frame at a time; a world of
+        // fixed ticks that draws a frame at a time (its frame systems) is stepped as its ticks fall due and drawn each frame; a world of
+        // fixed ticks that doesn't draw that way isn't handled by this command yet (the program carries on as before). [Q276 (a)]
+        var world = ProgramLoop.Build(loaded, start?.Seed ?? 0);
+        built = world;
+        if (!ProgramLoop.OnTheLoop(world) || host is null)
         {
-            log.Say($"game {game.Id}: no module keeps its own time; it is played in the platform's world");
+            log.Say($"game {game.Id}: its world keeps fixed ticks and draws nothing a frame at a time; it is played in the platform's world");
             return null;
         }
-        var (module, loop) = kept;
-        // The a comparison with 1.1's question 6: the players' switches are the ones the module's manifest declares; any
-        // other (the harness's, a developer's) only with --developer, and without it the start is refused in one line.
-        var undeclared = DeveloperSwitch.Undeclared(module.Manifest.Switches, OneOneArgs(cli.Args, null));
+        // While the game's screens pause it (the program's pause menu, or a pausing screen), a world of fixed ticks is held.
+        var screensOver = loaded.Services.Find<Interface.IScreensOver>();
+        // The players' switches are the ones the modules' manifests declare. Any other (the test harness's, a developer's) is allowed only
+        // with --developer; without it, the start is refused in one line. [1.1's question 6]
+        var declaredAll = loaded.Modules.SelectMany(m => m.Manifest.Switches).ToList();
+        IReadOnlyList<string> undeclared = ownStart ? [] : DeveloperSwitch.Undeclared(declaredAll, OneOneArgs(cli.Args, null));
         if (undeclared.Count > 0 && !cli.Flag(DeveloperSwitch.Flag))
         {
             string refusal = DeveloperSwitch.Refusal(game.Id, undeclared);
             log.Say(refusal);
             Program.ShowError("Vitomir Platform", refusal, cli);
-            loop.Dispose();
+            door.End();
             return 2;
         }
         if (cli.Flag(DeveloperSwitch.Flag))
             log.Say($"game {game.Id}: {DeveloperSwitch.Flag}: the module's every switch is taken, its manifest's and the developer's"
                   + (undeclared.Count > 0 ? $" ({string.Join(' ', undeclared)})" : ""));
-        // A game that plays in a window (the Classic module's) is played on this program's host, in a window; and so is a
-        // still (`--headless <file.png>`, 1.1's command line: no window, the picture written). the pushed frame — the host
-        // is handed to the module's loop at its start (LoopContext.Host) and this program's frame loop runs its frames
-        // (SdlHost.Frames: the host's waits, the input gathered, each frame timed and handed in).
-        bool still = cli.Arg("--headless") is { } png && png.EndsWith(".png", StringComparison.OrdinalIgnoreCase);
-        // `--headless` with no picture is the same frame on the same host made with no window
-        // (SdlHost.Windowless), its frames' count, time and picture's size handed to 1.1's command line; the module's own headless
-        // copy of the frame is gone. A loop that does not play on the host (none now) is still the platform's HeadlessLoop's.
-        bool windowless = cli.Flag("--headless") && !still;
-        if (!cli.Flag("--headless") || still || loop.Windowed)
+        log.Say(windowless
+            ? $"game {game.Id}: played a frame at a time; headless: its frames on this program's host with no window; "
+              + $"1.1 install {install?.Root ?? "not found"}; its command line: {SecretSwitches.Line(oneOne)}"
+            : $"game {game.Id}: played a frame at a time in a window on this program's host; 1.1 install {install?.Root ?? "not found"}; "
+              + $"its command line: {SecretSwitches.Line(oneOne)}");                 // --password's value never written
+        if (windowless) { }                                                          // no window: nothing of the window's to say
+        else if (!window.Kept)
+            log.Say($"window: no window settings kept for the game {game.Id} yet ({window.Path}): a first start "
+                  + "(borderless full screen at the desktop's own size, unless --size, --window, --fullscreen, --borderless, "
+                  + "a harness run or a replay says otherwise)");
+        else log.Say($"window: the game {game.Id}'s window settings from {window.Path}");
+        int code;
+        long hostFrames = 0;
+        try
         {
-            if (!loop.Windowed)
+            // The modules' screens at the player's interface scale, and any that a developer asked to open at the start (--open-screen).
+            if (loaded.Services.Find<Interface.IScreens>() is Interface.ScreenService screens)
             {
-                log.Say($"game {game.Id}: module {module.Manifest.Id}'s loop runs headless only (--headless --frames <n> --frame-ms <ms>)");
-                loop.Dispose();
-                return 2;
+                screens.Scale = settings.InterfaceScale;
+                Program.OpenScreens(cli, screens, log);
             }
-            var oneOne = OneOneArgs(cli.Args, install?.Root);
-            if (windowless) oneOne = HeadlessArgs(oneOne);
-            oneOne = [.. oneOne, .. playerModules.SelectMany(folder => new[] { "--player-module", folder })];
-            log.Say(windowless
-                ? $"game {game.Id}: module {module.Manifest.Id} keeps its own time; headless: its frames on this program's host with no window; "
-                  + $"1.1 install {install?.Root ?? "not found"}; its command line: {SecretSwitches.Line(oneOne)}"
-                : $"game {game.Id}: module {module.Manifest.Id} plays in a window on this program's host; 1.1 install {install?.Root ?? "not found"}; "
-                  + $"its command line: {SecretSwitches.Line(oneOne)}");                 // --password's value never written
-            // The window's keys are the platform's, kept per game; a first start says so.
-            var window = new Vitomir.Platform.Windowing.GameWindowSettings(WindowSettingsOf(game.Id), log.Say);
-            if (windowless) { }                                                          // no window: nothing of the window's to say
-            else if (!window.Kept)
-                log.Say($"window: no window settings kept for the game {game.Id} yet ({window.Path}): a first start "
-                      + "(borderless full screen at the desktop's own size, unless --size, --window, --fullscreen, --borderless, "
-                      + "a harness run or a replay says otherwise)");
-            else log.Say($"window: the game {game.Id}'s window settings from {window.Path}");
-            var host = new ClassicHost(log.Say, window, windowless: windowless);
-            // The module's own folders, as its headless loop has them (its user folder, its cache, its folder read only);
-            // And this program's host, which its loop plays on.
-            var played = new LoopContext
+            var frameClock = new DeveloperProgramPages.FrameClock();
+            if (developer is not null && loaded.Services.Find<Interface.IScreens>() is { } developerScreens)
             {
-                ModuleFolder = module.Manifest.Folder,
-                UserFolder = UserFolderOf(module.Manifest.Id),
-                Install = install,
-                Args = oneOne,
-                Switches = module.Switches,
-                Say = log.Say,
-                Host = host,
-                Headless = windowless,
-            };
-            int code;
-            long hostFrames = 0;
-            try
-            {
-                loop.Start(played);
-                code = host.Frames(frame => { hostFrames++; return loop.Frame(frame); }).ExitCode;
-                host.Close();                                            // the GPU, the window's place, the window and SDL
+                developer.Attach(developerScreens);
+                var drawing = host;
+                DeveloperProgramPages.Add(developer, game.Id, frameClock, () => drawing.Graphics, g => drawing.Graphics = g, () => drawing.GpuDriver,
+                                          () => drawing.LookDefaults, () => drawing.ModernLook is not null);
+                log.Say($"developer window: F10 opens it; {developer.Pages.Count} pages");
             }
-            catch (Exception e) when (e is not OutOfMemoryException)
+            // --developer-window [--developer-page <name>]: the window is open from the start, on a page (so every view can be captured as a still from a switch).
+            if (developer is not null && loaded.Services.Find<Interface.IScreens>() is { } openOn && cli.Flag("--developer-window"))
             {
-                log.Say($"game {game.Id}: module {module.Manifest.Id}'s game failed: {e.GetType().Name}: {e.Message}");
-                log.Say(e.StackTrace ?? "");
-                code = 1;
+                developer.Attach(openOn);
+                if (cli.Arg("--developer-page") is { } pageName && !developer.Choose(pageName))
+                    log.Say($"--developer-page: no page \"{pageName}\" yet (the program's: {string.Join(", ", developer.Pages.Select(p => p.Name))}); shown when the game adds it");
+                developer.Open();
             }
-            loop.Dispose();
-            if (windowless) log.Say($"game {game.Id}: headless, {hostFrames} frames of the host run, exit code {code}");
-            log.Say($"game {game.Id}: ended, exit code {code}");
-            return code;
+            // --graphics-test (for developers): tries the window's graphics rows in turn where the game stands, records the frame times, restores
+            // the player's rows and ends the program with the report. [Q327]
+            GraphicsTest? graphicsTest = null;
+            Interface.IScreen? graphicsNotice = null;
+            var playerRows = host.Graphics;
+            if (cli.Flag(GraphicsTest.Flag))
+            {
+                if (!cli.Flag(DeveloperSwitch.Flag)) log.Say($"{GraphicsTest.Flag}: a developer's switch; with {DeveloperSwitch.Flag} only, so not run");
+                else if (windowless) log.Say($"{GraphicsTest.Flag}: needs a window; not run headless");
+                else
+                {
+                    var testHost = host;
+                    graphicsTest = new GraphicsTest(g => { testHost.Graphics = g; log.Say($"graphics test: {g.Line()}"); });
+                    // On screen, at the top: what it is doing, and to leave the game alone (each step measures the same view).
+                    if (loaded.Services.Find<Interface.IScreens>() is { } noticeOn && noticeOn.Has(NoticeId))
+                    {
+                        graphicsNotice = noticeOn.Open(NoticeId);
+                        graphicsNotice.Data.Set("notice", "Graphics test: waiting for the game to settle. Leave the game alone until it closes, about 2½ minutes.");
+                        graphicsTest.StepBegun += (i, s) => graphicsNotice?.Data.Set("notice",
+                            $"Graphics test, step {i + 1} of {GraphicsTest.Steps.Length}: {s.Name}. Leave the game alone until it closes.");
+                    }
+                    log.Say($"graphics test: {GraphicsTest.Steps.Length} steps of 8 seconds where the game stands, once it is steady; the player's rows ({playerRows?.Line()}) back at the end");
+                }
+            }
+            // Each of the host's frames: the door is told the frame, the world is stepped as its policy says, and the game answers (with its
+            // next frame's earliest time, or the end).
+            host.Frames(tick =>
+            {
+                hostFrames++;
+                var input = tick.Input;
+                if (developer is not null)
+                {
+                    input = developer.Take(input);   // the window's key, the game never hears it
+                    frameClock.Add(tick.ElapsedNs);
+                    developer.Frame(tick.TimeNs);
+                }
+                if (graphicsTest?.Frame(tick.ElapsedNs, Touched(tick.Input)) == true)
+                {
+                    graphicsNotice?.Close();
+                    EndGraphicsTest(graphicsTest, host, playerRows, game.Id, cli, settings, door, log);
+                }
+                play?.Hear(host, door, input);    // the frame's input, before its ticks
+                ProgramLoop.Frame(world, door, tick.Index, tick.TimeNs, play?.StepNs(tick.ElapsedNs) ?? tick.ElapsedNs, input, held: screensOver is { Pauses: true });
+                play?.Drawn(host, door, tick.TimeNs);     // the frame cap and the screenshot
+                return door.Quitting ? -1 : door.NextFrameNs;
+            });
+            code = door.ExitCode;
+            restart = door.RestartArgs;
+            door.End();                                              // the game's end heard while the host is still open (its sound, its files)
+            if (restart is null) host.Close();                       // the GPU, the window's place, the window and SDL (kept to start again)
         }
-        int frames = cli.Int("--frames", DefaultFrames);
-        var (width, height) = cli.Size("--size") ?? (HeadlessLoop.PictureWidth, HeadlessLoop.PictureHeight);
-        double ms = cli.Float("--frame-ms", (float)DefaultFrameMs);
-        var context = new LoopContext
-        {
-            ModuleFolder = module.Manifest.Folder,
-            UserFolder = UserFolderOf(module.Manifest.Id),
-            Install = install,
-            Args = cli.Args,
-            Switches = module.Switches,
-            Headless = true,
-            Say = log.Say,
-        };
-        log.Say($"game {game.Id}: module {module.Manifest.Id} keeps its own time; {frames} frames of {ms} ms, headless, a picture of {width}x{height}; 1.1 install {install?.Root ?? "not found"}");
-        HeadlessLoop.Ran ran;
-        try { ran = HeadlessLoop.Run(loop, context, HeadlessLoop.Fixed(frames, ms), width, height); }
         catch (Exception e) when (e is not OutOfMemoryException)
         {
-            log.Say($"game {game.Id}: module {module.Manifest.Id}'s loop failed: {e.GetType().Name}: {e.Message}");
+            log.Say($"game {game.Id}: its game failed: {e.GetType().Name}: {e.Message}");
             log.Say(e.StackTrace ?? "");
-            return 1;
+            code = 1;
         }
-        log.Say($"game {game.Id}: {ran.Frames} frames run, {ran.Last.Verdict}{(ran.Last.Reason.Length > 0 ? $" ({ran.Last.Reason})" : "")}");
-        return ran.Last.Verdict == LoopVerdict.Quit ? ran.Last.ExitCode : 0;
+        door.End();
+        if (windowless) log.Say($"game {game.Id}: headless, {hostFrames} frames of the host run, exit code {code}");
+        log.Say($"game {game.Id}: ended, exit code {code}");
+        return code;
     }
 }

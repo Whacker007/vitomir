@@ -1,22 +1,22 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The original game's text files laid out as tables (ours): the formatter.
+// The original game's text files laid out as tables (Vitomir's own): the formatter.
 using System.Text;
 
 namespace Vitomir.Formats;
 
 /// <summary>
-/// **The formatter for the original's text files** (ours): the discipline, effect, clan, treasure and particle files
+/// The formatter for the original's text files (Vitomir's own): the discipline, effect, clan, treasure and particle files
 /// (<c>misc/game.*</c>, <c>misc/effects.ned</c>) and the player characters' files (<c>misc/*.npc</c>) are whitespace-separated columns
 /// that the original's authors lined up with a mix of tabs and spaces, so they line up only at one tab width and often not at all.
 /// This lays every line's values out again as a table, with spaces:
 /// <list type="bullet">
-/// <item>**A value is never changed** — only the white space between values: the same words in the same order on the same lines, a
+/// <item><b>A value is never changed</b> — only the white space between values: the same words in the same order on the same lines, a
 /// value in quotes kept whole.</item>
-/// <item>**Comment lines** (<c>#</c>, <c>//</c>, <c>;</c>) are kept as they are, less trailing spaces; so are blank lines. A comment
+/// <item><b>Comment lines</b> (<c>#</c>, <c>//</c>, <c>;</c>) are kept as they are, less trailing spaces; so are blank lines. A comment
 /// that names the columns of the line under it (as many words after its mark as the line has values, like a player file's
 /// <c>// STATS min max current</c>) is lined up with them.</item>
-/// <item>**Columns**: the rows of a table — a run of data lines (no blank or comment line between them) whose first words differ, or a
+/// <item><b>Columns</b>: the rows of a table — a run of data lines (no blank or comment line between them) whose first words differ, or a
 /// line alone —
 /// share their column widths with every row of the file with as many values, so a file's tables line up across its sections; a
 /// longer run of lines of one word (a player file's <c>item</c> lines) shares them within the run; and a line whose first word ends in a colon
@@ -157,7 +157,7 @@ public static class TextTable
     static readonly char[] Blanks = [' ', '\t', '\r', '\v', '\f'];
 
     /// <summary>
-    /// Whether two texts are the same to every reader of these files: the same number of lines, each with the same values split on white
+    /// Returns whether two texts are the same to every reader of these files: the same number of lines, each with the same values split on white
     /// space, and a line longer than <see cref="LineLimit"/> in the second only where the first's was as long.
     /// </summary>
     public static bool SameValues(string original, string laid, out string? why)
@@ -177,7 +177,7 @@ public static class TextTable
     }
 
     /// <summary>
-    /// **The file laid out, or null with why not**: laid out (<see cref="Format(byte[])"/>) only when it is the same to every reader
+    /// The file laid out, or null with why not: laid out (<see cref="Format(byte[])"/>) only when it is the same to every reader
     /// (<see cref="SameValues"/>) and laying it out again changes nothing. A file with a carriage return in a line's middle — a line
     /// end to one reader, a space to another — is left as it is.
     /// </summary>

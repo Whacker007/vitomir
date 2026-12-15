@@ -7,7 +7,7 @@ using Vitomir.Engine.World;
 namespace Vitomir.Scripting.Tests;
 
 /// <summary>
-/// **The woman with news of the golem**. As Mendel's first conversation starts, NQTR_11_1 turns
+/// The woman with news of the golem. As Mendel's first conversation starts, NQTR_11_1 turns
 /// the AI off and sends `_RunPed1` (civ05younglady_nq) to her fourth keyframe at 120, through the
 /// archway. The keyframe is at z −16 and the floor under it works out to −15.999998: a hair above the
 /// point, which Vitomir refused as ground above it, so she stood still in play. 1.1's test

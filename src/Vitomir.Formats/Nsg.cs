@@ -164,8 +164,8 @@ public sealed class NsgShop
     public uint SellRate { get; init; }
     /// <summary>
     /// The mask of <c>ITEM_SELLFLAGS</c> categories this shop deals in. Unorna's is
-    /// 0x1af (magic armour, magic weapons and potions, but not plain armour or weapons); the
-    /// smith's is 0x53 (armour and weapons, but nothing magical).
+    /// 0x1af (magic armor, magic weapons and potions, but not plain armor or weapons); the
+    /// smith's is 0x53 (armor and weapons, but nothing magical).
     /// </summary>
     public uint SellFlags { get; init; }
     public NsgStock[] Stock { get; init; } = [];
@@ -180,7 +180,7 @@ public sealed class NsgStock
 {
     /// <summary>How many are left. Meaningless while <see cref="Copies"/> is −1.</summary>
     public uint Remaining { get; init; }
-    /// <summary>How many the `.nbs` line carried; **−1 means an infinite supply** (the file writes 0 for that).</summary>
+    /// <summary>How many the `.nbs` line carried; <b>−1 means an infinite supply</b> (the file writes 0 for that).</summary>
     public int Copies { get; init; }
     /// <summary>The `.nbs` line's first column: 1 for `D`, a template by name; 2 for `R`, a treasure class to roll.</summary>
     public uint Kind { get; init; }
@@ -274,7 +274,7 @@ public sealed class NsgParty
 {
     public uint Gold { get; init; }
     /// <summary>
-    /// Four words of uninitialised stack. The writer takes them from a local it never fills
+    /// Four words of uninitialized stack. The writer takes them from a local it never fills
     /// and the loader reads them into a local it never uses,
     /// so they mean nothing — but they are four bytes each and a reader has to step over them.
     /// </summary>
@@ -292,7 +292,7 @@ public sealed class NsgThing
     public NsgThingType Type { get; init; }
     public uint Guid { get; init; }
     public string Name { get; init; } = "";
-    /// <summary>The template's <c>DESCRIPTIONID</c> — the id the localised display name is looked up by.</summary>
+    /// <summary>The template's <c>DESCRIPTIONID</c> — the id the localized display name is looked up by.</summary>
     public string DescriptionId { get; init; } = "";
     /// <summary>The world it is in, or −1.</summary>
     public int World { get; init; }
@@ -344,7 +344,7 @@ public sealed class NsgThing
     /// begins and ends — and they come from the sequential walk itself rather than from a search,
     /// which is the distinction that matters. Anything that edits a save needs them: a record can
     /// then be lifted out or spliced in whole, without measuring offsets from a name, which
-    /// produced true statements that did not generalise.
+    /// produced true statements that did not generalize.
     /// </summary>
     public int Start { get; init; }
     /// <inheritdoc cref="Start"/>
@@ -445,7 +445,7 @@ public sealed class NsgActor
     /// <summary>The discipline the actor has selected, or null when the writer put its <c>"..."</c> placeholder.</summary>
     public string? SelectedDiscipline { get; init; }
     /// <summary>
-    /// The actor's last word: **its shape change** when one is in force — the shape-change record's
+    /// The actor's last word: <b>its shape change</b> when one is in force — the shape-change record's
     /// template's name and its flags, written and read back the same way as elsewhere. Named <c>Mind</c>
     /// before its meaning was known; it is not the mind.
     /// </summary>

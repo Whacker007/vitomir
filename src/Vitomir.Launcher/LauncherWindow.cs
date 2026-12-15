@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The launcher's window: SDL's window, the platform's renderer drawing the interface's draw list, the events into the screen.
+// The launcher's window: SDL's window, the platform's renderer drawing the interface's draw list, and the events passed to the screen.
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -14,29 +14,28 @@ using static SDL.SDL3;
 namespace Vitomir.Launcher;
 
 /// <summary>
-/// **The launcher's window**: a window of SDL's at a fixed comfortable size
-/// (<see cref="Size"/>, resizable, no smaller than <see cref="Least"/>), drawn by the platform's own renderer
-/// (<see cref="PlatformRenderer"/>: no level, only the interface's draw list over black) from the launcher's screen
-/// (<see cref="Launcher.Screen"/>, the interface's pieces laid out at <see cref="Metrics"/>), and its events given to the screen: the
-/// pointer, the wheel, the keys the interface answers (Up, Down, Left, Right, Tab, Space, Enter, Escape) and, while the folder box is typed
-/// in, the text, Backspace and Ctrl+V. While the game runs the window is hidden and nothing is drawn; it comes back, raised, when the
-/// game ends. The folder picker is SDL's own (Windows' folder dialog). No other UI framework.
+/// The launcher's window: an SDL window at a fixed comfortable size (<see cref="Size"/>, resizable, no smaller than <see cref="Least"/>),
+/// drawn by the platform's own renderer (<see cref="PlatformRenderer"/>: no level, only the interface's draw list over black) from the
+/// launcher's screen (<see cref="Launcher.Screen"/>, the interface's pieces laid out at <see cref="Metrics"/>). Its events go to the
+/// screen: the pointer, the wheel, the keys the interface handles (Up, Down, Left, Right, Tab, Space, Enter, Escape) and, while the
+/// player types in the folder box, the text, Backspace and Ctrl+V. While the game runs, the window is hidden and nothing is drawn; it
+/// comes back, raised, when the game ends. The folder picker is SDL's own (Windows' folder dialog). No other UI framework is used.
 /// </summary>
 public static unsafe class LauncherWindow
 {
-    /// <summary>The window's size when it opens (window units), and the least it may be made.</summary>
+    /// <summary>The window's size when it opens (in window units), and the smallest it may be made.</summary>
     public static readonly (int Width, int Height) Size = (1280, 800), Least = (1024, 680);
 
     /// <summary>
-    /// The interface's measures for a picture <paramref name="width"/> x <paramref name="height"/> pixels on a display scaled by
-    /// <paramref name="scale"/> (Windows' 150 % is 1.5): a unit kept near 0.78 pixels times the scale (so the words are the same size
-    /// however tall the window is, and the same size to the eye on a scaled display, drawn from the art's own resolution), within the
-    /// interface's own scale's bounds.
+    /// Returns the interface's measures for a picture <paramref name="width"/> x <paramref name="height"/> pixels on a display scaled by
+    /// <paramref name="scale"/> (Windows' 150 % is 1.5): a unit kept near 0.78 pixels times the scale, within the bounds of the interface's
+    /// own scale. So the words are the same size however tall the window is, and the same size to the eye on a scaled display, drawn from
+    /// the art's own resolution.
     /// </summary>
     public static UiMetrics Metrics(int width, int height, float scale = 1f) =>
         new(width, height, height > 0 ? Math.Clamp(0.78f * MathF.Max(1f, scale) * UiMetrics.DesignHeight / height, UiMetrics.MinScale, UiMetrics.MaxScale) : 1f);
 
-    /// <summary>Runs the window until Quit or its close; answers the exit code.</summary>
+    /// <summary>Runs the window until Quit or until it is closed, and returns the exit code.</summary>
     public static int Run(Launcher launcher, Action<string> say)
     {
         if (!SDL_Init(SDL_InitFlags.SDL_INIT_VIDEO)) { say($"launcher: SDL could not start its video: {SDL_GetError()}"); return 1; }
@@ -51,18 +50,21 @@ public static unsafe class LauncherWindow
             WindowIcon.Set(window);
             renderer = PlatformRenderer.Create((nint)window, new RendererOptions(VSync: true));
             say($"launcher: a window {Size.Width}x{Size.Height}, drawn by {renderer.Driver}");
+            launcher.DrewWith = renderer.Device;
+            launcher.Displays = DisplayLines;
             SDL_ShowWindow(window);
             return Loop(launcher, window, renderer, say);
         }
         catch (Exception e) when (e is SdlException or InvalidOperationException)
         {
             say($"launcher: the window could not be drawn: {e.Message}");
-            SDL_ShowSimpleMessageBox(SDL_MessageBoxFlags.SDL_MESSAGEBOX_ERROR, "Vitomir", $"The launcher's window could not be drawn: {e.Message}", window);
+            if (!FailureBox.Off)
+                SDL_ShowSimpleMessageBox(SDL_MessageBoxFlags.SDL_MESSAGEBOX_ERROR, "Vitomir", $"The launcher's window could not be drawn: {e.Message}", window);
             return 1;
         }
         finally
         {
-            // Films being made or tools fetched: stopped and waited for, so no program is left running after the launcher.
+            // Movies being made or tools being fetched are stopped and waited for, so no program is left running after the launcher.
             launcher.Films.Shutdown();
             if (window != null) SDL_StopTextInput(window);
             renderer?.Dispose();
@@ -72,9 +74,9 @@ public static unsafe class LauncherWindow
     }
 
     /// <summary>
-    /// On a display Windows scales (150 %, 200 %) while SDL gives the window its size in the display's own pixels, the window made as
-    /// large as the scale asks (1280 x 800 at 150 % is 1920 x 1200 pixels, its least size with it), kept inside the display's usable
-    /// room; elsewhere (SDL scaling the window itself, or no scale) nothing changes.
+    /// On a display Windows scales (150 %, 200 %), when SDL gives the window its size in the display's own pixels, makes the window as large
+    /// as the scale asks (1280 x 800 at 150 % is 1920 x 1200 pixels, and its smallest size scales with it), kept inside the display's usable
+    /// area. Otherwise (SDL scales the window itself, or there is no scale) nothing changes.
     /// </summary>
     static void Scaled(SDL_Window* window, Action<string> say)
     {
@@ -91,7 +93,31 @@ public static unsafe class LauncherWindow
         say($"launcher: the display is scaled {content * 100:0} %: the window {w}x{h}");
     }
 
-    /// <summary>The window's display scale (its pixel density times the display's content scale; 1 when SDL cannot say).</summary>
+    /// <summary>
+    /// Returns the connected displays as a bug report lists them: each one's name, its current mode and refresh rate, and its scale
+    /// (<c>DELL U2720Q 3840x2160 at 60 Hz, scaled 150% (primary)</c>).
+    /// </summary>
+    static IReadOnlyList<string> DisplayLines()
+    {
+        var lines = new List<string>();
+        int count = 0;
+        var ids = SDL_GetDisplays(&count);
+        if (ids == null) return lines;
+        var primary = SDL_GetPrimaryDisplay();
+        for (int i = 0; i < count; i++)
+        {
+            var mode = SDL_GetCurrentDisplayMode(ids[i]);
+            string size = mode == null ? "mode not known"
+                : string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{mode->w}x{mode->h} at {mode->refresh_rate:0.##} Hz");
+            float scale = SDL_GetDisplayContentScale(ids[i]);
+            string scaled = scale > 0f && Math.Abs(scale - 1f) > 0.01f ? $", scaled {scale * 100:0}%" : "";
+            lines.Add($"{SDL_GetDisplayName(ids[i]) ?? "Display"} {size}{scaled}{(ids[i] == primary ? " (primary)" : "")}");
+        }
+        SDL_free(ids);
+        return lines;
+    }
+
+    /// <summary>Returns the window's display scale (its pixel density times the display's content scale; 1 when SDL can't tell).</summary>
     static float Scale(SDL_Window* window) => SDL_GetWindowDisplayScale(window) is var s && s > 0f ? s : 1f;
 
     static int Loop(Launcher launcher, SDL_Window* window, PlatformRenderer renderer, Action<string> say)
@@ -102,10 +128,10 @@ public static unsafe class LauncherWindow
         bool hidden = false, typing = false, drawn = false;
         while (!launcher.QuitAsked)
         {
-            // Drawn again only when something may have changed: an event, a step's end or its progress. An idle launcher draws nothing
-            // (it drew four pictures a second, which a slow laptop felt).
+            // Draws again only when something may have changed: an event, a step's end or its progress. An idle launcher draws nothing (it used
+            // to draw four pictures a second, which a slow laptop noticed).
             bool changed = launcher.Poll() | !drawn;
-            // The game runs: the window hidden, the events still taken (nothing to do but wait for its end).
+            // While the game runs, the window is hidden and the events are still taken (there is nothing to do but wait for its end).
             if (launcher.Running is not null)
             {
                 if (!hidden) { SDL_HideWindow(window); hidden = true; say("launcher: hidden while the game runs"); }
@@ -129,7 +155,7 @@ public static unsafe class LauncherWindow
             }
             float density = SDL_GetWindowPixelDensity(window) is var d && d > 0f ? d : 1f;
             SDL_Event e;
-            // A step runs (the progress moves): about 30 pictures a second; else woken by the events, four a second at most.
+            // While a step runs (the progress moves), about 30 pictures a second; otherwise woken by the events, four a second at most.
             bool moving = launcher.Setup.Busy || launcher.Films.Working || launcher.Films.Fetching || launcher.UserFolder.Moving
                           || launcher.Modules.Importing || launcher.Modules.Checking || launcher.Modules.Verifying is not null;
             if (SDL_WaitEventTimeout(&e, moving ? 33 : 250))
@@ -163,7 +189,7 @@ public static unsafe class LauncherWindow
         }
         if (launcher.Setup.Busy)
         {
-            // Closed while a step runs: it is stopped (an import carries on from there the next time).
+            // Closed while a step runs: the step is stopped (an import continues from there the next time).
             launcher.Setup.Cancel();
             launcher.Setup.Wait(TimeSpan.FromSeconds(30));
         }
@@ -184,7 +210,7 @@ public static unsafe class LauncherWindow
                 break;
             case SDL_EventType.SDL_EVENT_MOUSE_BUTTON_DOWN when e.button.button == SDL_BUTTON_LEFT:
                 screen.PointerMove(e.button.x * density, e.button.y * density);
-                // A click anywhere but on the box ends its typing (the text kept).
+                // A click anywhere except on the box ends its typing (the text is kept).
                 if (launcher.Editing is not null && screen.Hover is not TextBox) launcher.EndEdit(commit: false);
                 screen.PointerDown();
                 break;
@@ -236,7 +262,7 @@ public static unsafe class LauncherWindow
             _ => null,
         };
         if (key is { } k && (!repeat || k is not (UiKey.Escape or UiKey.Enter or UiKey.Space))) screen.Key(k);
-        // Page Up and Page Down move the page's scroll by the wheel.
+        // Page Up and Page Down scroll the page, as the wheel does.
         if (code is SDL_Scancode.SDL_SCANCODE_PAGEUP or SDL_Scancode.SDL_SCANCODE_PAGEDOWN) screen.Wheel(code == SDL_Scancode.SDL_SCANCODE_PAGEUP ? 6f : -6f);
     }
 
@@ -248,21 +274,21 @@ public static unsafe class LauncherWindow
         return Encoding.UTF8.GetString(text, n);
     }
 
-    // ---- the pickers: Windows' folder dialog, or its file dialog for a zip or a .nob; SDL answers through a callback, maybe on
+    // ---- the pickers: Windows' folder dialog, or its file dialog for a zip or a .nob; SDL answers through a callback, possibly on
     // another thread -------------------------------------------------------------------------------------------------------------
 
     static readonly object pickGate = new();
     static string? pickedFolder;
     static bool picking;
 
-    // The file dialog's filters, kept for the dialog's life (SDL reads them while it is up): every kind the import reads — a zip, a
-    // .nob, and the installers it unpacks without running them (a Windows Installer package, a cabinet, a self-extracting .exe;
-    // one it cannot read is refused with the way round) — and every file.
+    // The file dialog's filters, kept for the dialog's life (SDL reads them while it is up): every kind the import reads (a zip, a .nob,
+    // and the installers it unpacks without running them: a Windows Installer package, a cabinet, a self-extracting .exe; one it can't
+    // read is refused with a workaround), and all files.
     static readonly IntPtr filterNames = Marshal.StringToCoTaskMemUTF8(ModuleFilterName), filterPatterns = Marshal.StringToCoTaskMemUTF8(ModuleFilterPatterns),
                            allName = Marshal.StringToCoTaskMemUTF8("Every file"), allPattern = Marshal.StringToCoTaskMemUTF8("*");
     static readonly SDL_DialogFileFilter* filters = MakeFilters();
 
-    /// <summary>The Add a module dialog's first filter: its name, and its patterns (SDL's, semicolons between).</summary>
+    /// <summary>The Add Module dialog's first filter: its name, and its patterns (in SDL's form, separated by semicolons).</summary>
     internal const string ModuleFilterName = "A module or its installer (zip, nob, msi, cab, exe)", ModuleFilterPatterns = "zip;nob;msi;cab;exe";
 
     static SDL_DialogFileFilter* MakeFilters()
@@ -287,7 +313,7 @@ public static unsafe class LauncherWindow
         else SDL_ShowOpenFolderDialog(&Picked, IntPtr.Zero, window, from, false);
     }
 
-    /// <summary>The folder or file selected since the last call (empty: the dialog was closed with none), or null while none was answered.</summary>
+    /// <summary>Returns the folder or file selected since the last call (empty when the dialog was closed with nothing selected), or null while there is no answer yet.</summary>
     static string? TakePicked()
     {
         lock (pickGate)

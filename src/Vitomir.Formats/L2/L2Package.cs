@@ -5,7 +5,7 @@ using System.Text;
 namespace Vitomir.Formats.L2;
 
 /// <summary>
-/// An L2 level package (ours): a folder <c>&lt;Name&gt;.l2/</c> holding
+/// An L2 level package (Vitomir's own): a folder <c>&lt;Name&gt;.l2/</c> holding
 /// <c>level.json</c> (<see cref="L2Manifest"/>) and <c>cells/&lt;id&gt;.cell</c> (<see cref="L2Cell"/>).
 /// Cells are read when asked for, not with the manifest.
 /// </summary>
@@ -44,10 +44,10 @@ public sealed class L2Package
 }
 
 /// <summary>
-/// The <c>ANCH</c> chunk (ours, version 1): the anchors that live in a cell, the same records the
+/// The <c>ANCH</c> chunk (Vitomir's own, version 1): the anchors that live in a cell, the same records the
 /// manifest lists. Per anchor: id, kind, scene, name, template, script as u16-length UTF-8 strings;
 /// i32 index; i32 GUID (<see cref="int.MinValue"/> for none); i64 sector (−1 for none); position and
-/// rotation as 3 f32 each (metres, degrees); u32 group (0xffffffff for none); u32 n and n u32 sectors.
+/// rotation as 3 f32 each (meters, degrees); u32 group (0xffffffff for none); u32 n and n u32 sectors.
 /// </summary>
 public static class L2AnchorChunk
 {

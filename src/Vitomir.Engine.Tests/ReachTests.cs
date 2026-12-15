@@ -8,10 +8,10 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **1.1's reach test** (<see cref="Bodies.InReach"/>), built from a comparison with 1.1's
+/// 1.1's reach test (<see cref="Bodies.InReach"/>), built from a comparison with 1.1's
 /// first gap. The two bodies' height spans must
 /// overlap, and then the distance across the ground — x and y only — less both radii is
-/// held to the reach. Earlier, Vitomir measured centre to centre in three dimensions less the radii
+/// held to the reach. Earlier, Vitomir measured center to center in three dimensions less the radii
 /// and asked nothing of height, so on a slope or a stair a target was out of reach sooner than in 1.1,
 /// and one on a ledge above the attacker's head could still be struck. These pin both halves, each
 /// shape's span, and the blow that now lands on a target a step up.
@@ -72,7 +72,7 @@ public class ReachTests
         crate.BoxMin = new Vector3(-20, -20, -5);
         crate.BoxMax = new Vector3(20, 20, 30);
         Assert.Equal((5f, 40f), Bodies.HeightSpan(crate));
-        // A sphere, and a thing with no body at all, its radius either side of its centre.
+        // A sphere, and a thing with no body at all, its radius either side of its center.
         Assert.Equal((-6f, 26f), Bodies.HeightSpan(Body(new Vector3(0, 0, 10), CollideShape.Sphere, radius: 16f)));
         Assert.Equal((-6f, 26f), Bodies.HeightSpan(Body(new Vector3(0, 0, 10), CollideShape.None, radius: 16f)));
 

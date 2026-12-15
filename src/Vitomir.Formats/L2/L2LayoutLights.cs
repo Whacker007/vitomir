@@ -6,22 +6,23 @@ using System.Text.Json.Nodes;
 namespace Vitomir.Formats.L2;
 
 /// <summary>
-/// **Ours: the lights a generator's layout places** (<c>layout.json</c>'s <c>lights</c>;
+/// Vitomir's own: the lights a generator's layout places (<c>layout.json</c>'s <c>lights</c>;
 /// areas). Until now a cooked level's only lights were the cook's own torches, one of a
-/// fixed strength at every cluster of flame-coloured triangles; a room needs lights that are placed and
+/// fixed strength at every cluster of flame-colored triangles; a room needs lights that are placed and
 /// measured -- the forge's fire lighting the workshop from before the hearth, a lantern's light under its
 /// lantern -- so the layout may list them:
 /// <c>{"name": "smithy_forge", "position": [x, y, z], "colour": [r, g, b], "intensity": 3, "range": 11}</c>,
-/// metres in the level's frame, the intensity in the renderer's units (the irradiance a metre away, the looks'
-/// suns being about 6), the range where it reaches nothing. They go into the cells' <c>LITE</c> chunks beside
+/// meters in the level's frame, the intensity in the renderer's units (the irradiance a meter away, the looks'
+/// suns being about 6), the range where it reaches nothing; <c>"shadows": false</c> for a small light (a candle, a votive
+/// lamp) that lights but never takes one of the renderer's few shadowed lights (a missing key: it may). They go into the cells' <c>LITE</c> chunks beside
 /// the torches, and a torch nearer than <see cref="Join"/> to a placed light is left out: the placed light is
 /// that flame's.
 /// </summary>
 public static class L2LayoutLights
 {
-    /// <summary>How near a placed light a flame's own torch is taken to be the same light, metres (ours: the cook's own distance for joining flames).</summary>
+    /// <summary>How near a placed light a flame's own torch is taken to be the same light, meters (Vitomir's own: the cook's own distance for joining flames).</summary>
     public const float Join = 0.6f;
-    /// <summary>The reach of a placed light that gives none, metres (ours: the torches').</summary>
+    /// <summary>The reach of a placed light that gives none, meters (Vitomir's own: the torches').</summary>
     public const float DefaultRange = 8f;
 
     /// <summary>The layout's lights; those without a name, a position of three finite numbers or an intensity above zero are left out.</summary>
@@ -35,7 +36,8 @@ public static class L2LayoutLights
             if (Number(o["intensity"]) is not { } intensity || intensity <= 0) continue;
             var colour = Three(o["colour"]) ?? Vector3.One;
             float range = Number(o["range"]) is { } r && r > 0 ? r : DefaultRange;
-            lights.Add(new L2Light(name, L2Light.Point, position, colour, intensity, range));
+            bool shadows = o["shadows"] is not JsonValue sv || !sv.TryGetValue(out bool cast) || cast;
+            lights.Add(new L2Light(name, L2Light.Point, position, colour, intensity, range, shadows));
         }
         return lights;
     }
@@ -45,11 +47,11 @@ public static class L2LayoutLights
         [.. torches.Where(t => !placed.Any(p => Vector3.Distance(p.Position, t.Position) < Join)), .. placed];
 
     /// <summary>
-    /// **Ours: the street's lanterns by day.** 1.1 has two Old Towns, the day one with unlit lanterns
+    /// Vitomir's own: the street's lanterns by day. 1.1 has two Old Towns, the day one with unlit lanterns
     /// (<c>lantern1_off</c>) and no light at them, the night one with lit ones; a generated level has one layout
     /// with a date, and the generator says in <c>layout.json</c>'s <c>lanterns</c> whether its street lanterns
     /// burn at that date: <c>{"state": "out", "reason": "…", "flames": [[x, y, z], …]}</c>, the flames' places
-    /// in metres. This is the reason when they are out, and null when they burn or the layout says nothing.
+    /// in meters. This is the reason when they are out, and null when they burn or the layout says nothing.
     /// </summary>
     public static string? LanternsOut(JsonNode? layout) =>
         layout?["lanterns"] is JsonObject o && Text(o["state"]) == "out" ? Text(o["reason"]) ?? "the layout says so" : null;

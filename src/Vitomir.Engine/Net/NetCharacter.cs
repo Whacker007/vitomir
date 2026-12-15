@@ -4,7 +4,7 @@
 // record in `Crypt\npf%06d.npf` (the first free number); Vitomir keeps the choices
 // that made it — the name, the model's template, the type and the clan — and, once it has played,
 // its sheet (`NetSheet`: stats, experience, disciplines, pack), as a small JSON file of its own
-// with comments, written and read as the save's parts are (`Save/Jsonc.cs`; ours), and builds the actor from them when the character joins a game.
+// with comments, written and read as the save's parts are (`Save/Jsonc.cs`; Vitomir's own), and builds the actor from them when the character joins a game.
 using System.Text.Json;
 using Vitomir.Engine.World;
 
@@ -28,7 +28,7 @@ public sealed record NetCharacter
     /// <summary>Experience to spend; 1.1 opens the advancement screen on a new character.</summary>
     public long Experience { get; init; }
     /// <summary>
-    /// Money for a character that has never played: Create gives a new one **200** (into the character's own purse). A character that has played carries its
+    /// Money for a character that has never played: Create gives a new one <b>200</b> (into the character's own purse). A character that has played carries its
     /// purse in <see cref="Saved"/>.
     /// </summary>
     public int Cash { get; init; }
@@ -104,7 +104,7 @@ public sealed record NetCharacter
 }
 
 /// <summary>
-/// Where a player's characters live: `Crypt/` beside the saves, one file each (ours — 1.1's is
+/// Where a player's characters live: `Crypt/` beside the saves, one file each (Vitomir's own — 1.1's is
 /// `Crypt\npf%06d.npf` under the install).
 /// </summary>
 public sealed class Crypt(string folder)
@@ -114,7 +114,7 @@ public sealed class Crypt(string folder)
 
     /// <summary>
     /// How a kept character is read: the save's own lenient reader (<see cref="Vitomir.Engine.Save.Jsonc"/> — comments
-    /// and trailing commas) that also takes the capitalised names a file written earlier has.
+    /// and trailing commas) that also takes the capitalized names a file written earlier has.
     /// </summary>
     static readonly JsonSerializerOptions ReadOptions = new(Vitomir.Engine.Save.Jsonc.Options) { PropertyNameCaseInsensitive = true };
 
@@ -137,9 +137,9 @@ public sealed class Crypt(string folder)
     public static NetCharacter? Parse(string text) => JsonSerializer.Deserialize<NetCharacter>(text, ReadOptions);
 
     /// <summary>
-    /// Every saved character, by name. 1.1 reads each file's own 0x6c-byte header for the select list
+    /// Returns every saved character, by name. 1.1 reads each file's own 0x6c-byte header for the select list
     /// Magic, version 5, name, login name, clan name, experience); here JSON is read
-    /// instead (ours).
+    /// instead (Vitomir's own).
     /// </summary>
     public IReadOnlyList<NetCharacter> All()
     {
@@ -156,11 +156,11 @@ public sealed class Crypt(string folder)
         return found;
     }
 
-    /// <summary>Whether a character of that name is kept (the create screen's `UI_MPPC_OVERWRITE` question).</summary>
+    /// <summary>Returns whether a character of that name is kept (the create screen's `UI_MPPC_OVERWRITE` question).</summary>
     public bool Has(string name) => File.Exists(PathOf(name));
 
     // 1.1 writes that same header (magic, version 5, the name, the login name, the clan's
-    // name, experience); here JSON with comments is written instead, as the save is (ours).
+    // name, experience); here JSON with comments is written instead, as the save is (Vitomir's own).
     public void Save(NetCharacter character)
     {
         Directory.CreateDirectory(Folder);

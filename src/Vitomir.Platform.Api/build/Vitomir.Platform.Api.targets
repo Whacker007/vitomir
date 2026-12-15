@@ -1,0 +1,61 @@
+<Project>
+  <!--
+    The platform SDK's build step (2.0), in every project that references the Vitomir.Platform.Api package: after a build, the
+    module folder the platform loads is laid out beside the build's output, in $(VitomirModuleFolder) (by default the output
+    folder's "module"):
+
+      module.json        the project's own (beside the project file)
+      Data\, Interface\, Language\, Content\, Overrides\
+                         the project's folders of those names, when it has them, as the platform's modules lay them out
+      bin\...            the build's assemblies and symbols, but never Vitomir.Platform.Api.dll (the program has its own)
+
+    And before it, the guard: a module whose code references the Classic game's own assemblies (Vitomir.Classic,
+    Vitomir.Engine, Vitomir.Scripting, Vitomir.Classic.Sdk) must name the game's module ("classic") among the dependencies in
+    its module.json, or the build fails saying so, as the platform's loader and module checker refuse such a module. A
+    platform module is written against the API alone.
+
+    Set VitomirModuleFolder to lay the folder out elsewhere, or VitomirModuleLayout to false to leave it out.
+  -->
+  <PropertyGroup>
+    <VitomirModuleLayout Condition="'$(VitomirModuleLayout)' == ''">true</VitomirModuleLayout>
+    <VitomirModuleFolder Condition="'$(VitomirModuleFolder)' == ''">$(OutDir)module\</VitomirModuleFolder>
+  </PropertyGroup>
+
+  <Target Name="VitomirPlatformGuard" AfterTargets="ResolveAssemblyReferences" Condition="Exists('$(MSBuildProjectDirectory)\module.json')">
+    <PropertyGroup>
+      <_VitomirManifest>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\module.json'))</_VitomirManifest>
+      <!-- The manifest's dependencies object, from its name to its closing brace (empty when there is none). -->
+      <_VitomirDependsAt>$(_VitomirManifest.IndexOf('&quot;dependencies&quot;'))</_VitomirDependsAt>
+      <_VitomirDepends Condition="'$(_VitomirDependsAt)' != '-1'">$(_VitomirManifest.Substring($(_VitomirDependsAt)))</_VitomirDepends>
+      <_VitomirDepends Condition="$(_VitomirDepends.Contains('}'))">$(_VitomirDepends.Substring(0, $(_VitomirDepends.IndexOf('}'))))</_VitomirDepends>
+    </PropertyGroup>
+    <ItemGroup>
+      <_VitomirGameReference Include="@(ReferencePath)" Game="classic"
+                             Condition="'%(Filename)' == 'Vitomir.Classic' or '%(Filename)' == 'Vitomir.Engine' or '%(Filename)' == 'Vitomir.Scripting' or '%(Filename)' == 'Vitomir.Classic.Sdk'" />
+    </ItemGroup>
+    <Error Condition="'@(_VitomirGameReference)' != '' and !$(_VitomirDepends.Contains('&quot;%(_VitomirGameReference.Game)&quot;'))"
+           Text="Vitomir: this module's code references %(_VitomirGameReference.Filename), the %(_VitomirGameReference.Game) game's own, but its module.json does not name &quot;%(_VitomirGameReference.Game)&quot; among its dependencies. A platform module is written against the platform's API alone; one that builds on a game names that game's module, and the loader refuses it otherwise." />
+  </Target>
+
+  <Target Name="VitomirPlatformModuleLayout" AfterTargets="Build" Condition="'$(VitomirModuleLayout)' == 'true'">
+    <Warning Condition="!Exists('$(MSBuildProjectDirectory)\module.json')"
+             Text="Vitomir: no module.json beside $(MSBuildProjectFile), so no module folder is laid out (the SDK's guide shows one)." />
+    <ItemGroup Condition="Exists('$(MSBuildProjectDirectory)\module.json')">
+      <_VitomirModuleFile Include="$(MSBuildProjectDirectory)\Data\**\*" Folder="Data" />
+      <_VitomirModuleFile Include="$(MSBuildProjectDirectory)\Interface\**\*" Folder="Interface" />
+      <_VitomirModuleFile Include="$(MSBuildProjectDirectory)\Language\**\*" Folder="Language" />
+      <_VitomirModuleFile Include="$(MSBuildProjectDirectory)\Content\**\*" Folder="Content" />
+      <_VitomirModuleFile Include="$(MSBuildProjectDirectory)\Overrides\**\*" Folder="Overrides" />
+      <_VitomirModuleCode Include="$(OutDir)*.dll;$(OutDir)*.pdb" Exclude="$(OutDir)Vitomir.Platform.Api.*" />
+    </ItemGroup>
+    <RemoveDir Condition="Exists('$(MSBuildProjectDirectory)\module.json')" Directories="$(VitomirModuleFolder)" />
+    <Copy Condition="Exists('$(MSBuildProjectDirectory)\module.json')" SourceFiles="$(MSBuildProjectDirectory)\module.json"
+          DestinationFolder="$(VitomirModuleFolder)" />
+    <Copy Condition="Exists('$(MSBuildProjectDirectory)\module.json')" SourceFiles="@(_VitomirModuleFile)"
+          DestinationFiles="@(_VitomirModuleFile->'$(VitomirModuleFolder)%(Folder)\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy Condition="Exists('$(MSBuildProjectDirectory)\module.json')" SourceFiles="@(_VitomirModuleCode)"
+          DestinationFolder="$(VitomirModuleFolder)bin\" />
+    <Message Condition="Exists('$(MSBuildProjectDirectory)\module.json')" Importance="high"
+             Text="Vitomir: the module folder is $(VitomirModuleFolder)" />
+  </Target>
+</Project>

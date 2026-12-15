@@ -9,7 +9,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// The modes a discipline puts a mind into: mesmerised, dazed, afraid and
+/// The modes a discipline puts a mind into: mesmerized, dazed, afraid and
 /// frenzied — who may be put there, what each clears, and the way back. The way in is the effect
 /// apply with the effect's creator; the way out is the removal, whatever mode the mind
 /// has moved on to.

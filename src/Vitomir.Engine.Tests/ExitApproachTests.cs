@@ -15,7 +15,7 @@ namespace Vitomir.Engine.Tests;
 /// Lane by day.
 ///
 /// In play a click on that gate from outside Unorna's did not move Christof. The
-/// gate is a box centred high over its doorstep, and the doorstep is 48 over the low end of the lane.
+/// gate is a box centered high over its doorstep, and the doorstep is 48 over the low end of the lane.
 /// Vitomir asked every rung of the approach through a window of its own (64 down, 16 up), which found
 /// no ground from the box's height nor from Christof's; nearer the gate, on its own level, it did,
 /// which is why the fault hid for the whole play-through. 1.1 casts its ray for the target — a box's

@@ -1,41 +1,50 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Taken from src/Vitomir.Engine/Levels/Cells/CellCollision.cs and CellCollision.Merge.cs at b4185ef, reworked for the platform.
 using System.Numerics;
 using Vitomir.Formats.L2;
 
 namespace Vitomir.Platform.Space;
 
 /// <summary>
-/// What a query met: how far along it (metres, measured along the query's direction), which triangle,
-/// the point of contact on the triangle, the <b>contact normal</b> (the unit vector from the contact
-/// towards the query's shape: for a ray or a face touched flat it is the face's own normal turned to
-/// the query, at an edge or a corner it points from the edge to the shape) and the triangle's face
-/// normal turned the same way.
-/// </summary>
-public readonly record struct CollisionHit(float Distance, int Triangle, Vector3 Point, Vector3 Normal, Vector3 FaceNormal);
-
-/// <summary>
-/// The level's solid space: the collision triangles of every cell of an L2
-/// package (<c>COLL</c>), in metres with Z up, each with its <see cref="L2Surface"/> flags and material,
-/// and one bounding-volume tree over them; and the questions the simulation asks of it — what a ray
-/// meets first (<see cref="Ray"/>), where a sphere or a capsule swept along a line first touches
-/// (<see cref="SphereSweep"/>, <see cref="CapsuleSweep"/>), how deep a capsule is inside anything
-/// (<see cref="Penetration"/>) and how to push it out (<see cref="Depenetrate"/>), and the walkable floor
-/// under a point (<see cref="Floor"/>).
+/// The level's solid space: the collision triangles of every cell of an L2 package (<c>COLL</c>), in meters with Z up, each with its
+/// <see cref="L2Surface"/> flags and material, and one bounding-volume tree over them; and the questions the simulation asks of it: what a
+/// ray meets first (<see cref="Ray"/>), where a sphere or a capsule swept along a line first touches (<see cref="SphereSweep"/>,
+/// <see cref="CapsuleSweep"/>), how deep a capsule is inside anything (<see cref="Penetration"/>) and how to push it out
+/// (<see cref="Depenetrate"/>), and the walkable floor under a point (<see cref="Floor"/>).
 ///
-/// Both faces of a triangle count everywhere, as in the cook's own queries. The tree is the cook's (each
-/// cell's, built once by <see cref="Build"/>), the cells' trees hung under a small tree of their own by
-/// <see cref="Merge"/>, so loading is a copy. Every query walks the tree with a small stack on the
-/// machine stack and allocates nothing.
+/// Both faces of a triangle count everywhere, as in the cook's own queries. The tree is the cook's (each cell's, built once by
+/// <see cref="L2CollisionTree.Build"/>, the one builder the cook and the platform share), with the cells' trees hung under a small tree of
+/// their own by <see cref="Merge"/>, so loading is a copy. Every query walks the tree with a small stack on the machine stack and allocates
+/// nothing.
 /// </summary>
-public sealed partial class CollisionWorld
+public sealed partial class CollisionWorld : ISpace
 {
-    /// <summary>Triangles a leaf of the tree holds at most.</summary>
-    public const int LeafSize = 4;
+    // ---------------------------------------------------------------- the space a game asks about (the API's ISpace)
 
-    /// <summary>How deep the trees may be walked (a merged level's depth is the cells' plus a few).</summary>
-    const int StackDepth = 128;
+    static L2Surface Mask(SpaceSurface mask) => (L2Surface)(byte)mask;
+
+    string ISpace.Name => "";
+    string ISpace.Source => "";
+    CollisionHit? ISpace.Ray(Vector3 origin, Vector3 direction, float length, SpaceSurface mask) => Ray(origin, direction, length, Mask(mask));
+    CollisionHit? ISpace.SphereSweep(Vector3 origin, Vector3 direction, float length, float radius, SpaceSurface mask) =>
+        SphereSweep(origin, direction, length, radius, Mask(mask));
+    CollisionHit? ISpace.CapsuleSweep(in Capsule capsule, Vector3 direction, float length, SpaceSurface mask) =>
+        CapsuleSweep(capsule, direction, length, Mask(mask));
+    float ISpace.Penetration(in Capsule capsule, SpaceSurface mask, out int triangle) => Penetration(capsule, Mask(mask), out triangle);
+    Vector3 ISpace.Depenetrate(ref Capsule capsule, float skin, SpaceSurface mask, int passes) => Depenetrate(ref capsule, skin, Mask(mask), passes);
+    float? ISpace.Floor(float x, float y, float z, float window, SpaceSurface mask) => Floor(x, y, z, window, Mask(mask));
+    SpaceSurface ISpace.Surface(int triangle) => (SpaceSurface)(byte)Surfaces[triangle];
+    ushort ISpace.Material(int triangle) => Materials[triangle];
+    HoldsArea? ISpace.HoldsAt(Vector3 point) => Climb.HoldsAt(point);
+    bool ISpace.HoldNear(Vector3 point, float reach, out Vector3 hold) => Climb.HoldNear(point, reach, out hold);
+    IReadOnlyList<Ladder> ISpace.Ladders => Ladders.All;
+    PlaceKind ISpace.PlaceAt(Vector3 point) => LevelPlaces.None.At(point);
+    IReadOnlyList<LevelExit> ISpace.Exits => [];
+    IReadOnlyList<LevelAnchor> ISpace.Anchors => [];
+    INavigation? ISpace.Navigation => null;
+
+    /// <summary>How deep the trees may be walked (a merged level's depth is the cells' depth plus a few).</summary>
+    const int StackDepth = L2CollisionTree.StackDepth;
 
     public Vector3[] Vertices { get; }
     public int[] Indices { get; }
@@ -44,7 +53,7 @@ public sealed partial class CollisionWorld
     public L2BvhNode[] Nodes { get; }
     public int Triangles => Indices.Length / 3;
 
-    /// <summary>A cell's <c>COLL</c> chunk as it is: metres, the cook's tree.</summary>
+    /// <summary>Makes the space from a cell's <c>COLL</c> chunk as it is: in meters, with the cook's tree.</summary>
     public CollisionWorld(L2Collision chunk)
         : this(chunk.Vertices, chunk.Indices, chunk.Surfaces, chunk.Materials, chunk.Nodes) { }
 
@@ -57,48 +66,46 @@ public sealed partial class CollisionWorld
     public static CollisionWorld Empty { get; } = new([], [], [], [], []);
 
     /// <summary>
-    /// The level's areas not to be climbed in (ours, <see cref="LevelClimb"/>), kept with the triangles so that
-    /// everything that reads lips from this space (<see cref="Bodies.TraversalProbe"/>) obeys them; none unless given by
-    /// <see cref="WithClimb"/>. The triangles' own mark is <see cref="L2Surface.NoClimb"/>.
+    /// The level's areas that must not be climbed in (Vitomir's own, <see cref="LevelClimb"/>), kept with the triangles so that everything that
+    /// reads ledges from this space (<see cref="Bodies.TraversalProbe"/>) obeys them; none unless given by <see cref="WithClimb"/>. The
+    /// triangles' own mark is <see cref="L2Surface.NoClimb"/>.
     /// </summary>
     public LevelClimb Climb { get; private init; } = LevelClimb.None;
 
-    /// <summary>This space with <paramref name="climb"/>'s areas (the same triangles and tree, not copied).</summary>
+    /// <summary>Returns this space with <paramref name="climb"/>'s areas (the same triangles and tree, not copied).</summary>
     public CollisionWorld WithClimb(LevelClimb climb) => new(Vertices, Indices, Surfaces, Materials, Nodes) { Climb = climb, Ladders = Ladders };
 
     /// <summary>
-    /// The level's ladders (ours, <see cref="LevelLadders"/>), kept with the triangles so that the motor, which is
-    /// given this space, finds them (<c>BodyMotor.Ladder.cs</c>); none unless given by <see cref="WithLadders"/>.
+    /// The level's ladders (Vitomir's own, <see cref="LevelLadders"/>), kept with the triangles so that the motor, which is given this space,
+    /// finds them (<c>BodyMotor.Ladder.cs</c>); none unless given by <see cref="WithLadders"/>.
     /// </summary>
     public LevelLadders Ladders { get; private init; } = LevelLadders.None;
 
-    /// <summary>This space with <paramref name="ladders"/> (the same triangles and tree, not copied).</summary>
+    /// <summary>Returns this space with <paramref name="ladders"/> (the same triangles and tree, not copied).</summary>
     public CollisionWorld WithLadders(LevelLadders ladders) => new(Vertices, Indices, Surfaces, Materials, Nodes) { Climb = Climb, Ladders = ladders };
 
     /// <summary>
-    /// Whether a lip whose top is triangle <paramref name="triangle"/> at <paramref name="point"/> may not be climbed:
-    /// the triangle carries <see cref="L2Surface.NoClimb"/>, the point is inside an area not to be climbed in, or
-    /// it lies on a ladder's climbing face (<see cref="LevelLadders.OnFace"/>: a rung or a rail, which use climbs, never a
-    /// jump's moves), so a level need not mark its ladders' meshes.
+    /// Returns whether a ledge whose top is triangle <paramref name="triangle"/> at <paramref name="point"/> must not be climbed: the triangle
+    /// carries <see cref="L2Surface.NoClimb"/>, the point is inside an area that must not be climbed in, or it lies on a ladder's climbing face
+    /// (<see cref="LevelLadders.OnFace"/>: a rung or a rail, which ladder climbing uses, never a jump's moves), so that a level needn't mark its
+    /// ladders' meshes.
     /// </summary>
     public bool NoClimb(int triangle, Vector3 point) =>
         (triangle >= 0 && triangle < Surfaces.Length && (Surfaces[triangle] & L2Surface.NoClimb) != 0) || Climb.NoClimbAt(point)
         || Ladders.OnFace(point);
 
     /// <summary>
-    /// Whether no body is to stand on triangle <paramref name="triangle"/> (ours):
-    /// it carries <see cref="L2Surface.NoStand"/>. The cook sets it from a layout's meshes and its areas marked
-    /// <c>"stand": "none"</c> alike, so the triangle is the whole answer;
-    /// a triangle out of range (−1: none, another body) is not marked.
+    /// Returns whether no body may stand on triangle <paramref name="triangle"/> (Vitomir's own): it carries <see cref="L2Surface.NoStand"/>.
+    /// The cook sets it from a layout's meshes and its areas marked <c>"stand": "none"</c> alike, so the triangle is the whole answer; a
+    /// triangle out of range (−1: none, or another body) isn't marked.
     /// </summary>
     public bool NoStand(int triangle) =>
         triangle >= 0 && triangle < Surfaces.Length && (Surfaces[triangle] & L2Surface.NoStand) != 0;
 
     /// <summary>
-    /// A space made from triangles in memory (tests, generated levels): <paramref name="indices"/>' triangles
-    /// sorted into a tree by <see cref="Build"/>. Each triangle is <see cref="L2Surface.Solid"/>, and also
-    /// <see cref="L2Surface.Walk"/> when it faces up at least as steeply as <paramref name="walkNormalZ"/>
-    /// (the cook's test), unless <paramref name="surfaces"/> are given.
+    /// Makes a space from triangles in memory (for tests and generated levels): <paramref name="indices"/>' triangles are sorted into a tree by
+    /// <see cref="L2CollisionTree.Build"/>. Each triangle is <see cref="L2Surface.Solid"/>, and also <see cref="L2Surface.Walk"/> when it faces
+    /// up at least as steeply as <paramref name="walkNormalZ"/> (the cook's test), unless <paramref name="surfaces"/> are given.
     /// </summary>
     public static CollisionWorld FromTriangles(Vector3[] vertices, int[] indices, L2Surface[]? surfaces = null, ushort[]? materials = null,
                                                float walkNormalZ = 0.7f)
@@ -115,70 +122,13 @@ public sealed partial class CollisionWorld
                 surfaces[t] = L2Surface.Solid | (l > 0 && MathF.Abs(n.Z / l) >= walkNormalZ ? L2Surface.Walk : 0);
             }
         }
-        return new CollisionWorld(Build(vertices, indices, surfaces, materials ?? new ushort[count]));
+        return new CollisionWorld(L2CollisionTree.Build(vertices, indices, surfaces, materials ?? new ushort[count]));
     }
 
     /// <summary>
-    /// The chunk the cook writes: <paramref name="indices"/>' triangles sorted into a bounding-volume
-    /// tree (split at the median of the longest axis of the triangles' centres, <see cref="LeafSize"/>
-    /// to a leaf), with their flags and materials carried along. Taken from the cook's
-    /// <c>CellCollision.Build</c> unchanged, so a tree built here is the tree a package holds.
-    /// </summary>
-    public static L2Collision Build(Vector3[] vertices, int[] indices, L2Surface[] surfaces, ushort[] materials)
-    {
-        int count = indices.Length / 3;
-        var order = Enumerable.Range(0, count).ToArray();
-        var centre = new Vector3[count];
-        var lo = new Vector3[count]; var hi = new Vector3[count];
-        for (int t = 0; t < count; t++)
-        {
-            var (a, b, c) = (vertices[indices[3 * t]], vertices[indices[3 * t + 1]], vertices[indices[3 * t + 2]]);
-            lo[t] = Vector3.Min(a, Vector3.Min(b, c)); hi[t] = Vector3.Max(a, Vector3.Max(b, c));
-            centre[t] = (lo[t] + hi[t]) * 0.5f;
-        }
-        var nodes = new List<L2BvhNode>(Math.Max(1, count / 2));
-        void Split(int from, int to)
-        {
-            var min = new Vector3(float.MaxValue); var max = new Vector3(float.MinValue);
-            var cmin = min; var cmax = max;
-            for (int i = from; i < to; i++)
-            {
-                int t = order[i];
-                min = Vector3.Min(min, lo[t]); max = Vector3.Max(max, hi[t]);
-                cmin = Vector3.Min(cmin, centre[t]); cmax = Vector3.Max(cmax, centre[t]);
-            }
-            int at = nodes.Count;
-            if (to - from <= LeafSize) { nodes.Add(new L2BvhNode(min, max, from, to - from)); return; }
-            nodes.Add(default);
-            var extent = cmax - cmin;
-            int axis = extent.X >= extent.Y && extent.X >= extent.Z ? 0 : extent.Y >= extent.Z ? 1 : 2;
-            int mid = (from + to) / 2;
-            Array.Sort(order, from, to - from, Comparer<int>.Create((p, q) => Axis(centre[p], axis).CompareTo(Axis(centre[q], axis))));
-            Split(from, mid);
-            int right = nodes.Count;
-            Split(mid, to);
-            nodes[at] = new L2BvhNode(min, max, right, 0);
-        }
-        if (count > 0) Split(0, count);
-        var sortedIndices = new int[indices.Length];
-        var sortedSurfaces = new L2Surface[count];
-        var sortedMaterials = new ushort[count];
-        for (int i = 0; i < count; i++)
-        {
-            int t = order[i];
-            sortedIndices[3 * i] = indices[3 * t]; sortedIndices[3 * i + 1] = indices[3 * t + 1]; sortedIndices[3 * i + 2] = indices[3 * t + 2];
-            sortedSurfaces[i] = surfaces[t]; sortedMaterials[i] = materials[t];
-        }
-        return new L2Collision { Vertices = vertices, Indices = sortedIndices, Surfaces = sortedSurfaces, Materials = sortedMaterials, Nodes = [.. nodes] };
-    }
-
-    static float Axis(Vector3 v, int axis) => axis == 0 ? v.X : axis == 1 ? v.Y : v.Z;
-
-    /// <summary>
-    /// The cells' collision as one: their triangles and trees laid end to end (indices and nodes moved
-    /// along) and a small tree built over the cells' own root boxes — split at the median of the longest
-    /// axis of their middles, as the cook's tree is — with each cell's whole tree hung under it where a
-    /// leaf would be. So every query asks every cell whose box it meets and there is no seam at a cell's
+    /// Merges the cells' collision into one: their triangles and trees laid end to end (with indices and nodes shifted along) and a small tree
+    /// built over the cells' own root boxes (split at the median of the longest axis of their centers, as the cook's tree is), with each cell's
+    /// whole tree hung under it where a leaf would be. So every query asks every cell whose box it meets, and there is no seam at a cell's
     /// border. A triangle's number in the result is its cell's first plus its own.
     /// </summary>
     public static CollisionWorld Merge(IReadOnlyList<CollisionWorld> parts)
@@ -226,7 +176,7 @@ public sealed partial class CollisionWorld
             var extent = cmax - cmin;
             int axis = extent.X >= extent.Y && extent.X >= extent.Z ? 0 : extent.Y >= extent.Z ? 1 : 2;
             Array.Sort(order, from, to - from, Comparer<int>.Create((a, b) =>
-                Axis((live[a].Nodes[0].Min + live[a].Nodes[0].Max) * 0.5f, axis).CompareTo(Axis((live[b].Nodes[0].Min + live[b].Nodes[0].Max) * 0.5f, axis))));
+                L2CollisionTree.Axis((live[a].Nodes[0].Min + live[a].Nodes[0].Max) * 0.5f, axis).CompareTo(L2CollisionTree.Axis((live[b].Nodes[0].Min + live[b].Nodes[0].Max) * 0.5f, axis))));
             int at = nodes.Count;
             nodes.Add(default);
             int mid = (from + to) / 2;
@@ -239,14 +189,14 @@ public sealed partial class CollisionWorld
         return new CollisionWorld(v, idx, surf, mats, [.. nodes]);
     }
 
-    /// <summary>The box round every triangle (the root's), or an empty box.</summary>
+    /// <summary>The box around every triangle (the root's), or an empty box.</summary>
     public (Vector3 Min, Vector3 Max) Bounds => Nodes.Length > 0 ? (Nodes[0].Min, Nodes[0].Max) : (Vector3.Zero, Vector3.Zero);
 
-    /// <summary>A triangle's three corners.</summary>
+    /// <summary>Returns a triangle's three corners.</summary>
     public (Vector3 A, Vector3 B, Vector3 C) Corners(int t) =>
         (Vertices[Indices[3 * t]], Vertices[Indices[3 * t + 1]], Vertices[Indices[3 * t + 2]]);
 
-    /// <summary>A triangle's unit normal, by its winding.</summary>
+    /// <summary>Returns a triangle's unit normal, by its winding.</summary>
     public Vector3 Normal(int t)
     {
         var (a, b, c) = Corners(t);
@@ -256,9 +206,9 @@ public sealed partial class CollisionWorld
     }
 
     /// <summary>
-    /// The first triangle carrying any of <paramref name="mask"/>'s flags that the segment from
-    /// <paramref name="origin"/> along <paramref name="direction"/> (a unit vector) meets within
-    /// <paramref name="length"/>; both faces count, and the normal is turned towards the ray's origin.
+    /// Returns the first triangle carrying any of <paramref name="mask"/>'s flags that the segment from <paramref name="origin"/> along
+    /// <paramref name="direction"/> (a unit vector) meets within <paramref name="length"/>; both faces count, and the normal is turned toward
+    /// the ray's origin.
     /// </summary>
     public CollisionHit? Ray(Vector3 origin, Vector3 direction, float length, L2Surface mask = L2Surface.Solid)
     {
@@ -292,70 +242,16 @@ public sealed partial class CollisionWorld
     }
 
     /// <summary>
-    /// The height of the ground under (<paramref name="x"/>, <paramref name="y"/>) nearest
-    /// <paramref name="z"/> within <paramref name="window"/> above or below it, or null: every triangle
-    /// carrying <paramref name="mask"/> (by default the cook's <see cref="L2Surface.Walk"/>) that the
-    /// vertical line meets in that span is a candidate, so a floor under an awning or a bridge over a
-    /// street is found at the height asked about.
+    /// Returns the height of the ground under (<paramref name="x"/>, <paramref name="y"/>) nearest <paramref name="z"/>, within
+    /// <paramref name="window"/> above or below it, or null. Every triangle carrying <paramref name="mask"/> (by default the cook's
+    /// <see cref="L2Surface.Walk"/>) that the vertical line meets in that span is a candidate, so a floor under an awning, or a bridge over a
+    /// street, is found at the height asked about.
     /// </summary>
-    public float? Floor(float x, float y, float z, float window, L2Surface mask = L2Surface.Walk)
-    {
-        if (Nodes.Length == 0) return null;
-        float lo = z - window, hi = z + window;
-        float? best = null;
-        Span<int> stack = stackalloc int[StackDepth];
-        int top = 0; stack[top++] = 0;
-        while (top > 0)
-        {
-            int at = stack[--top];
-            var node = Nodes[at];
-            if (x < node.Min.X || x > node.Max.X || y < node.Min.Y || y > node.Max.Y || node.Max.Z < lo || node.Min.Z > hi) continue;
-            if (!node.IsLeaf) { stack[top++] = node.Right; stack[top++] = at + 1; continue; }
-            for (int t = node.First; t < node.First + node.Count; t++)
-            {
-                if ((Surfaces[t] & mask) == 0) continue;
-                var (a, b, c) = Corners(t);
-                if (HeightIn(a, b, c, x, y) is not { } h || h < lo || h > hi) continue;
-                if (best is not { } was || MathF.Abs(h - z) < MathF.Abs(was - z)) best = h;
-            }
-        }
-        return best;
-    }
+    public float? Floor(float x, float y, float z, float window, L2Surface mask = L2Surface.Walk) =>
+        L2CollisionTree.Floor(Vertices, Indices, Surfaces, Nodes, x, y, z, window, mask);
 
-    /// <summary>The height of a triangle's plane over a point inside its outline seen from above, or null.</summary>
-    static float? HeightIn(Vector3 a, Vector3 b, Vector3 c, float x, float y)
-    {
-        float d = (b.Y - c.Y) * (a.X - c.X) + (c.X - b.X) * (a.Y - c.Y);
-        if (MathF.Abs(d) < 1e-9f) return null;
-        float l1 = ((b.Y - c.Y) * (x - c.X) + (c.X - b.X) * (y - c.Y)) / d;
-        float l2 = ((c.Y - a.Y) * (x - c.X) + (a.X - c.X) * (y - c.Y)) / d;
-        float l3 = 1f - l1 - l2;
-        const float E = -1e-5f;
-        if (l1 < E || l2 < E || l3 < E) return null;
-        return l1 * a.Z + l2 * b.Z + l3 * c.Z;
-    }
-
-    /// <summary>The point of a triangle nearest another point (Ericson, <i>Real-Time Collision Detection</i>, 5.1.5).</summary>
-    public static Vector3 ClosestOnTriangle(Vector3 p, Vector3 a, Vector3 b, Vector3 c)
-    {
-        var ab = b - a; var ac = c - a; var ap = p - a;
-        float d1 = Vector3.Dot(ab, ap), d2 = Vector3.Dot(ac, ap);
-        if (d1 <= 0f && d2 <= 0f) return a;
-        var bp = p - b;
-        float d3 = Vector3.Dot(ab, bp), d4 = Vector3.Dot(ac, bp);
-        if (d3 >= 0f && d4 <= d3) return b;
-        float vc = d1 * d4 - d3 * d2;
-        if (vc <= 0f && d1 >= 0f && d3 <= 0f) return a + ab * (d1 / (d1 - d3));
-        var cp = p - c;
-        float d5 = Vector3.Dot(ab, cp), d6 = Vector3.Dot(ac, cp);
-        if (d6 >= 0f && d5 <= d6) return c;
-        float vb = d5 * d2 - d1 * d6;
-        if (vb <= 0f && d2 >= 0f && d6 <= 0f) return a + ac * (d2 / (d2 - d6));
-        float va = d3 * d6 - d5 * d4;
-        if (va <= 0f && d4 - d3 >= 0f && d5 - d6 >= 0f) return b + (c - b) * ((d4 - d3) / (d4 - d3 + (d5 - d6)));
-        float denom = 1f / (va + vb + vc);
-        return a + ab * (vb * denom) + ac * (vc * denom);
-    }
+    /// <summary>Returns the point of a triangle nearest another point (Ericson, <i>Real-Time Collision Detection</i>, 5.1.5).</summary>
+    public static Vector3 ClosestOnTriangle(Vector3 p, Vector3 a, Vector3 b, Vector3 c) => SweepMath.ClosestOnTriangle(p, a, b, c);
 
     static bool Slab(Vector3 o, Vector3 inv, Vector3 min, Vector3 max, float length)
     {
@@ -368,7 +264,7 @@ public sealed partial class CollisionWorld
         return !float.IsNaN(tmin) && !float.IsNaN(tmax) ? tmax >= MathF.Max(tmin, 0f) && tmin <= length : true;
     }
 
-    /// <summary>Möller–Trumbore, both faces.</summary>
+    /// <summary>Tests whether a ray meets a triangle (Möller–Trumbore), on both faces.</summary>
     static bool Meets(Vector3 o, Vector3 d, Vector3 a, Vector3 b, Vector3 c, out float t)
     {
         t = 0;

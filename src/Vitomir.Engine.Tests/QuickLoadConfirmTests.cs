@@ -7,7 +7,7 @@ using Vitomir.Engine.Vfs;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Confirm quick load** (ours — <i>"Leave it non confirm by default, but
+/// Confirm quick load (ours — <i>"Leave it non confirm by default, but
 /// … add a feature to turn on a confirm before quickloading, and have it default off"</i>). An Options
 /// setting (<see cref="GameOptions.ConfirmQuickLoad"/>) on 1.1's Gameplay screen, off by default, kept in
 /// <c>[options]</c> and on a tape's <c>options</c> line; on, the quick load asks OK or Cancel in the game's

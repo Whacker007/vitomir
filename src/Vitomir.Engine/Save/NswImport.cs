@@ -9,7 +9,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Save;
 
 /// <summary>
-/// **One place as 1.1 left it**, from its `.nsw` (the place's own save, written when the party
+/// One place as 1.1 left it, from its `.nsw` (the place's own save, written when the party
 /// leaves and read back when it returns). 1.1 does not build a returning place from its scene at all: its reader makes every
 /// thing from its record and a thing the file does not have simply is not
 /// there. Vitomir's place is built from its level and scenes and then *told* what the save says
@@ -19,7 +19,7 @@ namespace Vitomir.Engine.Save;
 /// writes the result as a Vitomir place — the scripts' own words, their timers and their captures
 /// laid in beside it (<see cref="Scripts"/>).
 ///
-/// **Which thing a record is.** A thing record carries its scene and its index in that scene's own
+/// <b>Which thing a record is.</b> A thing record carries its scene and its index in that scene's own
 /// thing table (the writer saves the scene as −2 for the world's own scene or the scene's id, and
 /// then the index; the reader puts the thing back into that slot of the scene's table,
 /// asserting `pThing->sceneIndex &lt; pScene->...`). That is exactly the pair a Vitomir id names
@@ -46,7 +46,7 @@ public static class NswImport
 
     /// <summary>
     /// Lays <paramref name="nsw"/> over <paramref name="place"/> — built fresh from the level and the
-    /// scene the story has for it, **minds not woken** — and answers what its scripts had.
+    /// scene the story has for it, <b>minds not woken</b> — and answers what its scripts had.
     /// <paramref name="clockMs"/> is 1.1's clock when the save was made, which the
     /// timers and the expiries in the file are times on. The place's player, when it has one, is
     /// the party's and is left alone; the party is not in a `.nsw` (the writer keeps it out).
@@ -138,7 +138,7 @@ public static class NswImport
         return (new Vector3(F(9), F(10), F(11)), WorldThing.OrientationOf(rotation));
     }
 
-    /// <summary>Whether two orientations turn a thing the same way — so a placed thing that has not
+    /// <summary>Returns whether two orientations turn a thing the same way — so a placed thing that has not
     /// turned keeps the scene's own angles rather than the same turn written differently.</summary>
     static bool SameTurn(Vector3 a, Vector3 b)
     {

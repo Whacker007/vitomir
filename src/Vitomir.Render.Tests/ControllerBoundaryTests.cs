@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The frame controller (the Classic module's library) reaches SDL and the renderers only through its host and the listed exceptions,
+// The frame controller (the Classic module's library) reaches SDL and the renderers only through its host (no exception left),
 // the old renderer's glue not at all (the module never draws).
 using System.Reflection;
 using System.Reflection.Emit;
@@ -9,46 +9,28 @@ using System.Runtime.Loader;
 namespace Vitomir.Render.Tests;
 
 /// <summary>
-/// **Where the line falls for the frame controller**:
+/// Where the line falls for the frame controller:
 /// the controller is a library of the Classic
 /// module's, <c>Vitomir.Classic.dll</c> — the front end, the game run and its parts, the film screen, the run's start and the loop
 /// of runs, the binding layer and the tape, the network game and the Storyteller, the console and the harness, and a
-/// place's frame as the module says it — and **every type in it** takes no SDL type, no type of <c>vitomir-tools</c> and, since
-/// **No type of the old renderer's glue** (<c>Vitomir.Render</c>, whose list emptied:, the module never
+/// place's frame as the module says it — and <b>every type in it</b> takes no SDL type, no type of <c>vitomir-tools</c> and, since
+/// <b>No type of the old renderer's glue</b> (<c>Vitomir.Render</c>, whose list emptied:, the module never
 /// draws) in its fields, its members' signatures, its locals or the code of its methods (every type, method and field the IL
-/// names; lambdas' and iterators' generated types included), and references none of the three assemblies. What it may use of
-/// the platform's renderer (<c>Vitomir.Platform.Render</c>) is the list here: the host contract, the host's renderer it hands
-/// each frame to, and the data it hands it — no GPU object, no drawer of the 1.1 look. Each entry must still be in use, so
-/// **the list only shrinks** (or is added to by design). Reads the built library beside the program's build (skipped when it
-/// is not built); no GPU.
+/// names; lambdas' and iterators' generated types included), and references none of the three assemblies. <b>Nor the platform's
+/// renderer</b> (<c>Vitomir.Platform.Render</c>), whose list emptied in 2.0: a still's file is the formats' writer, the
+/// 1.1 look it draws through is the API's, its host contract its own of the API's services. Reads the built library beside the
+/// program's build (skipped when it is not built); no GPU.
 /// </summary>
 public class ControllerBoundaryTests
 {
     /// <summary>
-    /// **What the controller may use of the platform's renderer** (the module never
-    /// draws): the host contract and its asks; the host's renderer for 1.1's frames and the handles to its drawers, which take
-    /// only data; what goes over a frame and the developer overlay's quads; the host's picture and a still's file.
+    /// What the controller may use of the platform's renderer: nothing since 2.0 (a still's file the formats' writer,
+    /// the host contract the game's own of the API's host services, the 1.1 look the API's). Kept, empty, so the list only shrinks.
     /// </summary>
-    static readonly string[] PlatformRender =
-    [
-        // The host contract: what the controller asks of its host.
-        "Vitomir.Platform.Render.Classic.IClassicHost", "Vitomir.Platform.Render.Classic.WindowAsk", "Vitomir.Platform.Render.Classic.GpuAsk",
-        "Vitomir.Platform.Render.Classic.IInputHost", "Vitomir.Platform.Render.Classic.IScriptedInput", "Vitomir.Platform.Render.Classic.IWindowModes",
-        // The game's keys the scripted input (the platform's host's since) is given.
-        "Vitomir.Platform.Render.Classic.ScriptKeys", "Vitomir.Platform.Render.Classic.ScriptKey",
-        // The host's renderer for 1.1's frames and its drawers' handles (they take only data).
-        "Vitomir.Platform.Render.Classic.IClassicRenderer", "Vitomir.Platform.Render.Classic.IClassicWorld", "Vitomir.Platform.Render.Classic.IClassicRing",
-        "Vitomir.Platform.Render.Classic.IClassicScreen", "Vitomir.Platform.Render.Classic.IClassicInterface", "Vitomir.Platform.Render.Classic.IClassicOverlay",
-        "Vitomir.Platform.Render.Classic.IClassicEffects", "Vitomir.Platform.Render.Classic.IClassicWorldBelow",
-        // What the module says a frame is besides its snapshot: what goes over it, the developer overlay's quads (its font's
-        // sizes are constants, compiled in).
-        "Vitomir.Platform.Render.Classic.ClassicOver", "Vitomir.Platform.Render.Classic.ClassicOverlayQuads", "Vitomir.Platform.Render.Classic.OverlayVertex",
-        // The picture the host acquired (the controller reads its size and hands it back) and a still's file written.
-        "Vitomir.Platform.Render.GpuPicture", "Vitomir.Platform.Render.Png",
-    ];
+    static readonly string[] PlatformRender = [];
 
-    /// <summary>The assemblies of the tools' program, of the old renderer's glue and of SDL, which the controller's library may not even reference.</summary>
-    static readonly string[] NotReferenced = ["vitomir-tools", "Vitomir.Render", "SDL3-CS"];
+    /// <summary>The assemblies of the tools' program, of the old renderer's glue, of the platform's renderer and of SDL, which the controller's library may not even reference.</summary>
+    static readonly string[] NotReferenced = ["vitomir-tools", "Vitomir.Render", "Vitomir.Platform.Render", "SDL3-CS"];
 
     static string? Program()
     {
@@ -80,7 +62,7 @@ public class ControllerBoundaryTests
     static readonly Dictionary<short, OpCode> Codes = typeof(OpCodes).GetFields(BindingFlags.Public | BindingFlags.Static)
         .Select(f => (OpCode)f.GetValue(null)!).ToDictionary(o => o.Value);
 
-    /// <summary>Every type a method's IL names: the tokens of its calls, fields, types and ldtoken, resolved.</summary>
+    /// <summary>Returns every type a method's IL names: the tokens of its calls, fields, types and ldtoken, resolved.</summary>
     static IEnumerable<Type> Named(MethodBase m)
     {
         foreach (var member in Members(m))
@@ -96,7 +78,7 @@ public class ControllerBoundaryTests
             }
     }
 
-    /// <summary>Every member a method's IL names (its calls, fields, types and ldtoken), resolved.</summary>
+    /// <summary>Returns every member a method's IL names (its calls, fields, types and ldtoken), resolved.</summary>
     static IEnumerable<MemberInfo> Members(MethodBase m)
     {
         var il = m.GetMethodBody()?.GetILAsByteArray();
@@ -178,33 +160,29 @@ public class ControllerBoundaryTests
     }
 
     /// <summary>
-    /// **The levels generator's cell code stays off in the module** (switched off, no player's switch): the
-    /// one way a place's frame gets a cell world is <c>CellWorlds.Make</c>, and nothing in the controller's library sets it —
-    /// only <c>vitomir-tools</c>' own host does (its tools, <c>--level-l2</c> and <c>--cook-l2</c>, are the only way into a cell level),
-    /// which this proves the scan finds. The platform's host's side is <c>ClassicHeadlessTests</c>'.
+    /// Classic has no cell world (2.0; the user's Q313): a cooked level of cells is the platform's (its level space, its
+    /// renderer, the enhanced game), and the Classic game plays 1.1's levels and converted ones. Neither the engine, the
+    /// controller's library nor <c>vitomir-tools</c> carries the cell world's code again: no type of the engine's old cell
+    /// namespace, no <c>CellWorlds</c> seam in the controller, no host of one in the tools.
     /// </summary>
     [Fact]
-    public void Nothing_in_the_controller_switches_the_cell_world_on_and_only_vitomir_tools_does()
+    public void Classic_has_no_cell_world()
     {
         var dll = Program();
         Assert.SkipWhen(dll is null, "vitomir-tools (and with it the controller's library, Vitomir.Classic) is not built beside the tests (build src/Vitomir.Tools/Vitomir.Tools.csproj in the same configuration)");
         var folder = Path.GetDirectoryName(dll)!;
-        var context = new AssemblyLoadContext("cell-world-off", isCollectible: true);
+        var context = new AssemblyLoadContext("no-cell-world", isCollectible: true);
         context.Resolving += (c, name) => File.Exists(Path.Combine(folder, name.Name + ".dll")) ? c.LoadFromAssemblyPath(Path.Combine(folder, name.Name + ".dll")) : null;
         try
         {
-            const BindingFlags all = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
-            List<string> Setters(Assembly assembly) =>
-                [.. assembly.GetTypes()
-                    .SelectMany(t => t.GetMethods(all).Cast<MethodBase>().Concat(t.GetConstructors(all)).Select(m => (t, m)))
-                    .Where(p => Members(p.m).Any(x => x is MethodInfo { Name: "set_Make", DeclaringType.FullName: "Vitomir.Classic.CellWorlds" }))
-                    .Select(p => $"{p.t.FullName}.{p.m.Name}")];
-            var controller = context.LoadFromAssemblyPath(dll!);
-            Assert.Empty(Setters(controller));
-            // The tools' assembly, in this context (these tests reference vitomir-tools too, and the default context's copy names
-            // the default context's types).
-            var tools = context.LoadFromAssemblyPath(Path.Combine(folder, "vitomir-tools.dll"));
-            Assert.Contains(Setters(tools), m => m.StartsWith("Vitomir.SdlClassicHost.", StringComparison.Ordinal));
+            string[] Cells(string file) =>
+                [.. context.LoadFromAssemblyPath(Path.Combine(folder, file)).GetTypes()
+                    .Where(t => t.Namespace == "Vitomir.Engine.Levels.Cells" || t.Name is "CellWorlds" or "CellWorldHost" or "CellWorldPass" or "ICellWorld")
+                    .Select(t => t.FullName!)];
+            Assert.Empty(Cells("Vitomir.Engine.dll"));
+            Assert.Empty(Cells(Path.GetFileName(dll!)));
+            Assert.Empty(Cells("vitomir-tools.dll"));
+            Assert.Empty(Cells("Vitomir.Render.dll"));
         }
         finally { context.Unload(); }
     }

@@ -18,7 +18,7 @@ graphics cards, old saves imported, and a new direct IP based network mode to re
 
 ## What Vitomir does
 
-- ![](assets/art/icons/feature-faithful.svg){.icon} **The original game, faithfully.** Patch 1.1's rules, numbers and behaviour, measured against the game itself.
+- ![](assets/art/icons/feature-faithful.svg){.icon} **The original game, faithfully.** Patch 1.1's rules, numbers and behavior, measured against the game itself.
   Its own bugs that are part of how it plays stay unless you switch a fix on. Obvious bugs that break the game, such as
   losing items, are fully fixed.
 - ![](assets/art/icons/feature-widescreen.svg){.icon} **A modern screen.** Widescreen at any resolution, with the interface kept in its proportions, or the original 4:3 if
@@ -53,5 +53,5 @@ playing it just as much as I honestly enjoyed learning and actually making it.
 
 ## Free, and staying free
 
-Vitomir is free for anyone who owns the original game, and its [licence](licence.md) keeps it that way: nobody may sell it, and
+Vitomir is free for anyone who owns the original game, and its [license](license.md) keeps it that way: nobody may sell it, and
 it is published only here. The best way to support it is to [buy the game](support.md)!

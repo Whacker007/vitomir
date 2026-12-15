@@ -10,11 +10,11 @@ using Vitomir.Platform.Presentation.Classic;
 namespace Vitomir.Platform.Render.Classic;
 
 /// <summary>
-/// Draws a place's halos (the engine's <c>Halos</c>, stepped by the snapshot's producer: <see cref="ClassicHalos"/>): each a square facing the camera, centred on its
+/// Draws a place's halos (the engine's <c>Halos</c>, stepped by the snapshot's producer: <see cref="ClassicHalos"/>): each a square facing the camera, centered on its
 /// thing, in its material's pass (every shipped halo material's is `glow`: added, depth test off),
 /// as `rlDirect.dll` lays them out on the screen at depth 0. Here the square is built in
 /// the world so the level shader can draw it: an ordinary halo is `HALOSIZE` world units from its
-/// centre to its edge, which is what dividing by the depth on the screen amounts to; a fluoro halo
+/// center to its edge, which is what dividing by the depth on the screen amounts to; a fluoro halo
 /// is `HALOSIZE` × its depth, which keeps it the same size on the screen wherever it is. It borrows
 /// the world renderer's pipelines and textures, as the particles do.
 /// </summary>
@@ -74,15 +74,7 @@ public sealed unsafe class HaloRenderer : IDisposable
             Square(ref count, at, right * half, up * half, halo.Colour);
         }
         if (count == 0) return false;
-        uint bytes = (uint)(count * sizeof(SceneVertex));
-        var map = SDL_MapGPUTransferBuffer(gpu.Device, transfer, true);
-        fixed (SceneVertex* src = vertices) Buffer.MemoryCopy(src, (void*)map, bytes, bytes);
-        SDL_UnmapGPUTransferBuffer(gpu.Device, transfer);
-        var copy = SDL_BeginGPUCopyPass(cmd);
-        var from = new SDL_GPUTransferBufferLocation { transfer_buffer = transfer, offset = 0 };
-        var to = new SDL_GPUBufferRegion { buffer = vertexBuffer, offset = 0, size = bytes };
-        SDL_UploadToGPUBuffer(copy, &from, &to, true);
-        SDL_EndGPUCopyPass(copy);
+        gpu.UploadCycled(cmd, transfer, vertexBuffer, vertices.AsSpan(0, count));
         return true;
     }
 

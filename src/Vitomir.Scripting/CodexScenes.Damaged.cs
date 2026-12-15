@@ -11,8 +11,8 @@ public sealed partial class CodexScenes
 {
     /// <summary>
     /// `damaged(thingGuid, attackerGuid, damage, damageType, captureId) → float`. The thing's own script hears it first with a capture id of 0,
-    /// and **its answer is the damage from then on**; then each script holding a capture on the thing,
-    /// with that capture's id, **while the damage is not below 0** — a negative answer stops the
+    /// and <b>its answer is the damage from then on</b>; then each script holding a capture on the thing,
+    /// with that capture's id, <b>while the damage is not below 0</b> — a negative answer stops the
     /// walk. A class that does not declare it is passed over and the damage stands. No shipped class
     /// declares `damaged`, so in the shipped game this is silent; a mod's prop can hear an explosion,
     /// and a mod's character script every blow it takes, its answer the blow (Rpg.DamagedMessage).
@@ -20,6 +20,21 @@ public sealed partial class CodexScenes
     /// </summary>
     /// <returns>The damage after every script that answered.</returns>
     public float Damaged(WorldThing thing, WorldThing? attacker, float damage, int type)
+    {
+        // Raised as the world's trigger; the scripts' answer comes back in what the raise carried.
+        if (location is not { } loc) return TellDamaged(thing, attacker, damage, type);
+        var asked = new DamageAsked(damage);
+        loc.Guids.Platform.Raise(ClassicTriggers.Damaged, loc, this, thing, attacker, damage, asked, type);
+        return asked.Damage;
+    }
+
+    /// <summary>A damage asked of the scripts, and their answer.</summary>
+    sealed class DamageAsked(float damage)
+    {
+        public float Damage { get; set; } = damage;
+    }
+
+    float TellDamaged(WorldThing thing, WorldThing? attacker, float damage, int type)
     {
         const string sig = "(IIFII)F";
         foreach (var (name, script) in Own(thing).Take(1))

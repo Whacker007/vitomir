@@ -5,15 +5,15 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Rpg;
 
 /// <summary>
-/// **A blow that meets nobody** — the two ways the melee resolve ends
+/// A blow that meets nobody — the two ways the melee resolve ends
 /// in the swing's own noise before it rolls anything, found by a comparison with 1.1
 ///
 ///
 /// <list type="bullet">
-/// <item>**The one it was swung at has gone** (the action target's GUID no
+/// <item><b>The one it was swung at has gone</b> (the action target's GUID no
 /// longer finds a thing; or it is in another place) — the weapon says `swing` (foley
 /// event 5, on the attacker), and that is all.</item>
-/// <item>**It has stepped out of reach**: a swing (action 5) asks the reach
+/// <item><b>It has stepped out of reach</b>: a swing (action 5) asks the reach
 /// test again at the moment the blow lands — the gap between the two bodies against the attack's
 /// <c>WEAPON_MAXDISTANCE</c> (the reach test with the attack's distance) — and a target no longer
 /// within it is not rolled for, not hurt, and not told it was attacked: the swing whistles through
@@ -27,13 +27,13 @@ namespace Vitomir.Engine.Rpg;
 /// is not.
 ///
 /// <para>The resolve does nothing at all for an action other than a swing or a throw, and a
-/// throw (action 18) lands **without** the reach test or the to-hit roll:
+/// throw (action 18) lands <b>without</b> the reach test or the to-hit roll:
 /// <see cref="ThrowBlow"/>.</para>
 /// </summary>
 public static class StrikeReach
 {
     /// <summary>
-    /// Whether the blow <paramref name="attacker"/>'s keyframe just called for whiffs: its target
+    /// Returns whether the blow <paramref name="attacker"/>'s keyframe just called for whiffs: its target
     /// gone, or a swing whose target is out of the attack's reach. When it does, the weapon's swing
     /// noise has been made and the caller resolves nothing.
     /// </summary>

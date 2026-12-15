@@ -22,8 +22,8 @@ what's out there; Onyx Path has [a guide for *Redemption* fans](https://theonyxp
 
 ## Report what you find
 
-A good bug report is worth a great deal: what you did, what happened, and the details from the launcher's **About**
-page. [Report a bug](https://github.com/Whacker007/vitomir/issues).
+A good bug report is worth a great deal: what you did, what happened, and the bug report package from the launcher's
+**About** page (**Make Bug Report…**). [Report a bug](https://github.com/Whacker007/vitomir/issues).
 
 ## And, if and only if circumstances allow
 

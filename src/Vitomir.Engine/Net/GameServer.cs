@@ -2,12 +2,13 @@
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 // The host's side of a network game: the eight slots, the joins and leaves, the chat, the orders
 // carried out, and the world sent. 1.1's (the join, the chat and
-// the orders) is over DirectPlay; this one is ours over `NetPeer`, doing the same
+// the orders) is over DirectPlay; this one is Vitomir's over `INetPeer`, doing the same
 // things in the same words — the refusals and the room's messages are 1.1's own string keys.
 using System.Net;
 using System.Numerics;
 using Vitomir.Engine.Rpg;
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Net;
 
@@ -17,21 +18,21 @@ public sealed partial class NetPlayer
     public required int Slot { get; init; }
     public required NetCharacter Character { get; set; }
     /// <summary>The connection to their machine; null for the host's own seat.</summary>
-    public Connection? Link { get; init; }
+    public INetConnection? Link { get; init; }
     /// <summary>Their character in the host's world, once they have one.</summary>
     public WorldThing? Avatar { get; set; }
     /// <summary>Their machine has the place loaded and is being sent the world.</summary>
     public bool Ready { get; set; }
     public bool Host => Link is null;
-    /// <summary>The player's name as the room and the log say it: its character's, or (ours) "Player n" while it is still choosing one.</summary>
+    /// <summary>The player's name as the room and the log say it: its character's, or (Vitomir's own) "Player n" while it is still choosing one.</summary>
     public string Name => HasCharacter ? Character.Name : $"Player {Slot + 1}";
     /// <summary>
-    /// Whether the player has a character the host accepted (ours, protocol 23: the knock carries none, and a player chooses
+    /// Whether the player has a character the host accepted (Vitomir's own, protocol 23: the knock carries none, and a player chooses
     /// one in the room, <see cref="Msg.Choose"/>); a slot's character has no name until then.
     /// </summary>
     public bool HasCharacter => Character.Name.Length > 0;
 
-    /// <summary>When their round trip was last said in the log (<see cref="RoundTrips"/>; the transport's clock), 0 before.</summary>
+    /// <summary>When their round trip was last logged (<see cref="RoundTrips"/>; the transport's clock), 0 before.</summary>
     internal long RoundTripSaid;
 
     /// <summary>The key of their round trip's line: the host's side, their slot and name.</summary>
@@ -77,7 +78,7 @@ public sealed partial class NetPlayer
 /// <summary>The host.</summary>
 public sealed partial class GameServer : IDisposable
 {
-    readonly NetPeer peer;
+    readonly INetPeer peer;
     readonly NetPlayer?[] slots = new NetPlayer?[GameSettings.Slots];
     readonly Random dice;
     WorldWatch? watch;
@@ -89,7 +90,7 @@ public sealed partial class GameServer : IDisposable
     /// </summary>
     public const uint JoinedFlag2 = 0x400;
 
-    /// <summary>How often the world is sent (ours: ten times a second).</summary>
+    /// <summary>How often the world is sent (Vitomir's own: ten times a second).</summary>
     public const int SnapshotMs = 100;
 
     /// <summary>
@@ -102,12 +103,12 @@ public sealed partial class GameServer : IDisposable
     public int SnapshotsSent { get; private set; }
 
     /// <summary>
-    /// Whether the snapshots keep their interval whatever the frame's length (measured, <c>NetRateTests</c>): **on**, the
+    /// Whether the snapshots keep their interval whatever the frame's length (measured, <c>NetRateTests</c>): <b>on</b>, the
     /// default, so ten a second is ten. Off is the earlier schedule, each interval counted from the frame that sent the last (7.6 to
     /// 8.9 a second at 33 ms frames), kept for the measure's comparison.
     /// </summary>
     public bool Steady { get; set; } = true;
-    /// <summary>How often each player's own sheet is sent (ours).</summary>
+    /// <summary>How often each player's own sheet is sent (Vitomir's own).</summary>
     public const int SheetMs = 500;
 
     /// <summary>This host's build and data, which every joining machine's must be (<see cref="NetIdentity"/>).</summary>
@@ -116,12 +117,13 @@ public sealed partial class GameServer : IDisposable
     /// <param name="host">The host's own character, or null for a server nobody plays on (`--headless-server`).</param>
     /// <param name="plays">
     /// Whether the host plays: by default when it has a character. The lobby's Host Game makes a game whose host plays but has
-    /// chosen nobody yet (ours): its slot's character has no name until <see cref="ChooseHost"/>.
+    /// chosen nobody yet (Vitomir's own): its slot's character has no name until <see cref="ChooseHost"/>.
     /// </param>
-    public GameServer(GameSettings settings, NetPeer peer, NetCharacter? host = null, int seed = 1, bool? plays = null)
+    public GameServer(GameSettings settings, INetPeer peer, NetCharacter? host = null, int seed = 1, bool? plays = null)
     {
         Settings = settings;
         this.peer = peer;
+        peer.Rules = Protocol.Wire;
         peer.Listening = true;
         peer.Log ??= line => Log?.Invoke(line);                          // the transport's own lines
         dice = new Random(seed);
@@ -142,7 +144,7 @@ public sealed partial class GameServer : IDisposable
     /// <summary>The read pane, the message lines, the quests and the advancement a script shows one player.</summary>
     public HostTexts Texts { get; }
 
-    /// <summary>The Storyteller's scene index, which the scene pane greys by and the scripts' `GetNSSIndex`/`SetNSSIndex` read and move.</summary>
+    /// <summary>The Storyteller's scene index, which the scene pane grays by and the scripts' `GetNSSIndex`/`SetNSSIndex` read and move.</summary>
     public SceneIndex SceneIndex { get; } = new();
 
     /// <summary>
@@ -176,7 +178,7 @@ public sealed partial class GameServer : IDisposable
     internal void Reliable(NetPlayer p, byte[] message) => Send(p, Channel.Reliable, message);
     internal void Note(string line) => Log?.Invoke(line);
 
-    public NetPeer Peer => peer;
+    public INetPeer Peer => peer;
     public GameSettings Settings { get; private set; }
     public GameFlags Flags
     {
@@ -200,11 +202,11 @@ public sealed partial class GameServer : IDisposable
     /// <summary>The host's clock, ms, which the snapshots carry.</summary>
     public int NowMs { get; private set; }
 
-    /// <summary>A line for the host's own message box, in words, and its colour.</summary>
+    /// <summary>A line for the host's own message box, in words, and its color.</summary>
     public event Action<string, uint>? Posted;
     /// <summary>A chat line for the host's own chat box, already shown in words.</summary>
     public event Action<ChatLine, string>? Heard;
-    /// <summary>A line only the host's own chat box shows, in words, and its colour (<see cref="HostLine"/>).</summary>
+    /// <summary>A line only the host's own chat box shows, in words, and its color (<see cref="HostLine"/>).</summary>
     public event Action<string, uint>? HostChat;
     /// <summary>The console's account of what the host is doing.</summary>
     public event Action<string>? Log;
@@ -289,7 +291,7 @@ public sealed partial class GameServer : IDisposable
             foreach (var p in Players.Where(p => !p.Host))
                 if (p.Avatar is { InWorld: true } body && body.Place is { } there)       // wherever each one is (HostPlaces)
                 {
-                    // **Ours**: 1.1's character goes with its player; here it is made again at the
+                    // **In Vitomir**: 1.1's character goes with its player; here it is made again at the
                     // arrival, so it takes its sheet and pack along as it stands now.
                     p.Character = p.Character.Keep(body);
                     there.Remove(body, drop: false);
@@ -342,7 +344,7 @@ public sealed partial class GameServer : IDisposable
                     break;
                 case NetEventKind.Message when e.Connection is not null:
                     // Whatever a player's machine sends that does not read is dropped and counted, never thrown out of
-                    // the host's loop; a machine that keeps sending it is closed (NetPeer.Nonsense).
+                    // the host's loop; a machine that keeps sending it is closed (INetPeer.Nonsense).
                     try { Receive(e.Connection, new NetReader(e.Data)); }
                     catch (Exception x) when (x is not OutOfMemoryException)
                     {
@@ -403,7 +405,7 @@ public sealed partial class GameServer : IDisposable
 
     // ---- messages -------------------------------------------------------------------------------
 
-    void Receive(Connection c, NetReader r)
+    void Receive(INetConnection c, NetReader r)
     {
         var who = c.Tag as NetPlayer;
         switch (r.Kind)
@@ -433,11 +435,17 @@ public sealed partial class GameServer : IDisposable
     /// <summary>
     /// A join (1.1's message 0x3b) and its answer (0x3c): the protocol, this machine's build and data, the lock, the password
     /// and the room are checked, in that order, and a refusal names 1.1's own reason; otherwise the newcomer takes the first
-    /// free slot. **Ours (protocol 23)**: the knock carries no character — 1.1's join carries one and checks its name and template
+    /// free slot. <b>Vitomir's (protocol 23)</b>: the knock carries no character — 1.1's join carries one and checks its name and template
     /// there — so the newcomer is in the room with a slot whose character has no name, and the name's and the template's checks
     /// are made when it chooses one there (<see cref="Choose"/>, GameServer.Room.cs), where the room hears `UI_NET_HASJOINED`.
     /// </summary>
-    void Hello(Connection c, NetReader r)
+    /// <summary>A join's build and data check: what differs, or null; a replay takes the recording's answer (its transport's tape).</summary>
+    string? Taped(string? live) => peer.Tape is { } tape ? tape.Differs(live) : live;
+
+    /// <summary>Returns whether a join's password is the wrong one; a replay takes the recording's answer (a tape never holds the password).</summary>
+    bool WrongPassword(bool live) => peer.Tape?.WrongPassword(live) ?? live;
+
+    void Hello(INetConnection c, NetReader r)
     {
         if (c.Tag is NetPlayer) return;
         int protocol = r.I32();
@@ -448,13 +456,13 @@ public sealed partial class GameServer : IDisposable
             Log?.Invoke($"net: a join from {c.Remote} refused — UI_NET_BADPROTOCOL (its protocol {protocol}, this host's {Protocol.Version})");
             return;
         }
-        byte[] proof = r.Bytes(PasswordProof.Length);                       // proved, never sent (PasswordProof)
+        byte[] proof = r.Bytes(NetLimits.ProofLength);                      // proved, never sent (INetwork.Proves)
         var identity = NetIdentity.Read(r);
-        string? differs = NetTape.Differs(identity.Differs(Identity));      // the build, then the data (NetIdentity); a replay takes the tape's answer
+        string? differs = Taped(identity.Differs(Identity));      // the build, then the data (NetIdentity); a replay takes the tape's answer
         string? refusal =
             differs is not null ? "UI_NET_BADPROTOCOL"
             : Flags.HasFlag(GameFlags.Locked) ? "UI_NET_JOINCLOSED"
-            : Settings.Password.Length > 0 && NetTape.WrongPassword(!PasswordProof.Holds(Settings.Password, c.Binding, proof)) ? "UI_NET_WRONGGAMEPASSWORD"   // the tape's answer in a replay
+            : Settings.Password.Length > 0 && WrongPassword(!NetTape.Network.Proves(Settings.Password, c.Binding, proof)) ? "UI_NET_WRONGGAMEPASSWORD"   // the tape's answer in a replay
             : Players.Count() >= Math.Clamp(Settings.MaxPlayers, 1, GameSettings.Slots) ? "UI_NET_JOINFULL"
             : null;
         if (refusal is not null)
@@ -532,7 +540,7 @@ public sealed partial class GameServer : IDisposable
 
     /// <summary>
     /// The character a player brings, made in the host's world at the arrival's start for their slot
-    /// (four starts per entrance, `Location.Arrivals`; past the fourth they share). **Ours**: its mind is
+    /// (four starts per entrance, `Location.Arrivals`; past the fourth they share). <b>Vitomir's own</b>: its mind is
     /// held (`THING_AF_AIPAUSED`) so the host's AI does not walk it about between its player's orders —
     /// what 1.1 does to keep a network player's mind still is not read.
     /// </summary>
@@ -692,7 +700,7 @@ public sealed partial class GameServer : IDisposable
 
     /// <summary>
     /// A numbered cast answered to its sender (protocol 22; <see cref="Msg.Taken"/>, the orders' answer with three more): its
-    /// number, what came of it, this host's time, **why** (<see cref="CastWhy"/>), the discipline's recast clock left (−1: none, a
+    /// number, what came of it, this host's time, <b>why</b> (<see cref="CastWhy"/>), the discipline's recast clock left (−1: none, a
     /// scroll's or no such discipline) and how long the cast holds her (0: fired at once, or not begun) — for her own cast's start
     /// predicted on her machine (<see cref="OwnCast"/>). A cast with no number is not answered, as 1.1's is not.
     /// </summary>
@@ -713,14 +721,14 @@ public sealed partial class GameServer : IDisposable
     /// <summary>How long a discipline's recast clock has to run at <paramref name="now"/> (the place's milliseconds), 0 when it is over.</summary>
     static int RecastLeft(Discipline d, int now) => (uint)now < (uint)d.RecastUntil ? d.RecastUntil - now : 0;
 
-    // ---- driving (ours) ----------------------------------------------------------------------------
+    // ---- driving (Vitomir's own) ----------------------------------------------------------------------------
 
-    /// <summary>How long a player's push lasts without being renewed (ours): their machine sends it ten times a second while a key is held.</summary>
+    /// <summary>How long a player's push lasts without being renewed (Vitomir's own): their machine sends it ten times a second while a key is held.</summary>
     public const int DriveStaleMs = 300;
     int lastPollMs = -1;
 
     /// <summary>
-    /// **A player driving their own character** (`[qol] driving` — ours; 1.1 has no keyboard walk, so
+    /// A player driving their own character (`[qol] driving` — Vitomir's own; 1.1 has no keyboard walk, so
     /// its network has nothing to carry one). The push is kept as it comes, their own character only,
     /// and never longer than a full push.
     /// </summary>
@@ -763,8 +771,8 @@ public sealed partial class GameServer : IDisposable
     }
 
     /// <summary>
-    /// A discipline cast (1.1's 0x18): only the sender's own character (ours), and **silently refused
-    /// while it is the host's steered body** — the Storyteller's possessed one. Unlike an
+    /// A discipline cast (1.1's 0x18): only the sender's own character (Vitomir's own), and <b>silently refused
+    /// while it is the host's steered body</b> — the Storyteller's possessed one. Unlike an
     /// order 1.1 answers nothing and does not ask about the pause: a cast during the Storyteller's
     /// pause is taken (<see cref="NetStoryCast.Refused"/>).
     /// </summary>
@@ -830,7 +838,7 @@ public sealed partial class GameServer : IDisposable
     /// <summary>
     /// A LAN query answered with the game's row (the lobby's list, `"%s (%d)"`). 1.1's host
     /// re-announces itself every 2 s instead (from the network pump); answering a query
-    /// (ours) does the same job without the repeated broadcast.
+    /// (Vitomir's own) does the same job without the repeated broadcast.
     /// </summary>
     void Query(IPEndPoint from, byte[] data)
     {

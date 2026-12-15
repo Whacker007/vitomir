@@ -15,7 +15,7 @@ public readonly record struct NilPlane(Vector3 Normal, float Dist);
 /// surface planes and <see cref="Front"/>/<see cref="Back"/> are the children (always later in the
 /// array than the node itself, so the tree is stored in pre-order and cannot loop). Any other
 /// value is a leaf, and its bits say what the space there is: bit 0 marks the leaf, bit 1 marks it
-/// solid. A leaf's other three fields are uninitialised memory — the writer never clears them —
+/// solid. A leaf's other three fields are uninitialized memory — the writer never clears them —
 /// exactly as in the portal record.
 ///
 /// Leaf kinds across the game: 1 (open) 398,474, 3 (solid) 340,857, 7 and 11 (solid, with a bit we
@@ -35,7 +35,7 @@ public readonly record struct NilBspNode(ushort Plane, ushort Kind, ushort Front
 
 /// <summary>A sector vertex (24 B): a position index plus per-use attributes.</summary>
 /// <param name="Vertex">Index into <see cref="NilSector.Vertices"/>.</param>
-/// <param name="Pad">The writer's uninitialised padding; ignore.</param>
+/// <param name="Pad">The writer's uninitialized padding; ignore.</param>
 /// <param name="Rgba">Baked vertex light: the 4 bytes as stored (byte 0 in the low 8 bits); channel order still to be confirmed.</param>
 /// <param name="Uv">Texture coordinates.</param>
 /// <param name="LightmapUv">Lightmap page coordinates (0..1).</param>
@@ -61,7 +61,7 @@ public sealed record NilGroup(int NumSurfaces, int Material, uint SurfaceFlags, 
 /// <param name="Group">Index of the owning group (derived).</param>
 public readonly record struct NilSurface(ushort Plane, byte NumVerts, int PathNode, int FirstVertex, int Group);
 
-/// <summary>A portal to a neighbouring sector (96 B). Portals come in mirrored pairs with ids 2k/2k+1.</summary>
+/// <summary>A portal to a neighboring sector (96 B). Portals come in mirrored pairs with ids 2k/2k+1.</summary>
 /// <param name="Flags">0 on disk; runtime state (bit 0 = closed, e.g. by a door).</param>
 /// <param name="Runtime">20 bytes the engine overwrites at load (stale memory on disk).</param>
 public sealed record NilPortal(uint Flags, uint PortalId, uint NeighbourPortal, uint NeighbourSector,
@@ -119,7 +119,7 @@ public sealed class NilSector
     public int Offset { get; init; }
 }
 
-/// <summary>An edge shared with a neighbouring walkable surface.</summary>
+/// <summary>An edge shared with a neighboring walkable surface.</summary>
 /// <param name="Flags">1/2: clamp the edge's start/end by the walker's radius; 4: impassable for some walkers;
 /// 8: the target is a pass-through node that isn't emitted as a waypoint.</param>
 /// <param name="Direction">Unit vector along the shared edge.</param>

@@ -8,16 +8,16 @@ using Vitomir.Engine.World;
 namespace Vitomir.Engine.Net;
 
 /// <summary>
-/// **The kit's utility item** (on a player's machine). 1.1's kit message reaches the
+/// The kit's utility item (on a player's machine). 1.1's kit message reaches the
 /// equip there, whose switch on the item's type hands a utility item (10) to the utility setter as on the host: the item's
-/// thing is put in the world at the holder, **attached** to the bone its `ITEM_TAG` names, `NO HIGHLIGHT`, set as
+/// thing is put in the world at the holder, <b>attached</b> to the bone its `ITEM_TAG` names, `NO HIGHLIGHT`, set as
 /// the holder's utility item and its owner, and the holder's locomotion chosen again — its `util` stance. So on
 /// every machine another character's torch rides that character's hand, as the host's does, rather than following
 /// the snapshots a tenth of a second behind; the host's snapshots leave a thing riding another alone
 /// (<see cref="WorldMirror"/>). Taken off (the setter given nothing), it is let go, taken out of the
 /// world and the stance with it. <see cref="Utility.Set"/> is the setter on both.
 ///
-/// **What is not there** is the flame: the equip on a player's machine tells the item's script nothing,
+/// <b>What is not there</b> is the flame: the equip on a player's machine tells the item's script nothing,
 /// so `ItemUtilityTorch` never hears `worn` there, and its `torchFlame_nosave` — made on the host, flagged `NO NET
 /// SYNCH` — the host keeps back (<see cref="MadeHere.ByScript"/>; the Fix `netprops` sends it). Another character's
 /// torch is in his hand on a player's screen, and dark — as on 1.1's (*To check against 1.1*).

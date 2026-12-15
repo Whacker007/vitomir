@@ -3,14 +3,15 @@
 // The host's side of the vault's moves and of the load screen on the players' machines: 1.1's messages
 // 0x16 and 0x48 (from the chronicle's load).
 using Vitomir.Engine.World;
+using Vitomir.Platform.Net;
 
 namespace Vitomir.Engine.Net;
 
 public sealed partial class GameServer
 {
     /// <summary>
-    /// A player's vault move (1.1's 0x16 at the host, <see cref="VaultMoves.Host"/>) — **ours**: only
-    /// for the player's own character. Made, it is told: to **every player** when the mover is a
+    /// A player's vault move (1.1's 0x16 at the host, <see cref="VaultMoves.Host"/>) — <b>Vitomir's own</b>: only
+    /// for the player's own character. Made, it is told: to <b>every player</b> when the mover is a
     /// player's character (type 7, reliably), to the players in the mover's place otherwise
     /// (reliably); refused, nobody hears. No pause test: 1.1 has none.
     /// </summary>
@@ -28,7 +29,7 @@ public sealed partial class GameServer
     }
 
     /// <summary>
-    /// **Ours**: what <paramref name="p"/>'s character's vault holds, sent to her machine before the vault opens there
+    /// Vitomir's own: what <paramref name="p"/>'s character's vault holds, sent to her machine before the vault opens there
     /// (<see cref="SendVault"/>) — each item's GUID, template, cell and count, all in one message (the transport
     /// sends a long one in pieces; the earlier wire's went sixteen a message), replacing what her machine had. 1.1's player's
     /// machine knows every item its character has (each made and moved by its own message); Vitomir's sends what a
@@ -44,9 +45,9 @@ public sealed partial class GameServer
     }
 
     /// <summary>
-    /// **The load screen on the players' machines** (<see cref="NetPane"/>): on before
+    /// The load screen on the players' machines (<see cref="NetPane"/>): on before
     /// the host loads a place not in memory, off when it has or has failed, to every
-    /// player reliably. **Ours**: the "on" is sent at once (the transport's queue flushed) — 1.1's DirectPlay sends
+    /// player reliably. <b>Vitomir's own</b>: the "on" is sent at once (the transport's queue flushed) — 1.1's DirectPlay sends
     /// as it is asked, and Vitomir's host would otherwise send both after the load, the screen never seen.
     /// </summary>
     public void LoadScreen(bool on)

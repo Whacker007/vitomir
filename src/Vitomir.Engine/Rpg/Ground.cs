@@ -20,7 +20,7 @@
 //   * **Unhold** — take it out again, clearing both ends, but only if this actor is really the
 //     holder.
 //   * **Take** — the pick-up, which chooses between the hand and the pack by a rule rather
-//     than a preference, and ends by cancelling everybody else's walk to it.
+//     than a preference, and ends by canceling everybody else's walk to it.
 //   * **Remove** (the script native) — the drop: unlink from the inventory, copy the **dropper's
 //     whole transform** onto the item, find the sector that point is in, and link it into the
 //     world. No offset, no fall: a sword dropped on a balcony stays at balcony height, because no
@@ -61,7 +61,7 @@ public enum GroundResult
 public static class Ground
 {
     /// <summary>
-    /// **Is anybody's script allowed to veto this?** The hook the caller supplies is asked the two
+    /// Is anybody's script allowed to veto this? The hook the caller supplies is asked the two
     /// questions the engine asks its Codex objects — `pickup` and `dropped` — and a false answer
     /// refuses the gesture outright. A caller with no script layer leaves it null and everything
     /// is allowed, which is what the engine does for an item with no script attached.
@@ -87,14 +87,14 @@ public static class Ground
     /// </param>
     /// <param name="Damaged">
     /// `damaged(thingGuid, attackerGuid, damage, damageType, captureId) → float`:
-    /// a **prop** caught in an explosion — the thing, the
+    /// a <b>prop</b> caught in an explosion — the thing, the
     /// explosion's owner, the damage and its type; each script's answer is the damage the next is
     /// told. What comes back is the damage after them all (the explosion throws it away). And a
-    /// **character** taking any blow it does not refuse
+    /// <b>character</b> taking any blow it does not refuse
     /// (<see cref="DamagedMessage"/>), where what comes back is the blow.
     /// </param>
     /// <param name="ActorCanUse">
-    /// `actorcanuse(actorGuid, itemGuid, captureId)`: the **character's**
+    /// `actorcanuse(actorGuid, itemGuid, captureId)`: the <b>character's</b>
     /// scripts asked, after the item's `canuse` said yes — false refuses the use. No
     /// shipped class declares it; a mod's may.
     /// </param>
@@ -140,7 +140,7 @@ public static class Ground
                                  Func<WorldThing, WorldThing?, float, int, float, float>? Soaked = null);
 
     /// <summary>
-    /// The hold — the item goes onto the cursor. **Refuses a full hand**, which
+    /// The hold — the item goes onto the cursor. <b>Refuses a full hand</b>, which
     /// is the first thing it tests, and then does exactly three things: takes the item out of the
     /// world if it is in one, takes it out of its owner's inventory if it has one, and writes both
     /// ends of the hand link.
@@ -157,7 +157,7 @@ public static class Ground
     }
 
     /// <summary>
-    /// The other way: **out of the hand and into somebody's keeping**, at a named slot and cell.
+    /// The other way: <b>out of the hand and into somebody's keeping</b>, at a named slot and cell.
     ///
     /// It exists because the hand being *outside* the inventory list is an invariant with two
     /// ends, and only one of them was written. Play found the other: alt-click a letter off the
@@ -177,8 +177,8 @@ public static class Ground
     }
 
     /// <summary>
-    /// The unhold — the hand is emptied. It clears the item's holder **only when
-    /// this actor is really the holder**, which is the engine guarding against two characters
+    /// The unhold — the hand is emptied. It clears the item's holder <b>only when
+    /// this actor is really the holder</b>, which is the engine guarding against two characters
     /// disagreeing about who is carrying what, and clears the hand either way.
     /// </summary>
     public static void ClearHand(WorldThing actorThing)
@@ -192,12 +192,12 @@ public static class Ground
     /// <summary>
     /// The take — take something off the floor.
     ///
-    /// The **order of the two destinations is the rule**, and it is not a preference. The
+    /// The <b>order of the two destinations is the rule</b>, and it is not a preference. The
     /// straight-to-the-hand branch needs all of: not instant cash, not a quest item, the character
     /// the player is steering, and either the inventory pane on screen or <b>alt</b> held — and
-    /// **then** it asks whether the hand is empty, and a full one does nothing at all. Everything else goes to <see cref="Stow.Put"/>, the
+    /// <b>then</b> it asks whether the hand is empty, and a full one does nothing at all. Everything else goes to <see cref="Stow.Put"/>, the
     /// cascade — and if the cascade finds nowhere at all, the hand is the fallback, so the two
-    /// destinations are tried in **either order** depending on how you asked.
+    /// destinations are tried in <b>either order</b> depending on how you asked.
     ///
     /// It ends, in both branches, with <see cref="Location.Untarget"/>: taking a thing off the
     /// floor stops everybody who was walking over to it.
@@ -245,7 +245,7 @@ public static class Ground
     }
 
     /// <summary>
-    /// **The take on its own** — what `CodexActor.AddToActorInventory` calls: the item is
+    /// The take on its own — what `CodexActor.AddToActorInventory` calls: the item is
     /// given to the character straight away, with none of the take order's gate (the take order's owner,
     /// ethereal and busy tests) and no walk. The item's script still gets the first word
     /// (`pickup`), the pick-up noise is made, and the same two branches decide between the cursor
@@ -269,8 +269,8 @@ public static class Ground
     /// The native itself — `CodexItem.RemoveItemFromInventory`. The
     /// item must be owned or held by somebody; it is taken
     /// out of their keeping (<see cref="Release"/>), which may refuse; then it is put
-    /// in the world at **its keeper's whole transform** — position and facing, the sector found
-    /// from the point — and the answer is **the keeper's GUID**, not the item's. No gate, no
+    /// in the world at <b>its keeper's whole transform</b> — position and facing, the sector found
+    /// from the point — and the answer is <b>the keeper's GUID</b>, not the item's. No gate, no
     /// script's `dropped`, no drop noise: that is the drop order's, not this. It does
     /// make the item's `remove` (the native passes its sound flag).
     /// </summary>
@@ -338,12 +338,12 @@ public static class Ground
     }
 
     /// <summary>
-    /// **A carried item deleted** — the first step of the item's deleting destructor: an
+    /// A carried item deleted — the first step of the item's deleting destructor: an
     /// item with an owner or a holder is taken out of their keeping
     /// by the release with no noise — off the hand, off the body when it is worn,
     /// out of the pack. Reached from the owner's tick when a carried thing's expiry has
     /// passed or it was destroyed (`Simulation`'s carried things).
-    /// **Ours:** where the release refuses (a character in a changed shape, or an `unworn` that keeps it
+    /// <b>Vitomir's own:</b> where the release refuses (a character in a changed shape, or an `unworn` that keeps it
     /// on), 1.1 frees the item with the pack still pointing at it; Vitomir takes it out regardless.
     /// </summary>
     internal static void Deleted(WorldThing itemThing, Item item)
@@ -358,7 +358,7 @@ public static class Ground
 
     /// <summary>
     /// The cascade branch of the take. <see cref="Stow.Put"/> is the stow itself and decides where
-    /// the item goes; what this adds is the **thing** side of each outcome, which the inventory
+    /// the item goes; what this adds is the <b>thing</b> side of each outcome, which the inventory
     /// layer cannot see: who owns it, who holds it, and — when nothing would take it — putting it
     /// back on the floor, because a refused pick-up must not make an item vanish.
     /// </summary>
@@ -408,14 +408,14 @@ public static class Ground
     }
 
     /// <summary>
-    /// **The put-down** — put something down, the put-down order's transfer (walked, or with
-    /// space held). It builds the item's transform from **a fixed identity matrix**
+    /// The put-down — put something down, the put-down order's transfer (walked, or with
+    /// space held). It builds the item's transform from <b>a fixed identity matrix</b>
     /// with the point as its position — so the item lies at no particular facing,
-    /// **not** the dropper's (a comparison with 1.1: Vitomir copied the dropper's, as the script native
+    /// <b>not</b> the dropper's (a comparison with 1.1: Vitomir copied the dropper's, as the script native
     /// `RemoveItemFromInventory` does — <see cref="Remove"/>); finds the sector the point
     /// is in rather than taking the dropper's on trust; and links the item into the world.
     ///
-    /// The gate is the engine's: you may only put down what **you** own or hold (its owner, else
+    /// The gate is the engine's: you may only put down what <b>you</b> own or hold (its owner, else
     /// its holder). Nothing is asked of the dropper — whether it was free was the order's question,
     /// so a carrier made busy on the way still puts the thing down (a comparison with 1.1).
     ///

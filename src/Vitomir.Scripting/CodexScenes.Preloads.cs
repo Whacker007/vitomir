@@ -8,9 +8,9 @@ namespace Vitomir.Scripting;
 public sealed partial class CodexScenes
 {
     /// <summary>
-    /// **A place loaded before the party goes there**: the scene's reading makes
+    /// A place loaded before the party goes there: the scene's reading makes
     /// every thing's script with its CODEXPARAMS and finalizes the thing, which
-    /// tells its script <c>created</c> — and **no scene begins**: <c>beginscene</c>
+    /// tells its script <c>created</c> — and <b>no scene begins</b>: <c>beginscene</c>
     /// waits for the party's arrival. So the scripts are made here, as a host's
     /// place opened for a player alone is (<see cref="Open"/>), and put aside as a place the party has
     /// left is: the first visit hands the same objects <c>beginscene</c> (<see cref="Enter"/>, a place
@@ -31,7 +31,7 @@ public sealed partial class CodexScenes
         LeftBehind(place);
     }
 
-    /// <summary>Whether a place's scripts are made and put aside for the party's arrival — loaded early, or left.</summary>
+    /// <summary>Returns whether a place's scripts are made and put aside for the party's arrival — loaded early, or left.</summary>
     public bool Waiting(Location place) => kept.ContainsKey(place);
 
     /// <summary>The script objects put aside for a place (<see cref="Waiting"/>), or none — for the log and the tests.</summary>

@@ -15,7 +15,7 @@ namespace Vitomir.Engine.Rpg;
 public static class ClickOrders
 {
     /// <summary>
-    /// Whether a click on the ground **fires at it**: Alt (bit 0x4) held, nothing on the
+    /// Returns whether a click on the ground <b>fires at it</b>: Alt (bit 0x4) held, nothing on the
     /// cursor, and the weapon in hand's current attack <see cref="WeaponFlag.Ranged"/> (the attack
     /// record's flag byte of the attack's record, bit 1). This comes before the test
     /// that the ground is walkable, so a shot can go at a floor nobody could walk on.
@@ -29,7 +29,7 @@ public static class ClickOrders
 
     /// <summary>
     /// The weapon on the pointer when it is one to throw: an item that is a
-    /// weapon thing (type 5) whose **current** attack is <see cref="WeaponFlag.Thrown"/>
+    /// weapon thing (type 5) whose <b>current</b> attack is <see cref="WeaponFlag.Thrown"/>
     /// (`0x20` in the flag byte of the attack's record) — a grenade, a satchel charge, a
     /// throwing knife. Null otherwise.
     /// </summary>
@@ -37,7 +37,7 @@ public static class ClickOrders
         who.Actor?.Held is { Weapon: { } weapon } && weapon.Current.Is(WeaponFlag.Thrown) ? weapon : null;
 
     /// <summary>
-    /// Whether a click on the ground **throws the weapon on the pointer**: Alt
+    /// Returns whether a click on the ground <b>throws the weapon on the pointer</b>: Alt
     /// (bit 0x4) held and <see cref="ThrownOnPointer"/>. It is the pointer's first question, before
     /// the put-down that anything else on it gets, and — like the shot — before the walkable test.
     /// </summary>
@@ -45,10 +45,10 @@ public static class ClickOrders
         (mods & InputModifier.Alt) != 0 && ThrownOnPointer(who) is not null;
 
     /// <summary>
-    /// The pointer's weapon **taken in hand** for the throw (the weapon swap,
+    /// The pointer's weapon <b>taken in hand</b> for the throw (the weapon swap,
     /// <see cref="WeaponOverride.Override"/> — the off hand kept, the
     /// fists shown). It stays on the pointer too; the throw hands the hand back and spends one from
-    /// it (<see cref="Projectiles.Thrown"/>). A click on a thing does this for **any** attack
+    /// it (<see cref="Projectiles.Thrown"/>). A click on a thing does this for <b>any</b> attack
     /// click, Alt or not (nothing is asked of the modifiers), then orders the attack on the thing
     /// as ever. Nothing when the pointer holds no weapon to throw, or a swap is already in
     /// force (the swap's own test).
@@ -70,14 +70,14 @@ public static class ClickOrders
 
     /// <summary>
     /// The attack on a point. Busy, dead or held: not now. Ethereal (flag
-    /// 0x20000) or with no weapon: refused. Otherwise whatever the character was doing is cancelled
+    /// 0x20000) or with no weapon: refused. Otherwise whatever the character was doing is canceled
     /// and asked again; then it stops walking, the attack is chosen when the
     /// weapon has that many, it turns to the point, the point becomes the
     /// order's with no target thing (nobody for the target), and the strike plays at once
     /// — there is no approach, and the shot the strike looses flies at the point.
     /// A busy steered character's refusal while the game is paused puts "RPG_CANTDOACTION" in the
     /// message box (<see cref="PausedOrders"/>).
-    /// **On a network client** the order goes to the host after the cancel
+    /// <b>On a network client</b> the order goes to the host after the cancel
     /// and the second busy test — order 2 with no thing and the point, the click's mask (<paramref name="mods"/>)
     /// and the attack — and answers 4 without stopping, turning or striking here; the host's arm of
     /// order 2 with no thing makes the same attack on its own copy (`Net.ServerOrders`).
@@ -107,7 +107,7 @@ public static class ClickOrders
 
     /// <summary>
     /// The move order's Space arm: after its busy test (not now while busy, dead or
-    /// held) and before anything walks, **bit 0x8 turns the character to face the point**
+    /// held) and before anything walks, <b>bit 0x8 turns the character to face the point</b>
     /// (it faces the point) and the order answers 0 — nothing refused, nothing started. The walk,
     /// the ring and the run are not reached.
     /// </summary>
@@ -119,6 +119,6 @@ public static class ClickOrders
         return OrderResult.Ignored;
     }
 
-    /// <summary>Whether a ground click turns in place rather than walking: Space (bit 0x8).</summary>
+    /// <summary>Returns whether a ground click turns in place rather than walking: Space (bit 0x8).</summary>
     public static bool Turns(InputModifier mods) => (mods & InputModifier.Space) != 0;
 }

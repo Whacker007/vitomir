@@ -26,7 +26,7 @@ public sealed class StoryPowers(GameServer server, Location place, Ui.Strings? s
     /// <summary>The Storyteller's template (`Global.not`'s `Storyteller`, model `storyteller.nod`), found by name.</summary>
     public const string GhostTemplate = "Storyteller";
 
-    /// <summary>The disposition colours of the character-mode button: talk, neutral, enemy.</summary>
+    /// <summary>The disposition colors of the character-mode button: talk, neutral, enemy.</summary>
     public enum Disposition { Talk = 0, Neutral = 1, Enemy = 2 }
 
     string Text(string key) => find(key) ?? key;
@@ -34,7 +34,7 @@ public sealed class StoryPowers(GameServer server, Location place, Ui.Strings? s
 
     static bool Person(WorldThing? t) => t?.Type is ThingType.Actor or ThingType.Player;
 
-    /// <summary>Whether a thing is some player's character (the character of one of the player slots).</summary>
+    /// <summary>Returns whether a thing is some player's character (the character of one of the player slots).</summary>
     public bool IsPlayer(WorldThing t) => Server.Players.Any(p => ReferenceEquals(p.Avatar, t));
 
     /// <summary>A thing's name as the panes list it.</summary>
@@ -44,16 +44,16 @@ public sealed class StoryPowers(GameServer server, Location place, Ui.Strings? s
 
     /// <summary>
     /// Possess (from the bar's button and the actor pane's, each with the
-    /// target): a character (type 0 or 7) is refused when its mind is **a pet** (bit 0x4),
-    /// **possessed** already (bit 0x10000000 — a Dominate's Possession holds it) or **itself
-    /// possessing** (mode 13) — <see cref="Refuses"/>; one with no mind passes all three. A
-    /// frenzied, afraid or mesmerised one is taken (an earlier build refused those instead, misreading the three tests).
+    /// target): a character (type 0 or 7) is refused when its mind is <b>a pet</b> (bit 0x4),
+    /// <b>possessed</b> already (bit 0x10000000 — a Dominate's Possession holds it) or <b>itself
+    /// possessing</b> (mode 13) — <see cref="Refuses"/>; one with no mind passes all three. A
+    /// frenzied, afraid or mesmerized one is taken (an earlier build refused those instead, misreading the three tests).
     /// Then, when it is not the current control, it becomes it, its panes
     /// and the camera go with it, and its player hears `UI_NET_POSSESSED` if they try to move it;
-    /// when it **is** — Possess asked again on the body held — the control goes back to **the host's own
-    /// character** (`*`, the local player), not the ghost. Either
+    /// when it <b>is</b> — Possess asked again on the body held — the control goes back to <b>the host's own
+    /// character</b> (`*`, the local player), not the ghost. Either
     /// way `UI_STSBPOSSESS` "Possessing %s.", with `ui.nag`'s `STPOSSESS`. A null <paramref name="who"/> lets go of whatever is held —
-    /// the callers' own (ours: leaving the seat, a player's body jumped away); 1.1's button does nothing then.
+    /// the callers' own (Vitomir's own: leaving the seat, a player's body jumped away); 1.1's button does nothing then.
     /// </summary>
     public string Possess(WorldThing? who)
     {
@@ -67,7 +67,7 @@ public sealed class StoryPowers(GameServer server, Location place, Ui.Strings? s
         }
         if (who is null) return "";
         // One control for the whole game: a body in another of the host's places (one carried there and let
-        // go) is steered in its own place, as the carried body is (`StoryHand.Take`; ours in the way of it).
+        // go) is steered in its own place, as the carried body is (`StoryHand.Take`; Vitomir's in the way of it).
         if (who.Place is { } there && !ReferenceEquals(there, Place))
             return StoryHand.Take(Server, who) ? Possessing(NameOf(who)) : "";
         Before ??= Place.Steered;
@@ -95,10 +95,10 @@ public sealed class StoryPowers(GameServer server, Location place, Ui.Strings? s
     WorldThing? Own => Server.Slots.Count > 0 ? Server.Slots[0]?.Avatar : null;
 
     /// <summary>
-    /// **A left click on a thing in the Storyteller's seat** (the seat's arm of the left-click handler):
+    /// A left click on a thing in the Storyteller's seat (the seat's arm of the left-click handler):
     /// no order at all — a thing that is not a region (type 3) becomes the current target,
     /// the camera goes to it (the caller's), the panes are redone, and the ghost — when
-    /// it is in the world, is not the one steered and is not the thing — is taken out of the world
+    /// it is in the world, is not the steered character and is not the thing — is taken out of the world
     /// (the actor pane redone). So in the seat the steered body only walks; its attacks,
     /// words and pick-ups are the host's out of the seat, which keeps the control. False for a region.
     /// Taking it out is `RemoveFromWorld` (<see cref="Location.Withdraw"/>): the ghost goes on existing, its GUID kept
@@ -116,8 +116,8 @@ public sealed class StoryPowers(GameServer server, Location place, Ui.Strings? s
     }
 
     /// <summary>
-    /// The seat's arm of the left click whole: <see cref="Clicked(WorldThing, WorldThing?)"/>, and **the camera given
-    /// the thing** (the camera made to follow it, the old subject kept for the handover's
+    /// The seat's arm of the left click whole: <see cref="Clicked(WorldThing, WorldThing?)"/>, and <b>the camera given
+    /// the thing</b> (the camera made to follow it, the old subject kept for the handover's
     /// slide). In the host's own place an earlier build made the thing the target and nothing more; 1.1 does the same
     /// there as in the carried body's place, so the camera goes to a townsman clicked in the inn as well.
     /// Null <paramref name="camera"/> (no window) leaves the camera out of it.
@@ -130,7 +130,7 @@ public sealed class StoryPowers(GameServer server, Location place, Ui.Strings? s
     }
 
     /// <summary>
-    /// **The Storyteller's ground move, in the seat** (the first arm of the right-click handler, the command since
+    /// The Storyteller's ground move, in the seat (the first arm of the right-click handler, the command since
     /// <see cref="Ground"/>): the target is put where the pointer meets the ground. The original tests the
     /// click's mask for bit 0x4 — Alt (DirectInput's LMENU and RMENU; <see cref="InputModifier"/>)
     /// — and takes the arm in the seat, or out of it with the options word's bit 0x80
@@ -141,13 +141,13 @@ public sealed class StoryPowers(GameServer server, Location place, Ui.Strings? s
     /// (<paramref name="cancelEffect"/>) and before the mind's refusal and the hand, so it is never a cast.
     /// The ground is the camera's sweep through the pointer (<paramref name="ground"/>, the
     /// caller's `WorldSweep.Pointer` in the place the camera is in); nothing met spends the click. Then the
-    /// target stops walking, and with **Space** held
+    /// target stops walking, and with <b>Space</b> held
     /// it only turns to face the spot (which sends the facing in a network
-    /// game) — otherwise it keeps its turn and **is put at the spot** (the transform with the point
+    /// game) — otherwise it keeps its turn and <b>is put at the spot</b> (the transform with the point
     /// for its position, the sector found again; <see cref="Location.Move"/>), and a network
-    /// game sends where it is (here the next snapshot, `Replication`). **Any thing** is moved — the move
-    /// asks no type, so a door goes where it is put (as one can be in 1.1). Answers what happened, for the
-    /// console; null out of the seat, where the click casts as ever. **Ours**: 1.1 reads through a null target
+    /// game sends where it is (here the next snapshot, `Replication`). <b>Any thing</b> is moved — the move
+    /// asks no type, so a door goes where it is put (as one can be in 1.1). Returns what happened, for the
+    /// console; null out of the seat, where the click casts as ever. <b>Vitomir's own</b>: 1.1 reads through a null target
     /// (no target: it reads the null thing); here nothing happens, and a target in another of the
     /// host's places than the one picked is not moved.
     /// </summary>
@@ -163,7 +163,7 @@ public sealed class StoryPowers(GameServer server, Location place, Ui.Strings? s
 
     /// <summary>
     /// The arm's work on <paramref name="who"/> — the target in the seat, the control out of it:
-    /// it stops walking, and with **Space** held only turns to face the spot,
+    /// it stops walking, and with <b>Space</b> held only turns to face the spot,
     /// otherwise is put at it with its own turn kept (<see cref="Location.Move"/>).
     /// </summary>
     public static string Put(Location place, WorldThing who, Vector3 point, InputModifier mods)
@@ -179,16 +179,16 @@ public sealed class StoryPowers(GameServer server, Location place, Ui.Strings? s
     }
 
     /// <summary>
-    /// **The same arm out of the seat**: with the options word's **bit 0x80**
+    /// The same arm out of the seat: with the options word's <b>bit 0x80</b>
     /// — `-devmode` on 1.1's command line (<see cref="Ui.GameOptions.DevMode"/>,
-    /// Vitomir's `--devmode`) — the move is taken outside the seat too, in a game that is **not a player's
-    /// machine** (net mode not 1: single player or a host) and, on a host, only a **moderated** one (flag
-    /// 0x400). Out of the seat it works on **the control** (the steered character),
+    /// Vitomir's `--devmode`) — the move is taken outside the seat too, in a game that is <b>not a player's
+    /// machine</b> (net mode not 1: single player or a host) and, on a host, only a <b>moderated</b> one (flag
+    /// 0x400). Out of the seat it works on <b>the control</b> (the steered character),
     /// not the target: a developer's Alt and right button puts the player's own character where the pointer meets
     /// the ground (<see cref="Put"/>). As in the seat the effect icon's cancel comes first and a sweep
     /// that meets nothing spends the click. Null when the arm is not taken — the click then goes on as ever (the
     /// cast). The key is the command (<see cref="Ui.KeyCommand.StoryMove"/>), which the caller asks; the seat's
-    /// own is <see cref="Placed"/>. **Ours**: no control (1.1 reads a null) is not taken.
+    /// own is <see cref="Placed"/>. <b>Vitomir's own</b>: no control (1.1 reads a null) is not taken.
     /// </summary>
     public static string? DevMoved(uint options, bool client, GameFlags? host, Location place, WorldThing? steered,
                                    Vector3? ground, InputModifier mods, Func<bool>? cancelEffect = null)
@@ -202,11 +202,11 @@ public sealed class StoryPowers(GameServer server, Location place, Ui.Strings? s
     }
 
     /// <summary>
-    /// **The right button on the ground, in the seat**, whole: the ground move
+    /// The right button on the ground, in the seat, whole: the ground move
     /// when the click is it (<paramref name="move"/>, <see cref="Placed"/>); otherwise the right click goes on as
     /// ever — the effect icon's cancel, the mind's refusal (on the party's selected member,
-    /// `Rpg.CastInput.Refused`), and then **the control's hand** (`*`): something in it is used
-    /// as ever, and with nothing in it **the seat never casts** — it puts the ghost where the pointer meets the
+    /// `Rpg.CastInput.Refused`), and then <b>the control's hand</b> (`*`): something in it is used
+    /// as ever, and with nothing in it <b>the seat never casts</b> — it puts the ghost where the pointer meets the
     /// ground (<see cref="GhostAt"/>) and answers 4, the click spent whether or not the
     /// sweep met anything. Out of the seat the control's discipline is cast there. Null when the
     /// click is the cast's (out of the seat, a refusal, a hand to use), which the caller then makes
@@ -225,12 +225,12 @@ public sealed class StoryPowers(GameServer server, Location place, Ui.Strings? s
     }
 
     /// <summary>
-    /// **The ghost to the ground**, from the seat's right button on the ground: the ghost — the thing kept
+    /// The ghost to the ground, from the seat's right button on the ground: the ghost — the thing kept
     /// while it is a character (type 0 or 7), else the one named `storyteller` —
-    /// is put into the spot's sector (which brings back one a seat click took out of the world) and at the point with its own turn kept, then made **the control** and
-    /// **the target**. As the control it is nobody's possession any more: 1.1's "possessed" is the
-    /// control (the possession test asks for the control). **Ours**: 1.1 only finds the ghost — with none it would call through a
-    /// null thing — where Vitomir makes one as <see cref="SetGhost"/> does. **In another of the host's places**
+    /// is put into the spot's sector (which brings back one a seat click took out of the world) and at the point with its own turn kept, then made <b>the control</b> and
+    /// <b>the target</b>. As the control it is nobody's possession any more: 1.1's "possessed" is the
+    /// control (the possession test asks for the control). <b>Vitomir's own</b>: 1.1 only finds the ghost — with none it would call through a
+    /// null thing — where Vitomir makes one as <see cref="SetGhost"/> does. <b>In another of the host's places</b>
     /// (the Storyteller's view of a carried body's place, where an earlier build spent the click) the spot's sector is
     /// that place's, so 1.1's ghost goes there — the sector change asks nothing of which world the sector is in — and is
     /// the control there: here it is that place's ghost (<see cref="Summon"/>), steered there and held as a carried
@@ -245,8 +245,8 @@ public sealed class StoryPowers(GameServer server, Location place, Ui.Strings? s
     }
 
     /// <summary>
-    /// The ghost made the control: in the host's own place the one steered there, nobody's possession
-    /// held; in another of the host's places the one steered there as the possession, the way a carried body is
+    /// The ghost made the control: in the host's own place the steered character there, nobody's possession
+    /// held; in another of the host's places the steered character there as the possession, the way a carried body is
     /// (<see cref="StoryHand.Take"/>).
     /// </summary>
     bool Steer(WorldThing ghost)
@@ -262,11 +262,11 @@ public sealed class StoryPowers(GameServer server, Location place, Ui.Strings? s
     readonly System.Runtime.CompilerServices.ConditionalWeakTable<Location, WorldThing> ghosts = new();
 
     /// <summary>
-    /// The ghost found (then by name) or made (ours), and brought into the world at a point in
+    /// The ghost found (then by name) or made (Vitomir's own), and brought into the world at a point in
     /// <paramref name="where"/>: into <paramref name="sector"/> (back into the world if a seat click took
-    /// it out) and then moved there (the sector found again from it). **One ghost**: 1.1's one thing
+    /// it out) and then moved there (the sector found again from it). <b>One ghost</b>: 1.1's one thing
     /// changes sector, and a sector may be in another of the host's places; here each place has its own, and the
-    /// one standing in another place first leaves the world there (ours, taken out of the world as a seat click does), let go if it was steered.
+    /// one standing in another place first leaves the world there (Vitomir's own, taken out of the world as a seat click does), let go if it was steered.
     /// </summary>
     WorldThing? Summon(Location where, Vector3 point, long sector)
     {
@@ -327,9 +327,9 @@ public sealed class StoryPowers(GameServer server, Location place, Ui.Strings? s
     }
 
     /// <summary>
-    /// **The bar's Revive** (on the target): nothing chosen is `UI_STSBREVIVENOSELECTION`; a target
-    /// that is **not a character** (type 0 or 7) is `UI_STSBREVIVENOTDEAD` — the only place 1.1 shows that
-    /// line, and its only refusal — and **any character**, dead or alive, goes through the actor's revive
+    /// The bar's Revive (on the target): nothing chosen is `UI_STSBREVIVENOSELECTION`; a target
+    /// that is <b>not a character</b> (type 0 or 7) is `UI_STSBREVIVENOTDEAD` — the only place 1.1 shows that
+    /// line, and its only refusal — and <b>any character</b>, dead or alive, goes through the actor's revive
     /// (full health and blood, the sound on), which works "whether or not it was dead": full health and blood, the frenzy
     /// ended, the effects reset, the mind restarted, the awakening's noise (<see cref="Damage.Revive"/>). So
     /// the Storyteller heals a wounded, living character to full with it. (A comparison with 1.1 found Vitomir refusing a
@@ -344,9 +344,9 @@ public sealed class StoryPowers(GameServer server, Location place, Ui.Strings? s
     }
 
     /// <summary>
-    /// **The actor pane's Revive** (on the chosen row): no message at all — nothing
+    /// The actor pane's Revive (on the chosen row): no message at all — nothing
     /// chosen does nothing, and anything else is revived as the bar's, dead or
-    /// not. 1.1 only asserts the row is a character (the pane lists nothing else); ours refuses one quietly.
+    /// not. 1.1 only asserts the row is a character (the pane lists nothing else); Vitomir's refuses one quietly.
     /// True when it revived (1.1 then refills the pane).
     /// </summary>
     public bool ReviveChosen(WorldThing? who)
@@ -357,7 +357,7 @@ public sealed class StoryPowers(GameServer server, Location place, Ui.Strings? s
     }
 
     /// <summary>
-    /// **The bar's Delete** (on the target): nothing chosen (`UI_STSBDELETENOSELECTION`), a
+    /// The bar's Delete (on the target): nothing chosen (`UI_STSBDELETENOSELECTION`), a
     /// protected thing (thing flag 0x200000, `UI_STSBDELETEPROTECTED`), an active player's character
     /// (type 7 in a used slot, `UI_STSBDELTHINGERROR`); then <see cref="Remove"/>.
     /// </summary>
@@ -371,8 +371,8 @@ public sealed class StoryPowers(GameServer server, Location place, Ui.Strings? s
     }
 
     /// <summary>
-    /// **The actor pane's Delete** (on the chosen row): as the bar's but with **no
-    /// test of the protected flag** and no line for nothing chosen — only an active player's character is
+    /// The actor pane's Delete (on the chosen row): as the bar's but with <b>no
+    /// test of the protected flag</b> and no line for nothing chosen — only an active player's character is
     /// refused (`UI_STSBDELTHINGERROR`, the answer). Null when it went (1.1 then refills the pane),
     /// or nothing was chosen.
     /// </summary>
@@ -385,13 +385,13 @@ public sealed class StoryPowers(GameServer server, Location place, Ui.Strings? s
     }
 
     /// <summary>
-    /// The tail both Deletes share: a thing that is **the target** has the ghost
+    /// The tail both Deletes share: a thing that is <b>the target</b> has the ghost
     /// set at it first (<see cref="SetGhost"/>: the ghost moved to where it stood, made the target and
-    /// **steered**), and then the thing is destroyed **only when it is not the control**.
+    /// <b>steered</b>), and then the thing is destroyed <b>only when it is not the control</b>.
     /// So Delete on the target leaves the Storyteller's ghost standing where the thing was, steered; the ghost
     /// itself is never deleted (set at itself, it is the control), and neither is a possessed body the pane's row
     /// names while it is not the target (it is the control). A possessed body that is the target is deleted:
-    /// the ghost takes the control from it first. **Ours**: with no ghost 1.1's Set Ghost reads through a null
+    /// the ghost takes the control from it first. <b>Vitomir's own</b>: with no ghost 1.1's Set Ghost reads through a null
     /// thing; here one is made, as <see cref="SetGhost"/> does.
     /// </summary>
     void Remove(WorldThing who)
@@ -408,7 +408,7 @@ public sealed class StoryPowers(GameServer server, Location place, Ui.Strings? s
     public WorldThing? Control => Server.Possessed is { Removed: false } held ? held : Place.Steered;
 
     /// <summary>
-    /// The Delete's player test: a **type 7** thing that is the character of a used player slot. A character of type 0 is never asked.
+    /// The Delete's player test: a <b>type 7</b> thing that is the character of a used player slot. A character of type 0 is never asked.
     /// </summary>
     bool ActivePlayer(WorldThing who) => who.Type == ThingType.Player && IsPlayer(who);
 
@@ -496,7 +496,7 @@ public sealed class StoryPowers(GameServer server, Location place, Ui.Strings? s
         }
     }
 
-    /// <summary>The actor pane's colour for a player's row.</summary>
+    /// <summary>The actor pane's color for a player's row.</summary>
     public const uint PlayerRow = 0xff317ff4u;
 
     // ---- the object pane ------------------------------------------------------------------------
@@ -506,13 +506,13 @@ public sealed class StoryPowers(GameServer server, Location place, Ui.Strings? s
 
     /// <summary>
     /// The templates of a kind (the pane's filter), sorted by name as 1.1's are, and — with the short
-    /// list on — only the chronicle's quick list (<paramref name="shortList"/>, its `.nst`). **Ours**:
-    /// 1.1 filters by the template's class, template key 5 (items 2, 3, 6–10, 0x13–0x17;
-    /// actors 4, 5, 0xc, 0xe; props 0xb, 0xf, 0x10 — the survey); here by the template's thing
-    /// type — items, weapons and armour; actors and players; the rest that have a model. 1.1 builds
-    /// this name-sorted tree once on chronicle load, one entry
-    /// a template — its display name (key 82) and class (key 5), read through its base templates;
-    /// here it is built fresh each time the pane asks.
+    /// list on — only the chronicle's quick list (<paramref name="shortList"/>, its `.nst`). 1.1 filters by the template's class,
+    /// template key 5 (<see cref="ClassOf"/>: items 2, 3, 6–10, 0x13–0x17; actors 4, 5, 0xc, 0xe; props 0xb, 0xf, 0x10).
+    /// <b>Vitomir's own</b>: a template is listed under a kind when 1.1's class puts it there <b>or</b> its thing type does —
+    /// items, weapons and armor; actors and players; the rest that have a model — so the base game's wolves and Storyteller
+    /// (class 1, actors by type) are listed as before, and a module's template that 1.1 lists by its class is listed too (GitHub #12:
+    /// a module's templates missing from the pane). 1.1 builds this name-sorted tree once on chronicle load, one entry a template — its
+    /// display name (key 82) and class (key 5), read through its base templates; here it is built fresh each time the pane asks.
     /// </summary>
     public IEnumerable<string> Templates(Kind kind, IReadOnlyCollection<string>? shortList)
     {
@@ -523,15 +523,24 @@ public sealed class StoryPowers(GameServer server, Location place, Ui.Strings? s
             if (shortList is not null && !shortList.Contains(name, StringComparer.OrdinalIgnoreCase)) continue;
             var tags = set.Resolve(name);
             var type = tags.TryGetValue(Tags.Type, out var ty) ? (ThingType)ty.AsUInt() : ThingType.None;
-            bool fits = kind switch
+            bool byType = kind switch
             {
                 Kind.Items => type is ThingType.Item or ThingType.Weapon or ThingType.Armor,
                 Kind.Actors => type is ThingType.Actor or ThingType.Player,
                 _ => type is ThingType.Prop or ThingType.Container && tags.ContainsKey(Tags.Model),
             };
-            if (fits) yield return name;
+            if (byType || ClassOf(tags.TryGetValue(Tags.Class, out var c) ? c.AsUInt() : null) == kind) yield return name;
         }
     }
+
+    /// <summary>Returns the kind 1.1's object pane lists a template's class (tag 5) under, or null for a class it lists under none.</summary>
+    public static Kind? ClassOf(uint? templateClass) => templateClass switch
+    {
+        2 or 3 or (>= 6 and <= 10) or (>= 0x13 and <= 0x17) => Kind.Items,
+        4 or 5 or 0xc or 0xe => Kind.Actors,
+        0xb or 0xf or 0x10 => Kind.Props,
+        _ => null,
+    };
 
     /// <summary>
     /// Create: the template made where the Storyteller stands, with
@@ -568,7 +577,7 @@ public sealed class StoryPowers(GameServer server, Location place, Ui.Strings? s
 
     // ---- the scene pane -------------------------------------------------------------------------
 
-    /// <summary>One line of a chronicle's `.nss`: `scene <scene> <subscene> <name key>`.</summary>
+    /// <summary>One line of a chronicle's `.nss`: `scene &lt;scene&gt; &lt;subscene&gt; &lt;name key&gt;`.</summary>
     public readonly record struct Step(int Scene, int Subscene, string Name);
 
     /// <summary>The `.nss` the chronicle's metafile names, at most 64 lines.</summary>
@@ -593,15 +602,15 @@ public sealed class StoryPowers(GameServer server, Location place, Ui.Strings? s
     public string Row(Step s) => $"{Text(s.Name)} [{s.Scene},{s.Subscene}]";
 
     /// <summary>
-    /// **Advance**: the step reached (−1 when the list is read) moves on
-    /// one while it is **short of the count** (the test is `reached != count && reached < count`,
+    /// <b>Advance</b>: the step reached (−1 when the list is read) moves on
+    /// one while it is <b>short of the count</b> (the test is `reached != count &amp;&amp; reached &lt; count`,
     /// signed) and that step runs — every chronicle script's `advance(scene, subscene)`. So from the
-    /// **last** step it moves to `count` and runs the slot past the list: the 64-slot table (40
+    /// <b>last</b> step it moves to `count` and runs the slot past the list: the 64-slot table (40
     /// bytes a slot) lies in zeroed memory and the reader writes only the slots it reads, so that slot
     /// is <see cref="PastTheList"/> — `advance(0, 0)`, which neither shipped network chronicle answers
     /// (`MP_CTDChronicle`'s and `MP_LOTChronicle`'s `advance` have no scene 0), and every row is drawn reached.
     /// A further press does nothing (`reached == count`). Null then; otherwise the step to run, with
-    /// <paramref name="reached"/> moved on. **Ours**: the slot is always zeros here — 1.1's would still hold a
+    /// <paramref name="reached"/> moved on. <b>Vitomir's</b>: the slot is always zeros here — 1.1's would still hold a
     /// longer list's step there if a chronicle with more steps had been read earlier in the same run.
     /// </summary>
     public static Step? Advance(ref int reached, int count, Func<int, Step> step)

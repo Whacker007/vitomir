@@ -9,15 +9,15 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A click off the world's view is not the world's**. A pointer event that no
+/// A click off the world's view is not the world's. A pointer event that no
 /// pane takes is the world's only on the columns and rows the world is drawn into that frame
-/// (<see cref="WorldFrame.Shows(float, float, int, int, float, bool, ViewColumns, UiLayoutMode, SheetSeat)"/>, the one
+/// (<see cref="WorldFrame.Shows(float, float, int, int, float, ViewColumns, UiLayoutMode, SheetSeat)"/>, the one
 /// test the hover, the click, the cast and the held walk all ask); anywhere else the picture shows no world and the
 /// event is nobody's. These go through that test with the installed panes: where the sheet is the picture (1.1's
 /// stretch, the 16:9 stretch at 16:9) nobody's ground is exactly what lies under a pane's own quads, which 1.1 gives
 /// to the pane, and the clear corners above the status bar's shoulders stay the world's; beside an open
 /// pane on a picture wider than the sheet, and above and below one on a picture taller than it (where a pane is
-/// centred in the rows above the bar), the black is nobody's and the same pixel with the pane closed is
+/// centered in the rows above the bar), the black is nobody's and the same pixel with the pane closed is
 /// the world's. The layout and the seat are named on each call; none is put in
 /// force. <see cref="NobodysGroundRunTests"/> is the same through the program.
 /// </summary>
@@ -34,8 +34,8 @@ public class NobodysGroundTests
     /// <summary>The share of the picture's height the world has with the status bar up, as the frame asks for it (<see cref="WorldFrame.Asked"/>).</summary>
     static float BarUp(int w, int h, UiLayoutMode mode) => UiLayout.WorldShare(StatusBar.WorldShare, w, h, mode, SheetSeat.Bottom);
 
-    static bool Shows(float x, float y, int w, int h, UiLayoutMode mode, ViewColumns columns, bool cell = false) =>
-        WorldFrame.Shows(x, y, w, h, BarUp(w, h, mode), cell, columns, mode, SheetSeat.Bottom);
+    static bool Shows(float x, float y, int w, int h, UiLayoutMode mode, ViewColumns columns) =>
+        WorldFrame.Shows(x, y, w, h, BarUp(w, h, mode), columns, mode, SheetSeat.Bottom);
 
     /// <summary>1.1's own test of the pane under the cursor: on one of its quads, both edges counted.</summary>
     static bool Quads(NuiPane pane, int x, int y)
@@ -51,7 +51,7 @@ public class NobodysGroundTests
         UiLayout.ToPicture(x + 0.5f, y + 0.5f, UiLayout.On(w, h, mode, SheetSeat.Bottom));
 
     /// <summary>
-    /// **The black above an open pane, as the layout has it**: the picture's rows from <c>Top</c>, <c>Rows</c> of them,
+    /// The black above an open pane, as the layout has it: the picture's rows from <c>Top</c>, <c>Rows</c> of them,
     /// that lie above the pane in its own half of the columns. A pane's art reaches the top of the sheet in the panes'
     /// own map (<see cref="UiLayout.Panes(float, float, UiLayoutMode, SheetSeat)"/>), so they are the rows above that:
     /// none wherever the sheet is as tall as the picture.
@@ -60,7 +60,7 @@ public class NobodysGroundTests
         (0, (int)MathF.Floor(UiLayout.Panes(w, h, mode, SheetSeat.Bottom).Y));
 
     /// <summary>
-    /// **The black below an open pane and above the status bar** (a pane centred in the rows above
+    /// The black below an open pane and above the status bar (a pane centered in the rows above
     /// the bar), in the column of the sheet's unit <paramref name="unitX"/>: the picture's rows under the pane's art
     /// there (128 units up the panes' map; 120 where its small bottom piece hangs, 131 to 147 and 493 to 509 across)
     /// and over the bar's (128 units up the sheet's; 139 under its message strip, 144 to 496 across). None wherever
@@ -83,7 +83,7 @@ public class NobodysGroundTests
     };
 
     /// <summary>
-    /// **1.1's behaviour kept where the sheet is the picture.** With the bar up and any of the panes open, every pixel
+    /// 1.1's behavior kept where the sheet is the picture. With the bar up and any of the panes open, every pixel
     /// of the picture is the world's view or lies under a quad of the bar or of an open pane — so the only clicks the
     /// rule takes from the world there are ones 1.1 gives to a pane — and on the world's view the rule is the rows and
     /// columns test the hover asked before it. The bar's own shape is its seven quads (<see cref="StatusBar.Covers"/>).
@@ -129,7 +129,7 @@ public class NobodysGroundTests
     }
 
     /// <summary>
-    /// **The clear corners above the bar's shoulders are the world's, as in 1.1**:
+    /// The clear corners above the bar's shoulders are the world's, as in 1.1:
     /// the bar's art is 128 units tall with a strip of 11 more over its middle (144 to 496), so
     /// beside the strip no quad covers, and the world is drawn there (its last row is 116 units up). Nothing else of
     /// the bar's rows is clear: the party window is under the bar's quads, whose art is see-through there.
@@ -176,7 +176,7 @@ public class NobodysGroundTests
     };
 
     /// <summary>
-    /// **Beside an open pane on a picture wider than the sheet** (the 16:9 stretch beyond 16:9, a 7680x1440 one; the
+    /// Beside an open pane on a picture wider than the sheet (the 16:9 stretch beyond 16:9, a 7680x1440 one; the
     /// fitted sheet beyond 4:3): the pane blanks its half of the picture's columns and sits at the sheet's middle, so
     /// the strip beyond it is black. A pointer there is off the sheet (no pane's) and off the world's view: nobody's.
     /// The same pixel with the pane closed is the world's, down to the picture's bottom edge beside the bar.
@@ -221,18 +221,15 @@ public class NobodysGroundTests
         Assert.True(Shows(sheetLeft - 1f, h - 1, w, h, mode, Whole));
         Assert.False(Shows(sheetRight - 1f, h - 1, w, h, mode, Whole));
         Assert.True(Shows(MathF.Ceiling(sheetRight), h - 1, w, h, mode, Whole));
-        // A cell level's world is not carried on under the bar: beside it the picture is black there, and nobody's.
-        Assert.False(Shows(sheetLeft - 1f, h - 1, w, h, mode, Whole, cell: true));
-        Assert.True(Shows(sheetLeft - 1f, rows - 1, w, h, mode, Whole, cell: true));
         // And with no status bar the world has the whole picture.
-        Assert.True(WorldFrame.Shows(middle, h - 1, w, h, 1f, false, ViewColumns.Whole, mode, SheetSeat.Bottom));
+        Assert.True(WorldFrame.Shows(middle, h - 1, w, h, 1f, ViewColumns.Whole, mode, SheetSeat.Bottom));
     }
 
     public static TheoryData<int, int> TallerThanTheSheet => new() { { 1024, 768 }, { 1280, 800 }, { 1280, 1024 }, { 1680, 1050 } };
 
     /// <summary>
-    /// **Above and below an open pane on a picture narrower than 16:9** in the 16:9 stretch: the status bar stands on
-    /// the picture's bottom edge and the world has every row above it, and a pane is centred in those rows,
+    /// Above and below an open pane on a picture narrower than 16:9 in the 16:9 stretch: the status bar stands on
+    /// the picture's bottom edge and the world has every row above it, and a pane is centered in those rows,
     /// so its half of the columns has a black band above it and one below, between it and the bar.
     /// A pointer there is on no pane (off the top of the panes' map, or under its art) and on no quad of the bar, and
     /// off the world's view: nobody's. With the pane closed the same pixel is the world's; so is the other half
@@ -310,8 +307,8 @@ public class NobodysGroundTests
                 Assert.False(Shows(-1f, 10f, w, h, mode, Whole));
                 Assert.False(Shows(w, 10f, w, h, mode, Whole));
                 Assert.False(Shows(w / 2f, -1f, w, h, mode, Whole));
-                Assert.False(WorldFrame.Shows(w / 2f, h, w, h, 1f, false, ViewColumns.Whole, mode, SheetSeat.Bottom));
-                Assert.True(WorldFrame.Shows(w / 2f, h - 1, w, h, 1f, false, ViewColumns.Whole, mode, SheetSeat.Bottom));
+                Assert.False(WorldFrame.Shows(w / 2f, h, w, h, 1f, ViewColumns.Whole, mode, SheetSeat.Bottom));
+                Assert.True(WorldFrame.Shows(w / 2f, h - 1, w, h, 1f, ViewColumns.Whole, mode, SheetSeat.Bottom));
                 foreach (float x in new[] { 0f, w / 4f, w / 2f, w - 1f })
                     foreach (float y in new[] { 0f, h / 3f, h - 1f })
                     {
@@ -323,7 +320,7 @@ public class NobodysGroundTests
 }
 
 /// <summary>
-/// **The same through the program**: a game recorded with <c>--no-scripts</c> and <c>--pointer-log</c>, its
+/// The same through the program: a game recorded with <c>--no-scripts</c> and <c>--pointer-log</c>, its
 /// clicks given as window pixels. With a pane open, a pixel of the black its side of the picture is left with — beside
 /// the pane on a picture wider than the sheet, above it on one taller — is hovered, clicked and right-clicked: the
 /// hover, the click and the cast each say it is nobody's, and nothing is ordered, walked or cast. The pane closed, the
@@ -340,7 +337,7 @@ public class NobodysGroundRunTests
     [InlineData(7680, 1440, "wide", "I", 6800, 240)]
     [InlineData(2560, 1080, "fit", "I", 2400, 400)]
     // Above the open character sheet (the left-hand pane) on a picture narrower than 16:9, and below it, between it
-    // and the bar (the pane centred in the rows above the bar): the rows the layout gives.
+    // and the bar (the pane centered in the rows above the bar): the rows the layout gives.
     [InlineData(1024, 768, "wide", "C", 256, -1)]
     [InlineData(1280, 800, "wide", "C", 320, -1)]
     [InlineData(1024, 768, "wide", "C", 256, -2)]
@@ -360,8 +357,8 @@ public class NobodysGroundRunTests
         // The pixel is off the sheet (no pane's), and off the world's view with that pane up; with none up, on it.
         var columns = WorldView.Columns(barUp: true, leftPane: pane == "C", rightPane: pane == "I", 80f);
         float share = UiLayout.WorldShare(StatusBar.WorldShare, w, h, mode, SheetSeat.Bottom);
-        Assert.False(WorldFrame.Shows(x, y, w, h, share, false, columns, mode, SheetSeat.Bottom));
-        Assert.True(WorldFrame.Shows(x, y, w, h, share, false, ViewColumns.Whole, mode, SheetSeat.Bottom));
+        Assert.False(WorldFrame.Shows(x, y, w, h, share, columns, mode, SheetSeat.Bottom));
+        Assert.True(WorldFrame.Shows(x, y, w, h, share, ViewColumns.Whole, mode, SheetSeat.Bottom));
         var unit = StatusBar.PaneFromWindow(x, y, w, h, mode, SheetSeat.Bottom);
         Assert.True(unit.X < 0 || unit.X > UiAssets.Width || unit.Y > UiAssets.Height || unit.Y < 128, $"{x},{y} is unit {unit} of the panes' map");
 

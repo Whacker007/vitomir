@@ -7,12 +7,12 @@ using Vitomir.Platform.Windowing;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **The window kept over starts, and its safeguard** (ours, "it should remember the game
+/// The window kept over starts, and its safeguard (ours, "it should remember the game
 /// window size and position as well. Will need a safeguard in place if the resolution is different and/or the
 /// window position would be off the display"). The arithmetic only — <see cref="WindowPlacement"/> is fed
 /// made-up displays, so the cases a player meets once in a year (a monitor unplugged, a lower resolution, a
 /// window dragged nearly off the edge) are each pinned: kept where it passes, the default 1600x900 shrunk to
-/// fit and centred on the primary display where it does not.
+/// fit and centered on the primary display where it does not.
 /// </summary>
 public class WindowPlacementTests
 {

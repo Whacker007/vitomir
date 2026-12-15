@@ -9,16 +9,16 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Save;
 
 /// <summary>
-/// **1.1's post-load fix-ups**, in its order:
+/// 1.1's post-load fix-ups, in its order:
 /// <list type="number">
-/// <item>the weapon swap's two kept pointers resolved from their GUIDs and the armour, off hand and weapon set again through their setters — which
+/// <item>the weapon swap's two kept pointers resolved from their GUIDs and the armor, off hand and weapon set again through their setters — which
 /// <see cref="SaveApply"/> does as it puts the pack back (<see cref="Equipment.Restore"/>, and
 /// <see cref="Override"/> for a swap);</item>
 /// <item>a shape change in force made again, forced
 /// (<see cref="ShapeShift.Remake"/>);</item>
 /// <item>a player-type character's <c>THING_AF_PARTY</c> cleared — the roster's own load puts it
 /// back as it adds each member; in Vitomir the roster <i>is</i> that bit and the save
-/// keeps it, so this step is not taken (ours);</item>
+/// keeps it, so this step is not taken (Vitomir's own);</item>
 /// <item><c>ef_disc_earthmeld</c> and <c>ef_disc_mistform</c> taken off, with their scripts told
 /// (with notify) — a load never leaves anybody sunk in the ground or turned to mist;</item>
 /// <item>every live effect's kind pushed into the character again: each kind and
@@ -68,7 +68,7 @@ public static class PostLoad
     /// A weapon swap put back: the swapped-in weapon made again from its template and put in the
     /// hand, and what it put aside kept aside — the hand's item's weapon (or the character's own when
     /// the save names none), and the off hand's item, taken out of the off hand. The bit itself came
-    /// back with the flag word. **Ours in one respect**: 1.1 resolves the hand's weapon from the
+    /// back with the flag word. <b>Vitomir's in one respect</b>: 1.1 resolves the hand's weapon from the
     /// GUID of the thing the swap made, and whether a save keeps that thing — it is in
     /// no world and no pack — has not been read; Vitomir keeps it, so a load in the middle of Feral
     /// Claws still has the claws.

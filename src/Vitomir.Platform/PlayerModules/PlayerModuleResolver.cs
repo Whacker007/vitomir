@@ -6,18 +6,17 @@ namespace Vitomir.Platform.PlayerModules;
 public sealed record ModuleResolution(IReadOnlyList<PlayerModule> Order, IReadOnlyList<PlayerModuleProblem> Problems);
 
 /// <summary>
-/// **The game's list resolved before play**: the modules that are on, in the player's order, moved only where a dependency or a
-/// <c>loadAfter</c> must load first (stable: each time the first module in the player's order whose dependencies and load-afters that
-/// are on are all placed); and every problem named — a module on that is not imported or not whole (the files put in its copy by hand one
-/// problem of kind <c>added</c>, naming them all), of another game, a dependency
-/// that is missing, off or of a version outside the range, a cycle, an incompatible pair on together. A module moved from the player's
-/// order is said as a note.
+/// Resolves the game's list before play: the enabled modules, in the player's order, moved only where a dependency or a <c>loadAfter</c>
+/// must load first (a stable sort: each time, the first module in the player's order whose enabled dependencies and load-afters have all
+/// been placed). Every problem is named: an enabled module that isn't imported or isn't whole (the files put in its copy by hand are one
+/// problem of kind <c>added</c>, naming them all), or is for another game; a dependency that is missing, disabled, or of a version
+/// outside the range; a cycle; or an incompatible pair enabled together. A module moved from the player's order is reported as a note.
 /// </summary>
 public static class PlayerModuleResolver
 {
-    /// <param name="list">The game's list (its order and what is on).</param>
+    /// <param name="list">The game's list (its order, and which modules are enabled).</param>
     /// <param name="installed">The imported modules, by id.</param>
-    /// <param name="broken">Modules whose folder is there but does not open (no record, a manifest that does not read), by id, with why.</param>
+    /// <param name="broken">Modules whose folder is there but doesn't open (no record, or a manifest that can't be read), by id, with the reason.</param>
     /// <param name="gameId">The game being started.</param>
     public static ModuleResolution Resolve(GameModuleList list, IReadOnlyDictionary<string, PlayerModule> installed,
                                            IReadOnlyDictionary<string, string> broken, string gameId)
@@ -33,8 +32,8 @@ public static class PlayerModuleResolver
                     problems.Add(Error(entry.Id, "", "game", $"it is a module of the game {m.Manifest.Game}, not of {gameId}", $"turn it off (module-enable {entry.Id} --off)"));
                     continue;
                 }
-                // The data files put in its copy by hand are one problem of the module's, naming them all (ours: a page says it once,
-                // with Update); every other way it is not as imported, one problem a file.
+                // The data files put in its copy by hand are one problem of the module's, naming them all (Vitomir's own: a page reports it once,
+                // with Update); every other way it differs from the import is one problem per file.
                 var byHand = new List<string>();
                 foreach (var p in m.CheckWhole())
                 {
@@ -77,7 +76,7 @@ public static class PlayerModuleResolver
                     $"turn one of them off"));
             }
 
-        // The order: the player's, each module placed once everything it needs or loads after (and is on) is placed.
+        // The order is the player's, with each module placed once everything it needs or loads after (and that is enabled) has been placed.
         IEnumerable<string> Before(PlayerModule m) =>
             m.Manifest.Dependencies.Select(d => d.Id).Concat(m.Manifest.LoadAfter).Where(onIds.Contains).Distinct();
         var placed = new List<PlayerModule>();
@@ -106,9 +105,10 @@ public static class PlayerModuleResolver
     }
 
     /// <summary>
-    /// **The list sorted by dependencies** (the launcher's Sort by dependencies): every module of the list, on or off, in the player's
-    /// order, each moved after the modules it needs or loads after that are in the list (stable: each time the first module in the
-    /// player's order whose dependencies and load-afters in the list are all placed). Modules in a cycle keep their order after the rest.
+    /// Returns the list sorted by dependencies (the launcher's Sort by Dependencies): every module in the list, enabled or not, in the
+    /// player's order, each moved after the modules in the list that it needs or loads after (a stable sort: each time, the first module in
+    /// the player's order whose dependencies and load-afters in the list have all been placed). Modules in a cycle keep their order, after
+    /// the rest.
     /// </summary>
     public static IReadOnlyList<string> Sorted(GameModuleList list, IReadOnlyDictionary<string, PlayerModule> installed)
     {
@@ -132,7 +132,7 @@ public static class PlayerModuleResolver
     static PlayerModuleProblem Error(string module, string file, string kind, string text, string toDo) =>
         new(ProblemLevel.Error, module, file, text, toDo) { Kind = kind };
 
-    /// <summary>A cycle among modules none of which can be placed: followed from the first until it comes round.</summary>
+    /// <summary>Returns a cycle among modules none of which can be placed, followed from the first until it comes back around.</summary>
     static List<string> Cycle(List<PlayerModule> left, Func<PlayerModule, IEnumerable<string>> before)
     {
         var byId = left.ToDictionary(m => m.Id);

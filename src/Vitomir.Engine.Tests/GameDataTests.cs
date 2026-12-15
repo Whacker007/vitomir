@@ -9,9 +9,9 @@ using Vitomir.Engine.Vfs;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **Vitomir's own game folder** (`GameData`): made from a stand-in install with no game
+/// Vitomir's own game folder (`GameData`): made from a stand-in install with no game
 /// content in it — archives unpacked and laid out by kind, the install only read, every file checked,
-/// a stop picked up again, nothing deleted — and, above all, **read back exactly as the install reads**:
+/// a stop picked up again, nothing deleted — and, above all, <b>read back exactly as the install reads</b>:
 /// every path, every listing, every look-up by file name alone.
 /// </summary>
 public sealed class GameDataTests : IDisposable
@@ -281,7 +281,7 @@ public sealed class GameDataTests : IDisposable
     public void What_stays_out(string relative, bool leftOut) => Assert.Equal(leftOut, GameData.LeftOut(relative));
 
     /// <summary>
-    /// **The real install**, laid out and read back against itself path by path — run where
+    /// The real install, laid out and read back against itself path by path — run where
     /// <c>VITOMIR_LAYOUT_CHECK</c> names an empty folder to lay it out in (it is 1.1's whole install, so
     /// it is not made on every run).
     /// </summary>

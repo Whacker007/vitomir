@@ -58,7 +58,7 @@ public class NpcTests
     }
 
     /// <summary>
-    /// **The bounds are the point.** `frenzy 0 100 0` is the floor that stops `ef_decreasefrenzy`
+    /// The bounds are the point. `frenzy 0 100 0` is the floor that stops `ef_decreasefrenzy`
     /// running to −infinity, which is what it did in Vitomir until the clamp went in.
     /// </summary>
     [Fact]
@@ -104,7 +104,7 @@ public class NpcTests
     }
 
     /// <summary>
-    /// **`ACTOR_RPGSTATS` is a name, and half the templates write the extension into it.**
+    /// `ACTOR_RPGSTATS` is a name, and half the templates write the extension into it.
     /// `darkAges.not`'s `Christof` says `Christof`; `Multiplayer.not`'s `MP_Christof_DA` says
     /// `MP_Christof.NPC`; and `MP_Serena` and `MP_Kazi` disagree with each other about the same
     /// file. Appending unconditionally sends every multiplayer character to a path that does not
@@ -145,7 +145,7 @@ public class NpcTests
     }
 
     /// <summary>
-    /// **Three shipped rows ask for a value their own maximum forbids**, and they are the same
+    /// Three shipped rows ask for a value their own maximum forbids, and they are the same
     /// mistake three times: the pool's current copied into the holder's row without the holder's
     /// maximum coming with it. The engine's clamp corrects them on load, so this is pinned as a
     /// property of the data rather than repaired in the reader — a mod that authors the same shape

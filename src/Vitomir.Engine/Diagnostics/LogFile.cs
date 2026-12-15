@@ -8,20 +8,20 @@ namespace Vitomir.Engine.Diagnostics;
 
 /// <summary>
 /// The files a play-test writes — the replay tape, its digest and its logs — opened plain or
-/// gzip-compressed (ours; a play-test wrote about 200 MB an hour as plain text, and
+/// gzip-compressed (Vitomir's own; a play-test wrote about 200 MB an hour as plain text, and
 /// they compress six to twenty-two times).
 ///
-/// **Written compressed when the name says so**: a name ending in <c>.gz</c> is written gzip, any
+/// <b>Written compressed when the name says so</b>: a name ending in <c>.gz</c> is written gzip, any
 /// other name plain, exactly as given — nothing is renamed behind the player's back, and the replay
 /// baselines, recorded as <c>.tape</c>, stay plain. A tape's companions follow its form
 /// (<see cref="Beside"/>): <c>sitting07.tape.gz</c> has its digest in <c>sitting07.tape.digest.gz</c>.
 ///
-/// **Read either way, whatever the name** (<see cref="OpenText"/>): a file that starts with gzip's
+/// <b>Read either way, whatever the name</b> (<see cref="OpenText"/>): a file that starts with gzip's
 /// two magic bytes is read through gzip, anything else as plain text, and a name that is not there
 /// is looked for with <c>.gz</c> added or taken off (<see cref="Find"/>). A compressed file cut
 /// short — a crash before it was closed — reads up to where it stops.
 ///
-/// **What a crash costs.** A plain file is flushed as its writer asks (a tape each frame). A gzip
+/// <b>What a crash costs.</b> A plain file is flushed as its writer asks (a tape each frame). A gzip
 /// stream flushed that often compresses about half as well (one play-test's tape: 3.7 times
 /// flushed at every frame, 6.3 flushed once a second), so a compressed file passes its writer's
 /// flushes on to the compressor at most once every <see cref="FlushEvery"/> — a crash loses at most
@@ -35,7 +35,7 @@ public static class LogFile
     /// <summary>How often, at most, a compressed file's writer's flushes reach the compressor.</summary>
     public static readonly TimeSpan FlushEvery = TimeSpan.FromSeconds(1);
 
-    /// <summary>Whether <paramref name="path"/> names a compressed file.</summary>
+    /// <summary>Returns whether <paramref name="path"/> names a compressed file.</summary>
     public static bool Compressed(string path) => path.EndsWith(Gzip, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The name without its <c>.gz</c>, if it has one.</summary>

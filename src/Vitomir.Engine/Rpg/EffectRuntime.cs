@@ -42,10 +42,10 @@ public static class EffectRuntime
     // ---- apply --------------------------------------------------------------------------------
 
     /// <summary>
-    /// `ApplyEffect`. A <paramref name="value"/> applies it **by value**, at level −1
+    /// `ApplyEffect`. A <paramref name="value"/> applies it <b>by value</b>, at level −1
     /// (`AddActorEffectByValue`); otherwise by <paramref name="level"/>, which the by-level
     /// door holds to at most 5 and the definition's table supplies the value for.
-    /// <paramref name="durationMs"/> of 0 is an effect that does not end on its own. Answers the
+    /// <paramref name="durationMs"/> of 0 is an effect that does not end on its own. Returns the
     /// instance, or null when none was made — a negator, or a possession refused — which the
     /// natives turn into the GUID the scripts are given, or 0.
     ///
@@ -157,7 +157,7 @@ public static class EffectRuntime
     }
 
     /// <summary>
-    /// **A player's machine puts on and takes off only what the host sends.** The original's put-on and
+    /// A player's machine puts on and takes off only what the host sends. The original's put-on and
     /// take-off each answer 0 at once when the process is a network client
     /// and the call is not the network's own — the effect message's (which passes 1) or
     /// the whole list's clear (which passes 1). Every other caller passes 0 and
@@ -197,7 +197,7 @@ public static class EffectRuntime
     /// `RemoveEffect`. The instance is marked removed — it stays in the list, skipped,
     /// until the next tick reaps it. With <paramref name="notify"/> the mind-altering kinds let the
     /// character's mind go (<see cref="Minds.Unmesmerize"/>, <see cref="Minds.Unfrighten"/>,
-    /// <see cref="Minds.Undaze"/>) — **whatever mode the mind is in by then**, which is the
+    /// <see cref="Minds.Undaze"/>) — <b>whatever mode the mind is in by then</b>, which is the
     /// engine's. Its script hears `effectended` with reason 2, the only reason the engine ever
     /// sends. Then, unless it was an instant already folded into the base, the recompute takes its
     /// share back out.
@@ -298,7 +298,7 @@ public static class EffectRuntime
 
     /// <summary>
     /// `ExpandActorEffect`: appending adds the duration to the end the
-    /// instance already has, **whatever that is** — a permanent effect's 0 becomes a moment a few
+    /// instance already has, <b>whatever that is</b> — a permanent effect's 0 becomes a moment a few
     /// seconds into the game, long past, and the next tick takes it off; otherwise the end is set
     /// to now plus the duration.
     /// </summary>
@@ -394,8 +394,8 @@ public static class EffectRuntime
 
     /// <summary>
     /// Pushes everything of one kind and subtype into the character's row. An
-    /// **instant** kind writes the base row (through its clamp) and then runs again as its
-    /// **modified** partner, so the current row is always base-plus-live; the current stat goes
+    /// <b>instant</b> kind writes the base row (through its clamp) and then runs again as its
+    /// <b>modified</b> partner, so the current row is always base-plus-live; the current stat goes
     /// through `SetStat` (<see cref="Stats.Set"/>), which is what makes a frenzy effect start a
     /// frenzy and a drained human die.
     /// </summary>
@@ -475,11 +475,11 @@ public static class EffectRuntime
     /// `rpgActor::Heal`. Nothing for a character under 1 health — the dead and the dying
     /// are not healed. Otherwise health goes up to the maximum and no further, and then:
     /// <list type="bullet">
-    /// <item>a vampire or ghoul loses frenzy — `ef_increasefrenzy` by value **minus the amount
-    /// asked for**, not the amount that fitted;</item>
+    /// <item>a vampire or ghoul loses frenzy — `ef_increasefrenzy` by value <b>minus the amount
+    /// asked for</b>, not the amount that fitted;</item>
     /// <item>the wound penalties are redone when the wound level changed (<see cref="Wounds"/>).</item>
     /// </list>
-    /// Answers how much health was actually gained.
+    /// Returns how much health was actually gained.
     /// </summary>
     public static float Heal(WorldThing thing, float amount)
     {

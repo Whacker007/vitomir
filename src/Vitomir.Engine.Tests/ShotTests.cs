@@ -9,7 +9,7 @@ using Vitomir.Formats;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// **A bow's arrow flies**: a ranged weapon's tag looses the attack's
+/// A bow's arrow flies: a ranged weapon's tag looses the attack's
 /// projectile instead of rolling the sword's roll, and whatever
 /// the arrow meets on its way is what it hits. Measured against
 /// a run of 1.1: 1,000 units a second, straight, gone where it struck.
@@ -39,7 +39,7 @@ public class ShotTests
     // ---- the aim ---------------------------------------------------------------------------------
 
     /// <summary>
-    /// **The scatter**: one draw decides whether the shot is off the line at all — a hand
+    /// The scatter: one draw decides whether the shot is off the line at all — a hand
     /// whose Dexterity and <c>WEAPON_ACCURACY</c> reach 100 never is, and takes no more draws — and
     /// otherwise the yaw is drawn before the pitch, each up to 15 degrees times how bad the first
     /// draw was, turned in the aim's own frame.
@@ -73,7 +73,7 @@ public class ShotTests
     }
 
     /// <summary>
-    /// **The accuracy roll**: the shooter's Dexterity against the victim's, each times a
+    /// The accuracy roll: the shooter's Dexterity against the victim's, each times a
     /// draw, with 50 standing in for a side that is not a character — a shot with no owner, or a
     /// crate. The attacker's side is drawn first.
     /// </summary>
@@ -94,7 +94,7 @@ public class ShotTests
     }
 
     /// <summary>
-    /// **An arrow that reaches somebody counts, soaked or not** (the hit answers 1 on every path but
+    /// An arrow that reaches somebody counts, soaked or not (the hit answers 1 on every path but
     /// the friendly-fire refusal). Earlier, Vitomir let a shot that did no harm carry on through its
     /// target to the next one.
     /// </summary>
@@ -168,7 +168,7 @@ public class ShotTests
     }
 
     /// <summary>
-    /// **The archer's arrows, end to end.** Each tag looses the bow's <c>arrow</c> from the archer's
+    /// The archer's arrows, end to end. Each tag looses the bow's <c>arrow</c> from the archer's
     /// hand at a thousand units a second, within the scatter of the line to Christof's middle; an
     /// arrow that reaches him is a blow credited to the archer, landing about as long after the
     /// loose as the distance at a thousand a second — a run of 1.1 gave 0.1 to 0.43 s — and
@@ -213,7 +213,7 @@ public class ShotTests
     }
 
     /// <summary>
-    /// **An arrow flies through a corpse** and strikes whoever stands behind it: the
+    /// An arrow flies through a corpse and strikes whoever stands behind it: the
     /// body lying in the way is met, refused, and flown on from.
     /// </summary>
     [Fact]
@@ -239,7 +239,7 @@ public class ShotTests
     }
 
     /// <summary>
-    /// **A party member's bow spends an arrow a shot**: Christof with a short
+    /// A party member's bow spends an arrow a shot: Christof with a short
     /// bow looses one at the archer, from his own hand, owned by him, and the bow holds one fewer.
     /// </summary>
     [Fact]
@@ -261,7 +261,7 @@ public class ShotTests
     }
 
     /// <summary>
-    /// **No flight limit**: a projectile's `PROJECT_MAXDIST` is
+    /// No flight limit: a projectile's `PROJECT_MAXDIST` is
     /// read in exactly one place, the hitscan's ray; nothing that flies a projectile
     /// looks at it. An arrow given a range of 50 still reaches Christof 300-odd units away — only
     /// its `TIMER` ends a miss.
@@ -281,7 +281,7 @@ public class ShotTests
     }
 
     /// <summary>
-    /// **Anything else flies through people**: the base class's thing contact is
+    /// Anything else flies through people: the base class's thing contact is
     /// a default that answers 0, and ten of the eleven thing classes keep it — only the projectile's
     /// overrides it — so a sword thrown clear of a body at chest height carries on past it.
     /// </summary>
