@@ -391,7 +391,9 @@ unsafe sealed partial class ClassicGame
             Pointer(pointerX, pointerY, winW, winH);
         CentredLook();                                  // the swivel lock's
         if (player?.Thing.Actor is { } asking && !menus.Up)
-            asking.Repeating = net?.View is not null ? null   // 1.1 asks the control alone — the carried body while the view is up
+            // 1.1 asks the control alone — the carried body while its view is up. The view's being up, not its being
+            // there: a hosting machine always has one, so a host's held button had never swung again (issue 18).
+            asking.Repeating = net?.View?.Frame is not null ? null
                 : SwingRepeat.Ask(GameOptions.Current.Has(GameOptions.RepeatAttack),
                 !Vitomir.Engine.Rpg.CastInput.Refused(player.Thing), hovering, leftHeld, middleHeld, Modifiers(),
                 heldShift: (player.Thing.Place?.Qol ?? Vitomir.Engine.World.Qol.Current).HeldShift);

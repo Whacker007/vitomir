@@ -100,6 +100,35 @@ public class ModernProbeRoomTests
     }
 
     [Fact]
+    public void A_floor_over_a_room_and_a_walls_outer_face_within_the_rise_are_the_outsides()
+    {
+        // The East Gate's winch room (a request of the levels'): its box 3.44 m high from 9 m, the deck over it at 12.5 m, 6 cm above
+        // the box's top. The deck faces up, out through the top: it reads the street's probes, half a spacing over it.
+        var winch = new ModernProbeRoom(new Vector3(-39f, -317.2f, 9f), 0f, new Vector3(8f, 6.9f, 3.44f), "winch_room");
+        var deck = new Vector3(-37.3f, -310.6f, 12.5f);
+        var up = deck + new Vector3(0, 0, 0.75f);
+        Assert.True(winch.Holds(deck));                                         // within the rise over the box
+        Assert.True(winch.FacesOut(deck, Vector3.UnitZ));
+        Assert.Equal(up, winch.Read(deck, up, Spacing));
+        Assert.Equal(up, ModernProbeRoom.ReadThrough([winch], deck, up, Spacing, out int which));
+        Assert.Equal(-1, which);
+        // The room's own floor and its ceiling's underside stay the room's; so does the threshold in a doorway (beyond a side
+        // face, facing up) and a reveal (facing along the wall).
+        var floor = new Vector3(-35f, -314f, 9f);
+        Assert.False(winch.FacesOut(floor, Vector3.UnitZ));
+        Assert.False(winch.FacesOut(new Vector3(-35f, -314f, 12.44f), -Vector3.UnitZ));
+        Assert.False(winch.FacesOut(new Vector3(-35f, -317.3f, 9f), Vector3.UnitZ));
+        Assert.False(winch.FacesOut(new Vector3(-35f, -317.3f, 10f), Vector3.UnitX));
+        // A wall's outer face within the rise, facing out; a ceiling under the room, facing down out of its floor.
+        Assert.True(winch.FacesOut(new Vector3(-35f, -317.3f, 10f), -Vector3.UnitY));
+        Assert.True(winch.FacesOut(new Vector3(-35f, -314f, 8.9f), -Vector3.UnitZ));
+        // Turned rooms turn the normal with them: half round, the box's top is still up and its foot side is +y.
+        var turned = new ModernProbeRoom(new Vector3(0, 0, 0), MathF.PI, new Vector3(4, 4, 3));
+        Assert.True(turned.FacesOut(new Vector3(-2f, 0.1f, 1f), Vector3.UnitY));
+        Assert.False(turned.FacesOut(new Vector3(-2f, 0.1f, 1f), -Vector3.UnitY));
+    }
+
+    [Fact]
     public void A_doorways_reveal_slides_from_the_streets_point_to_the_rooms()
     {
         // The threshold half way through the wall (0.2 m outside the box, half the rise): half way between.

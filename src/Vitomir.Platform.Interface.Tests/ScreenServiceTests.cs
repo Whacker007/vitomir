@@ -85,7 +85,7 @@ public sealed class ScreenServiceTests
         var (_, screens, said) = Load(s, "board");
 
         var id = AssetId.Of("board", "screens/board");
-        Assert.Equal([ScreenService.Platform("controls"), ScreenService.Platform("developer"), ScreenService.Platform("graphics"), ScreenService.Platform("notice"), ScreenService.Platform("pause"), id], screens.Ids);   // the program's own first (the HUD is Enhanced's)
+        Assert.Equal([ScreenService.Platform("controls"), ScreenService.Platform("developer"), ScreenService.Platform("display"), ScreenService.Platform("graphics"), ScreenService.Platform("notice"), ScreenService.Platform("pause"), id], screens.Ids);   // the program's own first (the HUD is Reimagined's)
         Assert.True(screens.Has(id));
         Assert.False(screens.Has(AssetId.Of("board", "screens/none")));
         Assert.Empty(screens.Opened);

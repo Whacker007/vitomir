@@ -7,7 +7,7 @@ namespace Vitomir.Platform.PlayerModules;
 /// <summary>
 /// A compound file (Microsoft's "structured storage", MS-CFB; a Windows Installer package is one): sectors chained by an allocation
 /// table, a directory of named streams, and small streams kept in a mini stream of their own. Read-only, with every stream read whole.
-/// Vitomir's own. [Q157]
+/// Vitomir's own.
 /// </summary>
 public sealed class CompoundFile
 {

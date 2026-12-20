@@ -8,13 +8,13 @@ namespace Vitomir.Platform.Render.Tests;
 
 /// <summary>
 /// A blow's cue drawn, without a GPU (<c>Overlay/CuePass.cs</c>): a star for each live flash, at its point, opening and fading
-/// over its life (a game's flashes: the enhanced game's flurry's, whose timing is its own repository's tests').
+/// over its life (a game's flashes: the reimagined campaign's flurry's, whose timing is its own repository's tests').
 /// </summary>
 public sealed class CuePassTests
 {
     static readonly Vector3 Eye = new(0, 0, 1.7f), Point = new(3, 0, 1.2f);
 
-    /// <summary>A flash's life, seconds (the enhanced game's flurry's flashes live 0.15 s).</summary>
+    /// <summary>A flash's life, seconds (the reimagined campaign's flurry's flashes live 0.15 s).</summary>
     const float Life = 0.15f;
 
     static List<ReachPass.Vertex> Built(params BlowCueMark[] marks)

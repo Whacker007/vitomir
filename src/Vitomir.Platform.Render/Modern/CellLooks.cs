@@ -60,6 +60,24 @@ internal sealed class CellLooks
     /// <summary>Hex tiling on or off whatever the quality says (<c>--tiling hex|plain</c>; Vitomir's own), or null.</summary>
     public bool? Tiling { get; set; }
 
+    /// <summary>
+    /// The weather on the surfaces (Vitomir's own): how wet and how full the hollows stand, 0 to 1 each, or null for the look's
+    /// (dry). <c>VITOMIR_WETNESS</c> (<c>w</c> or <c>w,p</c>, the puddles as wet when left out) sets it for a run, the platform's
+    /// stills included, until the game's weather drives it.
+    /// </summary>
+    public (float Wetness, float Puddles)? Weather { get; set; } = WeatherFrom(Environment.GetEnvironmentVariable("VITOMIR_WETNESS"));
+
+    /// <summary><c>w</c> or <c>w,p</c> (0 to 1 each) as the weather; null for nothing or nonsense.</summary>
+    public static (float Wetness, float Puddles)? WeatherFrom(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return null;
+        var parts = text.Split(',');
+        if (!float.TryParse(parts[0], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float w)) return null;
+        float p = w;
+        if (parts.Length > 1 && !float.TryParse(parts[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out p)) return null;
+        return (Math.Clamp(w, 0f, 1f), Math.Clamp(p, 0f, 1f));
+    }
+
     /// <summary>Works out the quality preset for this run (the option, the ini, the GPU), once.</summary>
     /// <summary>Where the renderer's lines go (the program's log; the console by default).</summary>
     public Action<string> Say { get; set; } = Console.WriteLine;
@@ -100,6 +118,7 @@ internal sealed class CellLooks
         if (ProbeBounce is { } bounce) settings.ProbeBounce = MathF.Max(bounce, 0f);
         if (Exposure is { } exposure) settings.Exposure = MathF.Max(exposure, 0f);
         if (Tiling is { } hex) settings.HexTiling = hex;
+        if (Weather is { } weather) (settings.Wetness, settings.Puddles) = weather;
         if (AoRadius is { } reach) { if (reach > 0f) settings.AoRadiusMetres = reach; else settings.AmbientOcclusion = false; }
         Apply(settings, Graphics);   // the program's graphics choices (the advanced graphics page's) over the preset
     }
@@ -143,6 +162,6 @@ internal sealed class CellLooks
         if (scene.Lights.Count > 0) return;
         float scale = level.Manifest.Units.EngineUnitsPerMetre;
         foreach (var l in level.Lights)
-            scene.Lights.Add(new ModernPointLight(l.Position * scale, l.Colour * l.Intensity, l.Range * scale, CastsShadows: l.Shadows));
+            scene.Lights.Add(new ModernPointLight(l.Position * scale, l.Colour * l.Intensity, l.Range * scale, CastsShadows: l.Shadows, Clear: l.Clear * scale, Size: l.Size * scale));
     }
 }

@@ -55,8 +55,10 @@ public sealed class NetKeepAliveTapeTests
         server.Enter(place, null);
         var loaded = false;
         using var stop = new CancellationTokenSource();
-        int ms = 0;
-        var hostLoop = new Thread(() => { while (!stop.IsCancellationRequested) { lock (server) server.Poll(ms += 5); Thread.Sleep(5); } });
+        // The host's clock is the wall clock, as a real host's is: under a loaded machine (the whole suite at once) a loop that
+        // counted 5 ms a turn fell behind the player's, and the placement then took longer than the wait below (it failed once so).
+        var hostClock = System.Diagnostics.Stopwatch.StartNew();
+        var hostLoop = new Thread(() => { while (!stop.IsCancellationRequested) { lock (server) server.Poll((int)hostClock.ElapsedMilliseconds); Thread.Sleep(5); } });
         var client = new GameClient(new NetPeer(0, seed: 2, tape: new Recording()) { Sim = new NetSim(spec, 2) }, new IPEndPoint(IPAddress.Loopback, server.Peer.Port),
                                     new NetCharacter { Name = "Anna", Template = "MP_Serena" });
         try
@@ -71,7 +73,7 @@ public sealed class NetKeepAliveTapeTests
             var mine = Location.Load(files, settings.Level, scene: settings.Scene.Length > 0 ? settings.Scene : null, player: "MP_Serena", entrance: settings.Entrance);
             mine.Session = new Session { Here = mine };
             client.Enter(mine, mine.Player?.Thing);
-            Assert.True(Until(() => client.AvatarGuid != 0 || client.State == ClientState.Gone, 20_000, () => client.Poll(0.01f)), $"never placed: {client.State} {client.Reason}");
+            Assert.True(Until(() => client.AvatarGuid != 0 || client.State == ClientState.Gone, 60_000, () => client.Poll(0.01f)), $"never placed: {client.State} {client.Reason}");
             Assert.Equal(ClientState.Playing, client.State);
             lock (server) Assert.Contains(server.Players, p => p.Name == "Anna" && p.Avatar is not null);
         }

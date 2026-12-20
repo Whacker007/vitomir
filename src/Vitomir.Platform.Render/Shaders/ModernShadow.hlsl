@@ -10,6 +10,7 @@ cbuffer Vertex : register(b0, space1)
 {
     float4x4 LightViewProj;
     float4 VertexSway;      // foliage (ModernFoliage.hlsli): x its sway (0: none), y the clock (s), zw the wind's direction
+    float4 Clear;           // ours: a light's cube: xyz the light, w the room round it within which nothing casts (0: none)
 };
 
 cbuffer Material : register(b0, space3)
@@ -35,12 +36,17 @@ struct VSOut
     float4 Pos : SV_Position;
     float4 Uv : TEXCOORD0;
     float Alpha : TEXCOORD1;
+    float3 World : TEXCOORD2;
+    nointerpolation float4 Clear : TEXCOORD3;
 };
 
 VSOut VSMain(VSIn i)
 {
     VSOut o;
-    o.Pos = mul(LightViewProj, float4(i.Pos + SwayOffset(i.Pos, i.Color.a, VertexSway), 1.0));
+    float3 world = i.Pos + SwayOffset(i.Pos, i.Color.a, VertexSway);
+    o.Pos = mul(LightViewProj, float4(world, 1.0));
+    o.World = world;
+    o.Clear = Clear;
     o.Uv = float4(i.Uv0, i.Uv1);
     o.Alpha = i.Color.a;
     return o;
@@ -48,6 +54,8 @@ VSOut VSMain(VSIn i)
 
 void PSMain(VSOut i)
 {
+    // A light's own fixture close round its flame casts none of that light's shadow (ours).
+    if (i.Clear.w > 0.0) clip(distance(i.World, i.Clear.xyz) - i.Clear.w);
     if (Params.x >= 0.0)
     {
         float2 uv = Params.z > 0.5 ? i.Uv.zw : i.Uv.xy;

@@ -154,7 +154,7 @@ public sealed class ClassicFoldersTests : IDisposable
 
     /// <summary>
     /// A tool's switch is refused, naming vitomir-tools (a finding: with <c>--developer</c> the tools' switches were
-    /// taken as a developer's and the run went on into the game): each of the 31 (<see cref="ToolSwitches.Names"/>, held equal to the
+    /// taken as a developer's and the run went on into the game): each of the 32 (<see cref="ToolSwitches.Names"/>, held equal to the
     /// tools' own list by <c>ToolsProgramTests</c>) ends the platform's program at once, with and without <c>--developer</c>, in one
     /// line naming <c>vitomir-tools</c>, exit code 2, nothing made in the module's folder. Under the platform's own game the one it
     /// reads itself (<c>--gait</c>) is its own; the rest are refused there too (<c>--place</c>, the platform's alone, is no tool's).
@@ -162,7 +162,7 @@ public sealed class ClassicFoldersTests : IDisposable
     [Fact]
     public void A_tools_switch_is_refused_in_one_line_naming_vitomir_tools()
     {
-        Assert.Equal(31, ToolSwitches.Names.Length);                 // --model-profile the last added
+        Assert.Equal(32, ToolSwitches.Names.Length);                 // --l2-working-set the last added
         foreach (var tool in ToolSwitches.Names)
             foreach (var developer in new[] { false, true })
             {
@@ -174,7 +174,7 @@ public sealed class ClassicFoldersTests : IDisposable
                 Assert.DoesNotContain("game classic: module", log);                // nothing loaded, nothing played
                 Assert.False(Directory.Exists(Module));
             }
-        Assert.Equal("--things", ToolSwitches.First(["--game", "enhanced", "--things"], moduleLoop: false));
+        Assert.Equal("--things", ToolSwitches.First(["--game", "reimagined", "--things"], moduleLoop: false));
         Assert.Null(ToolSwitches.First(["--place", "Prague", "--gait", "walk"], moduleLoop: false));
         Assert.Equal("--gait", ToolSwitches.First(["--gait"], moduleLoop: true));
         Assert.Null(ToolSwitches.First(["--place", "Prague"], moduleLoop: true));          // the platform's alone

@@ -25,7 +25,7 @@ public sealed class ProgramMenusTests
         public void Accept(IControlsOptions? options) => Accepted++;
     }
 
-    static ScreenService Screens() => new(AssetRegistry.ForModule(Path.Combine(AppContext.BaseDirectory, "Modules", "Enhanced")));
+    static ScreenService Screens() => new(AssetRegistry.ForModule(Path.Combine(AppContext.BaseDirectory, "TestData", "ScreensModule")));
 
     static LoopInput Down(int code) => new(LoopInputKind.KeyDown) { Code = code };
 
@@ -85,7 +85,7 @@ public sealed class ProgramMenusTests
     {
         var (menus, game, _, settings) = Made();
         int saved = 0;
-        menus.Saved = () => saved++;    // what the program does once the page is saved (the enhanced game's bindings made anew)
+        menus.Saved = () => saved++;    // what the program does once the page is saved (the reimagined campaign's bindings made anew)
         menus.Hear(Down(LoopScancode.Escape), pointerFree: false);
         Work(menus, "controls");
         var page = Assert.IsType<ControlsPage>(menus.Menus.Page);
@@ -180,5 +180,69 @@ public sealed class ProgramMenusTests
         // The program's own games: the Classic game keeps 1.1's menus; nothing of its asks.
         var classic = ModuleManifest.Read(Path.Combine(ModuleLoader.ProgramModules, "Classic"), problems)!;
         Assert.False(classic.ProgramMenus);
+    }
+
+    /// <summary>The window's modes as a host gives them, for the Display page: what was asked, kept.</summary>
+    sealed class Modes : Hosting.IWindowModes
+    {
+        public int Row = Windowing.WindowModes.Borderless;
+        public List<(int Row, int Width, int Height)> Asked = [];
+        public int Mode() => Row;
+        public IReadOnlyList<(int Width, int Height)> ModesFor(int row) =>
+            row == Windowing.WindowModes.Borderless ? [(7680, 1440)] : [(1280, 720), (1920, 1080), (2560, 1440)];
+        public (int Width, int Height) CurrentFor(int row) => row == Windowing.WindowModes.Borderless ? (7680, 1440) : (1920, 1080);
+        public bool SetDisplay(int row, int width, int height) { Asked.Add((row, width, height)); Row = row; return true; }
+        public bool IsFull => Row >= Windowing.WindowModes.Borderless;
+        public (int Width, int Height) Current() => (7680, 1440);
+        public (int Width, int Height)? Desktop() => (7680, 1440);
+        public IReadOnlyList<(int Width, int Height)>? FullModes() => null;
+        public bool SetFullMode(int width, int height) => false;
+        public (int Width, int Height) WindowSize() => (7680, 1440);
+        public bool SetWindowSize(int width, int height) => false;
+    }
+
+    [Fact]
+    public void The_Display_page_lists_a_modes_sizes_and_sets_the_window_on_OK_only()
+    {
+        // A first start on a three-screen desktop: borderless full screen at its 7680 x 1440 (a request of the levels', his).
+        var (menus, _, _, _) = Made();
+        menus.Hear(Down(LoopScancode.Escape), pointerFree: false);
+        Assert.False(menus.Menus.Top!.Find("display")!.Shown);          // no window's modes given: no Display button
+        menus.Menus.Close();
+        var modes = new Modes();
+        menus.Menus.DisplayModes = () => modes;
+        menus.Hear(Down(LoopScancode.Escape), pointerFree: false);
+        menus.Draw(new UiMetrics(1280, 720));
+        Assert.True(menus.Menus.Top!.Find("display")!.Shown);
+        Work(menus, "display");
+        var page = Assert.IsType<DisplayPage>(menus.Menus.Display);
+        menus.Draw(new UiMetrics(1280, 720));
+        var d = page.Screen.Data;
+        Assert.Equal("Window|Borderless Window|Borderless Full Screen|Full Screen", d.Text("displayModeOptions"));
+        Assert.Equal("Borderless Full Screen", d.Text("displayMode"));
+        Assert.Equal("7680 x 1440", d.Text("resolution"));
+        // Window chosen: its sizes listed, its own size now chosen; nothing is done to the window yet.
+        d.Set("displayMode", "Window");
+        page.Handle("modeChanged");
+        Assert.Equal("1280 x 720|1920 x 1080|2560 x 1440", d.Text("resolutionOptions"));
+        Assert.Equal("1920 x 1080", d.Text("resolution"));
+        d.Set("resolution", "2560 x 1440");
+        page.Handle("changed");
+        Assert.Empty(modes.Asked);
+        // Cancel: the window as it was.
+        Work(menus, "cancel");
+        Assert.Null(menus.Menus.Display);
+        Assert.Empty(modes.Asked);
+        Assert.True(menus.Menus.Open);                                   // back on the pause menu
+        // Again, and OK: the window is asked for the mode and the size chosen.
+        Work(menus, "display");
+        page = menus.Menus.Display!;
+        page.Screen.Data.Set("displayMode", "Window");
+        page.Handle("modeChanged");
+        page.Screen.Data.Set("resolution", "2560 x 1440");
+        page.Handle("changed");
+        Work(menus, "ok");
+        Assert.Null(menus.Menus.Display);
+        Assert.Equal([(Windowing.WindowModes.Window, 2560, 1440)], modes.Asked);
     }
 }

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 // The movement's small test levels, kept apart from the movement tests' drives so the platform's collision tests build
-// them too; the enhanced game's tests compile this file as well.
+// them too; the reimagined campaign's tests compile this file as well.
 using System.Numerics;
 using Vitomir.Platform.Core;
 using Vitomir.Platform.Space;

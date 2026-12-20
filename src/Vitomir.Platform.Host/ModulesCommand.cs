@@ -70,7 +70,7 @@ internal static class ModulesCommand
                 + (m.Overrides.Count == 0 ? "" : $", {m.Overrides.Count} override(s)") + $") in {m.Folder}");
             // The switches its manifest declares (a game played by a module's own loop takes no others without --developer).
             foreach (var sw in m.Switches) log.Say($"    --{sw.Name}: {sw.Help}");
-            // The preview parts of the platform's API its code uses: a note, since they are the likeliest to change, never a refusal. [Q290]
+            // The preview parts of the platform's API its code uses: a note, since they are the likeliest to change, never a refusal.
             if (PreviewUse.Of(m) is { Count: > 0 } preview)
             {
                 log.Say($"    uses {preview.Count} preview part(s) of the platform's API, the likeliest to change in a minor version:");

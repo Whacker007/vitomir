@@ -3,7 +3,7 @@
 namespace Vitomir.Platform.Interface.Tests;
 
 /// <summary>
-/// A screen's look (Q341): a screen naming the developer's is built in it, its list's copies too whenever its data changes, while
+/// A screen's look: a screen naming the developer's is built in it, its list's copies too whenever its data changes, while
 /// a screen naming none is the game's as before; an unknown look is said and the game's used; the look is in force only while the
 /// screen is built or drawn.
 /// </summary>

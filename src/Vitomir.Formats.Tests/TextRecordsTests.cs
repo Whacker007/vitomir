@@ -5,7 +5,7 @@ using System.Text;
 namespace Vitomir.Formats.Tests;
 
 /// <summary>
-/// Partial overwrites of the text tables (Q168): a discipline's column, a treasure class's lines, an emitter's key, a player
+/// Partial overwrites of the text tables: a discipline's column, a treasure class's lines, an emitter's key, a player
 /// character's own keys, a chronicle's location and exit — each changed where it stands, every other line kept as it was. The
 /// tables here are made up for the tests, in the shape of 1.1's.
 /// </summary>

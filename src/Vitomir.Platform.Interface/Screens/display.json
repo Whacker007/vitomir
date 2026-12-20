@@ -1,0 +1,133 @@
+{
+  "title": "Display",
+  "veil": "veil",
+  "back": "cancel",
+  "modal": true,
+  "pauses": true,
+  "root": {
+    "type": "anchor",
+    "at": "centre",
+    "child": {
+      "type": "panel",
+      "id": "page",
+      "framed": true,
+      "width": 1000,
+      "padding": [
+        64,
+        40,
+        64,
+        44
+      ],
+      "child": {
+        "type": "column",
+        "gap": 16,
+        "children": [
+          {
+            "type": "text",
+            "id": "title",
+            "text": "Display",
+            "style": "title",
+            "align": "centre"
+          },
+          {
+            "type": "panel",
+            "fill": "rule",
+            "height": 2
+          },
+          {
+            "type": "row",
+            "gap": 16,
+            "children": [
+              {
+                "type": "text",
+                "text": "Display Mode",
+                "style": "label",
+                "width": "fill"
+              },
+              {
+                "type": "dropdown",
+                "id": "displayMode",
+                "bind": "displayMode",
+                "options": [
+                  "Window",
+                  "Borderless Window",
+                  "Borderless Full Screen",
+                  "Full Screen"
+                ],
+                "optionsFrom": "displayModeOptions",
+                "action": "modeChanged",
+                "width": 560
+              }
+            ]
+          },
+          {
+            "type": "row",
+            "gap": 16,
+            "children": [
+              {
+                "type": "text",
+                "text": "Resolution",
+                "style": "label",
+                "width": "fill"
+              },
+              {
+                "type": "dropdown",
+                "id": "resolution",
+                "bind": "resolution",
+                "options": [
+                  "1920 x 1080"
+                ],
+                "optionsFrom": "resolutionOptions",
+                "action": "changed",
+                "width": 560
+              }
+            ]
+          },
+          {
+            "type": "panel",
+            "fill": "rule",
+            "height": 2
+          },
+          {
+            "type": "text",
+            "id": "message",
+            "text": "{message}",
+            "style": "message",
+            "wrap": true
+          },
+          {
+            "type": "text",
+            "id": "hint",
+            "text": "{hint}",
+            "style": "hint",
+            "wrap": true
+          },
+          {
+            "type": "row",
+            "gap": 24,
+            "children": [
+              {
+                "type": "space",
+                "width": "fill"
+              },
+              {
+                "type": "button",
+                "id": "cancel",
+                "text": "Cancel",
+                "action": "cancel",
+                "width": 240
+              },
+              {
+                "type": "button",
+                "id": "ok",
+                "text": "OK",
+                "action": "ok",
+                "width": 240
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

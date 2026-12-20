@@ -13,10 +13,10 @@ namespace Vitomir.Platform.Modules;
 /// </summary>
 public static class ToolSwitches
 {
-    /// <summary>The 31 switches, in the tools' own list's order.</summary>
+    /// <summary>The 32 switches, in the tools' own list's order.</summary>
     public static readonly string[] Names =
     [
-        "--install-data", "--verify-data", "--make-setup-manifest", "--recook", "--template", "--model-profile", "--format", "--export-gltf", "--convert-l2", "--cook-l2", "--relayout-l2", "--probes-at",
+        "--install-data", "--verify-data", "--make-setup-manifest", "--recook", "--template", "--model-profile", "--format", "--export-gltf", "--convert-l2", "--cook-l2", "--relayout-l2", "--probes-at", "--l2-working-set",
         "--l2", "--view-gltf",
         "--ui-art-list", "--ui-art-sheet", "--ui-art-cut", "--ui-art-one",
         "--sweep", "--story-sweep",

@@ -10,7 +10,7 @@ namespace Vitomir.Platform.Host;
 /// The graphics test (<c>--graphics-test</c>, for developers; Vitomir's own). It draws the game's picture with each of the Advanced
 /// Graphical Settings page's rows in turn where the game stands, each for a while, and records the frame times, so that the defaults
 /// can be chosen by what a slow machine draws in time. Nothing reaches the game: it plays (or stands) as it would, the rows are the
-/// window's only, and the player's own rows come back at the end, when the program ends with the report written. [Q327]
+/// window's only, and the player's own rows come back at the end, when the program ends with the report written.
 /// <para>The test begins once the game is steady (<see cref="SteadySeconds"/> without a frame over <see cref="SteadyFrameMs"/>: the
 /// place loaded, its first pictures made). Each step is first allowed to settle (its pipelines and targets made, the frames before it
 /// gone), then measured. A frame's time is the host's, from one frame to the next: with VSync on, no step reads faster than the

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The Classic game's overlays in the world for the developer window (2.0, Q330's first set, the levels' ask; Vitomir's own): the walk map
+// The Classic game's overlays in the world for the developer window (2.0, the levels' ask; Vitomir's own): the walk map
 // (1.1's path nodes, the ground the AI and the click-to-move walk on), the lights' reach, the things' bodies, and the scripts'
 // regions and proximity triggers, drawn through IDebugDraw near the camera. Each is a row of the Overlays page and a word of --debug-view (every view a switch too, for stills).
 using System.Numerics;

@@ -73,7 +73,7 @@ public sealed partial class PlatformBoundaryTests
             if (file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") || file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")) continue;
             var lines = File.ReadAllLines(file);
             for (int i = 0; i < lines.Length; i++)
-                if (lines[i].Contains("Vitomir.Modules.", StringComparison.Ordinal) || lines[i].Contains("EnhancedModule", StringComparison.Ordinal))
+                if (lines[i].Contains("Vitomir.Modules.", StringComparison.Ordinal) || lines[i].Contains("ReimaginedModule", StringComparison.Ordinal))
                     offenders.Add($"{Path.GetFileName(file)}:{i + 1}: {lines[i].Trim()}");
         }
         Assert.True(offenders.Count == 0, "the program names a module's code:\n" + string.Join("\n", offenders));

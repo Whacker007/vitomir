@@ -120,7 +120,7 @@ public sealed class ModuleTests
     [Fact]
     public void A_bad_module_id_is_refused_by_name()
     {
-        Assert.Contains(Problems(Manifest("Enhanced")), p => p.Contains("must start with a lower-case letter"));
+        Assert.Contains(Problems(Manifest("Reimagined")), p => p.Contains("must start with a lower-case letter"));
         Assert.Contains(Problems(Manifest("en hanced")), p => p.Contains("may hold only lower-case letters"));
         Assert.Contains(Problems(Manifest("9lives")), p => p.Contains("must start with a lower-case letter"));
         Assert.Contains(Problems(Manifest(AssetId.OneOne)), p => p.Contains("the 1.1 install's source"));
@@ -133,18 +133,18 @@ public sealed class ModuleTests
     [Fact]
     public void An_asset_id_is_a_module_and_a_path_parsed_and_printed_never_a_bare_path()
     {
-        var id = AssetId.Parse("enhanced:profiles/prototype_sandbox");
-        Assert.Equal("enhanced", id.Module);
+        var id = AssetId.Parse("reimagined:profiles/prototype_sandbox");
+        Assert.Equal("reimagined", id.Module);
         Assert.Equal("profiles/prototype_sandbox", id.Path);
-        Assert.Equal("enhanced:profiles/prototype_sandbox", id.ToString());
-        Assert.Equal(id, AssetId.Of("enhanced", "profiles/prototype_sandbox"));
+        Assert.Equal("reimagined:profiles/prototype_sandbox", id.ToString());
+        Assert.Equal(id, AssetId.Of("reimagined", "profiles/prototype_sandbox"));
         Assert.True(id.IsIn("profiles"));
         Assert.False(id.IsIn("profile"));
         Assert.True(AssetId.Parse("oneone:3d/models/christof.nod").IsOneOne);
         // A file's id: its path under the asset folder, lower-cased, without its extension.
-        Assert.Equal(AssetId.Parse("enhanced:numeric_gate_register"), AssetId.FromFile("enhanced", "NUMERIC_GATE_REGISTER.json"));
+        Assert.Equal(AssetId.Parse("reimagined:numeric_gate_register"), AssetId.FromFile("reimagined", "NUMERIC_GATE_REGISTER.json"));
         Assert.Equal(AssetId.Parse("people:motions/run.v2"), AssetId.FromFile("people", "motions\\run.v2.glb"));
-        foreach (var bad in new[] { "profiles/prototype_sandbox", "enhanced:", ":x", "enhanced:a//b", "enhanced:../x", "enhanced:a b", "enhanced:A", "enhanced:x.", "enhanced:/x" })
+        foreach (var bad in new[] { "profiles/prototype_sandbox", "reimagined:", ":x", "reimagined:a//b", "reimagined:../x", "reimagined:a b", "reimagined:A", "reimagined:x.", "reimagined:/x" })
             Assert.False(AssetId.TryParse(bad, out _, out var problem), bad + " " + problem);
         Assert.Throws<FormatException>(() => AssetId.FromFile("people", "motions/Run Fast.glb"));
     }
@@ -419,7 +419,7 @@ public sealed class ModuleTests
     }
 
     /// <summary>
-    /// A module that uses another module's code depends on it (Q310: refused with the reason): an
+    /// A module that uses another module's code depends on it (refused with the reason): an
     /// assembly a code module references that is neither in its own folder nor beside the program, but in another module's,
     /// is that module's code, and the checker refuses the module unless it lists that module among its dependencies (or
     /// depends on it through another). So a module written against the platform cannot take on a game's code by accident.
@@ -477,11 +477,11 @@ public sealed class ModuleTests
     public void A_game_is_found_by_id_or_file_and_its_file_read_strictly()
     {
         using var s = new Scratch();
-        File.WriteAllText(Path.Combine(s.Root, "action.json"), """{ "id": "action", "name": "The action game", "modules": ["prague1141", "people", "enhanced"] }""");
+        File.WriteAllText(Path.Combine(s.Root, "action.json"), """{ "id": "action", "name": "The action game", "modules": ["prague1141", "people", "reimagined"] }""");
         File.WriteAllText(Path.Combine(s.Root, "wrong.json"), """{ "id": "other", "name": "x", "modules": ["a"] }""");
         File.WriteAllText(Path.Combine(s.Root, "bad.json"), """{ "id": "bad", "name": "x", "modules": ["a", "a", "B"], "mods": [] }""");
         var game = ModuleLoader.FindGame("action", [s.Root]);
-        Assert.Equal(["prague1141", "people", "enhanced"], game.Modules);
+        Assert.Equal(["prague1141", "people", "reimagined"], game.Modules);
         Assert.Equal(game.Modules, ModuleLoader.FindGame(Path.Combine(s.Root, "action.json"), []).Modules);
         Assert.Contains("its id is 'other', not 'wrong'", Assert.Single(Assert.Throws<ModuleCheckException>(() => ModuleLoader.FindGame("wrong", [s.Root])).Problems));
         Assert.StartsWith("no game 'missing'", Assert.Single(Assert.Throws<ModuleCheckException>(() => ModuleLoader.FindGame("missing", [s.Root])).Problems));
@@ -491,7 +491,7 @@ public sealed class ModuleTests
         Assert.Contains(bad, p => p.Contains("unknown field 'mods'"));
     }
 
-    /// <summary>With no game named, the program plays the Classic game (Q400): the one 2.0's package carries.</summary>
+    /// <summary>With no game named, the program plays the Classic game: the one 2.0's package carries.</summary>
     [Fact]
     public void With_no_game_named_the_classic_game_is_played()
     {

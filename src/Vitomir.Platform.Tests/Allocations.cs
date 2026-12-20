@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// Measuring that a tick allocates nothing, for the platform's tests (the enhanced game's repository keeps a copy of its own).
+// Measuring that a tick allocates nothing, for the platform's tests (the reimagined campaign's repository keeps a copy of its own).
 using System.Reflection;
 using Vitomir.Platform.Core;
 

@@ -7,7 +7,7 @@ namespace Vitomir.Platform.Assets;
 /// <summary>
 /// The player's 1.1 install as a game reads it: its files by 1.1's own paths, through its archives and its folder as 1.1 mounts
 /// them. None of it is ever shipped. The platform's install reader implements this (the program passes it to the game); the
-/// Enhanced game reads its 1.1 people, their motions, materials and creatures through it.
+/// Reimagined game reads its 1.1 people, their motions, materials and creatures through it.
 /// </summary>
 [Preview]
 public interface IOneOneFiles

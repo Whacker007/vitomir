@@ -14,7 +14,12 @@ namespace Vitomir.Formats.L2;
 /// <c>{"name": "smithy_forge", "position": [x, y, z], "colour": [r, g, b], "intensity": 3, "range": 11}</c>,
 /// meters in the level's frame, the intensity in the renderer's units (the irradiance a meter away, the looks'
 /// suns being about 6), the range where it reaches nothing; <c>"shadows": false</c> for a small light (a candle, a votive
-/// lamp) that lights but never takes one of the renderer's few shadowed lights (a missing key: it may). They go into the cells' <c>LITE</c> chunks beside
+/// lamp) that lights but never takes one of the renderer's few shadowed lights (a missing key: it may); <c>"clear": m</c>, meters
+/// round the light within which nothing casts its shadow, for a fixture's own pan, ring or chains close round its flame (a
+/// missing key: none; up to <see cref="MaxClear"/>; a wall nearer the light than it lets the light through within it, so keep
+/// it under the light's distance to any wall); <c>"size": m</c>, the flame's or the glass's own size (a radius, meters), which makes
+/// the edge of its shadow soft as a real flame's is (a candle 0.03, a torch 0.05, a lantern's glass 0.1, a cresset's fire 0.25; a
+/// missing key: the renderer's own, 3 cm; up to <see cref="MaxSize"/>). They go into the cells' <c>LITE</c> chunks beside
 /// the torches, and a torch nearer than <see cref="Join"/> to a placed light is left out: the placed light is
 /// that flame's.
 /// </summary>
@@ -24,6 +29,10 @@ public static class L2LayoutLights
     public const float Join = 0.6f;
     /// <summary>The reach of a placed light that gives none, meters (Vitomir's own: the torches').</summary>
     public const float DefaultRange = 8f;
+    /// <summary>The largest clearance round a light, meters (Vitomir's own: a hanging wheel's ring of candles).</summary>
+    public const float MaxClear = 1f;
+    /// <summary>The largest size of a light, meters (Vitomir's own: a bonfire's).</summary>
+    public const float MaxSize = 0.5f;
 
     /// <summary>The layout's lights; those without a name, a position of three finite numbers or an intensity above zero are left out.</summary>
     public static List<L2Light> FromLayout(JsonNode? layout)
@@ -37,7 +46,9 @@ public static class L2LayoutLights
             var colour = Three(o["colour"]) ?? Vector3.One;
             float range = Number(o["range"]) is { } r && r > 0 ? r : DefaultRange;
             bool shadows = o["shadows"] is not JsonValue sv || !sv.TryGetValue(out bool cast) || cast;
-            lights.Add(new L2Light(name, L2Light.Point, position, colour, intensity, range, shadows));
+            float clear = Number(o["clear"]) is { } c && c > 0 ? MathF.Min(c, MaxClear) : 0f;
+            float size = Number(o["size"]) is { } z && z > 0 ? MathF.Min(z, MaxSize) : 0f;
+            lights.Add(new L2Light(name, L2Light.Point, position, colour, intensity, range, shadows, clear, size));
         }
         return lights;
     }

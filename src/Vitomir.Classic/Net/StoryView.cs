@@ -258,13 +258,27 @@ public sealed unsafe class StoryView : IDisposable
 
     /// <summary>
     /// The held buttons, once a frame while the view is up: the body in hand swings again at what
-    /// the pointer is over there when its swing ends, as the host's own steered character does (<see cref="StoryHand.Repeat"/>).
+    /// the pointer is over there when its swing ends, as the host's own steered character does (<see cref="StoryHand.Repeat"/>),
+    /// and an automatic weapon in its hands goes on firing while the button is down.
     /// </summary>
     public void Repeat(bool option, bool leftHeld, bool middleHeld, InputModifier mods)
     {
-        if (Frame is null || Body is not { } body) return;
+        var body = Frame is null ? null : Body;
+        // A body let go (or the view down) asks for no more held fire.
+        if (!ReferenceEquals(pointed, body) && pointed?.Actor is { } was) was.Pointing = null;
+        pointed = body;
+        if (body is null) return;
         StoryHand.Repeat(body, option, Hovered, leftHeld, middleHeld, mods);
+        // And held automatic fire's pointer, which the host's own steered character is given every frame
+        // (`HeldFire`): the carried body's, from what the pointer is on in this window and the ground under it
+        // there. Without it an automatic weapon in a carried body's hands fired once a press.
+        if (body.Actor is { } a && body.Place is { } there)
+            a.Pointing = new Vitomir.Engine.Rpg.HeldFire.Pointer(leftHeld || middleHeld, Hovered,
+                ray is { } r ? WorldSweep.Pointer(there, r.Origin, r.Direction)?.Point : null);
     }
+
+    /// <summary>The body last given held fire's pointer (<see cref="Repeat"/>), whose pointer is taken back when it is let go.</summary>
+    WorldThing? pointed;
 
     /// <summary>The game's one camera, which the seat's click gives the thing clicked.</summary>
     public WorldCamera Camera => camera;

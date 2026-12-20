@@ -213,6 +213,14 @@ unsafe abstract class ClassicRun
             }
             case LoopInputKind.ButtonDown or LoopInputKind.ButtonUp:
             {
+                // The middle button down: the character screens' model window put back to its start (Vitomir's own).
+                if (e.Code == LoopButton.Middle && e.Kind == LoopInputKind.ButtonDown)
+                {
+                    var (cx, cy) = StatusBar.FromWindow(e.X, e.Y, w, h);
+                    menus.PointerAt(cx, cy);
+                    menus.Middle();
+                    return true;
+                }
                 if (e.Code != LoopButton.Left) return true;
                 var (bx, by) = StatusBar.FromWindow(e.X, e.Y, w, h);
                 menus.PointerAt(bx, by);

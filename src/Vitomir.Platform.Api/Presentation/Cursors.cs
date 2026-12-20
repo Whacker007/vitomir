@@ -33,7 +33,7 @@ public enum CursorAnchor : byte
 /// <summary>
 /// 1.1's cursors: each one's art in 1.1's archives (<c>ui/Materials/cursor*.tga</c>, all 32 × 32, 32-bit; read from the player's
 /// install at run time and never shipped), its anchor (the blade's tip at the top left for the default, attack, pick-up and scroll
-/// cursors, the center for the rest), and which ones the Enhanced game's verbs show: <c>cursorDefault</c> for none,
+/// cursors, the center for the rest), and which ones the Reimagined game's verbs show: <c>cursorDefault</c> for none,
 /// <c>cursorTalk</c> for talk, <c>cursorTarget</c> for a target, and <c>cursorNegative</c> for a refusal.
 /// </summary>
 [Preview]

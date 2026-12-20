@@ -53,6 +53,15 @@ internal sealed record ModernQualityPreset(
     public bool Probes { get; init; } = true;
     /// <summary>Whether materials that ask for hex tiling get it (Vitomir's own); a plain repeat at <c>low</c>, where it would cost a third more texture reads.</summary>
     public bool HexTiling { get; init; } = true;
+    /// <summary>
+    /// Detail maps (Vitomir's own): how far they reach, times the materials' own fade distances (0: off, and not
+    /// loaded). Off at <c>low</c>; half at <c>medium</c>; the materials' own at <c>high</c> and <c>ultra</c>.
+    /// </summary>
+    public float DetailReach { get; init; } = 0.5f;
+    /// <summary>Contact shadows' steps a pixel (Vitomir's own; 0: off): none at <c>low</c> (no ambient occlusion pass), 8, 12, 16.</summary>
+    public int ContactShadowSteps { get; init; } = 8;
+    /// <summary>Soft shadows from the lights' comparisons (Vitomir's own; 0: the hard filter): hard at <c>low</c> and <c>medium</c>, 12, 16.</summary>
+    public int LightShadowTaps { get; init; }
 
     /// <summary>The preset with its name.</summary>
     public static ModernQualityPreset For(ModernQuality quality) => Costs(quality) with
@@ -64,6 +73,9 @@ internal sealed record ModernQualityPreset(
         SsrSteps = quality switch { ModernQuality.Low => 0, ModernQuality.High => 24, ModernQuality.Ultra => 32, _ => 16 },
         SsrFullResolution = quality == ModernQuality.Ultra,
         HexTiling = quality >= ModernQuality.Medium,   // Ours
+        DetailReach = quality switch { ModernQuality.Low => 0f, ModernQuality.Medium => 0.5f, _ => 1f },   // Ours
+        ContactShadowSteps = quality switch { ModernQuality.Low => 0, ModernQuality.High => 12, ModernQuality.Ultra => 16, _ => 8 },   // Ours
+        LightShadowTaps = quality switch { ModernQuality.High => 12, ModernQuality.Ultra => 16, _ => 0 },   // Ours
     };
 
     static ModernQualityPreset Costs(ModernQuality quality) => quality switch
@@ -111,6 +123,10 @@ internal sealed record ModernQualityPreset(
         s.SsrFullResolution = SsrFullResolution;
         s.Probes = Probes;
         s.HexTiling = HexTiling;
+        s.ContactShadowSteps = ContactShadowSteps;
+        s.LightShadowTaps = LightShadowTaps;
+        s.DetailMaps = DetailReach > 0f;
+        if (DetailReach > 0f) s.DetailReach = DetailReach;
     }
 
     /// <summary>The streamer's share: the budgets, the view distance, the cells' distances and the skyline's.</summary>

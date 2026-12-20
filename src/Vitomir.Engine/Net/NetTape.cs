@@ -23,7 +23,7 @@ public static class NetTape
 
     /// <summary>
     /// The network the game's transports are opened from: the platform's, given to the Classic game at the services door
-    /// (<see cref="INetwork"/>, Q272 (a); <see cref="PlatformDoor.Network"/>), or one a test sets itself. A game with no door that
+    /// (<see cref="INetwork"/>; <see cref="PlatformDoor.Network"/>), or one a test sets itself. A game with no door that
     /// offers one has no network: asked for, it says so.
     /// </summary>
     public static INetwork Network

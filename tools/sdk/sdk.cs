@@ -11,11 +11,11 @@
 //   Vitomir-SDK-<release version>/
 //     README.md               which part is for what (tools/sdk/README.md)
 //     LICENSE                 the Vitomir Licence
-//     Platform/               a module of the platform's own, written against the platform's API alone (Q305)
+//     Platform/               a module of the platform's own, written against the platform's API alone
 //       README.md             its guide (tools/sdk/platform/GUIDE.md)
 //       reference/            the API's reference, a page a namespace (tools/reference)
 //       packages/             Vitomir.Platform.Api.<API version>.nupkg (the API, its comments, the module folder's build step and
-//                             the guard, Q310) and Vitomir.Platform.Templates.<API version>.nupkg
+//                             the guard) and Vitomir.Platform.Templates.<API version>.nupkg
 //       samples/Tactical/     the tactical test module's sources (src/Vitomir.Modules.Tactical) on the package (tools/sdk/platform/tactical)
 //     Classic/                a player module for the Classic game: the Classic SDK as 1.2.0 shipped it
 //       README.md             its guide (tools/sdk/GUIDE.md)
@@ -200,7 +200,7 @@ static class SdkDownload
 
     /// <summary>
     /// Tries the platform's guard: the module made from the template, given a reference to an assembly named as the Classic game's
-    /// engine (a stand-in, built here), must fail to build, saying so, until its manifest names "classic" among its dependencies [Q310].
+    /// engine (a stand-in, built here), must fail to build, saying so, until its manifest names "classic" among its dependencies.
     /// </summary>
     static bool Guard(string scratch, string made, IReadOnlyDictionary<string, string> env)
     {

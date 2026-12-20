@@ -1,0 +1,10 @@
+{
+  "id": "screens-test",
+  "name": "The program menus' tests' screens",
+  "description": "A module of screens alone, for the tests of the program's menus over a game's own screens: a HUD and the controls page's options, Vitomir's own.",
+  "version": "0.1.0",
+  "platform": "2.0.0",
+  "kind": "content",
+  "dependencies": {},
+  "overrides": []
+}

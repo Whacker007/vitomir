@@ -5,7 +5,7 @@ using System.Text;
 namespace Vitomir.Formats;
 
 /// <summary>
-/// Partial overwrites (Vitomir's own; Q159 to Q166): a module's <c>Patches</c> folder mirrors the game's paths and holds only the
+/// Partial overwrites (Vitomir's own): a module's <c>Patches</c> folder mirrors the game's paths and holds only the
 /// entries it changes, applied over whatever the layers under it give, field by field. A file anywhere else in a module replaces
 /// the file whole, as every 1.1-style mod does.
 /// <list type="bullet">
@@ -21,7 +21,7 @@ namespace Vitomir.Formats;
 /// <item><b>Tables</b> (<see cref="Form.Records"/>, <see cref="TextRecords"/>): the discipline, group, clan, effect and treasure tables, the
 /// particle emitters, the player characters and the chronicles, in the sectioned grammar: <c>[discipline Feed]</c>, <c>cast = 2</c>.</item>
 /// </list>
-/// <b><c>null</c> keeps a key with no data</b> (Q166): <c>KEY = null</c>, for any kind of value (<c>0</c> is a value, <c>""</c> an
+/// <b><c>null</c> keeps a key with no data</b>: <c>KEY = null</c>, for any kind of value (<c>0</c> is a value, <c>""</c> an
 /// empty text); a text that is that word is written in quotes. In a string table 1.1 keeps nothing for a key with no text, so there
 /// it reads as taken out.
 /// </summary>

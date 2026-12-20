@@ -62,6 +62,43 @@ public class TextureCookTests
         for (int b = 0; b < blocks.Length; b += 16) Assert.Equal(0x40, blocks[b] & 0x7f);
     }
 
+    /// <summary>
+    /// The cook's <c>--opaque-bc1</c> (a request of the levels'): a color or data map asked for BC1 is written in it, half BC7's bytes
+    /// level for level, and decodes close to the picture's color; it reads back from its KTX2 file as written. A cut-out map,
+    /// and a normal or height map, keep their own format whatever is asked.
+    /// </summary>
+    [Fact]
+    public void A_map_asked_for_BC1_is_half_the_bytes_and_close_and_a_cut_out_one_keeps_BC7()
+    {
+        const int W = 64, H = 48;
+        var rgba = Picture(W, H);
+        for (int i = 3; i < rgba.Length; i += 4) rgba[i] = 255;        // an opaque picture: BC1 has no alpha
+        var bc7 = TextureCook.Cook(rgba, W, H, TextureKind.Colour);
+        var bc1 = TextureCook.Cook(rgba, W, H, TextureKind.Colour, bc1: true);
+        Assert.Equal(Ktx2Format.Bc7Srgb, bc7.Format);
+        Assert.Equal(Ktx2Format.Bc1Srgb, bc1.Format);
+        Assert.Equal(bc7.Levels.Count, bc1.Levels.Count);
+        for (int l = 0; l < bc1.Levels.Count; l++) Assert.Equal(bc7.Levels[l].Length / 2, bc1.Levels[l].Length);
+        var back = new BcDecoder().DecodeRaw(bc1.Levels[0], W, H, CompressionFormat.Bc1);
+        double sum = 0;
+        for (int i = 0; i < W * H; i++)
+        {
+            int[] d = [back[i].r - rgba[4 * i], back[i].g - rgba[4 * i + 1], back[i].b - rgba[4 * i + 2]];
+            foreach (int e in d) sum += e * e;
+        }
+        double rmse = Math.Sqrt(sum / (W * H * 3));
+        Assert.True(rmse < 8.0, $"root mean square error {rmse:0.00} of 255");
+        var read = Ktx2.Read(bc1.Write(), "bc1.ktx2");
+        Assert.Equal(Ktx2Format.Bc1Srgb, read.Format);
+        Assert.True(read.Compressed && read.Srgb);
+        Assert.Equal(bc1.Levels[0], read.Levels[0]);
+
+        Assert.Equal(Ktx2Format.Bc1Unorm, TextureCook.Cook(rgba, W, H, TextureKind.Data, bc1: true).Format);
+        Assert.Equal(Ktx2Format.Bc7Srgb, TextureCook.Cook(Picture(W, H), W, H, TextureKind.Colour, alphaCutoff: 0.5f, bc1: true).Format);
+        Assert.Equal(Ktx2Format.Bc5Unorm, TextureCook.FormatFor(TextureKind.Normal, bc1: true));
+        Assert.Equal(Ktx2Format.Bc4Unorm, TextureCook.FormatFor(TextureKind.Height, bc1: true));
+    }
+
     [Fact]
     public void A_KTX2_file_reads_back_as_written_and_a_wrong_one_is_refused()
     {

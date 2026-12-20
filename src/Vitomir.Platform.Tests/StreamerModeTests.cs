@@ -91,7 +91,7 @@ public sealed class StreamerModeTests : IDisposable
     }
 
     /// <summary>
-    /// Each game keeps its own (Q366): two games' folders under one user folder each read their own file, and a game with no
+    /// Each game keeps its own: two games' folders under one user folder each read their own file, and a game with no
     /// file of its own yet takes the one setting kept for every game until 2.0 (the user folder's top), once, written into its
     /// own; the shared file is left for the other games, and a game that has its own file is never changed by it.
     /// </summary>

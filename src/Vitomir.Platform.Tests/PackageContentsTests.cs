@@ -9,7 +9,7 @@ namespace Vitomir.Platform.Tests;
 /// script publishes the platform's three programs; none of them reaches the tools through any reference, the ones it compiles
 /// against or the modules it lays out beside it; the script refuses a stage holding them by name before its zip is made; and the
 /// platform's program as built here holds no such file in its folder or its modules' (the publish lays out the same). The script,
-/// besides, refuses a stage holding anything of the enhanced game (its own repository since 2.0), a game list but classic's, a people file
+/// besides, refuses a stage holding anything of the reimagined campaign (its own repository since 2.0), a game list but classic's, a people file
 /// without <c>-WithPeople</c>, a <c>vitomir.ini</c> (the player's own), the game's file types and this machine in a text file, all before the zip, and writes
 /// <c>bin\files.sha256</c> and <c>SHA256SUMS.txt</c>.
 /// </summary>
@@ -52,7 +52,7 @@ public sealed partial class PackageContentsTests
             var brought = Brought(project);
             if (project is "Vitomir.Platform.Host" or "Vitomir.Launcher") Assert.Contains("Vitomir.Modules.Classic", brought);   // the modules it lays out are followed too
             Assert.DoesNotContain("Vitomir.Tools", brought);                            // vitomir-tools
-            Assert.DoesNotContain(brought, p => p.Contains("Enhanced", StringComparison.Ordinal));   // nothing of the enhanced game
+            Assert.DoesNotContain(brought, p => p.Contains("Reimagined", StringComparison.Ordinal));   // nothing of the reimagined campaign
         }
         // The script's own refusal, before its zip is made.
         Assert.Contains("$notPlayers = ", release1);
@@ -69,7 +69,7 @@ public sealed partial class PackageContentsTests
     }
 
     /// <summary>
-    /// Release 1's package is the base game alone, and refuses anything else before its zip: anything of the enhanced game is
+    /// Release 1's package is the base game alone, and refuses anything else before its zip: anything of the reimagined campaign is
     /// refused, the game list must be classic's alone, the people need <c>-WithPeople</c>,
     /// and the game's file types and this machine's paths and names in a text file refuse; the file list and the zip's sum are
     /// written; <c>build-info.json</c> names no path.
@@ -83,7 +83,7 @@ public sealed partial class PackageContentsTests
         Assert.True(zip > 0);
         foreach (var refusal in new[]
                  {
-                     "throw \"the package has no $need\"", "throw \"the enhanced game in the package:", "throw \"the game list is not classic alone:",
+                     "throw \"the package has no $need\"", "throw \"the reimagined campaign in the package:", "throw \"the game list is not classic alone:",
                      "throw \"people in the package without -WithPeople:", "throw \"game content in the package:", "throw \"this machine in the package's text files:",
                      "throw \"the Classic module's IKVM image is for", "throw \"a vitomir.ini in the package", "throw \"no earlier release's list in bin\\releases\"",
                  })
@@ -91,7 +91,7 @@ public sealed partial class PackageContentsTests
             int at = script.IndexOf(refusal, StringComparison.Ordinal);
             Assert.True(at > 0 && at < zip, $"the script does not refuse before its zip: {refusal}");
         }
-        Assert.Contains("$_.Name -like \"Vitomir.Enhanced.*\"", script, StringComparison.Ordinal);
+        Assert.Contains("$_.Name -like \"Vitomir.Reimagined.*\"", script, StringComparison.Ordinal);
         Assert.Contains("if ($WithPeople) {", script, StringComparison.Ordinal);
         int sums = script.IndexOf("\"files.sha256\"", StringComparison.Ordinal);
         Assert.True(sums > 0 && sums < zip, "no file list before the zip");

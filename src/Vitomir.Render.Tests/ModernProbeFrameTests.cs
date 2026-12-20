@@ -75,7 +75,13 @@ public class ModernProbeFrameTests(Headless h)
     /// The mean of the floor's strip along the foot of a shut room's north wall (1.2 m thick, the street sunlit beyond it), seen
     /// from inside, with the room among the probes' rooms or not.
     /// </summary>
-    Vector3 FootOfTheWall(bool room)
+    Vector3 FootOfTheWall(bool room) => Seen(room ? new Vector3(6, 6, 4) : null, new FreeCamera { Position = new Vector3(0, 0, 1.7f * M), Yaw = 90f, Pitch = -35f });
+
+    /// <summary>
+    /// The mean of the middle of the picture of the shut room below (<see cref="FootOfTheWall"/>'s), its box among the probes' rooms
+    /// at <paramref name="box"/>'s size from the room's corner (null: none), from <paramref name="camera"/>.
+    /// </summary>
+    Vector3 Seen(Vector3? box, FreeCamera camera)
     {
         // A room 6 m by 6 m inside, its walls 1.2 m thick, a roof; the ground round it open to the sun over +x.
         var b = new ModernProbeTests.Builder()
@@ -95,11 +101,9 @@ public class ModernProbeFrameTests(Headless h)
         settings.Probes = true; settings.ProbeBounce = 1f;
         using var scene = new ModernScene(h.Gpu!, SceneOf(b));
         using var p = new ModernProbes(grid);
-        if (room) p.Rooms = [new ModernProbeRoom(new Vector3(-3, -3, 0), 0f, new Vector3(6, 6, 4), "room")];
+        if (box is { } size) p.Rooms = [new ModernProbeRoom(new Vector3(-3, -3, 0), 0f, size, "room")];
         scene.Probes = p;
         using var renderer = new ModernRenderer(h.Gpu!, settings, h.Gpu!.ColorFormat);
-        // From the room's middle, 1.7 m up, looking north and down at the floor by the north wall.
-        var camera = new FreeCamera { Position = new Vector3(0, 0, 1.7f * M), Yaw = 90f, Pitch = -35f };
         var pixels = renderer.RenderToImage(scene, camera, W, H);
         var sum = Vector3.Zero;
         int n = 0;
@@ -124,6 +128,24 @@ public class ModernProbeFrameTests(Headless h)
         var leaked = FootOfTheWall(room: false);
         var kept = FootOfTheWall(room: true);
         Assert.True(kept.X + kept.Y + kept.Z < 0.5f * (leaked.X + leaked.Y + leaked.Z), $"with the room {kept}, without it {leaked}");
+    }
+
+    /// <summary>
+    /// A roof over a room whose box reaches to 5 cm under the roof's top (within the box's rise) is lit by the air over it, as it
+    /// is with no room at all: it faces out through the box's top (a request of the levels': the East Gate's deck over the winch room).
+    /// </summary>
+    [Fact]
+    public void A_roof_just_over_a_rooms_box_reads_the_air_above_it_not_the_room()
+    {
+        Assert.SkipWhen(h.Skip is not null, h.Skip ?? "");
+        // From over the street to the south, looking down at the roof's middle.
+        var above = new FreeCamera { Position = new Vector3(0, -7f * M, 9f * M), Yaw = 90f, Pitch = -35f };
+        var open = Seen(null, above);
+        var roomed = Seen(new Vector3(6, 6, 4.55f), above);
+        float o = open.X + open.Y + open.Z, r = roomed.X + roomed.Y + roomed.Z;
+        Assert.True(o > 30f, $"the roof too dark to measure: {open}");
+        // The sun on the roof is most of its light, the sky's the rest: read in the room, the roof lost 3% of it (6% of its blue).
+        Assert.True(r > 0.99f * o, $"with the room {roomed}, without it {open}");
     }
 
     [Fact]

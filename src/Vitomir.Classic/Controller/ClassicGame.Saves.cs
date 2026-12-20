@@ -46,7 +46,7 @@ unsafe sealed partial class ClassicGame
                 foreach (var (id, block) in mods.Saving()) game.Modules[id] = block;
             // What the player typed, when they typed something.
             if (!string.IsNullOrEmpty(description)) game.Header.Description = description;
-            if (DeveloperMode) game.Header.Developer = true;        // a save made with the developer's cheats at hand is marked (Q337)
+            if (DeveloperMode) game.Header.Developer = true;        // a save made with the developer's cheats at hand is marked
             if (plain) SaveArchive.WritePlain(game, path);
             else SaveArchive.Write(game, path);
             Console.WriteLine($"save: {game.Header.Description} -> {path} ({game.World.Count} places, " +

@@ -30,8 +30,8 @@
 # (a few hundred KB). bin\ keeps no second vitomir-launcher.exe.
 #
 # **What the package refuses**, each before the zip is made: a stage without the programs, the Classic module or its game; the
-# developer's tools (vitomir-tools); a vitomir.ini (the player's own: README.txt shows an example); anything of the enhanced game (its library, its module or its
-# game: its own repository since 2.0, Vitomir-enhanced, which packages it for a developer); a game list naming any game but classic; a people file or a
+# developer's tools (vitomir-tools); a vitomir.ini (the player's own: README.txt shows an example); anything of the reimagined campaign (its library, its module or its
+# game: its own repository since 2.0, Vitomir-reimagined, which packages it for a developer); a game list naming any game but classic; a people file or a
 # People\ folder without -WithPeople; any of the game's file types (no game content: docs\ORIGINAL_CONTENT_POLICY.md); and
 # in any text file, a path of this machine (the repository's folder, the user's profile), the user's or the machine's name, or
 # an absolute path that is not one a player is told (C:\Games\..., the Program Files folder, and vitomir.ini's example D:\Vitomir-data).
@@ -139,10 +139,10 @@ foreach ($need in "vitomir-launcher$exe", "bin\vitomir-launcher.dll", "bin\vitom
 # Not a player's: the developer's tools (and the old program, by any of its files' names).
 $notPlayers = $files | Where-Object { $_.Name -match '^(vitomir|vitomir-tools|Vitomir\.Tools)(\.(exe|dll|pdb|deps\.json|runtimeconfig\.json))?$' }
 if ($notPlayers) { throw "not a player's program in the package: $(($notPlayers | ForEach-Object { Rel $_ }) -join ', ')" }
-# Release 1 carries the base game alone: nothing of the enhanced game (its library, its module, its game file), which no
+# Release 1 carries the base game alone: nothing of the reimagined campaign (its library, its module, its game file), which no
 # program here builds or lays out since 2.0.
-$enhanced = $files | Where-Object { (Rel $_) -match '(^|/)Modules/Enhanced/' -or $_.Name -like "Vitomir.Enhanced.*" -or $_.Name -like "Vitomir.Modules.Enhanced.*" -or $_.Name -eq "enhanced.json" }
-if ($enhanced) { throw "the enhanced game in the package: $(($enhanced | ForEach-Object { Rel $_ }) -join ', ')" }
+$reimagined = $files | Where-Object { (Rel $_) -match '(^|/)Modules/Reimagined/' -or $_.Name -like "Vitomir.Reimagined.*" -or $_.Name -like "Vitomir.Modules.Reimagined.*" -or $_.Name -eq "reimagined.json" }
+if ($reimagined) { throw "the reimagined campaign in the package: $(($reimagined | ForEach-Object { Rel $_ }) -join ', ')" }
 # The tactical test module is the platform's test game and worked example, never a player's.
 $tactical = $files | Where-Object { (Rel $_) -match '(^|/)Modules/Tactical/' -or $_.Name -like "Vitomir.Modules.Tactical.*" }
 if ($tactical) { throw "the tactical test module in the package: $(($tactical | ForEach-Object { Rel $_ }) -join ', ')" }

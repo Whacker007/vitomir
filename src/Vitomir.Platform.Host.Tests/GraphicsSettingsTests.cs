@@ -5,7 +5,7 @@ using System.Text.Json.Nodes;
 namespace Vitomir.Platform.Host.Tests;
 
 /// <summary>
-/// The advanced graphics page's rows in the program's settings (2.0, Q325 to Q328; the program's, Q320): absent, each look's own;
+/// The advanced graphics page's rows in the program's settings (2.0; the program's): absent, each look's own;
 /// kept by name in the program's file; a switch over the setting for a run, a switch out of its sense refused.
 /// </summary>
 public sealed class GraphicsSettingsTests : IDisposable

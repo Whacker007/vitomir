@@ -10,7 +10,7 @@ public readonly record struct TextStyle(Lettering Lettering, float Em, Rgba Colo
 /// <summary>
 /// Vitomir's own looks for its screens. <b>The game's</b> (<see cref="Game"/>, original but following roughly the same aesthetic
 /// as 1.1's): dark, warm panels edged in bronze, names in the uncial in parchment and gold, values in the book face, and the
-/// chosen item lit with a red glow (2a). <b>The developer's</b> (<see cref="Developer"/>; Q341: cold and clinical, as developer
+/// chosen item lit with a red glow (2a). <b>The developer's</b> (<see cref="Developer"/>: cold and clinical, as developer
 /// tools are): charcoal panels, flat, one blue accent, Vitomir Text, smaller and denser, so a developer screen is never mistaken
 /// for one of the game's. A screen names its look (<c>"theme": "developer"</c>); the colors and styles are read from the look in
 /// effect while the screen is built and drawn (<see cref="Current"/>). Screens name these colors and styles; a name the look
@@ -109,7 +109,7 @@ public static class Theme
     /// <summary>The game's look (every screen's unless it names another).</summary>
     public static readonly ThemeSet Game = new("game", GameColours, GameStyles, GameChosen, Ornate: true);
 
-    // ---- the developer's look (Q341) -------------------------------------------------------------------------------------------
+    // ---- the developer's look -------------------------------------------------------------------------------------------
 
     static readonly Rgba Accent = new(0.30f, 0.60f, 0.95f, 1f);
 
@@ -181,7 +181,7 @@ public static class Theme
         ["tab"] = Dev(Lettering.Text, 26f, "parchment"),
     };
 
-    /// <summary>The developer's look (Q341): charcoal, flat, one blue accent, Vitomir Text; no glow on the chosen item.</summary>
+    /// <summary>The developer's look: charcoal, flat, one blue accent, Vitomir Text; no glow on the chosen item.</summary>
     public static readonly ThemeSet Developer = new("developer", DeveloperColours, DeveloperStyles, TextLook.Plain, Ornate: false);
 
     /// <summary>The looks a screen may name.</summary>

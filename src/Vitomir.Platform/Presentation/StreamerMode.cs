@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 // Streamer Mode: each game's own setting, which hides from the screen what a stream shouldn't show. Vitomir's own: 1.1 has nothing like
-// it. [Q366]
+// it.
 using System.Collections.Concurrent;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -15,7 +15,7 @@ namespace Vitomir.Platform.Presentation;
 /// game, carried into a game's folder once, <see cref="Start"/>). The masking itself stays the platform's, for whatever the screen shows.
 /// It is shown in each game's own options (for the Classic game, on Vitomir's own Fixes page, since 1.1's Options has no room) and given
 /// for one run by the players' switch <c>--streamer</c> (<see cref="Switch"/>, declared in each game's manifest, needing no
-/// <c>--developer</c>; not kept). <b>There is no hotkey</b>: one pressed by mistake on a stream would show what it hides. [Q366]
+/// <c>--developer</c>; not kept). <b>There is no hotkey</b>: one pressed by mistake on a stream would show what it hides.
 ///
 /// When it is on, wherever text is put on the screen (every text box, list and edit field of a game's menus, its message and chat boxes,
 /// the developer overlay, a console window, and the log window, since it can be streamed), it goes through <see cref="Shown"/>, which

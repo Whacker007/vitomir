@@ -238,7 +238,7 @@ public sealed partial class FixesPage(FrontEnd menus, FeatureRegistry? features 
             }
             foreach (var row in Below(null)) yield return row;
         }
-        // Privacy: streamer mode, the game's own setting (Q366; kept in its own file, not in [fixes] or [qol]). Not a feature of
+        // Privacy: streamer mode, the game's own setting (kept in its own file, not in [fixes] or [qol]). Not a feature of
         // the registry: it changes nothing a game does, only what the screen shows.
         yield return new Row(RowKind.Heading, "fxhead" + groups.Length, "", "");
         yield return new Row(RowKind.Privacy, StreamerRow, "streamer", StreamerWhat);
@@ -423,7 +423,7 @@ public sealed partial class FixesPage(FrontEnd menus, FeatureRegistry? features 
         return $"{ModdedGame} - {names} {(rules.Count == 1 ? "changes" : "change")} how the original plays.";
     }
 
-    /// <summary>How <see cref="Standing()"/> begins when a switch that changes the rules is ticked (Q369).</summary>
+    /// <summary>How <see cref="Standing()"/> begins when a switch that changes the rules is ticked.</summary>
     public const string ModdedGame = "Modded v1.1 game settings and rules";
 
     /// <summary>What <see cref="Standing()"/> says when no switch that changes the rules is ticked (Vitomir's own).</summary>

@@ -5,7 +5,7 @@ using Vitomir.Platform.Render.Modern;
 namespace Vitomir.Platform.Render.Tests;
 
 /// <summary>
-/// The advanced graphics page's rows (2.0, Q325 to Q328) as the looks take them: each row's values checked, the modern look's rows
+/// The advanced graphics page's rows (2.0) as the looks take them: each row's values checked, the modern look's rows
 /// over its preset (a row left null keeps the preset's own), and the 1.1 look's filtering at none unless asked.
 /// </summary>
 public sealed class GraphicsChoiceTests

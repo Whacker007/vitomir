@@ -478,6 +478,40 @@ public class FrontEndTests
     }
 
     [Fact]
+    public void A_lists_slider_is_caught_where_it_is_drawn_and_dragged_until_the_release()
+    {
+        // The slider is drawn where the list's scroll has put it — at the top of its track for a list at its
+        // top — and a press there catches it (not the bar under it, which would page). Moving the pointer
+        // down drags the list along, off the pane's art too, until the button comes up.
+        using var files = Install.Open();
+        var rig = Open(files, state: FrontEnd.StateGame);
+        rig.Menus.OpenSave();
+        var pane = rig.Menus.Pane(FrontEnd.SaveFile);
+        var list = pane.Lists["spSaveList"];
+        var bar = pane.Element("spSaveScrollBar")!;
+        var slider = pane.Element("spSaveScrollSlider")!;
+        Assert.Equal(0, list.Scroll);
+        float x = pane.X + bar.Pos[0] + 2, y = pane.Y + list.SliderY(bar, slider) + 4;
+        Assert.NotEqual(slider.Pos[1], list.SliderY(bar, slider));             // not where the file puts it
+        rig.Menus.PointerAt(x, y);
+        Assert.Same(slider, pane.ControlAt(x, y));
+        rig.Menus.Press();
+        Assert.Equal(0, list.Scroll);                                           // caught, not paged
+        rig.Menus.PointerAt(x, y - 100);
+        rig.Menus.Frame(100);
+        int dragged = list.Scroll;
+        Assert.True(dragged > 0);
+        Assert.Equal(y - 100, pane.Y + list.SliderY(bar, slider) + 4, 1.5f);    // the slider under the pointer still
+        rig.Menus.PointerAt(x + 400, y - 2000);                                 // far off the pane: on to the bottom
+        rig.Menus.Frame(200);
+        Assert.Equal(list.MaxScroll, list.Scroll);
+        rig.Menus.Release();
+        rig.Menus.PointerAt(x, y);
+        rig.Menus.Frame(300);
+        Assert.Equal(list.MaxScroll, list.Scroll);                              // let go: it stays
+    }
+
+    [Fact]
     public void A_text_box_breaks_after_the_last_word_that_fits_and_drops_the_spaces_at_the_break()
     {
         Func<char, int> six = _ => 6;

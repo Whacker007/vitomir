@@ -37,7 +37,7 @@ static class ProgramUsage
           --developer             developer mode: with the Classic game, every other switch of its module's too, the
                                   harness's and the developer's as the module takes them (--headless, --level, --player,
                                   --ui-click, --menu-steps, --record, --replay-check, ...); with a game that judges its own
-                                  command line (the enhanced game), its developer's switches in play. Without it such a switch
+                                  command line (the reimagined campaign), its developer's switches in play. Without it such a switch
                                   is refused (exit code 2). It changes nothing in the game
           (with --developer)      the developer window: F10 opens and closes it over the game, which runs
                                   unpaused in the background; --developer-window opens it from the start, --developer-page
@@ -47,7 +47,7 @@ static class ProgramUsage
                                   <user data>\Modules\<game>\Logs\graphics-test-<time>.txt, then the program ends (--no-vsync:
                                   what each costs rather than whether it keeps up with the screen)
           --window, --fullscreen, --borderless, --size WxH
-                                  the window of a game played with the program's menus (the enhanced game), kept per game in
+                                  the window of a game played with the program's menus (the reimagined campaign), kept per game in
                                   <user data>\Games\<id>\window.json; borderless full screen at the desktop's size on a first
                                   start (the Classic game's are its module's: --check-modules lists them)
           --centered WxH          a window of that size with no title bar at the centre of the display
@@ -71,7 +71,7 @@ static class ProgramUsage
           --draw-distance <100-400>  the Classic game's world drawn that much further (the far clip and the distance fog
                                   moved out together; the setting drawDistance, absent: 1.1's own)
           --headless-screen pause|controls|graphics <png>
-                                  the program's menus drawn over a game played with them (the enhanced game) to a picture
+                                  the program's menus drawn over a game played with them (the reimagined campaign) to a picture
                                   (--picture, default 2560x1440): the game played headless for --seconds (1) a tick a frame,
                                   then the menu opened over it with the game held; the game's own switches as for play
           --headless-screen <module>:screens/<name> <png>

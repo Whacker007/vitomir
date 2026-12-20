@@ -103,6 +103,15 @@ internal sealed class ModernSettings
     public float AoStrength = 1f;
     /// <summary>Directions (slices) and steps each way per pixel of the half-resolution ambient occlusion.</summary>
     public int AoSlices = 2, AoSteps = 6;
+    /// <summary>
+    /// Contact shadows (Vitomir's own; the levels' request for small-scale shadowing): the sun's shadow of what the shadow maps'
+    /// texels are too coarse for — a sill's, a joint's, a beam's where it meets a wall — found by marching the sun's ray from
+    /// each point a short way across the depth buffer, in the ambient occlusion's pass (so not where that is off: <c>low</c>).
+    /// Steps a pixel (0: off; the quality preset's: 8 at <c>medium</c>, 12 at <c>high</c>, 16 at <c>ultra</c>), and how far the
+    /// ray goes.
+    /// </summary>
+    public int ContactShadowSteps = 8;
+    public float ContactShadowMetres = 0.6f;
     /// <summary>Ambient occlusion at the picture's full resolution instead of half (Vitomir's own; the ultra quality's).</summary>
     public bool AoFullResolution;
     /// <summary>
@@ -138,6 +147,13 @@ internal sealed class ModernSettings
     /// shadow maps <see cref="LightShadowResolution"/> texels square; 0 turns them off.
     /// </summary>
     public int LightShadows = 4;
+    /// <summary>
+    /// Soft shadows from the lights (Vitomir's own; a request of the levels' about a fitting's facets in a small light's shadow):
+    /// how many comparisons a soft shadow takes (0: the hard 2 × 2 filter; the quality preset's: hard at <c>medium</c>, 12 at
+    /// <c>high</c>, 16 at <c>ultra</c>), and the lights' radius, from which the penumbra's width follows (a flame's, by default).
+    /// </summary>
+    public int LightShadowTaps;
+    public float LightRadiusMetres = 0.03f;
     public int LightShadowResolution = 512;
 
     // ----- atmosphere, bloom, flare -----
@@ -171,6 +187,21 @@ internal sealed class ModernSettings
     /// preset's: off at <c>low</c>).
     /// </summary>
     public bool HexTiling = true;
+    /// <summary>
+    /// Whether materials with a detail map (<c>extras.detail</c>; Vitomir's own) get it — fine grain tiled over the
+    /// surface and faded in near the eye — and how far it reaches: the materials' own fade distances times
+    /// <see cref="DetailReach"/> (the quality preset's: off at <c>low</c>, half the reach at <c>medium</c>, the materials' own
+    /// above). Off, the scene's detail maps are not put on the GPU.
+    /// </summary>
+    public bool DetailMaps = true;
+    public float DetailReach = 0.5f;
+    /// <summary>
+    /// The weather on the surfaces (Vitomir's own; the levels' request for wetness), 0 to 1 each: how wet the town is, and how
+    /// full the hollows of the surfaces' height maps stand with water. Only where the sky is open above (the light probes'
+    /// sky visibility straight up; everywhere facing up where a level has none); each material by its porosity, dampness and
+    /// whether it holds water (<c>extras.wet</c>). Dry by default, in every preset; the weather, a look or a switch sets them.
+    /// </summary>
+    public float Wetness, Puddles;
     /// <summary>A scale on foliage's sway (the materials' own wind times this; the clouds' wind speed sets it in a look).</summary>
     public float FoliageWind = 1f;
     /// <summary>Screen-space reflections' march (0: off; the quality preset's), and whether at full resolution instead of half.</summary>

@@ -7,7 +7,7 @@ namespace Vitomir.Platform.PlayerModules;
 /// <summary>
 /// Reads a cabinet (Microsoft's <c>.cab</c>) without running anything: its folders, each a run of data blocks compressed together, and
 /// its files, each a stretch of one folder. Stored and MSZIP folders are read (<see cref="Inflate"/>); LZX and Quantum are refused by
-/// name. Vitomir's own: a Windows Installer package keeps its files in cabinets. [Q157]
+/// name. Vitomir's own: a Windows Installer package keeps its files in cabinets.
 /// </summary>
 public static class Cabinet
 {

@@ -156,7 +156,7 @@ public static class PackFiles
             if (ProgramFolders.TryGetValue(s, out var folder)) return new(PackFileClass.Program, 0, folder);
         if (CodeExtensions.TryGetValue(ext, out var code)) return new(PackFileClass.Code, 0, code);
         if (ProgramExtensions.TryGetValue(ext, out var program)) return new(PackFileClass.Program, 0, program);
-        // A patch (TextPatch) of a text file only; its kind is the patched file's. [Q159–Q163]
+        // A patch (TextPatch) of a text file only; its kind is the patched file's.
         if (TextPatch.Patched(path) is { } target)
             return TextPatch.FormOf(target) == TextPatch.Form.None
                 ? new(PackFileClass.Document, 0, $"a patch of {target}, which cannot be patched: only text files the game reads by their parts are (strings, templates, scenes, camera paths, the tables in misc, player characters, chronicles, AIs, motion sets, materials, foley, stores, voices, interface layouts, journals), the rest replace whole")

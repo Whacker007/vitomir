@@ -10,7 +10,7 @@ namespace Vitomir;
 
 /// <summary>
 /// What 1.1's frame controller asks of its host, the Classic game's own since 2.0 (it was the platform renderer's
-/// contract, which the program's host implemented). Every service in it is the API's, offered at the services door (Q275 (a)):
+/// contract, which the program's host implemented). Every service in it is the API's, offered at the services door:
 /// the window (<see cref="IWindow"/>), the clock (<see cref="IHostClock"/>), the keyboard (<see cref="IKeyboard"/>), the pointer
 /// (<see cref="IPointer"/>), the clipboard (<see cref="IClipboard"/>), the developer's (<see cref="IDeveloperHost"/>), the 1.1
 /// look's opening (<see cref="IClassicLooks"/>) and the speakers (<see cref="ISpeakers"/>); <see cref="DoorHost"/> makes one of

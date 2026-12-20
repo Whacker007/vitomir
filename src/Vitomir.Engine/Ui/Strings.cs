@@ -8,7 +8,7 @@
 // the rest. The important property: **the first file to state a key
 // wins**, because the hash map refuses a key it already holds rather than replacing it.
 //
-// The tables go into the program's strings (`IStrings`, given at the services door: Q277 (a)), each `.nls` a table of no
+// The tables go into the program's strings (`IStrings`, given at the services door), each `.nls` a table of no
 // language put with `Add`, whose rule is the same: the first table to state an id keeps it; the program takes a run's tables
 // away as the next run starts. A run with no program's strings (a tool's, a test's) holds them itself (`OwnTables`, the same
 // rule). This class keeps what is the original game's own: which files, in which order, the upper-casing of a key, the

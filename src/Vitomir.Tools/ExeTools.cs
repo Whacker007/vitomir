@@ -34,6 +34,7 @@ namespace Vitomir
             if (Flag(args, "--export-gltf")) return ExportGltfCommand.Run(args);   // a level as glTF (ours)
             if (RelayoutL2Command.Handle(args) is { } relayoutExit) return relayoutExit;   // --relayout-l2 (ours)
             if (ProbesAtCommand.Handle(args) is { } probesAtExit) return probesAtExit;     // --probes-at (ours)
+            if (WorkingSetCommand.Handle(args) is { } workingSetExit) return workingSetExit;   // --l2-working-set (ours)
             if (CookL2Command.Handle(ref args) is { } cookExit) return cookExit;   // --cook-l2 (ours)
             if (ConvertL2Command.Handle(args) is { } l2Exit) return l2Exit;   // --convert-l2, and --l2 <folder> (ours)
             if (Flag(args, "--view-gltf")) return ViewGltfCommand.Run(args);       // a glTF scene through the modern renderer (ours)

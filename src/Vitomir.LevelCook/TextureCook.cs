@@ -32,6 +32,14 @@ public static class TextureCook
     /// <summary>The BC5 encoder's effort (<see cref="CompressionQuality.Balanced"/> unless the cook is told otherwise).</summary>
     public static CompressionQuality Quality { get; set; } = CompressionQuality.Balanced;
 
+    /// <summary>
+    /// The block format for a kind of map; with <paramref name="bc1"/> (the cook's <c>--opaque-bc1</c>; Vitomir's own), a color or
+    /// data map that needs no alpha is BC1 (half BC7's bytes; a map whose alpha a material reads is never given it).
+    /// </summary>
+    public static Ktx2Format FormatFor(TextureKind kind, bool bc1) => bc1 && kind is TextureKind.Colour or TextureKind.Data
+        ? (kind == TextureKind.Colour ? Ktx2Format.Bc1Srgb : Ktx2Format.Bc1Unorm)
+        : FormatFor(kind);
+
     public static Ktx2Format FormatFor(TextureKind kind) => kind switch
     {
         TextureKind.Colour => Ktx2Format.Bc7Srgb,
@@ -45,12 +53,19 @@ public static class TextureCook
     /// material's: <c>MASK</c>, the base color's alpha tested against it), each mip's alpha is scaled so the
     /// share of its texels that pass the test is the full picture's (<see cref="KeepCoverage"/>).
     /// </summary>
-    public static Ktx2 Cook(byte[] rgba, int width, int height, TextureKind kind, float? alphaCutoff = null)
+    /// With <paramref name="bc1"/> a color or data map is written as BC1 (<see cref="FormatFor(TextureKind, bool)"/>); a cut-out
+    /// map never is, whatever is asked.
+    public static Ktx2 Cook(byte[] rgba, int width, int height, TextureKind kind, float? alphaCutoff = null, bool bc1 = false)
     {
         float cutoff = alphaCutoff is { } c && c > 0f && c < 1f ? c : 0f;
         float coverage = cutoff > 0f ? Coverage(rgba, cutoff) : 0f;
-        var format = FormatFor(kind);
-        var encoder = new BcEncoder(format == Ktx2Format.Bc4Unorm ? CompressionFormat.Bc4 : CompressionFormat.Bc5);
+        var format = FormatFor(kind, bc1 && cutoff == 0f);
+        var encoder = new BcEncoder(format switch
+        {
+            Ktx2Format.Bc4Unorm => CompressionFormat.Bc4,
+            Ktx2Format.Bc1Unorm or Ktx2Format.Bc1Srgb => CompressionFormat.Bc1,
+            _ => CompressionFormat.Bc5,
+        });
         encoder.OutputOptions.GenerateMipMaps = false;
         encoder.OutputOptions.Quality = Quality;
         encoder.Options.IsParallel = false;
@@ -61,8 +76,9 @@ public static class TextureCook
         {
             // A cut-out map's mips keep its cover; each is made from the one above as it was, not as scaled.
             var level = cutoff > 0f && l > 0 ? KeepCoverage(image, cutoff, coverage) : image;
-            var bytes = format is Ktx2Format.Bc5Unorm or Ktx2Format.Bc4Unorm ? encoder.EncodeToRawBytes(level, w, h, PixelFormat.Rgba32, 0, out _, out _)
-                                                                             : Bc7Mode6.Encode(level, w, h);
+            var bytes = format is Ktx2Format.Bc5Unorm or Ktx2Format.Bc4Unorm or Ktx2Format.Bc1Unorm or Ktx2Format.Bc1Srgb
+                ? encoder.EncodeToRawBytes(level, w, h, PixelFormat.Rgba32, 0, out _, out _)
+                : Bc7Mode6.Encode(level, w, h);
             int want = Ktx2.LevelBytes(format, width, height, l);
             if (bytes.Length != want) throw new InvalidOperationException($"BC encoder gave {bytes.Length} bytes for a {w} × {h} level, not {want}");
             levels.Add(bytes);

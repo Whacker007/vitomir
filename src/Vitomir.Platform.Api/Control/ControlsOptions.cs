@@ -7,7 +7,7 @@ namespace Vitomir.Platform.Control;
 
 /// <summary>
 /// A game's own options on the Controls page. The page belongs to the platform (the bindings, mouse
-/// sensitivity, inverting the view, streamer mode), and a game adds its own options to it (the Enhanced game's view, camera,
+/// sensitivity, inverting the view, streamer mode), and a game adds its own options to it (the Reimagined game's view, camera,
 /// movement and combat rows) as one of its screen files (<see cref="Part"/>, whose root goes where the page's options go). The
 /// screen is bound to the page's data: the game fills it (<see cref="Show"/>) and reads back what the player set
 /// (<see cref="Read"/>). The page works on a copy of the game's values until OK; the game makes a fresh one each time the page

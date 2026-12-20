@@ -43,7 +43,7 @@ public sealed class RendererArithmeticTests
     [Fact]
     public void A_first_person_view_draws_from_a_few_centimetres_and_other_views_from_the_renderers_own_near_plane()
     {
-        // A hand 5 cm before the eye is drawn in first person (a near plane of a few centimeters, the enhanced game's first person's)
+        // A hand 5 cm before the eye is drawn in first person (a near plane of a few centimeters, the reimagined campaign's first person's)
         // and cut by the renderer's own 14 cm plane.
         const float NearPlane = 0.03f;
         var first = FreeCamera.From(new ViewPoint(Vector3.Zero, 0f, 0f, 80f, NearPlane));

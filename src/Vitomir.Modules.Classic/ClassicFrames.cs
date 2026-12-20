@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// 1.1's frame as the game world's one system, on the program's one loop (Q276 (a)).
+// 1.1's frame as the game world's one system, on the program's one loop.
 using System.Globalization;
 using Vitomir.Engine.Diagnostics;
 using Vitomir.Platform.Core;
@@ -9,7 +9,7 @@ using Vitomir.Platform.Hosting;
 namespace Vitomir.Modules.Classic;
 
 /// <summary>
-/// 1.1's frame, the game world's one system (Vitomir's own; Q276 (a)). The program's one loop steps the Classic game's world once a
+/// 1.1's frame, the game world's one system (Vitomir's own). The program's one loop steps the Classic game's world once a
 /// frame (it keeps the frame's time, <see cref="FrameTime"/>), and this system is the whole frame: 1.1's frame controller, the
 /// module's library <c>Vitomir.Classic</c> — the process's runs, the front end, the game, its films, the network's windowless
 /// runs — given the frame's time and input through the door (<see cref="IProgram"/>), and asking the program through it for the
@@ -71,7 +71,7 @@ internal sealed class ClassicFrames(IProgram? program, IClassicHost? host, globa
         if (door.Headless) args = Headless(args);
         var folders = door.Folders(ModuleId);
         Directory.CreateDirectory(folders.User);
-        // The game's transports opened from the program's network (Q272 (a)), as offered at the door.
+        // The game's transports opened from the program's network, as offered at the door.
         if (network is not null) global::Vitomir.Engine.Net.NetTape.Network = network;
         HostFolders.Use(folders.User, folders.Module, folders.Cache);
         door.Ending += HostFolders.Clear;                         // the process's folders let go with the program

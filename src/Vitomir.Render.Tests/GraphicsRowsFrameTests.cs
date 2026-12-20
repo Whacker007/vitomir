@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The advanced graphics page's rows on the 1.1 look (2.0, Q326; Vitomir's own): each changes a place's picture, and with none the picture is
+// The advanced graphics page's rows on the 1.1 look (2.0; Vitomir's own): each changes a place's picture, and with none the picture is
 // the one 1.1 drew.
 using System.Numerics;
 using Vitomir.Engine.World;

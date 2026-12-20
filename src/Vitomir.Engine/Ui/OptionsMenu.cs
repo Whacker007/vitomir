@@ -638,7 +638,7 @@ public sealed class OptionsMenu
     /// </summary>
     public void OpenAdvanced()
     {
-        // Vitomir's (2.0, Q328 and Q334): the program's Graphics page in its place, when the program offers one; 1.1's screen, fixed at its
+        // Vitomir's (2.0): the program's Graphics page in its place, when the program offers one; 1.1's screen, fixed at its
         // maximum (the faithful look), otherwise.
         if (Graphics()?.Open() == true)
         {

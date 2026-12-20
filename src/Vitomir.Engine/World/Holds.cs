@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The scripts' holds on a Classic thing (Vitomir's own, since 2.0; Q279 (b)): a list of 1.1's, newest first, kept in the game's
+// The scripts' holds on a Classic thing (Vitomir's own, since 2.0): a list of 1.1's, newest first, kept in the game's
 // platform world as one entity per hold while the thing has an entity, and by the thing itself while it has none.
 using System.Collections;
 using Vitomir.Platform.Core;

@@ -33,21 +33,22 @@ ScreenOut VSMain(uint id : SV_VertexID)
 
 float4 PSMain(ScreenOut i) : SV_Target0
 {
-    // r is blurred, g is the depth that steers it; b, when the target has it (ambient occlusion's: the screen's
-    // own occlusion, ours), is blurred alongside.
-    float3 c = SrcTex.SampleLevel(SrcSmp, i.Uv, 0).rgb;
-    float2 sum = c.rb;
+    // r is blurred, g is the depth that steers it; b and a, when the target has them (ambient occlusion's: the screen's
+    // own occlusion and the contact shadows, ours), are blurred alongside.
+    float4 c4 = SrcTex.SampleLevel(SrcSmp, i.Uv, 0);
+    float3 c = c4.rgb;
+    float3 sum = c4.rba;
     float wsum = 1.0;
     [unroll] for (int k = 1; k <= 4; k++)
     {
         float g = exp(-k * k / 8.0);
         [unroll] for (int side = -1; side <= 1; side += 2)
         {
-            float3 s = SrcTex.SampleLevel(SrcSmp, i.Uv + Params.xy * (k * side), 0).rgb;
+            float4 s = SrcTex.SampleLevel(SrcSmp, i.Uv + Params.xy * (k * side), 0);
             float w = g * exp(-abs(s.g - c.g) / max(c.g, 0.5) * Params.z);
-            sum += s.rb * w;
+            sum += s.rba * w;
             wsum += w;
         }
     }
-    return float4(sum.x / wsum, c.g, sum.y / wsum, 0);
+    return float4(sum.x / wsum, c.g, sum.y / wsum, sum.z / wsum);
 }

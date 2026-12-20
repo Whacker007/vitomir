@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The developer window's inspector (2.0, Q330's second page, the levels' ask; Vitomir's own): the thing under the pointer, or one held,
+// The developer window's inspector (2.0, its second page, the levels' ask; Vitomir's own): the thing under the pointer, or one held,
 // read as the engine holds it.
 using System.Globalization;
 using Vitomir.Engine.Diagnostics;

@@ -30,6 +30,7 @@ public sealed class Storyteller
     ];
 
     readonly Session session;
+    readonly GameFiles files;
     readonly Chronicle? chronicle;
     readonly Scripting.CodexScenes? scenes;
     readonly StatusBarPass hud;
@@ -63,6 +64,7 @@ public sealed class Storyteller
         steps = StoryPowers.Steps(files, chronicle);
         Index.Read(chronicle?.Name ?? "", steps.Count);            // the list read, once a chronicle
         shortList = StoryPowers.ShortList(files, chronicle);
+        this.files = files;
         // The multiplayer bar's own Storyteller button is shown on the server only.
         // Grayed in a game made without Storyteller moderation (Vitomir's own): 1.1 shows it lit and does nothing; its click still says why.
         if (hud.Bar["sbSTButton"] is { } st) { st.Shown = true; st.Greyed = !server.Flags.HasFlag(GameFlags.Moderated); }
@@ -176,6 +178,11 @@ public sealed class Storyteller
         Powers.Server.Storyteller = true;
         Powers.Before ??= Powers.Place.Steered;
         hud.Enabled = false;
+        // The hide list read afresh each time the seat is taken, so an edit to the player's file shows the next time.
+        Powers.Hides = StoryHides.Load(files.Modules.Select(m => (m.Id, m.StorytellerHide)),
+                                       Path.Combine(Vitomir.Engine.Diagnostics.Diag.UserDataFolder, StoryHides.FileName));
+        foreach (var note in Powers.Hides.Notes) Console.WriteLine($"  story: hide list: {note}");
+        templateRows.Clear();                                        // the object list made again with it (Refresh)
         Menus.ClearLayers();
         Menus.Show(Menus.Pane(BarFile));
         Refresh(force: true);
@@ -192,6 +199,7 @@ public sealed class Storyteller
     public void Leave()
     {
         On = false;
+        setAside = null;
         Powers.Server.Storyteller = false;
         Powers.Target = Powers.Server.Possessed ?? Powers.Place.Steered;
         Menus.ClearLayers();
@@ -207,6 +215,7 @@ public sealed class Storyteller
     /// </summary>
     public void Key(SeatKey key)
     {
+        if (setAside is not null) return;                                            // the advancement screen is up
         if (SeatKeys.SeatOnly(key))
         {
             if (!On) return;                                                         // read only in the seat
@@ -278,7 +287,7 @@ public sealed class Storyteller
     /// </summary>
     public bool Event(in LoopInput e, int width, int height, bool menuUp = false)
     {
-        if (menuUp) return false;
+        if (menuUp || setAside is not null) return false;      // the advancement screen's own bar has the clicks
         switch (e.Kind)
         {
             case LoopInputKind.PointerMove:
@@ -498,6 +507,14 @@ public sealed class Storyteller
     {
         if (!On) return;
         if (startedMs < 0) startedMs = nowMs;
+        if (StepAside()) return;
+        if (StoryPowers.IsPerson(Powers.Target)) moded = Powers.Target;
+        // Each box's own state follows what it stands for: the panes' pass draws a box by that state and the
+        // press toggles it, so a pane put away by another of its side, a Possess refused or a press let go
+        // elsewhere had left a box lit over nothing — and the box's look said nothing sure of the pane's.
+        foreach (var pane in Menus.Visible())
+            foreach (var box in pane.Nui.Elements)
+                if (box.Type == "checkbox" && pane.Checks.ContainsKey(box.Name)) pane.Checks[box.Name] = Checked(box.Name);
         Menus.Frame(nowMs);
         if (nowMs >= nextRefresh)
         {
@@ -512,7 +529,9 @@ public sealed class Storyteller
         int cast = Menus.Pane(ControlFile).Lists["stcpCastList"].CurrentData;
         Menus.Pane(ControlFile).Texts["stcpSelectedBox"] = cast >= 0 ? Powers.Server.Slots[cast]?.Name ?? "" : "";
         int obj = Menus.Pane(ObjectFile).Lists["stopListBox"].CurrentData;
-        Menus.Pane(ObjectFile).Texts["stopItemName"] = obj >= 0 && obj < templateRows.Count ? templateRows[obj] : "";
+        // The chosen template's description (key 82) in the name box, its name when it has none, as 1.1's.
+        Menus.Pane(ObjectFile).Texts["stopItemName"] = obj >= 0 && obj < templateRows.Count
+            ? NetRollovers.TemplateLine(templateRows[obj], Powers.Place.Templates, strings.Find) : "";
         int loc = Menus.Pane(LocationFile).Lists["stlpListBox"].CurrentData;
         Menus.Pane(LocationFile).Texts["stlpLocationName"] = loc >= 0 ? Text(chronicle?.At(loc)?.Name ?? "") : "";
         Menus.Drawn();
@@ -567,7 +586,8 @@ public sealed class Storyteller
         templateRows = [.. Powers.Templates(kind, shortOnly && shortList.Count > 0 ? shortList : null)];
         var list = Menus.Pane(ObjectFile).Lists["stopListBox"];
         list.Clear();
-        for (int i = 0; i < templateRows.Count; i++) list.Add(templateRows[i], i);
+        // Each row in lower case, as 1.1's list shows it (the template is made under its own name).
+        for (int i = 0; i < templateRows.Count; i++) list.Add(StoryPowers.SortKey(templateRows[i]), i);
         list.Select(0);
     }
 
@@ -606,7 +626,8 @@ public sealed class Storyteller
 
     /// <summary>
     /// The check boxes' pictures: the pane boxes lit for the panes up, Possess while possessing, Pause
-    /// while paused, the controls pane's four, and the object pane's toggle and radio boxes. The
+    /// while paused, the controls pane's four, and the object pane's toggle and radio boxes — and the two
+    /// disposition buttons' (Talk, Neutral or Enemy, which their files leave without art). The
     /// controls pane's show hook ticks Auto ST, Game Lock, AI and Comm Lock once, fills the
     /// cast list and refreshes the four boxes every 100 ms; here they are read live below
     /// instead, and the list is kept live by <see cref="FillCast"/>.
@@ -625,7 +646,52 @@ public sealed class Storyteller
             string? art = Checked(e.Name) ? e.Get("checkedbitmap") : e.Get("bitmap");
             if (art is { Length: > 0 }) yield return (art, pane.X + e.Pos[0], pane.Y + e.Pos[1], e.Size[0], e.Size[1]);
         }
+        // The disposition buttons, which show the mode the character is in: the bar's for the last character
+        // that was the target (1.1 sets it when a character becomes the target and leaves it while the target is
+        // something else), the actor pane's for the chosen row. Each shows the new mode as soon as it is
+        // clicked (1.1's bar button showed the one before until the target changed; its actor pane's did not).
+        if (pane.File.Equals(BarFile, StringComparison.OrdinalIgnoreCase) && ModeButton(pane, "sbCharModeButton", moded) is { } bar)
+            yield return bar;
+        if (pane.File.Equals(ActorFile, StringComparison.OrdinalIgnoreCase) && ModeButton(pane, "stapCharMode", Chosen()) is { } row)
+            yield return row;
     }
+
+    /// <summary>
+    /// Whether the advancement screen is up (the bar's Advancement button, or a script's): the seat's bar and panes
+    /// step aside for the screen's own bar, whose Revert and OK they covered — the screen could not be finished
+    /// from the seat — and come back as they were when it closes.
+    /// </summary>
+    public Func<bool>? Aside { get; set; }
+
+    /// <summary>The bar and panes put away for the advancement screen, in the order they were up; null while they are not.</summary>
+    List<MenuPane>? setAside;
+
+    /// <summary>The seat out of the advancement screen's way while it is up, and back after (<see cref="Aside"/>). True while it is away.</summary>
+    bool StepAside()
+    {
+        bool aside = Aside?.Invoke() == true;
+        if (aside && setAside is null)
+        {
+            setAside = [.. Menus.Visible()];
+            foreach (var pane in setAside) Menus.Hide(pane);
+        }
+        else if (!aside && setAside is { } back)
+        {
+            setAside = null;
+            foreach (var pane in back) Menus.Show(pane);
+            Refresh(force: true);
+        }
+        return setAside is not null;
+    }
+
+    /// <summary>The last character that was the target: whose mode the bar's disposition button shows.</summary>
+    WorldThing? moded;
+
+    static (string Art, float X, float Y, float W, float H)? ModeButton(MenuPane pane, string name, WorldThing? who) =>
+        pane.Element(name) is { Pos.Length: > 1, Size.Length: > 1 } e
+        && StoryPowers.ModePicture(who, pane.Buttons.GetValueOrDefault(e.Name) == ButtonState.Pressed) is { } art
+            ? (art, pane.X + e.Pos[0], pane.Y + e.Pos[1], e.Size[0], e.Size[1])
+            : null;
 
     bool Checked(string box) => box.ToLowerInvariant() switch
     {

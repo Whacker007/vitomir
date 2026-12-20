@@ -65,7 +65,7 @@ internal sealed unsafe class ModernExtra : IDisposable
 
     readonly Gpu gpu;
     readonly List<nint> textures = [];
-    readonly SDL_GPUTexture* white, flatNormal;
+    readonly SDL_GPUTexture* white, flatNormal, neutralDetail;
     readonly SDL_GPUSampler* sampler;
     SDL_GPUTransferBuffer* transfer;
     uint transferBytes, vertexBytes, indexBytes;
@@ -83,6 +83,7 @@ internal sealed unsafe class ModernExtra : IDisposable
         var up = new ModernDevice.Uploader(gpu);
         white = up.Texture(1, 1, [255, 255, 255, 255], srgb: false, mips: false);
         flatNormal = up.Texture(1, 1, [128, 128, 255, 255], srgb: false, mips: false);
+        neutralDetail = up.TextureArray(1, bc7: false, [[[.. Vitomir.Formats.L2.L2DetailPack.Neutral]]]);   // the surfaces' detail slot: characters have none
         up.Submit();
         sampler = ModernDevice.CreateSampler(gpu, true, true, false, false, anisotropy);
     }
@@ -120,6 +121,8 @@ internal sealed unsafe class ModernExtra : IDisposable
 
     /// <summary>The stand-in for an absent data texture: white, or the flat normal.</summary>
     public SDL_GPUTextureSamplerBinding StandIn(bool normal) => new() { texture = normal ? flatNormal : white, sampler = sampler };
+    /// <summary>The surfaces' detail slot's stand-in (ours): a one-texel array that changes nothing.</summary>
+    public SDL_GPUTextureSamplerBinding DetailStandIn() => new() { texture = neutralDetail, sampler = sampler };
 
     /// <summary>
     /// Writes this frame's geometry on <paramref name="cmd"/>, outside any render pass: the buffers grow
@@ -173,6 +176,7 @@ internal sealed unsafe class ModernExtra : IDisposable
         foreach (var t in textures) SDL_ReleaseGPUTexture(gpu.Device, (SDL_GPUTexture*)t);
         SDL_ReleaseGPUTexture(gpu.Device, white);
         SDL_ReleaseGPUTexture(gpu.Device, flatNormal);
+        SDL_ReleaseGPUTexture(gpu.Device, neutralDetail);
         SDL_ReleaseGPUSampler(gpu.Device, sampler);
         Vertices = Indices = null;
     }

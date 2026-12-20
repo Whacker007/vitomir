@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The developer's capture and note pins (2.0, the levels' first ask for the developer window, Q338; Vitomir's own): a picture with a
+// The developer's capture and note pins (2.0, the levels' first ask for the developer window; Vitomir's own): a picture with a
 // note of where it was taken, in the user folder's Notes.
 using System.Globalization;
 using System.Numerics;
@@ -25,7 +25,7 @@ unsafe sealed partial class ClassicGame
     int captures;
 
     /// <summary>
-    /// The Notes folder in the user folder (Q338): each capture's picture (<c>yyyyMMdd-HHmmss.png</c>) and its sidecar beside it
+    /// The Notes folder in the user folder: each capture's picture (<c>yyyyMMdd-HHmmss.png</c>) and its sidecar beside it
     /// (the same name, <c>.json</c>), and <c>notes.md</c>, a line a capture, the note's own line when it has one.
     /// </summary>
     public static string NotesFolder => Path.Combine(Diag.UserDataFolder, "Notes");

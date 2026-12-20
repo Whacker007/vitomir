@@ -55,6 +55,9 @@ public class StreamLogicTests
         Assert.Equal([0, 2], TextureStreamer.Plan(maps, 1400 + 100));
         Assert.Equal([1, 2], TextureStreamer.Plan(maps, 400 + 100));        // then the one in use
         Assert.Equal([2, 2], TextureStreamer.Plan(maps, 1));                // never below the small mips
+        // Held below by the budget (the streamer's report): only a map asked for this frame, and given less than it asked for.
+        Assert.Equal(0, TextureStreamer.Held(maps, TextureStreamer.Plan(maps, 1400 + 100)));   // the unused one's loss is not a hold
+        Assert.Equal(1, TextureStreamer.Held(maps, TextureStreamer.Plan(maps, 400 + 100)));    // the one in use is held at mip 1
         // Asked for coarser than it has, a map keeps its mips while the budget allows.
         var coarser = new List<(long[], int, int, int, int)> { (Chain(), 0, 2, 2, 0) };
         Assert.Equal([0], TextureStreamer.Plan(coarser, 10_000));

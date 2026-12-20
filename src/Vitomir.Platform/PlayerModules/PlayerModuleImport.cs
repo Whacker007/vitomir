@@ -171,7 +171,7 @@ public static class PlayerModuleImport
                 if (litter > 0)
                     notes.Add($"{(litter == 1 ? "1 file" : $"{litter:N0} files")} its packer's own system left (a Mac's __MACOSX and .DS_Store, "
                               + "Windows' Thumbs.db and desktop.ini) passed over: not the mod's");
-                // A copy of 1.1 that a mod was installed into: only what isn't 1.1's own belongs to the mod. [Q157]
+                // A copy of 1.1 that a mod was installed into: only what isn't 1.1's own belongs to the mod.
                 if (pack.Kind == "folder" && packFiles.Any(f => f.Path.Equals("Resource.nob", StringComparison.OrdinalIgnoreCase)))
                 {
                     var (mods, own, install) = Sift(pack, packFiles, cancel);
@@ -181,7 +181,7 @@ public static class PlayerModuleImport
                               + "(its program, its saves, its store's files), all left as they are; the rest is the mod's");
                     packFiles = mods;
                 }
-                // 1.1's -user switch: the folder a start line names holds the mod's own files, which take precedence over the rest of the pack. [Q158]
+                // 1.1's -user switch: the folder a start line names holds the mod's own files, which take precedence over the rest of the pack.
                 string? user = null;
                 var lines = pack.StartLines.Select(l => (Where: "its shortcut", Text: Encoding.Latin1.GetBytes(l))).ToList();
                 foreach (var (path, size) in packFiles.Where(f => Installers.IsStartLine(f.Path) && f.Size < 1 << 20))
@@ -389,7 +389,7 @@ public static class PlayerModuleImport
                 leftOut.Add(new() { Path = path, Class = "document", Why = why });
             }
 
-            // A whole file and a patch of it in one module (never both): the patch would change the module's own file. [Q161]
+            // A whole file and a patch of it in one module (never both): the patch would change the module's own file.
             var whole = plan.Where(p => p.Data && TextPatch.Patched(p.Target) is null).Select(p => p.Target).ToHashSet(StringComparer.OrdinalIgnoreCase);
             if (plan.FirstOrDefault(p => p.Data && TextPatch.Patched(p.Target) is { } t && whole.Contains(t)) is { } both)
                 return Refused($"it has {TextPatch.Patched(both.Target)} whole and a patch of it ({both.Target}): a module gives a file whole or patches it, never both");
@@ -759,7 +759,7 @@ public static class PlayerModuleImport
     /// (<see cref="DataManifest.Builtin"/>) with the same size and SHA-256 is 1.1's own; a file in one of 1.1's data folders, or an archive
     /// at the top, that isn't is the mod's (including a changed one of 1.1's), and so is a folder that a start line names with
     /// <c>-user</c>, and any other folder that isn't one of the install's own (<see cref="InstallFolders"/>). The rest (the program, its
-    /// libraries, the saves, the stores' files, the manuals) belongs to the install. [Q157]
+    /// libraries, the saves, the stores' files, the manuals) belongs to the install.
     /// </summary>
     static (List<(string Path, long Size)> Mods, int Own, int Install) Sift(PackSource pack, List<(string Path, long Size)> files, CancellationToken cancel)
     {
@@ -981,7 +981,7 @@ abstract class PackSource : IDisposable
     /// <summary>
     /// An installer or self-extractor that Vitomir reads without running it: a Windows Installer package, a cabinet, or a self-extracting
     /// zip, 7-Zip or RAR. Its files are unpacked once into a folder in the system's temporary files, laid out as it would install them,
-    /// read from there as a folder's files, and the folder is deleted when the import ends. [Q157]
+    /// read from there as a folder's files, and the folder is deleted when the import ends.
     /// </summary>
     sealed class UnpackedPack : PackSource
     {

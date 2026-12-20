@@ -188,6 +188,12 @@ public sealed class FrontEnd
 
     public float PointerX { get; private set; }
     public float PointerY { get; private set; }
+
+    /// <summary>
+    /// A part of a screen that takes the mouse itself while the pointer is over it, asked before the screen's controls
+    /// (Vitomir's own: the character screens' model window, <see cref="PortraitMouse"/>); none by default.
+    /// </summary>
+    public IMenuPointer? Grabber { get; set; }
     /// <summary>Whether the left button is down, which the button update reads.</summary>
     public bool LeftHeld { get; set; }
 
@@ -623,7 +629,8 @@ public sealed class FrontEnd
 
     MenuPane? pressedPane;
     string? pressedControl;
-    bool draggingSlider;
+    /// <summary>A list's slider held, and its pane (caught on the press, dragged until the release, wherever the pointer goes).</summary>
+    (MenuPane Pane, NuiElement Slider)? draggingSlider;
     float sliderGrab;
 
     /// <summary>The pointer, in the interface's space.</summary>
@@ -631,6 +638,7 @@ public sealed class FrontEnd
     {
         PointerX = x;
         PointerY = y;
+        Grabber?.Move(x, y);
     }
 
     NuiElement? ControlUnderPointer(MenuPane? pane) => pane?.ControlAt(PointerX, PointerY);
@@ -642,6 +650,7 @@ public sealed class FrontEnd
     /// </summary>
     public void Press()
     {
+        if (Grabber?.Press(PointerX, PointerY) == true) { pressedPane = null; pressedControl = null; return; }
         var pane = Active();
         var control = ControlUnderPointer(pane);
         pressedPane = pane;
@@ -671,7 +680,7 @@ public sealed class FrontEnd
                 // Caught only when the list overflows.
                 if (dragged.Rows.Count > 0 && dragged.Rows[^1].Y < 0)
                 {
-                    draggingSlider = true;
+                    draggingSlider = (pane, control);
                     sliderGrab = PointerY - (pane.Y + dragged.SliderY(bar, control));
                 }
                 break;
@@ -701,9 +710,10 @@ public sealed class FrontEnd
     /// </summary>
     public void Release()
     {
+        Grabber?.Release();
         Options?.Fixes.Release();
         Options?.Keys.Release();
-        draggingSlider = false;
+        draggingSlider = null;
         draggingBar = null;
         var pane = Active();
         var control = ControlUnderPointer(pane);
@@ -739,9 +749,16 @@ public sealed class FrontEnd
         else Options.Stepped(pane, control.Name);
     }
 
+    /// <summary>
+    /// The middle button going down at the pointer (Vitomir's own): only <see cref="Grabber"/> takes it (the character screens'
+    /// model window put back to its start); 1.1's menus read no middle button.
+    /// </summary>
+    public bool Middle() => Grabber?.Middle(PointerX, PointerY) == true;
+
     /// <summary>The wheel over a list: a page per notch-burst, up for a positive turn.</summary>
     public void Wheel(int turn)
     {
+        if (turn != 0 && Grabber?.Wheel(turn, PointerX, PointerY) == true) return;
         var pane = Active();
         if (turn != 0 && pane?.File == FixesPage.File && Options?.Fixes is { } fixes) { fixes.Wheel(turn); return; }
         if (turn != 0 && pane?.File == KeysPage.File && Options?.Keys is { } keys) { keys.Wheel(turn); return; }
@@ -849,16 +866,16 @@ public sealed class FrontEnd
                 edit.Blink(nowMs, name.Equals(pane.Focus, StringComparison.OrdinalIgnoreCase)
                                   || (mine && name.Equals(on?.Name, StringComparison.OrdinalIgnoreCase)));
         }
-        if (draggingSlider && active is not null)
-            foreach (var slider in active.Nui.Elements.Where(e => e.Type == "scrollslider"))
-                if (BarOf(active, slider) is { } bar && ListOf(active, bar) is { } list && list.Rows.Count > 0)
-                {
-                    int barY = bar.Pos[1], travel = bar.Size[1] - slider.Size[1];
-                    float y = Math.Clamp(PointerY - sliderGrab - active.Y, barY, barY + travel);
-                    int min = list.Rows[^1].Y - list.Font.LineHeight / 4;
-                    int value = (int)((y - barY) / travel * (0 - min) + min);
-                    list.ScrollTo(-value);
-                }
+        // The held slider's pane, not the one under the pointer: a drag goes on off the pane's art.
+        if (draggingSlider is ({ } held1, { } slider) && IsUp(held1)
+            && BarOf(held1, slider) is { } track && ListOf(held1, track) is { } scrolled && scrolled.Rows.Count > 0)
+        {
+            int barY = track.Pos[1], travel = track.Size[1] - slider.Size[1];
+            float y = Math.Clamp(PointerY - sliderGrab - held1.Y, barY, barY + travel);
+            int min = scrolled.Rows[^1].Y - scrolled.Font.LineHeight / 4;
+            int value = (int)((y - barY) / travel * (0 - min) + min);
+            scrolled.ScrollTo(-value);
+        }
         if (draggingBar is { } held && IsUp(held.Pane))
         {
             var (pane, bar) = held;

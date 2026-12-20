@@ -11,7 +11,6 @@ namespace Vitomir.Platform.Host;
 /// <paramref name="defaults"/>). Choosing the "(Default)" value keeps the row at the look's own (null), as the Defaults button does for
 /// every row. The page works on a copy of the player's rows and shows each change at once behind it (<paramref name="preview"/>, with
 /// the page translucent over the picture); OK keeps them, and Cancel (or Escape) restores what was drawn when it opened.
-/// [Q325–Q328, Q334]
 /// </summary>
 public sealed class GraphicsPage
 {
@@ -23,7 +22,7 @@ public sealed class GraphicsPage
     public static readonly (string Shown, string? Value)[] Occlusions = [("Off", "off"), ("Half", "half"), ("Full", "full")];
     public static readonly (string Shown, string? Value)[] AntiAliasings = [("Off", "off"), ("FXAA", "fxaa"), ("Temporal", "temporal")];
 
-    /// <summary>The 1.1 look's anti-aliasing list: it has no temporal pass, so it offers only what it draws. [Q390]</summary>
+    /// <summary>The 1.1 look's anti-aliasing list: it has no temporal pass, so it offers only what it draws.</summary>
     public static readonly (string Shown, string? Value)[] AntiAliasingsOneOne = [("Off", "off"), ("FXAA", "fxaa")];
 
     /// <summary>Returns the anti-aliasing list for a look: the modern look's three, or the 1.1 look's two.</summary>
@@ -31,7 +30,7 @@ public sealed class GraphicsPage
 
     /// <summary>
     /// Returns an anti-aliasing value as a look draws it: the 1.1 look draws FXAA for "temporal" (a value kept from an older setting, or
-    /// set with the modern look), so its list shows FXAA for it. [Q390]
+    /// set with the modern look), so its list shows FXAA for it.
     /// </summary>
     public static string? AntiAliasingAsDrawn(string? value, bool modernLook) => !modernLook && value == "temporal" ? "fxaa" : value;
     public static readonly (string Shown, int? Value)[] Multisamples = [("Off", 1), ("2x", 2), ("4x", 4), ("8x", 8)];
@@ -64,7 +63,7 @@ public sealed class GraphicsPage
 
     const string Hint = "Changes take effect immediately. OK keeps them; Cancel or Escape restores your previous settings.";
 
-    /// <summary>The modern look's hint: it doesn't draw two of the rows (each game's page says only what applies to it). [Q390]</summary>
+    /// <summary>The modern look's hint: it doesn't draw two of the rows (each game's page says only what applies to it).</summary>
     const string HintModern = Hint + " Multisampling and Draw Distance have no effect in this game.";
 
     readonly bool modernLook;

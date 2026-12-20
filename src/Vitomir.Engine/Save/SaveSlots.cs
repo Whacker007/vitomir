@@ -14,7 +14,7 @@ public sealed class SaveSlotFiles(string folder, string family = SaveSlotFiles.S
     /// <summary>The single-player family, `SP`, and the network games', `MP`.</summary>
     public const string Single = "SP", Network = "MP";
 
-    /// <summary>What a save made in developer mode has after its description on the save and load screens (Vitomir's own, Q337).</summary>
+    /// <summary>What a save made in developer mode has after its description on the save and load screens (Vitomir's own).</summary>
     public const string DeveloperMark = " (developer mode)";
 
     public string Folder { get; } = folder;
@@ -27,7 +27,7 @@ public sealed class SaveSlotFiles(string folder, string family = SaveSlotFiles.S
 
     /// <summary>
     /// The description a save's header carries — what the player named it — or null when it will not open; with
-    /// <see cref="DeveloperMark"/> after it for a save made in developer mode (Vitomir's own, Q337).
+    /// <see cref="DeveloperMark"/> after it for a save made in developer mode (Vitomir's own).
     /// </summary>
     public string? Description(int slot)
     {

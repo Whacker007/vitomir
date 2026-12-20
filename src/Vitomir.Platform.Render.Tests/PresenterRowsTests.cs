@@ -6,7 +6,7 @@ using static SDL.SDL3;
 namespace Vitomir.Platform.Render.Tests;
 
 /// <summary>
-/// The picture's rows of the advanced graphics page as the presenter draws them (2.0, Q326): the 1.1 look's bloom and FXAA before the
+/// The picture's rows of the advanced graphics page as the presenter draws them (2.0): the 1.1 look's bloom and FXAA before the
 /// brightness curve and contrast-adaptive sharpening with it, each changing a picture with edges; with none the picture is the one it was.
 /// </summary>
 public sealed unsafe class PresenterRowsTests

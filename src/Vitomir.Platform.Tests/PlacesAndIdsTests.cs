@@ -241,7 +241,7 @@ public sealed class PlacesAndIdsTests
     [Fact]
     public void A_world_that_registers_none_of_these_digests_as_before()
     {
-        // The services are a module's to register; a world without them (the enhanced game's today) is unchanged.
+        // The services are a module's to register; a world without them (the reimagined campaign's today) is unchanged.
         static ulong Plain() { var w = new WorldBuilder(11).Build(); w.Step(); return w.Digest(); }
         Assert.Equal(Plain(), Plain());
         var b = new WorldBuilder(11);

@@ -11,7 +11,7 @@ namespace Vitomir.Platform.Modules;
 /// that module's code. The checker refuses a module that uses another's code without depending on it, so that a module written against
 /// the platform can't take on a game's code (the Classic game's engine, for example) by accident: it is told at its first load, by
 /// name, rather than failing on a player's machine where that game isn't loaded. This is read from the assemblies' metadata, without
-/// running them. [Q310]
+/// running them.
 /// </summary>
 public static class ModuleCode
 {

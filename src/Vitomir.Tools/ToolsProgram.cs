@@ -34,6 +34,7 @@ static class ToolsProgram
         ("--cook-l2", "<scene.glb> [--layout layout.json] <out.l2> [...]  a glTF scene cooked into a cell level"),
         ("--relayout-l2", "<package.l2> --layout <layout.json> [--out <new.l2>]  a cooked level's layout read again, its cells kept"),
         ("--probes-at", "<package.l2> --points \"x,y,z;...\" [--normal x,y,z]  a cooked level's light probes at these points"),
+        ("--l2-working-set", "<package.l2> [--every-cell]  the texture memory a cooked level asks for at a place, estimated"),
         ("--l2", "<folder>  the levels that have a package in this folder played from it"),
         ("--view-gltf", "<file.gltf|glb> [--pos --yaw --pitch --look --headless out.png]  a glTF scene through the modern renderer"),
         ("--ui-art-list", " the panes that have art, and their sizes"),

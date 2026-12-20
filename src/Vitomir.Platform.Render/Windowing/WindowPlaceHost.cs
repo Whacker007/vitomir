@@ -51,7 +51,7 @@ static unsafe class WindowPlaceHost
         (defaultWidth, defaultHeight) = (width, height);
         if (start.Borderless is { } inside)
         {
-            // Vitomir's own: no title bar, centered on its display's whole bounds, never kept (BorderlessHost).
+            // Vitomir's own: no title bar, centered on its display's whole bounds, kept only as a first start's guard (BorderlessHost).
             window = BorderlessHost.Open(title, inside, start.Why);
             if (window == null) return null;
             FullScreenHost.Attach(window, start);

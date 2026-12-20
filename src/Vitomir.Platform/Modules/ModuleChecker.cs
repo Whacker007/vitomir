@@ -172,7 +172,7 @@ public static class ModuleChecker
         var closure = Closure(found, byId);
 
         // Another module's code used without depending on it is refused by name, with what to do. A module's own assemblies and the
-        // program's may be used by anyone; another module's are its code, and a module that relies on them must say so. [Q310]
+        // program's may be used by anyone; another module's are its code, and a module that relies on them must say so.
         foreach (var (user, owner, assembly) in ModuleCode.Borrowed(found, program))
             if (owner.Id != user.Id && !closure[user.Id].Contains(owner.Id))
                 (InGame(user.Id) ? problems : elsewhere).Add($"module {user.Id} uses {assembly}, module {owner.Id}'s own code, and does not depend on "

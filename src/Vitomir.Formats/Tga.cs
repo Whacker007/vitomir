@@ -30,7 +30,7 @@ public sealed class TgaImage
                    : grey ? bpp != 8 : bpp is not (24 or 32))
             throw r.Error($"TGA {bpp} bpp not supported for type {imageType}");
         r.Skip(idLength);
-        // **A color-mapped TGA** (Vitomir's own, Q165: a mod's, Chronicles of the Damned's six): an index a pixel into a palette.
+        // **A color-mapped TGA** (Vitomir's own: a mod's, Chronicles of the Damned's six): an index a pixel into a palette.
         // 1.1's reader looks at neither the map's type nor the image's and takes such a file's palette and indices for 32-bit
         // pixels, scrambled; Vitomir shows the picture its maker drew. A palette in a true-color file is skipped, as the format says.
         byte[]? palette = null;

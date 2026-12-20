@@ -73,7 +73,7 @@ public sealed class KeySharingPageTests
     [Fact]
     public void Free_look_has_its_two_rows()
     {
-        // (Double tap and its window are the enhanced game's own rows, tested in that game's own repository.)
+        // (Double tap and its window are the reimagined campaign's own rows, tested in that game's own repository.)
         var page = Fixtures.Page();
         var labels = page.Screen.Data.Items("actions").Select(r => r.Text("label")).ToList();
         Assert.Contains("Free Look", labels);

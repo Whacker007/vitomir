@@ -4,7 +4,7 @@ using System.Text;
 
 namespace Vitomir.Formats.Tests;
 
-/// <summary>Partial overwrites (Q159 to Q166): a patch's grammar, field by field, with <c>remove</c> and <c>null</c>.</summary>
+/// <summary>Partial overwrites: a patch's grammar, field by field, with <c>remove</c> and <c>null</c>.</summary>
 public class TextPatchTests
 {
     static byte[] B(string s) => Encoding.Latin1.GetBytes(s);

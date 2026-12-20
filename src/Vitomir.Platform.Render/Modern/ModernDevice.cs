@@ -155,7 +155,10 @@ internal static unsafe class ModernDevice
     /// </summary>
     public sealed class Uploader(Gpu gpu)
     {
-        readonly List<(byte[] Data, nint Buffer, nint Texture, int W, int H, bool Mips, int Level)> items = [];
+        readonly List<(byte[] Data, nint Buffer, nint Texture, int W, int H, bool Mips, int Level, int Layer)> items = [];
+
+        /// <summary>The bytes waiting for <see cref="Submit"/> (Vitomir's own: a caller with much to send submits as it goes, so the pixels it decoded can go).</summary>
+        public long Pending { get; private set; }
 
         public SDL_GPUBuffer* Buffer<T>(SDL_GPUBufferUsageFlags usage, ReadOnlySpan<T> data) where T : unmanaged
         {
@@ -164,7 +167,8 @@ internal static unsafe class ModernDevice
             var info = new SDL_GPUBufferCreateInfo { usage = usage, size = (uint)bytes.Length };
             var buffer = SDL_CreateGPUBuffer(gpu.Device, &info);
             if (buffer == null) throw new SdlException("SDL_CreateGPUBuffer (modern)");
-            items.Add((bytes, (nint)buffer, 0, 0, 0, false, 0));
+            items.Add((bytes, (nint)buffer, 0, 0, 0, false, 0, 0));
+            Pending += bytes.Length;
             return buffer;
         }
 
@@ -172,7 +176,8 @@ internal static unsafe class ModernDevice
         {
             int levels = mips ? MipLevels(width, height) : 1;
             var tex = CreateTexture(gpu, width, height, srgb, levels);
-            items.Add((rgba, 0, (nint)tex, width, height, levels > 1, 0));
+            items.Add((rgba, 0, (nint)tex, width, height, levels > 1, 0, 0));
+            Pending += rgba.Length;
             return tex;
         }
 
@@ -185,7 +190,35 @@ internal static unsafe class ModernDevice
         {
             var tex = CreateTexture(gpu, width, height, srgb, levels.Length);
             for (int l = 0; l < levels.Length; l++)
-                items.Add((levels[l], 0, (nint)tex, Math.Max(1, width >> l), Math.Max(1, height >> l), false, l));
+            {
+                items.Add((levels[l], 0, (nint)tex, Math.Max(1, width >> l), Math.Max(1, height >> l), false, l, 0));
+                Pending += levels[l].Length;
+            }
+            return tex;
+        }
+
+        /// <summary>
+        /// A square 2D array texture (Vitomir's own: a scene's detail maps), its layers' mips given, each layer
+        /// <paramref name="size"/> square at its first: RGBA8 or, <paramref name="bc7"/>, BC7 (linear either way).
+        /// </summary>
+        public SDL_GPUTexture* TextureArray(int size, bool bc7, IReadOnlyList<IReadOnlyList<byte[]>> layers)
+        {
+            var info = new SDL_GPUTextureCreateInfo
+            {
+                type = SDL_GPUTextureType.SDL_GPU_TEXTURETYPE_2D_ARRAY,
+                format = bc7 ? SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_BC7_RGBA_UNORM : SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM,
+                usage = SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_SAMPLER,
+                width = (uint)size, height = (uint)size, layer_count_or_depth = (uint)layers.Count, num_levels = (uint)layers[0].Count,
+                sample_count = SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_1,
+            };
+            var tex = SDL_CreateGPUTexture(gpu.Device, &info);
+            if (tex == null) throw new SdlException("SDL_CreateGPUTexture (detail maps)");
+            for (int layer = 0; layer < layers.Count; layer++)
+                for (int l = 0; l < layers[layer].Count; l++)
+                {
+                    items.Add((layers[layer][l], 0, (nint)tex, Math.Max(1, size >> l), Math.Max(1, size >> l), false, l, layer));
+                    Pending += layers[layer][l].Length;
+                }
             return tex;
         }
 
@@ -221,8 +254,9 @@ internal static unsafe class ModernDevice
                     }
                     else
                     {
-                        var src = new SDL_GPUTextureTransferInfo { transfer_buffer = transfer, offset = (uint)o, pixels_per_row = (uint)it.W, rows_per_layer = (uint)it.H };
-                        var dst = new SDL_GPUTextureRegion { texture = (SDL_GPUTexture*)it.Texture, mip_level = (uint)it.Level, w = (uint)it.W, h = (uint)it.H, d = 1 };
+                        // Rows packed tight (0: SDL works them out from the format, a compressed one's by blocks).
+                        var src = new SDL_GPUTextureTransferInfo { transfer_buffer = transfer, offset = (uint)o };
+                        var dst = new SDL_GPUTextureRegion { texture = (SDL_GPUTexture*)it.Texture, mip_level = (uint)it.Level, layer = (uint)it.Layer, w = (uint)it.W, h = (uint)it.H, d = 1 };
                         SDL_UploadToGPUTexture(copy, &src, &dst, false);
                     }
                     o += Align(it.Data.Length);
@@ -236,6 +270,7 @@ internal static unsafe class ModernDevice
                 at = end;
             }
             items.Clear();
+            Pending = 0;
         }
     }
 }

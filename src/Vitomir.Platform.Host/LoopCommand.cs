@@ -18,7 +18,7 @@ namespace Vitomir.Platform.Host;
 /// also hands them the rest of the command line (the Classic game reads the original program's <c>--level</c>, <c>--player</c>,
 /// <c>--new-game</c>, <c>--seed</c>, <c>--digest</c>, <c>--digest-check</c> …), each module's own folder and user folder
 /// (<c>&lt;user data&gt;\Modules\&lt;id&gt;\</c>), and the 1.1 install (<c>--oneone</c>). A game whose world keeps fixed ticks and
-/// draws nothing a frame at a time isn't handled here: this returns null and the program carries on as before. [Q276 (a)]
+/// draws nothing a frame at a time isn't handled here: this returns null and the program carries on as before.
 /// </summary>
 public static class LoopCommand
 {
@@ -218,7 +218,7 @@ public static class LoopCommand
             log.Say) { Developer = cli.Flag(DeveloperSwitch.Flag), ProgramSwitches = name => IsProgramSwitch(name, programMenus) };
         var window = new Vitomir.Platform.Windowing.GameWindowSettings(WindowSettingsOf(game.Id), log.Say);
         ClassicHost? host = null;
-        // The developer window: in developer mode only, its pages are offered to the game at the services door. [Q329–Q333]
+        // The developer window: in developer mode only, its pages are offered to the game at the services door.
         var developer = cli.Flag(DeveloperSwitch.Flag) ? new DeveloperWindow(log.Say) : null;
         // Its drawing in the world (IDebugDraw): lines and labels that anything may add, taken and drawn by the game that draws the frame.
         var debugDraw = developer is not null ? new Hosting.DebugDrawList() : null;
@@ -274,6 +274,7 @@ public static class LoopCommand
                     menus.Menus.GraphicsPreview = g => { if (host is not null) host.Graphics = g; };
                     menus.Menus.GraphicsDefaults = () => host?.LookDefaults ?? Render.GraphicsChoice.OneOneLook;
                     menus.Menus.GraphicsModernLook = () => host?.ModernLook is not null;
+                    menus.Menus.DisplayModes = () => host?.Modes;   // the Display page: the window's mode and size (none without a window)
                     play?.Menus(menus);
                     log.Say($"game {game.Id}: the program's pause menu and Controls page (its manifest asks)");
                 }
@@ -292,7 +293,7 @@ public static class LoopCommand
                         .Add<Hosting.IClassicLooks>(host).Add<Hosting.IModernLooks>(host)   // the 1.1 look's opening, the modern look's
                         .Add<Hosting.IGraphicsRows>(host)                                   // the rows a game applies itself (the draw distance)
                         .Add<Hosting.ISpeakers>(host)                                       // the sound device
-                        .AddPlatform(Vitomir.Platform.Films.FilmVersions.Active)   // the network (Q272 (a)), the films, streamer mode, the setup, the release
+                        .AddPlatform(Vitomir.Platform.Films.FilmVersions.Active)   // the network, the films, streamer mode, the setup, the release
                         .Add<Hosting.IGameLoader>(ProgramGameLoader.Instance);      // a game's own modules loaded on its ask (its tools' worlds, a save's game)
                 if (cli.Flag(DeveloperSwitch.Flag)) services.Add<Hosting.IDeveloperHost>(host);
                 if (developer is not null) services.Add<Hosting.IDeveloperPages>(developer);
@@ -306,7 +307,7 @@ public static class LoopCommand
         // The program's one loop: the game's world is built (every module registered in the game's order) and stepped as its time policy
         // says, on this program's host. A world that keeps the frame's time (the Classic game's) is played a frame at a time; a world of
         // fixed ticks that draws a frame at a time (its frame systems) is stepped as its ticks fall due and drawn each frame; a world of
-        // fixed ticks that doesn't draw that way isn't handled by this command yet (the program carries on as before). [Q276 (a)]
+        // fixed ticks that doesn't draw that way isn't handled by this command yet (the program carries on as before).
         var world = ProgramLoop.Build(loaded, start?.Seed ?? 0);
         built = world;
         if (!ProgramLoop.OnTheLoop(world) || host is null)
@@ -370,7 +371,7 @@ public static class LoopCommand
                 developer.Open();
             }
             // --graphics-test (for developers): tries the window's graphics rows in turn where the game stands, records the frame times, restores
-            // the player's rows and ends the program with the report. [Q327]
+            // the player's rows and ends the program with the report.
             GraphicsTest? graphicsTest = null;
             Interface.IScreen? graphicsNotice = null;
             var playerRows = host.Graphics;

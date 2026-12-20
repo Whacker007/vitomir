@@ -20,6 +20,13 @@ internal sealed unsafe partial class ModernRenderer
     const SDL_GPUTextureFormat AoFormat = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT;
     const int BloomLevels = 6;
 
+    /// <summary>The ambient occlusion pass's constants (ModernAo.hlsl's <c>Ao</c>): its own four, then the contact shadows' (ours).</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    struct AoConstants
+    {
+        public Vector4 A, B, C, D, Contact;
+    }
+
     SDL_GPUGraphicsPipeline* aoPipeline, blurPipeline, aoBlurPipeline, volumePipeline, bloomDownPipeline, bloomUpPipeline, taaPipeline;
     readonly SDL_GPUTexture*[] taaHistory = new SDL_GPUTexture*[2];
     int taaFrame, taaCurrent;
@@ -36,6 +43,8 @@ internal sealed unsafe partial class ModernRenderer
     SDL_GPUTexture* pointShadowAtlas;
     int pointShadowRes, pointShadowSlots;
     List<int> shadowed = [];
+    // The lights that cast shadows, kept from frame to frame with their shadows' fades (ours; ModernShadowSet).
+    readonly ModernShadowSet shadowSet = new();
     const int MaxShadowedLights = 16;
     SDL_GPUTransferBuffer* lightTransfer;
     int clusterCapacity, transferCapacity;
@@ -109,15 +118,25 @@ internal sealed unsafe partial class ModernRenderer
         if (budget > 0)
         {
             EnsurePointShadowAtlas();
-            shadowed = ModernLights.PickShadowed(lights, camera.Position, budget, ModernMath.FrustumPlanes(ViewProjection(camera, aspect)));
+            shadowed = shadowSet.Update(lights, camera.Position, budget, ModernMath.FrustumPlanes(ViewProjection(camera, aspect)),
+                                        System.Diagnostics.Stopwatch.GetTimestamp());
         }
-        var packed = ModernLights.Pack(lights, shadowed);
+        int need = Math.Max(Math.Min(lights.Count, ModernLights.MaxLights), 1) * 4;
+        if (packedLights.Length < need) packedLights = new Vector4[Math.Max(need, packedLights.Length * 2)];   // kept from frame to frame (ours)
+        strengthOf ??= shadowSet.StrengthOf;
+        var packed = packedLights.AsSpan(0, ModernLights.PackInto(packedLights, lights, shadowed, strengthOf));
         var clusters = clusterSorter.Assign(lights, camera.View, xs, ys, w, h);   // its arrays kept from frame to frame
         var matrices = new Matrix4x4[Math.Max(shadowed.Count, 1) * 6];
+        var clears = new Vector4[Math.Max(shadowed.Count, 1)];
         for (int k = 0; k < shadowed.Count; k++)
+        {
+            var sl = lights[shadowed[k]];
             for (int f = 0; f < 6; f++)
-                matrices[k * 6 + f] = ModernLights.CubeFaceViewProjection(lights[shadowed[k]].Position, f, lights[shadowed[k]].Range, pointShadowRes);
+                matrices[k * 6 + f] = ModernLights.CubeFaceViewProjection(sl.Position, f, sl.Range, pointShadowRes);
+            clears[k] = new Vector4(sl.Position, MathF.Max(sl.Clear, 0f));
+        }
         pointShadowMatrices = matrices;
+        pointShadowClears = clears;
         int lightBytes = packed.Length * 16, clusterBytes = Math.Min(clusters.Length, clusterCapacity) * 4, matrixBytes = matrices.Length * 64;
         int total = lightBytes + clusterBytes + matrixBytes;
         if (total > transferCapacity)
@@ -129,7 +148,7 @@ internal sealed unsafe partial class ModernRenderer
             transferCapacity = total;
         }
         var map = (byte*)SDL_MapGPUTransferBuffer(gpu.Device, lightTransfer, true);
-        MemoryMarshal.AsBytes(packed.AsSpan()).CopyTo(new Span<byte>(map, lightBytes));
+        MemoryMarshal.AsBytes(packed).CopyTo(new Span<byte>(map, lightBytes));
         MemoryMarshal.AsBytes(clusters[..(clusterBytes / 4)]).CopyTo(new Span<byte>(map + lightBytes, clusterBytes));
         MemoryMarshal.AsBytes(matrices.AsSpan()).CopyTo(new Span<byte>(map + lightBytes + clusterBytes, matrixBytes));
         SDL_UnmapGPUTransferBuffer(gpu.Device, lightTransfer);
@@ -148,16 +167,21 @@ internal sealed unsafe partial class ModernRenderer
     }
 
     readonly ModernLights.ClusterSorter clusterSorter = new();
+    Vector4[] packedLights = [];   // the lights packed for the shader, kept from frame to frame (ours)
+    Func<int, float>? strengthOf;
     Matrix4x4[] pointShadowMatrices = [];
+    Vector4[] pointShadowClears = [], pointShadowClearsDrawn = [];   // each cube's light and the room round it nothing casts in (ours)
     ModernScene? pointShadowScene;
     Matrix4x4[] pointShadowDrawn = [];
 
     /// <summary>Returns whether the atlas already holds this frame's cubes: the same scene and the same faces as when last drawn.</summary>
     bool PointShadowsCurrent(ModernScene scene)
     {
-        if (ReferenceEquals(scene, pointShadowScene) && pointShadowMatrices.AsSpan().SequenceEqual(pointShadowDrawn)) return true;
+        if (ReferenceEquals(scene, pointShadowScene) && pointShadowMatrices.AsSpan().SequenceEqual(pointShadowDrawn)
+            && pointShadowClears.AsSpan().SequenceEqual(pointShadowClearsDrawn)) return true;
         pointShadowScene = scene;
         pointShadowDrawn = pointShadowMatrices;
+        pointShadowClearsDrawn = pointShadowClears;
         return false;
     }
 
@@ -199,8 +223,9 @@ internal sealed unsafe partial class ModernRenderer
                     SDL_SetGPUScissor(pass, &box);
                     var m = pointShadowMatrices[k * 6 + f];
                     var planes = ModernMath.FrustumPlanes(m);
-                    // Foliage at rest: the cubes are drawn once for a static scene (Vitomir's own).
-                    PushVertex(cmd, m, Vector4.Zero);
+                    // Foliage at rest: the cubes are drawn once for a static scene (Vitomir's own). Nothing within the
+                    // light's clearance casts into its cube: its own fixture's pan, ring or chains round the flame (ours).
+                    PushVertex(cmd, m, Vector4.Zero, k < pointShadowClears.Length ? pointShadowClears[k] : default);
                     foreach (var d in scene.Draws)
                     {
                         var mat = scene.Material(d.Material);
@@ -253,9 +278,13 @@ internal sealed unsafe partial class ModernRenderer
     void AmbientOcclusionPass(SDL_GPUCommandBuffer* cmd, FrameUniforms frame, ModernScene scene, FreeCamera camera)
     {
         var s = Settings;
-        var p = new Four
+        var p = new AoConstants
         {
             A = new Vector4(s.AoRadiusMetres * ModernMath.UnitsPerMetre, 0.6f, Math.Clamp(s.AoSlices, 1, 8), Math.Clamp(s.AoSteps, 1, 16)),
+            // Contact shadows (ours): how far the sun's ray goes, its steps, how thick a thing in front of it is taken to be, its strength.
+            Contact = s.ContactShadowSteps > 0 && s.Shadows
+                ? new Vector4(s.ContactShadowMetres * ModernMath.UnitsPerMetre, Math.Clamp(s.ContactShadowSteps, 1, 32), 0.35f * ModernMath.UnitsPerMetre, 0.85f)
+                : Vector4.Zero,
             // The height map's skylines start where the screen-space radius ends, so nothing is counted twice.
             B = new Vector4(s.AoStrength, 0.2f * height, 0, s.AoRadiusMetres * ModernMath.UnitsPerMetre),
         };
@@ -276,7 +305,7 @@ internal sealed unsafe partial class ModernRenderer
         bindings[2] = bindings[3] = Bind(heightMap, pointSampler);
         SDL_BindGPUFragmentSamplers(pass, 0, bindings, 4);
         SDL_PushGPUFragmentUniformData(cmd, 0, (nint)(&frame), (uint)sizeof(FrameUniforms));
-        SDL_PushGPUFragmentUniformData(cmd, 1, (nint)(&p), (uint)sizeof(Four));
+        SDL_PushGPUFragmentUniformData(cmd, 1, (nint)(&p), (uint)sizeof(AoConstants));
         SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
         SDL_EndGPURenderPass(pass);
         BilateralBlur(cmd, aoA, aoB, 8f, aoW, aoH, aoBlurPipeline);

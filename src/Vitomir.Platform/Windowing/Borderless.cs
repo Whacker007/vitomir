@@ -24,10 +24,17 @@ public sealed record DisplayBounds(string Name, DisplayRect Bounds, bool Primary
 /// run;</item>
 /// <item><c>[window] borderless = WxH</c>: borderless, for an ordinary run and a test harness run alike, and over <c>[window] fullscreen</c>
 /// (which is on when absent);</item>
+/// <item>a first start — nothing kept of how the window is made (<see cref="NothingKept"/>), not a test harness run — on a desktop of
+/// several screens side by side, wider than <see cref="SeveralScreens"/>:1 (NVIDIA Surround, AMD Eyefinity, which show the system one
+/// display): borderless at one screen's size in its middle (<see cref="OneScreen"/>: 2560x1440 on 7680x1440), so that the first start
+/// draws one screen's pixels, not three. Unlike the setting's window, such a run keeps what the player chooses from it (the Display
+/// screen or page, Alt+Enter), and from then on that is how the window is made; until then, only its place is written, so each start is
+/// the same;</item>
 /// <item>otherwise, as it always was.</item>
 /// </list>
-/// A borderless window's place is worked out at each start and never written; nothing else in <c>[window]</c> is written by such a run
-/// either, so the kept window and full-screen state are still there when the key is taken out again.
+/// A borderless window's place is worked out at each start; for the key's and the flag's window it is never written, and nothing else in
+/// <c>[window]</c> is written by such a run either, so the kept window and full-screen state are still there when the key is taken out
+/// again. The first start's guard alone is a kept run, as the first start it stands in for.
 /// </summary>
 public static class Borderless
 {
@@ -67,14 +74,40 @@ public static class Borderless
     /// (<see cref="Read"/>). The order is the class's.
     /// </summary>
     public static WindowStart Start(WindowStart asToday, ScreenMode? kept, string? flag, bool replaying,
-                                    bool sizeFlag, bool windowFlag, bool fullscreenFlag)
+                                    bool sizeFlag, bool windowFlag, bool fullscreenFlag, ScreenMode? oneScreen = null)
     {
         if (replaying) return asToday;
         if (flag is not null && Parse(flag, out var asked))
             return asked is { } a ? Make(a, "--borderless") : asToday;
         if (sizeFlag || windowFlag || fullscreenFlag) return asToday;
-        return kept is { } k ? Make(k, "[window] borderless") : asToday;
+        if (kept is { } k) return Make(k, "[window] borderless");
+        // A first start's guard keeps what the player then chooses, as the first start it stands in for does.
+        return oneScreen is { } one ? Make(one, "a first start on a desktop of several screens side by side: one screen's size") with { Keep = true } : asToday;
     }
+
+    /// <summary>Wider than this many times its height, a desktop is taken to be several screens side by side: one screen is at most 32:9 (3.6).</summary>
+    public const float SeveralScreens = 4f;
+
+    /// <summary>
+    /// A first start's window on a desktop of several screens side by side (Vitomir's own): a 16:9 window of the desktop's height,
+    /// cut to one screen's width when that is narrower (the desktop's width over the screens it holds, counted as 16:9 ones) — 2560x1440
+    /// on three 2560x1440 screens, 1920x1200 on three 1920x1200 ones, 2560x1440 on three 3440x1440 ones. Null for a desktop no wider
+    /// than <see cref="SeveralScreens"/> times its height, which is one screen (or two, which can't be told from one 32:9 screen).
+    /// </summary>
+    public static ScreenMode? OneScreen(int width, int height)
+    {
+        if (height <= 0 || width <= SeveralScreens * height) return null;
+        float wide = height * 16f / 9f;
+        int screens = Math.Max(2, (int)MathF.Round(width / wide));
+        int w = (int)MathF.Min(width / (float)screens, wide) & ~1;
+        return new ScreenMode(w, height);
+    }
+
+    /// <summary>
+    /// Whether <paramref name="keys"/> (<c>[window]</c>) keep nothing of how the window is made — no full screen key, no mode, no
+    /// borderless size — as at a first start, or after starts in which the player chose nothing.
+    /// </summary>
+    public static bool NothingKept(WindowKeys keys) => keys[FullScreen.OnKey] is null && keys[FullScreen.ModeKey] is null && keys[Key] is null;
 
     static WindowStart Make(ScreenMode size, string why) => new(false, false, false, null, why) { Borderless = size };
 

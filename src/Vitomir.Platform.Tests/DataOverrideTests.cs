@@ -13,7 +13,7 @@ namespace Vitomir.Platform.Tests;
 /// </summary>
 public sealed class DataOverrideTests
 {
-    static readonly AssetId Asset = AssetId.Of("enhanced", "combat/x");
+    static readonly AssetId Asset = AssetId.Of("reimagined", "combat/x");
 
     static byte[] Bytes(string json) => Encoding.UTF8.GetBytes(json);
 

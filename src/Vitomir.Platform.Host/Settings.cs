@@ -18,7 +18,7 @@ namespace Vitomir.Platform.Host;
 /// (<see cref="SettingsVersion"/> below 6) also held all of the 1.x program's own gameplay settings and its controls, and 2.0's first
 /// release candidates (6) still held the window and picture settings (<see cref="MovedToTheGames"/>); a start takes them out of the
 /// file, once (<see cref="Load"/>). A missing or unreadable file gives the defaults, and fields this build doesn't know (from a later
-/// build) are kept. [Q320]
+/// build) are kept.
 /// </summary>
 public sealed class PlatformSettings
 {
@@ -50,14 +50,14 @@ public sealed class PlatformSettings
     public static readonly string[] MovedToTheGames =
         ["window", "windowWidth", "windowHeight", "pictureWidth", "pictureHeight", "driver", "quality", "vSync", "frameCap"];
 
-    // ---- the advanced graphics [Q325–Q328] ----
+    // ---- the advanced graphics ----
     /// <summary>
     /// The Advanced Graphical Settings page's rows (since 2.0), read by whichever look the window draws. Each one left empty (null) uses
     /// the look's own setting: the 1.1 look as 1.1 drew it, or the modern look's quality preset. They affect presentation only.
     /// <c>anisotropy</c> 1 to 16 (<c>--anisotropy</c>), <c>ambientOcclusion</c> off, half or full (<c>--ambient-occlusion</c>),
     /// <c>antiAliasing</c> off, fxaa or temporal (<c>--anti-aliasing</c>), <c>bloom</c> 0 to 100 % (<c>--bloom</c>), <c>sharpen</c>
     /// 0 to 100 % (<c>--sharpen</c>), <c>renderScale</c> 50 to 200 % (<c>--render-scale</c>), <c>multisample</c> 1 (none), 2, 4 or 8
-    /// (<c>--multisample</c>), <c>drawDistance</c> 100 to 400 % (<c>--draw-distance</c>, the Classic game's). [Q320, Q325–Q328]
+    /// (<c>--multisample</c>), <c>drawDistance</c> 100 to 400 % (<c>--draw-distance</c>, the Classic game's).
     /// </summary>
     public int? Anisotropy { get; set; }
     public string? AmbientOcclusion { get; set; }
@@ -119,12 +119,12 @@ public sealed class PlatformSettings
     // ---- end of the advanced graphics
 
 
-    // ---- the controls: each game's own [Q368] ----
+    // ---- the controls: each game's own ----
     // Platform-wide settings are few, and apply to every module and every function. The program's Controls page (the bindings, the
     // mouse's sensitivity, inverting the view) is for the game that asks for the program's menus, so what it keeps belongs to that game:
     // ControlsFileName in the game's own folder of the user folder (ControlsPathFor), not the program's file. Before 2.0 the program's
     // file kept one set, the 1.x program's own; a start takes it out of the file with that program's other gameplay settings (Load), and
-    // no game is given it. A load with no game (a test's or a tool's) reads and writes them in the program's file as before. [Q366, Q368]
+    // no game is given it. A load with no game (a test's or a tool's) reads and writes them in the program's file as before.
 
     /// <summary>Radians the view turns per pixel of mouse movement (the running game's own setting, <see cref="ControlsPath"/>).</summary>
     [JsonIgnore]

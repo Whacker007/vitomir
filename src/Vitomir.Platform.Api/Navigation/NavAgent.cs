@@ -9,7 +9,7 @@ namespace Vitomir.Platform.Navigation;
 /// The agent a level's navigation mesh was baked for, as recorded in each cell's <c>NAVM</c> chunk: its radius, height and climb
 /// (meters), the steepest slope it can walk (degrees), and the voxel size and height. The cook bakes for <see cref="CookDefault"/>
 /// unless told otherwise (<c>--nav-agent</c>). The platform's human has a 0.3 m radius, is 1.8 m tall, steps 0.35 m and walks slopes
-/// up to 40°. How that compares with the Enhanced game's body is checked by that game's own tests.
+/// up to 40°. How that compares with the Reimagined game's body is checked by that game's own tests.
 /// </summary>
 [Preview]
 public readonly record struct NavAgent(float Radius, float Height, float Climb, float MaxSlope, float CellSize, float CellHeight)

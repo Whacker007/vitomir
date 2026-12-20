@@ -1,0 +1,13 @@
+# The Storyteller's object list: what Vitomir keeps off it to begin with.
+#
+# One template a line, or a pattern of names: * stands for any run of characters, ? for one. A line that starts with ! shows again
+# what an earlier line hid, and the last line that names a template decides. Case does not matter; # starts a comment.
+# After these lines come the modules' own (a module's "storytellerHide"), then your file's (storyteller-hidden.txt in the Classic
+# game's own folder), so a line of yours wins: "!@carried" brings a module's creatures' claws back, "!*" undoes every line.
+# Only the list is changed: scripts, the chronicle's quick list and what is already in the world are not.
+#
+# The base game's templates are listed exactly as 1.1 lists them, so nothing of the base game needs a line here.
+
+# Every character's own weapon that 1.1's way of listing leaves out: a module's creatures' claws, bites and fists, which the
+# module's templates being listed by their type would otherwise bring in.
+@carried

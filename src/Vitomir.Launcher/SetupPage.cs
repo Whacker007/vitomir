@@ -361,7 +361,7 @@ public sealed class SetupPage(SetupService service, ILauncherShell shell, Action
         if (report.Refusal is { } why) return [new($"Not verified: {SetupWords.Plain(why)}.", true)];
         if (report.AllGood)
             return [new($"All {N(report.Files)} files are as they should be.")];
-        // What happened and what to do first; each file is behind Details, and its SHA-256 is only in launcher.log. [D1]
+        // What happened and what to do first; each file is behind Details, and its SHA-256 is only in launcher.log.
         int count = report.Problems.Count + report.Extra.Count;
         string what = report.Extra.Count == 0 ? "missing or changed" : report.Problems.Count == 0 ? "extra, over the game's own" : "missing, changed or extra";
         var lines = new List<PageLine> { new($"{N(count)} {(count == 1 ? "file is" : "files are")} {what} - click 'Repair'.", true) };
@@ -447,7 +447,7 @@ public sealed class SetupPage(SetupService service, ILauncherShell shell, Action
     {
         var lines = asked ? new List<PageLine>() : [.. SaveResult.Where(l => !l.Warn)];
         var taken = new List<SaveImportResult>();
-        // The imported saves are named in one short line; where each went is in launcher.log. [E2]
+        // The imported saves are named in one short line; where each went is in launcher.log.
         var imported = results.Where(r => r.Imported).Select(r => r.Item.Id).ToList();
         if (imported.Count > 0) lines.Add(new($"Imported {Join(imported)}."));
         foreach (var r in results)

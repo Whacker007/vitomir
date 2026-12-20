@@ -22,7 +22,7 @@ public class StringsTests
     }
 
     /// <summary>
-    /// The game's tables in the program's strings (Q277 (a)): given the program's, the original's tables go in under the game's
+    /// The game's tables in the program's strings: given the program's, the original's tables go in under the game's
     /// own name, answer as they answer alone, and a module's screens reading the program's strings read them too; taken away (a
     /// run's end), the next run's are put again.
     /// </summary>

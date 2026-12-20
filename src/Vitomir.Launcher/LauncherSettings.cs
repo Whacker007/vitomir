@@ -24,7 +24,7 @@ public sealed record LauncherSettings
     /// <summary>
     /// Developer mode (the About page's checkbox, at the bottom so it isn't found by chance; off by default): the game is started with
     /// <c>--developer</c>, as a command line can start it, which turns on the developer window (F10), its overlays, inspector and cheats,
-    /// and the capture key. A save made in developer mode is marked as one. [Q354]
+    /// and the capture key. A save made in developer mode is marked as one.
     /// </summary>
     public bool DeveloperMode { get; init; }
 

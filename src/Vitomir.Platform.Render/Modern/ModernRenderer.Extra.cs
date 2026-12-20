@@ -115,7 +115,7 @@ internal sealed unsafe partial class ModernRenderer
             bindings[2] = extra.Map(d.Normal, normal: true);
             bindings[5] = shared[0]; bindings[6] = shared[1]; bindings[7] = shared[2]; bindings[8] = shared[3];
             bindings[9] = bindings[10] = extra.StandIn(normal: false);   // no glass, no height map
-            bindings[11] = shared[4]; bindings[12] = shared[5]; bindings[13] = shared[6];
+            bindings[11] = shared[4]; bindings[12] = shared[5]; bindings[13] = extra.DetailStandIn();   // no detail map
             bindings[14] = shared[7]; bindings[15] = SsrBinding(shared[1]);   // the light probes: characters are lit by them too; the screen's reflections
             SDL_BindGPUFragmentSamplers(pass, 0, bindings, SurfaceSamplers);
             var u = new MaterialUniforms
@@ -125,6 +125,8 @@ internal sealed unsafe partial class ModernRenderer
                 Emissive = Vector4.Zero,
                 TexSets = Vector4.Zero,
                 Flags = new Vector4(0, d.Normal >= 0 ? 1f : 0f, 0, d.Specular),
+                Detail = new Vector4(-1f, 0f, 0f, 0f),   // no detail map
+                Tint = new Vector4(1f, 0f, 0f, 0f),      // the vertex colour as glTF has it
             };
             SDL_PushGPUFragmentUniformData(cmd, 1, (nint)(&u), (uint)sizeof(MaterialUniforms));
             SDL_DrawGPUIndexedPrimitives(pass, d.IndexCount, 1, d.FirstIndex, 0, 0);

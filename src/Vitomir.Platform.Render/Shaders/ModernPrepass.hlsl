@@ -11,12 +11,17 @@
 
 #include "ModernSurface.hlsli"
 #include "ModernHex.hlsli"
+#include "ModernCourses.hlsli"
 
 cbuffer Cut : register(b0, space3)
 {
     float4 Cut;     // x: alpha cutoff (< 0: none); y: base colour alpha factor; z: base colour coordinate set; w: 1 = foliage (the vertex alpha sways, not cuts)
     float4 Rough;   // x: roughness factor; y: metal-roughness coordinate set; z: 1 = open water; w: the roughness above which nothing reflects on screen (0: off)
-    float4 Tiling;  // ours: as ModernPbr.hlsl's (x cells per texture unit, 0: plain; y 1 = they turn (+2); z their coordinate set)
+    float4 Tiling;  // ours: as ModernPbr.hlsl's (x cells per texture unit, 0: plain, negative: courses to the tile; y 1 = they turn (+2), or
+                    // where a course's first joint lies; z their coordinate set)
+    float4 Wet;     // ours: x how wet the surface may be (the weather or its dampness; 0: dry or not taking the weather); y 1 = water may
+                    // stand on it (the shading pass works out where): what faces up is marked for the screen's reflections
+    float4 Joints[4];   // ours: as ModernPbr.hlsl's (a coursed stuff's own joints, Tiling.w 1)
 };
 
 [[vk::combinedImageSampler]] [[vk::binding(0, 2)]] Texture2D<float4> BaseTex : register(t0, space2);
@@ -39,7 +44,17 @@ float4 PSMain(VSOut i, bool front : SV_IsFrontFace) : SV_Target0
             HexFrame f = HexFrameAt(st, Tiling.x, frac(Tiling.y * 0.5) * 2.0);
             r = Rough.x * HexSample(MrTex, MrSmp, f, HexWeights(HexBary(f, st), 1.0, 0.0), st).g;
         }
+        else if (Tiling.x < 0.0 && abs(Rough.y - Tiling.z) < 0.5)   // course-keeping tiling (ours; ModernCourses.hlsli)
+        {
+            float2 st = Set(i.Uv, Tiling.z);
+            float2 shift = Tiling.w > 0.5 ? CourseShiftJoints(st, -Tiling.x, Joints[0], Joints[1], Joints[2], Joints[3]) : CourseShift(st, -Tiling.x, Tiling.y);
+            r = Rough.x * MrTex.SampleGrad(MrSmp, st + shift, ddx(st), ddy(st)).g;
+        }
         else r = Rough.x * MrTex.Sample(MrSmp, Set(i.Uv, Rough.y)).g;
+        // The weather (ours): wet, the stuff is smoother; water may stand on what faces up (the shading pass says where and
+        // weighs the reflections by its own roughness, so marking more than will shine only costs the trace).
+        if (Wet.x > 0.0) r = lerp(r, 0.06, Wet.x * (n.z < -0.3 ? 0.0 : lerp(0.55, 1.0, saturate(n.z))));
+        if (Wet.y > 0.5 && n.z > 0.85) r = min(r, 0.02);
         reflective = Rough.z > 0.5 ? 1.0 : saturate(1.0 - r / Rough.w) * 0.99;
     }
     return float4(n * 0.5 + 0.5, reflective);

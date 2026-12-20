@@ -120,27 +120,35 @@ public sealed class L2Collision
 /// <param name="Intensity">Relative to the sun's 6: a torch is about 2.</param>
 /// <param name="Range">Meters at which it has faded out.</param>
 /// <param name="Shadows">Whether it may take one of the renderer's shadowed lights (a candle or a votive lamp lights but never does).</param>
-public sealed record L2Light(string Name, int Kind, Vector3 Position, Vector3 Colour, float Intensity, float Range, bool Shadows = true)
+/// <param name="Clear">Meters round the light within which nothing casts its shadow (its own fixture's pan, ring or chains; 0: none).</param>
+/// <param name="Size">The flame's or the glass's own radius, meters, which softens its shadow's edge (0: the renderer's own).</param>
+public sealed record L2Light(string Name, int Kind, Vector3 Position, Vector3 Colour, float Intensity, float Range, bool Shadows = true, float Clear = 0f,
+                             float Size = 0f)
 {
     public const int Point = 0;
 }
 
 /// <summary>
 /// <c>LITE</c>: the cell's dynamic lights. Version 1 as first written; version 2 adds a word of flags to each light (bit 0: it
-/// casts no shadows), and is written only when a light has one, so a cell whose lights all cast shadows keeps its bytes.
+/// casts no shadows), and is written only when a light has one, so a cell whose lights all cast shadows keeps its bytes;
+/// version 3 adds after the flags each light's clearance (meters; nothing within it casts the light's shadow), written only
+/// when a light has one; version 4 adds after the clearance each light's size (meters, the radius that softens its shadow),
+/// written only when a light has one.
 /// </summary>
 public static class L2LightChunk
 {
     public const string Tag = "LITE";
     public const uint Version1 = 1;
     public const uint Version2 = 2;
+    public const uint Version3 = 3;
+    public const uint Version4 = 4;
 
     /// <summary>The flag of a light that casts no shadows (version 2).</summary>
     public const int NoShadows = 1;
 
     public static L2Chunk Encode(IReadOnlyList<L2Light> lights)
     {
-        bool flags = lights.Any(l => !l.Shadows);
+        bool sizes = lights.Any(l => l.Size > 0f), clears = sizes || lights.Any(l => l.Clear > 0f), flags = clears || lights.Any(l => !l.Shadows);
         using var ms = new MemoryStream();
         using (var w = new BinaryWriter(ms, Encoding.UTF8, leaveOpen: true))
         {
@@ -152,14 +160,16 @@ public static class L2LightChunk
                 foreach (var v in new[] { l.Position, l.Colour }) { w.Write(v.X); w.Write(v.Y); w.Write(v.Z); }
                 w.Write(l.Intensity); w.Write(l.Range);
                 if (flags) w.Write(l.Shadows ? 0 : NoShadows);
+                if (clears) w.Write(MathF.Max(l.Clear, 0f));
+                if (sizes) w.Write(MathF.Max(l.Size, 0f));
             }
         }
-        return new L2Chunk(Tag, flags ? Version2 : Version1, ms.ToArray());
+        return new L2Chunk(Tag, sizes ? Version4 : clears ? Version3 : flags ? Version2 : Version1, ms.ToArray());
     }
 
     public static List<L2Light> Decode(L2Chunk chunk)
     {
-        if (chunk.Version is not (Version1 or Version2)) throw new NodFormatException($"{Tag}: version {chunk.Version} unknown");
+        if (chunk.Version is not (Version1 or Version2 or Version3 or Version4)) throw new NodFormatException($"{Tag}: version {chunk.Version} unknown");
         var r = new BinReader(chunk.Payload, Tag);
         var list = new List<L2Light>();
         int n = r.Count32(1_000_000);
@@ -167,7 +177,9 @@ public static class L2LightChunk
         {
             var (name, kind, position, colour, intensity, range) = (L2Strings.Read(r), r.I32(), r.Vec3(), r.Vec3(), r.F32(), r.F32());
             bool shadows = chunk.Version == Version1 || (r.I32() & NoShadows) == 0;
-            list.Add(new L2Light(name, kind, position, colour, intensity, range, shadows));
+            float clear = chunk.Version >= Version3 ? r.F32() : 0f;
+            float size = chunk.Version >= Version4 ? r.F32() : 0f;
+            list.Add(new L2Light(name, kind, position, colour, intensity, range, shadows, clear, size));
         }
         r.ExpectEof();
         return list;

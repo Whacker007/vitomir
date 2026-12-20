@@ -56,7 +56,7 @@ public class ToolsProgramTests
         var opens = Regex.Matches(tools, @"(?:if \(|=> )(?:Flag\(args, ""(--[a-z0-9-]+)""\)|Arg\(args, ""(--[a-z0-9-]+)""\) is)")
             .Select(m => m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value)
             .Concat(Regex.Matches(reports, @"if \((?:Flag|Arg)\(""(--[a-z0-9-]+)""\)").Select(m => m.Groups[1].Value))
-            .Concat(["--relayout-l2", "--probes-at", "--cook-l2", "--convert-l2", "--l2", "--replay-folder"])
+            .Concat(["--relayout-l2", "--probes-at", "--l2-working-set", "--cook-l2", "--convert-l2", "--l2", "--replay-folder"])
             .Distinct().ToList();
         Assert.True(opens.Count >= 29, $"only {opens.Count} commands found in ExeTools.cs and LevelReports.cs: the scan no longer reads them");
         var missing = opens.Where(o => !named.Contains(o)).ToList();

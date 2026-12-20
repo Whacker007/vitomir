@@ -82,7 +82,7 @@ sealed class ClassicProgram
         if (run is null)
         {
             host.NextRun = null;
-            // The last run's string tables taken out of the program's strings (Q277 (a)): each run puts the original's own again,
+            // The last run's string tables taken out of the program's strings: each run puts the original's own again,
             // as 1.1 loads them for the game it starts.
             Vitomir.Engine.PlatformDoor.Strings?.Withdraw(Vitomir.Engine.Ui.Strings.Owner);
             // The run's start (its arguments, its settings, a tool's or a report's exit, the install, a save), then the front end's

@@ -31,7 +31,7 @@ public static class TextRuns
         "--sweep", "--story-sweep", "--replay-folder", "--replay-check",
         "--ui-art-list", "--ui-art-sheet", "--ui-art-cut", "--ui-art-one",
         "--install-data", "--verify-data", "--import-to", "--log-bundle",
-        "--export-gltf", "--relayout-l2", "--probes-at", "--cook-l2", "--convert-l2",
+        "--export-gltf", "--relayout-l2", "--probes-at", "--l2-working-set", "--cook-l2", "--convert-l2",
     ];
 
     /// <summary>

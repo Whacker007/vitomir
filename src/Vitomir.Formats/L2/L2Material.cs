@@ -33,7 +33,10 @@ public sealed class L2Foliage
 /// Vitomir's own: how a material's maps tile — the glTF material's <c>extras.tiling</c>. Absent, the maps
 /// repeat plainly. <c>hex</c>: hex-tile stochastic sampling (Mikkelsen 2022, after Heitz and Neyret 2018) — the
 /// surface is cut into hexagonal cells, each showing the maps at a random offset (and, with <see cref="Rotate"/>,
-/// a random rotation), blended across the cells' edges, so a large surface shows no repeat.
+/// a random rotation), blended across the cells' edges, so a large surface shows no repeat. <c>courses</c> (a request
+/// of the levels'): for a coursed stuff, whose tile holds <see cref="Courses"/> courses along its v — each course of the
+/// surface shows a course of the tile picked at random, slid along its row by a random amount, so a front shows no repeat
+/// and every course stays straight.
 /// </summary>
 public sealed class L2Tiling
 {
@@ -50,9 +53,73 @@ public sealed class L2Tiling
     /// stones the blend between cells follows — the surface's under it — so its cells match the surface's.
     /// </summary>
     [JsonPropertyName("weights")] public L2MaterialMap? Weights { get; set; }
+    /// <summary><c>courses</c>: how many courses the tile holds along its v (all of one height); 0 for any other mode.</summary>
+    [JsonPropertyName("courses"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int Courses { get; set; }
+    /// <summary><c>courses</c>: where the tile's first joint lies, as a fraction of a course above v = 0 (0: on it).</summary>
+    [JsonPropertyName("phase"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public float Phase { get; set; }
+    /// <summary>
+    /// <c>courses</c> with courses of their own heights: where each joint lies along the tile's v (fractions, ascending, from
+    /// the first joint); each course stays in its own row and is slid along it at random. Null for even courses.
+    /// </summary>
+    [JsonPropertyName("joints"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public float[]? Joints { get; set; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? Unknown { get; set; }
 
     [JsonIgnore] public bool Hex => Mode == "hex";
+    [JsonIgnore] public bool Coursed => Mode == "courses" && Courses > 0;
+}
+
+/// <summary>
+/// Vitomir's own (a request of the levels'): a tint that can lighten — the glTF material's <c>extras.tint</c>. The vertex
+/// colour (glTF's <c>COLOR_0</c>, which multiplies the base colour) is taken times <see cref="Range"/>: with 2, a mid grey
+/// (0.5) changes nothing, white doubles the colour and black darkens it to nothing, so a stone or a house can be made
+/// lighter as well as darker than its stuff. Absent, or 1, the vertex colour multiplies as glTF has it.
+/// </summary>
+public sealed class L2Tint
+{
+    /// <summary>What the vertex colour is multiplied by before it tints (1 to 4).</summary>
+    [JsonPropertyName("range")] public float Range { get; set; } = 2f;
+    [JsonExtensionData] public Dictionary<string, JsonElement>? Unknown { get; set; }
+}
+
+/// <summary>
+/// Vitomir's own (the levels' request for detail maps): a material's detail map — a small map of fine grain tiled
+/// many times over the surface and faded in near the eye — as the cook leaves it: its layer in the level's detail maps
+/// (the manifest's <c>detailMaps</c>), how many times it tiles per tile of the material's own maps, how much of it is
+/// added, and where it fades (metres from the eye). The glTF material's <c>extras.detail</c> names the pictures; the cook
+/// packs them into a layer (<see cref="L2DetailPack"/>).
+/// </summary>
+public sealed class L2Detail
+{
+    /// <summary>The layer, an index into the manifest's <c>detailMaps</c>.</summary>
+    [JsonPropertyName("layer")] public int Layer { get; set; }
+    /// <summary>Tiles of the detail per tile of the material's own maps.</summary>
+    [JsonPropertyName("scale")] public float Scale { get; set; } = 8f;
+    /// <summary>0 to 1: how much of the detail's relief, roughness and lightness are added.</summary>
+    [JsonPropertyName("strength")] public float Strength { get; set; } = 1f;
+    /// <summary>Metres from the eye: the detail whole nearer than this.</summary>
+    [JsonPropertyName("fadeStart")] public float FadeStart { get; set; } = 1f;
+    /// <summary>Metres from the eye: no detail past this.</summary>
+    [JsonPropertyName("fadeEnd")] public float FadeEnd { get; set; } = 4f;
+    /// <summary>The texture coordinate set the detail is laid out on: the material's normal map's.</summary>
+    [JsonPropertyName("texCoord")] public int TexCoord { get; set; }
+    [JsonExtensionData] public Dictionary<string, JsonElement>? Unknown { get; set; }
+}
+
+/// <summary>
+/// Vitomir's own (the levels' request for wetness): how a material takes the weather — the glTF material's
+/// <c>extras.wet</c>. Its porosity (how much water it drinks: wet, a porous stuff darkens, a non-porous one shines; left out,
+/// the renderer works it out from the roughness and metal), how damp it always is whatever the weather (a wall's foot, a
+/// gutter's run), and whether water stands in its height map's hollows. Absent, every default.
+/// </summary>
+public sealed class L2Wet
+{
+    /// <summary>0 to 1; null to work it out from the roughness and metal.</summary>
+    [JsonPropertyName("porosity")] public float? Porosity { get; set; }
+    /// <summary>0 to 1: how wet it is even dry weather.</summary>
+    [JsonPropertyName("damp"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public float Damp { get; set; }
+    /// <summary>Whether water stands in its height map's hollows when the hollows fill.</summary>
+    [JsonPropertyName("puddles")] public bool Puddles { get; set; } = true;
+    [JsonExtensionData] public Dictionary<string, JsonElement>? Unknown { get; set; }
 }
 
 /// <summary>
@@ -109,6 +176,12 @@ public sealed class L2Material
     [JsonPropertyName("diffuseTransmissionColorFactor")] public float[]? DiffuseTransmissionColorFactor { get; set; }
     /// <summary>The diffuse transmission's map (its alpha channel), cooked as data (BC7 linear); null without one.</summary>
     [JsonPropertyName("diffuseTransmissionTexture")] public L2MaterialMap? DiffuseTransmissionTexture { get; set; }
+    /// <summary>The material's detail map (Vitomir's own, <see cref="L2Detail"/>); null for none, as every older package's.</summary>
+    [JsonPropertyName("detail")] public L2Detail? Detail { get; set; }
+    /// <summary>A tint that can lighten (Vitomir's own, <see cref="L2Tint"/>); null for glTF's own multiply, as every older package's.</summary>
+    [JsonPropertyName("tint")] public L2Tint? Tint { get; set; }
+    /// <summary>How it takes the weather (Vitomir's own, <see cref="L2Wet"/>); null for every default, as every older package's.</summary>
+    [JsonPropertyName("wet")] public L2Wet? Wet { get; set; }
     /// <summary>Whether the cook took the surface for ground (walkable when it faces up) and for passable (no collision).</summary>
     [JsonPropertyName("ground")] public bool Ground { get; set; }
     [JsonPropertyName("passable")] public bool Passable { get; set; }

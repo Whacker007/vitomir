@@ -132,7 +132,7 @@ public static class Location
     /// <summary>Returns the check's words: each problem, then <see cref="Advice"/>; nothing when all is well.</summary>
     public static IReadOnlyList<string> Words(IReadOnlyList<LocationProblem> problems) =>
         problems.Count == 0 ? []
-        // Inside a zip, a missing temporary folder follows from the zip itself, so it is reported once. [N3]
+        // Inside a zip, a missing temporary folder follows from the zip itself, so it is reported once.
         : [.. problems.Where(p => !(p.Kind == LocationKind.Missing && problems.Any(q => q.Kind == LocationKind.InsideZip))).Select(p => p.Words), Advice];
 
     static string Norm(string path)

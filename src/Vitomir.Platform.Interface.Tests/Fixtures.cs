@@ -43,7 +43,7 @@ internal static class Fixtures
         ["fly"] = [], ["flyPlace"] = [],     // the fly view and its place's key, unbound (the host's defaults)
     }, 0.0022f, false);
 
-    // The enhanced game's actions as its page lists them (a copy of that game's own list: the page is tested with them).
+    // The reimagined campaign's actions as its page lists them (a copy of that game's own list: the page is tested with them).
     /// <summary>The actions in the order the page lists them, with the words it shows (Title Case, 2a); an action not here follows, named from its identifier.</summary>
     public static readonly IReadOnlyList<ActionRow> Main =
     [
@@ -76,7 +76,7 @@ internal static class Fixtures
     ];
 
     /// <summary>
-    /// Actions the page does not list: <c>switchMode</c>, click mode's, which the enhanced game does not have (DI);
+    /// Actions the page does not list: <c>switchMode</c>, click mode's, which the reimagined campaign does not have (DI);
     /// a file's key on it is kept and does nothing, and a key bound here elsewhere is still taken from it.
     /// <c>hitVolumes</c>, the developer's hit volumes overlay, bound with <c>--bind hitVolumes=&lt;key&gt;</c> (a file's key
     /// on it works): the page's rows are full at the design size.

@@ -7,7 +7,7 @@ using Vitomir.Platform.Modules;
 namespace Vitomir.Platform.Host.Tests;
 
 /// <summary>
-/// The developer window (2.0, Q329 to Q333): opened and closed with its key, which the game never hears; its pages listed and
+/// The developer window (2.0): opened and closed with its key, which the game never hears; its pages listed and
 /// chosen; a choice setting the game's state at once, a value read again, a button acting; a row that throws said, the game going on.
 /// </summary>
 public sealed class DeveloperWindowTests
@@ -18,7 +18,7 @@ public sealed class DeveloperWindowTests
     [Fact]
     public void Its_key_opens_and_closes_it_and_its_rows_read_set_and_act_on_the_game()
     {
-        var screens = new ScreenService(AssetRegistry.ForModule(Path.Combine(AppContext.BaseDirectory, "Modules", "Enhanced")));
+        var screens = new ScreenService(AssetRegistry.ForModule(Path.Combine(AppContext.BaseDirectory, "TestData", "ScreensModule")));
         var said = new List<string>();
         var window = new DeveloperWindow(said.Add);
         window.Attach(screens);
@@ -77,7 +77,7 @@ public sealed class DeveloperWindowTests
     [Fact]
     public void Its_last_line_names_the_key_bound_to_it_a_chord_as_one_or_unbound()
     {
-        var screens = new ScreenService(AssetRegistry.ForModule(Path.Combine(AppContext.BaseDirectory, "Modules", "Enhanced")));
+        var screens = new ScreenService(AssetRegistry.ForModule(Path.Combine(AppContext.BaseDirectory, "TestData", "ScreensModule")));
         var window = new DeveloperWindow();
         window.Attach(screens);
         window.Add(new DeveloperPage("World", []));

@@ -60,7 +60,19 @@ public class L2CellChunkTests
         var written = L2LightChunk.Encode(candles);
         Assert.Equal(L2LightChunk.Version2, written.Version);
         Assert.Equal(candles, L2LightChunk.Decode(written));
-        Assert.Throws<NodFormatException>(() => L2LightChunk.Decode(written with { Version = 3 }));
+        // A lamp whose own chains and bowl cast none of its shadow (a clearance) makes it version 3: the flags, then the meters.
+        var lamps = new List<L2Light> { lights[0], candles[1], new("lamp02", L2Light.Point, new(7, 8, 9), new(1, 0.7f, 0.4f), 1.2f, 6, Clear: 0.15f) };
+        var clear = L2LightChunk.Encode(lamps);
+        Assert.Equal(L2LightChunk.Version3, clear.Version);
+        Assert.Equal(lamps, L2LightChunk.Decode(clear));
+        Assert.Equal(written.Payload.Length + (2 + 6 + 4 + 24 + 8 + 4) + 3 * 4, clear.Payload.Length);
+        // A flame of its own size (its shadow's softness) makes it version 4: the flags, the clearance, then the size.
+        var sized = new List<L2Light> { lights[0], candles[1], lamps[2], new("cresset03", L2Light.Point, new(1, 1, 4), new(1, 0.6f, 0.3f), 2.5f, 9, Size: 0.25f) };
+        var withSize = L2LightChunk.Encode(sized);
+        Assert.Equal(L2LightChunk.Version4, withSize.Version);
+        Assert.Equal(sized, L2LightChunk.Decode(withSize));
+        Assert.Equal(clear.Payload.Length + (2 + 9 + 4 + 24 + 8 + 4 + 4) + 4 * 4, withSize.Payload.Length);   // the new light, then each one's size
+        Assert.Throws<NodFormatException>(() => L2LightChunk.Decode(written with { Version = 5 }));
 
         var mesh = new L2Mesh { Asset = "assets/street.glb", Draws = [new("glb_ground", 100, new(-1, -2, -3), new(4, 5, 6))] };
         var meshBack = L2Mesh.Decode(mesh.Encode());

@@ -30,6 +30,7 @@ public sealed class Menus
     Screen? pause;
     ControlsPage? page;
     GraphicsPage? graphics;
+    DisplayPage? display;
 
     /// <summary>Makes the menus of a game whose controls are <paramref name="controls"/> (asked for each time the page opens, since a game's world may be built after the menus).</summary>
     public Menus(PlatformSettings settings, Func<IGameControls?> controls, Action<string>? say = null, ScreenLoader? loader = null)
@@ -52,8 +53,17 @@ public sealed class Menus
     /// <summary>The Graphics page while it is open.</summary>
     public GraphicsPage? Graphics => graphics;
 
-    /// <summary>The screen on top: the Controls page or the Graphics page, or else the pause menu; null when none is open.</summary>
-    public Screen? Top => page?.Screen ?? graphics?.Screen ?? pause;
+    /// <summary>The Display page while it is open.</summary>
+    public DisplayPage? Display => display;
+
+    /// <summary>The screen on top: the Controls page, the Graphics page or the Display page, or else the pause menu; null when none is open.</summary>
+    public Screen? Top => page?.Screen ?? graphics?.Screen ?? display?.Screen ?? pause;
+
+    /// <summary>
+    /// Returns the window's modes as the Display page opens (the host's, <see cref="Hosting.IWindowModes"/>), or null, in which case the
+    /// pause menu has no Display button (a run with no window, and tests).
+    /// </summary>
+    public Func<Hosting.IWindowModes?>? DisplayModes { get; set; }
 
     /// <summary>
     /// Returns the program's graphics rows as the Graphics page opens (its own, from the program's settings), or null, in which case the
@@ -67,7 +77,7 @@ public sealed class Menus
     /// <summary>Returns the look's own rows, as values, for the Graphics page's "(Default)" marks (none: the 1.1 look's).</summary>
     public Func<Render.GraphicsChoice>? GraphicsDefaults { get; set; }
 
-    /// <summary>Returns whether the look the window draws is the modern one (its anti-aliasing list and hint differ); unset means the 1.1 look. [Q390]</summary>
+    /// <summary>Returns whether the look the window draws is the modern one (its anti-aliasing list and hint differ); unset means the 1.1 look.</summary>
     public Func<bool>? GraphicsModernLook { get; set; }
 
     /// <summary>Called with the Graphics page's rows when the player presses OK (the program keeps them in its settings).</summary>
@@ -92,6 +102,7 @@ public sealed class Menus
         PageOptions = null;
         graphics?.Abandon();
         graphics = null;
+        display = null;
     }
 
     /// <summary>Returns the pause menu, with its Graphics button shown when the program gave the page its rows (<see cref="GraphicsNow"/>).</summary>
@@ -99,6 +110,7 @@ public sealed class Menus
     {
         var made = loader.LoadEmbedded("pause");
         made.Data.Set("graphicsRows", GraphicsNow is not null);
+        made.Data.Set("displayRows", DisplayModes?.Invoke() is not null);
         return made;
     }
 
@@ -109,6 +121,15 @@ public sealed class Menus
         pause ??= Pause();
         page = null;
         graphics = new GraphicsPage(loader, GraphicsNow(), g => GraphicsPreview?.Invoke(g), GraphicsDefaults?.Invoke(), GraphicsModernLook?.Invoke() == true);
+    }
+
+    /// <summary>Opens the Display page over the pause menu (nothing happens without the window's modes: <see cref="DisplayModes"/>).</summary>
+    public void OpenDisplay()
+    {
+        if (DisplayModes?.Invoke() is not { } modes) return;
+        pause ??= Pause();
+        page = null;
+        display = new DisplayPage(loader, modes, (row, width, height) => modes.SetDisplay(row, width, height));
     }
 
     public void OpenControls()
@@ -127,6 +148,7 @@ public sealed class Menus
         PageOptions = null;
         graphics?.Abandon();   // closed from outside: as Cancel, the rows put back
         graphics = null;
+        display = null;
     }
 
     /// <summary>Returns the Controls page's own values from the settings: the bindings, the mouse's sensitivity, and inverting the view.</summary>
@@ -245,6 +267,15 @@ public sealed class Menus
                 pause?.SetFocus(pause.Find("graphics"));
             }
         }
+        else if (display is not null)
+        {
+            foreach (var a in display.Screen.TakeActions()) display.Handle(a);
+            if (display.Outcome != PageOutcome.Open)
+            {
+                display = null;
+                pause?.SetFocus(pause.Find("display"));
+            }
+        }
         else if (pause is not null)
         {
             foreach (var a in pause.TakeActions())
@@ -254,6 +285,7 @@ public sealed class Menus
                     case "quit": request = MenuRequest.Quit; break;
                     case "controls": OpenControls(); break;
                     case "graphics": OpenGraphics(); break;
+                    case "display": OpenDisplay(); break;
                 }
         }
         return request;

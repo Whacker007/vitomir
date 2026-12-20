@@ -94,6 +94,16 @@ internal sealed class GltfMaterial
     public GltfTiling? Tiling;
     /// <summary>The material a decal lies on (Vitomir's own: <c>extras.decal.on</c>), whose tiling it takes for the maps it borrows from it; null for anything else.</summary>
     public string? DecalOn;
+    /// <summary>Its detail map (Vitomir's own: <c>extras.detail</c>, <see cref="GltfDetails"/>); null for none.</summary>
+    public GltfDetail? Detail;
+    /// <summary>What the vertex colour is multiplied by before it tints (Vitomir's own: <c>extras.tint.range</c>); 1 as glTF has it.</summary>
+    public float TintRange = 1f;
+    /// <summary>
+    /// How it takes the weather (Vitomir's own: <c>extras.wet</c>): its porosity (−1: worked out from its roughness and metal),
+    /// how damp it always is, and whether water stands in its height map's hollows.
+    /// </summary>
+    public float Porosity = -1f, Damp;
+    public bool Puddles = true;
 
     /// <summary>
     /// Whether the surface is seen through: blended by its alpha (<c>BLEND</c>) or transmissive. Such a surface is drawn
@@ -116,8 +126,32 @@ internal sealed class GltfMaterial
 internal sealed record GltfTiling(string Mode, bool Rotate, float Scale, int TexCoord = 0)
 {
     public GltfTextureSlot Weights { get; init; } = GltfTextureSlot.None;
+    /// <summary><c>courses</c>: the courses the tile holds along its v, and where its first joint lies (a fraction of a course).</summary>
+    public int Courses { get; init; }
+    public float Phase { get; init; }
+    /// <summary><c>courses</c> of uneven heights: each joint's place along the tile's v, ascending (null: even courses, <see cref="Courses"/> of them).</summary>
+    public float[]? Joints { get; init; }
     public bool Hex => Mode == "hex" && Scale > 0f;
+    public bool Coursed => Mode == "courses" && Courses > 0;
 }
+
+/// <summary>
+/// Vitomir's own: a material's detail map — <c>extras.detail</c>'s pictures (a normal map, a roughness map, perhaps a
+/// colour map), how many times it tiles per tile of the material's own maps, how much of it is added and where it fades
+/// (metres from the eye), on the texture coordinate set <paramref name="TexCoord"/>. <see cref="Layer"/> is its layer in
+/// the scene's <see cref="GltfScene.DetailLayers"/> (−1 until packed, or for a cooked material without one).
+/// </summary>
+internal sealed record GltfDetail(GltfTextureSlot Normal, GltfTextureSlot Roughness, GltfTextureSlot Colour, float Scale, float Strength,
+                                  float FadeStart, float FadeEnd, int TexCoord = 0)
+{
+    public int Layer { get; init; } = -1;
+}
+
+/// <summary>
+/// Vitomir's own: a layer of a scene's detail maps, <paramref name="Size"/> square, its mips from the full size down:
+/// RGBA8 as <see cref="Vitomir.Formats.L2.L2DetailPack"/> packs it (a glTF file read whole), or BC7 (a cooked level's KTX2).
+/// </summary>
+internal sealed record GltfDetailLayer(int Size, bool Bc7, IReadOnlyList<byte[]> Levels);
 
 /// <summary>A texture: an image and how it wraps. Filtering is the modern path's own (trilinear, anisotropic).</summary>
 internal sealed record GltfTexture(int Image, bool RepeatU, bool RepeatV, bool MirrorU = false, bool MirrorV = false);
@@ -181,6 +215,8 @@ internal sealed class GltfScene
     public List<string> Warnings { get; } = [];
     /// <summary>The <c>KHR_lights_punctual</c> lights the scene's nodes place.</summary>
     public List<GltfLight> Lights { get; } = [];
+    /// <summary>Its detail maps, one layer each, all the same size (Vitomir's own); a material's <see cref="GltfDetail.Layer"/> indexes them.</summary>
+    public List<GltfDetailLayer> DetailLayers { get; } = [];
     public Vector3 Min = new(float.MaxValue), Max = new(float.MinValue);
     public int TriangleCount => Primitives.Sum(p => p.Indices.Length / 3);
     public bool Empty => Primitives.Count == 0;

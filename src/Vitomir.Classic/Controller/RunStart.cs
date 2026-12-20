@@ -213,7 +213,7 @@ namespace Vitomir
             // --cpu-poses on the CPU as before. The CPU's shadow pictures read the CPU's poses, so --cpu-silhouettes asks for both.
             Vitomir.Engine.Scene.ScenePoses.OnGpu = !Flag("--cpu-poses") && !Flag("--cpu-silhouettes");
             // Whose lettering 1.1's menus wear (Vitomir's own, MenuLettering): Vitomir's own; 1.1's own pictures of its words only for a
-            // developer's test or recording (Q375).
+            // developer's test or recording.
             Vitomir.Engine.Ui.MenuLettering.Configure(Arg("--menu-lettering"), Console.WriteLine);
             // Developer mode said under the main menu's and the escape menus' last word (the program offers the developer window's pages
             // only in developer mode).

@@ -43,7 +43,7 @@ public class StatusBarKeyTests
     public void Only_the_status_bar_is_on_F11_and_nothing_of_1_1s_is_on_F10()
     {
         Assert.Equal([KeyCommand.StatusBar], KeyBindings.All.Where(i => i.Defaults.Contains(F11)).Select(i => i.Command));
-        // Nothing of 1.1's on F10: only the program's developer window (Vitomir's own, 2.0, Q335; the vault is off it).
+        // Nothing of 1.1's on F10: only the program's developer window (Vitomir's own, 2.0; the vault is off it).
         Assert.Equal([KeyCommand.DeveloperWindow], KeyBindings.All.Where(i => i.Defaults.Contains(F10)).Select(i => i.Command));
         var keys = new KeyBindings();
         Assert.Equal(KeyCommand.StatusBar, Assert.Single(keys.Pressed(F11.Input, KeyMods.None, driving: true)).Command);

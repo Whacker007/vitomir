@@ -434,6 +434,22 @@ public sealed class StoryPowers(GameServer server, Location place, Ui.Strings? s
         : (a.Flags & Actor.Flag.Neutral) != 0 ? Disposition.Neutral : Disposition.Enemy;
 
     /// <summary>
+    /// The disposition button's picture for a character (the bar's `sbCharModeButton` and the actor pane's
+    /// `stapCharMode`, which have no art of their own in their files): `stsbCharTalk`, `stsbCharNeutral` or
+    /// `stsbCharEnemy` for the mode it is in, with `Dep` while the button is held — the six pictures the bar's
+    /// create loads and the mode's setter puts on the button. Null for anything that is no character,
+    /// which leaves the bar's own art showing beneath.
+    /// </summary>
+    public static string? ModePicture(WorldThing? who, bool held) =>
+        Person(who) && who!.Actor is { } a
+            ? DispositionOf(a) switch { Disposition.Talk => "stsbCharTalk", Disposition.Neutral => "stsbCharNeutral", _ => "stsbCharEnemy" }
+              + (held ? "Dep" : "")
+            : null;
+
+    /// <summary>Whether a thing is a character, the only kind the disposition button acts on or shows.</summary>
+    public static bool IsPerson(WorldThing? t) => Person(t);
+
+    /// <summary>
     /// Talk / Neutral / Enemy: the next of the three, with `UI_STSBTALKMODE`,
     /// `UI_STSBNEUTRALMODE` or `UI_STSBENEMYMODE`.
     /// </summary>
@@ -507,31 +523,60 @@ public sealed class StoryPowers(GameServer server, Location place, Ui.Strings? s
     /// <summary>
     /// The templates of a kind (the pane's filter), sorted by name as 1.1's are, and — with the short
     /// list on — only the chronicle's quick list (<paramref name="shortList"/>, its `.nst`). 1.1 filters by the template's class,
-    /// template key 5 (<see cref="ClassOf"/>: items 2, 3, 6–10, 0x13–0x17; actors 4, 5, 0xc, 0xe; props 0xb, 0xf, 0x10).
-    /// <b>Vitomir's own</b>: a template is listed under a kind when 1.1's class puts it there <b>or</b> its thing type does —
-    /// items, weapons and armor; actors and players; the rest that have a model — so the base game's wolves and Storyteller
-    /// (class 1, actors by type) are listed as before, and a module's template that 1.1 lists by its class is listed too (GitHub #12:
-    /// a module's templates missing from the pane). 1.1 builds this name-sorted tree once on chronicle load, one entry a template — its
-    /// display name (key 82) and class (key 5), read through its base templates; here it is built fresh each time the pane asks.
+    /// template key 5 (<see cref="ClassOf"/>: items 2, 3, 6–10, 0x13–0x17; actors 4, 5, 0xc, 0xe; props 0xb, 0xf, 0x10), whatever
+    /// the template's name: the base game's `_civilian_…` and `_a_cat_wander` are listed, and so is a mod whose templates are all
+    /// named with a leading underscore, as DoomPack's are (`_Doom3_Demon_Imp`; GitHub #17). 1.1's tree sorts the names in lower
+    /// case, so a leading underscore comes before the letters (<see cref="SortKey"/>).
+    /// <b>Vitomir's own</b>: a module's own template — a name the original game does not ship (<see cref="TemplateSet.Shipped"/>) —
+    /// is listed under a kind when 1.1's class puts it there <b>or</b> its thing type does — items, weapons and armor; actors and
+    /// players; the rest that have a model (GitHub #12: a module's templates missing from the pane). The base game's are listed by
+    /// 1.1's class alone, exactly as 1.1 lists them (Whacker007's call on issue 18): by type they brought in the Shape of the Beast's
+    /// wolves, which have no mind, and showed some 65 of 1.1's own under a second kind. The type alone never lists a name with a
+    /// leading underscore: a mod's bases (`_item_Doom3`, `_player_D3`) carry a type and no class, and 1.1 lists none of them. 1.1 builds this name-sorted tree once
+    /// on chronicle load, one entry a template — its display name (key 82) and class (key 5), read through its base templates;
+    /// here it is built fresh each time the pane asks.
     /// </summary>
     public IEnumerable<string> Templates(Kind kind, IReadOnlyCollection<string>? shortList)
     {
         if (Place.Templates is not { } set) yield break;
-        foreach (var name in set.Names.Order(StringComparer.OrdinalIgnoreCase))
+        foreach (var name in set.Names.OrderBy(SortKey, StringComparer.Ordinal))
         {
-            if (name.StartsWith('_')) continue;
             if (shortList is not null && !shortList.Contains(name, StringComparer.OrdinalIgnoreCase)) continue;
             var tags = set.Resolve(name);
             var type = tags.TryGetValue(Tags.Type, out var ty) ? (ThingType)ty.AsUInt() : ThingType.None;
-            bool byType = kind switch
+            bool byType = !name.StartsWith('_') && !set.Shipped(name) && kind switch
             {
                 Kind.Items => type is ThingType.Item or ThingType.Weapon or ThingType.Armor,
                 Kind.Actors => type is ThingType.Actor or ThingType.Player,
                 _ => type is ThingType.Prop or ThingType.Container && tags.ContainsKey(Tags.Model),
             };
-            if (byType || ClassOf(tags.TryGetValue(Tags.Class, out var c) ? c.AsUInt() : null) == kind) yield return name;
+            bool byClass = ClassOf(tags.TryGetValue(Tags.Class, out var c) ? c.AsUInt() : null) == kind;
+            if (!byType && !byClass) continue;
+            // The hide list (StoryHides), but not over the chronicle's own quick list.
+            if (shortList is null && Hides is { } hides
+                && hides.Hidden(name, () => kind == Kind.Items && !byClass && CarriedWeapons(set).Contains(name))) continue;
+            yield return name;
         }
     }
+
+    /// <summary>The templates kept off the object list (<see cref="StoryHides"/>), or null for none kept off.</summary>
+    public StoryHides? Hides { get; set; }
+
+    /// <summary>Every template some character carries as its own weapon (template key 93), for a template set, made once.</summary>
+    HashSet<string> CarriedWeapons(TemplateSet set)
+    {
+        if (carried is { } known && ReferenceEquals(known.Set, set)) return known.Names;
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var n in set.Names)
+            if (set.Resolve(n).TryGetValue(Tags.ActorWeapon, out var w) && w.AsString() is { Length: > 0 } weapon) names.Add(weapon);
+        carried = (set, names);
+        return names;
+    }
+
+    (TemplateSet Set, HashSet<string> Names)? carried;
+
+    /// <summary>Returns the key 1.1's object list sorts a template by, and the row it shows: its name in lower case.</summary>
+    public static string SortKey(string template) => template.ToLowerInvariant();
 
     /// <summary>Returns the kind 1.1's object pane lists a template's class (tag 5) under, or null for a class it lists under none.</summary>
     public static Kind? ClassOf(uint? templateClass) => templateClass switch

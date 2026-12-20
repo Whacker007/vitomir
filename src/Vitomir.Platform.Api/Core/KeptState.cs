@@ -8,9 +8,9 @@ namespace Vitomir.Platform.Core;
 /// <summary>
 /// Part of the world's own state that a save keeps (the platform's world section, <c>WorldSection</c>): the time policies, the
 /// random streams, the lasting ids, the places and their timers, and any game service in the world's digest
-/// (<see cref="IDigestedService"/>) that saves its state with the world's, under its type's full name (the Enhanced game's pointer,
+/// (<see cref="IDigestedService"/>) that saves its state with the world's, under its type's full name (the Reimagined game's pointer,
 /// perception and mover). A service in the digest saves its state either this way or in its own save section
-/// (<c>ISaveSection</c>); a module's own state goes in its save section. Public since the Enhanced game's library left the
+/// (<c>ISaveSection</c>); a module's own state goes in its save section. Public since the Reimagined game's library left the
 /// platform.
 /// </summary>
 public interface IKeptState

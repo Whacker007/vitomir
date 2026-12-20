@@ -53,8 +53,11 @@ internal sealed unsafe partial class ModernRenderer
     /// </summary>
     Vector4 TilingFor(GltfMaterial m)
     {
-        if (!Settings.HexTiling || m.Tiling is not { Hex: true } t || m.Foliage || m.AlphaMode == GltfAlphaMode.Mask || ModernWater.IsWater(m))
-            return Vector4.Zero;
+        if (m.Foliage || m.AlphaMode == GltfAlphaMode.Mask || ModernWater.IsWater(m)) return Vector4.Zero;
+        // Course-keeping tiling (ours): x the courses to the tile, negative; y where the first joint lies; z the set; w 1 = the
+        // courses' own joints (JointsFor). In every preset (its cost is a hash and reads with given gradients).
+        if (m.Tiling is { Coursed: true } c) return new Vector4(-c.Courses, c.Phase, c.TexCoord, c.Joints is null ? 0f : 1f);
+        if (!Settings.HexTiling || m.Tiling is not { Hex: true } t) return Vector4.Zero;
         int set = t.TexCoord;
         float weights = m.HeightTexture.Present ? (m.HeightTexture.TexCoord == set ? 1 : 0)
                       : t.Weights.Present ? 1
@@ -62,6 +65,15 @@ internal sealed unsafe partial class ModernRenderer
         if (weights == 0 && m.BaseColorTexture.Present && m.BaseColorTexture.TexCoord == set) weights = 2;
         bool occlusionIsMr = m.OcclusionTexture.Present && m.OcclusionTexture == m.MetallicRoughnessTexture;
         return new Vector4(1f / t.Scale, (t.Rotate ? 1 : 0) + (occlusionIsMr ? 2 : 0), set, weights);
+    }
+
+    /// <summary>A coursed material's own joints (ModernCourses.hlsli; ours), four to a float4, the rest 2 (past every tile's v): none for any other.</summary>
+    static (Vector4, Vector4, Vector4, Vector4) JointsFor(GltfMaterial m)
+    {
+        Span<float> j = stackalloc float[16];
+        j.Fill(2f);
+        if (m.Tiling is { Coursed: true, Joints: { } joints }) for (int i = 0; i < Math.Min(joints.Length, 16); i++) j[i] = joints[i];
+        return (new(j[0], j[1], j[2], j[3]), new(j[4], j[5], j[6], j[7]), new(j[8], j[9], j[10], j[11]), new(j[12], j[13], j[14], j[15]));
     }
 
     /// <summary>Returns what the surface shader's height slot holds: the material's height map, else a decal's surface's, which weights its hex tiling's blend.</summary>

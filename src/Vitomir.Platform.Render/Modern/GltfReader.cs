@@ -457,12 +457,23 @@ internal static class GltfReader
                         if (fx.TryGetProperty("wind", out var wd)) mat.Wind = wd.GetSingle();
                     }
                     mat.Tiling = GltfTilings.Read(ex);   // ours
+                    if (ex.TryGetProperty("wet", out var wt) && wt.ValueKind == JsonValueKind.Object)         // ours: how it takes the weather
+                    {
+                        if (wt.TryGetProperty("porosity", out var po) && po.ValueKind == JsonValueKind.Number) mat.Porosity = Math.Clamp(po.GetSingle(), 0f, 1f);
+                        if (wt.TryGetProperty("damp", out var dp) && dp.ValueKind == JsonValueKind.Number) mat.Damp = Math.Clamp(dp.GetSingle(), 0f, 1f);
+                        if (wt.TryGetProperty("puddles", out var pu) && pu.ValueKind == JsonValueKind.False) mat.Puddles = false;
+                    }
+                    if (ex.TryGetProperty("tint", out var tn) && tn.ValueKind == JsonValueKind.Object)       // ours: a tint that can lighten
+                        mat.TintRange = Math.Clamp(tn.TryGetProperty("range", out var rg) && rg.ValueKind == JsonValueKind.Number ? rg.GetSingle() : 2f, 1f, 4f);
+                    if (ex.TryGetProperty("detail", out var dt) && dt.ValueKind == JsonValueKind.Object)   // ours
+                        mat.Detail = GltfDetails.Read(dt, name => Slot(dt, name), mat.NormalTexture.Present ? mat.NormalTexture.TexCoord : mat.BaseColorTexture.TexCoord);
                     if (ex.TryGetProperty("decal", out var dx) && dx.ValueKind == JsonValueKind.Object
                         && dx.TryGetProperty("on", out var on) && on.ValueKind == JsonValueKind.String) mat.DecalOn = on.GetString();
                 }
                 scene.Materials.Add(mat);
             }
             GltfTilings.ResolveDecals(scene.Materials);
+            if (!options.DeferImages) GltfDetails.PackInto(scene);   // the cook packs its own, a picture at a time
         }
 
         GltfTextureSlot Slot(JsonElement owner, string name)

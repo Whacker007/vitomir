@@ -32,7 +32,7 @@ public struct L2Vertex
 /// texture repeats (UV units) a meter of its surface holds, the median over its triangles — from which
 /// the texture streamer works out the mip a draw needs at a distance.
 /// </summary>
-public readonly record struct L2MeshDraw(int Material, int FirstIndex, int IndexCount, Vector3 Min, Vector3 Max, float UvDensity);
+public readonly record struct L2MeshDraw(int Material, int FirstIndex, int IndexCount, Vector3 Min, Vector3 Max, float UvDensity, int Part = 0);
 
 /// <summary>
 /// One level of detail of a cell's mesh: its vertices and indices (u32, relative to its own vertices)
@@ -56,8 +56,12 @@ public sealed class L2MeshLod
 /// block's far version is a cell file holding one of these with a single level. Version 1 (a reference
 /// to the package's glTF asset, <see cref="L2Mesh"/>) is still read.
 ///
+/// <b>Version 3</b> (Vitomir's own; the levels' light fixtures) is the same bytes with each draw's second u16 its fixture part
+/// (<see cref="L2MeshDraw.Part"/>: 0 drawn always, <c>k</c> the manifest's <c>fixtureParts</c> entry <c>k − 1</c>, drawn only in its
+/// states), written only when a draw has one, so a level with no fixtures keeps its bytes.
+///
 /// Bytes, little-endian: u32 vertex stride (60); u32 levels; per level: f32 error (meters), u32
-/// vertices, u32 indices, u32 draws, then each draw as u16 material, u16 0, u32 first index, u32 index
+/// vertices, u32 indices, u32 draws, then each draw as u16 material, u16 part (0 in version 2), u32 first index, u32 index
 /// count, its box (six f32, meters) and f32 texture density; then the vertices (stride bytes each) and
 /// the indices (u32 each).
 /// </summary>
@@ -65,6 +69,7 @@ public sealed class L2MeshBuffers
 {
     public const string Tag = L2Mesh.Tag;
     public const uint Version2 = 2;
+    public const uint Version3 = 3;
     const int DrawBytes = 2 + 2 + 4 + 4 + 24 + 4;
 
     public List<L2MeshLod> Lods { get; init; } = [];
@@ -84,7 +89,7 @@ public sealed class L2MeshBuffers
             foreach (var d in l.Draws)
             {
                 BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(at), checked((ushort)d.Material)); at += 2;
-                BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(at), 0); at += 2;
+                BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(at), checked((ushort)d.Part)); at += 2;
                 U32((uint)d.FirstIndex); U32((uint)d.IndexCount);
                 F32(d.Min.X); F32(d.Min.Y); F32(d.Min.Z); F32(d.Max.X); F32(d.Max.Y); F32(d.Max.Z);
                 F32(d.UvDensity);
@@ -95,13 +100,16 @@ public sealed class L2MeshBuffers
             ix.CopyTo(bytes.AsSpan(at)); at += ix.Length;
         }
         if (!BitConverter.IsLittleEndian) throw new PlatformNotSupportedException("MESH buffers are written little-endian as they lie");
-        return new L2Chunk(Tag, Version2, bytes);
+        return new L2Chunk(Tag, Lods.Any(l => l.Draws.Any(d => d.Part != 0)) ? Version3 : Version2, bytes);
     }
 
-    /// <summary>Reads a version 2 chunk; refuses another version, a stride that is not 60, or an index or draw out of range.</summary>
+    /// <summary>Whether a <c>MESH</c> chunk of <paramref name="version"/> is GPU buffers (2 or 3), which <see cref="Decode"/> reads.</summary>
+    public static bool IsBuffers(uint version) => version is Version2 or Version3;
+
+    /// <summary>Reads a version 2 or 3 chunk; refuses another version, a stride that is not 60, or an index or draw out of range.</summary>
     public static L2MeshBuffers Decode(L2Chunk chunk)
     {
-        if (chunk.Version != Version2) throw new NodFormatException($"{Tag}: version {chunk.Version} is not GPU buffers (2)");
+        if (!IsBuffers(chunk.Version)) throw new NodFormatException($"{Tag}: version {chunk.Version} is not GPU buffers (2 or 3)");
         var data = chunk.Payload;
         int at = 0;
         NodFormatException Error(string what) => new($"{Tag}: {what} at 0x{at:x}");
@@ -120,12 +128,14 @@ public sealed class L2MeshBuffers
             for (int d = 0; d < nd; d++)
             {
                 if (data.Length - at < DrawBytes) throw Error("truncated draw");
-                int material = BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(at)); at += 4;
+                int material = BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(at));
+                int part = chunk.Version == Version3 ? BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(at + 2)) : 0;
+                at += 4;
                 uint first = U32(), count = U32();
                 var min = new Vector3(F32(), F32(), F32()); var max = new Vector3(F32(), F32(), F32());
                 float density = F32();
                 if ((ulong)first + count > ni) throw Error($"draw {d} outside the level's indices");
-                draws.Add(new L2MeshDraw(material, (int)first, (int)count, min, max, density));
+                draws.Add(new L2MeshDraw(material, (int)first, (int)count, min, max, density, part));
             }
             if ((long)nv * L2Vertex.Size + ni * 4L > data.Length - at) throw Error("level runs past the end");
             var vertices = MemoryMarshal.Cast<byte, L2Vertex>(data.AsSpan(at, (int)(nv * L2Vertex.Size))).ToArray();

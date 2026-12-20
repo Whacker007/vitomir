@@ -24,6 +24,14 @@ cbuffer Material : register(b1, space3)
                             // base colour's alpha is coverage (BLEND); w the cut-off (MASK; −1: none)
     float4 Through;         // wax and thin cloth (KHR_materials_diffuse_transmission; ModernPbr.hlsl): rgb the colour the light through it
                             // takes; w the factor (0: none), times its map's alpha (the transmission slot's)
+    float4 Detail;          // ours (ModernPbr.hlsl): the detail map's layer in DetailTex (−1: none), how many times it tiles per tile
+                            // of the material's own maps, its strength (0..1), the texture coordinate set it is laid out on
+    float4 DetailFade;      // ours: x the distance (engine units) nearer than which the detail is whole, y past which it is gone
+    float4 Tint;            // ours: x what the vertex colour is multiplied by before it tints the base colour (1 as glTF has it; 0
+                            // read as 1), so with 2 a mid grey changes nothing and white lightens
+    float4 Wet;             // ours (ModernPbr.hlsl): x the porosity 0..1 (−1: from the roughness and metal); y how damp whatever the
+                            // weather; z 1 = water stands in the height map's hollows; w 1 = it takes the weather at all
+    float4 Joints[4];       // ours (ModernCourses.hlsli): a coursed stuff's own joints along the tile's v, ascending, 2 past the last (Tiling.w 1)
 };
 
 #endif

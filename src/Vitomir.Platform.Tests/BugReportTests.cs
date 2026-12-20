@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The bug report package (Q396–Q399): what it holds, what it removes, and how it stays under GitHub's limit.
+// The bug report package: what it holds, what it removes, and how it stays under GitHub's limit.
 using System.IO.Compression;
 using System.Text;
 using Vitomir.Platform.Reports;

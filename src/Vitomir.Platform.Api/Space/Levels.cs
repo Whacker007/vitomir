@@ -151,7 +151,7 @@ public static class BuiltInGround
 /// <summary>
 /// Opens levels for a game: a level package's folder, or a ground built in code (its name begins with <c>builtin:</c>), opened in the
 /// form the game queries (<see cref="ISpace"/>, with its navigation, places, exits and anchors). The platform's level space is behind
-/// it; the program offers it to the Enhanced game.
+/// it; the program offers it to the Reimagined game.
 /// </summary>
 [Preview]
 public interface ILevelSpaces

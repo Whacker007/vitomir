@@ -43,7 +43,7 @@ public sealed record OverrideLine(string Path, string? Entry, IReadOnlyList<Over
 /// with the sources in the order they apply and which one the game uses. A file a module supplies whole replaces it, <b>along with every
 /// earlier module's patch of it</b>: only the patches of the modules after it apply (as the game reads it, <c>GameFiles.PatchesOf</c>).
 /// 1.1's own file is named as one source, whatever form Vitomir reads it in (its archives, or the recooked text made from them).
-/// <see cref="Clashes"/> are what the module check warns about. [Q164]
+/// <see cref="Clashes"/> are what the module check warns about.
 /// </summary>
 public sealed class OverrideReport
 {

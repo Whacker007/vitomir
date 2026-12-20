@@ -32,7 +32,7 @@
 //   --frame-log <file.csv> a row a second of frame times and memory while a level is played (Vitomir's own)
 //   --replay-size WxH       a replay drawn at another size than its recording's (a harness knob, Vitomir's own: no clicks in the tape)
 //   --menu-lettering ours|1.1  1.1's menus' words in our own lettering, drawn by the engine (Vitomir's own, the default), or
-//                           1.1's own pictures of them: a developer's, for a test or a recording (players no longer choose it, Q375)
+//                           1.1's own pictures of them: a developer's, for a test or a recording (players no longer choose it)
 //   --ui-layout wide|fit|stretch  the interface's sheet as the 16:9 stretch: 1.1's stretch up to 16:9, 16:9's centered
 //                           beyond it (Vitomir's own, the default); in its own proportions, centered; or pulled to the
 //                           picture's shape as 1.1 does. [interface] layout in vitomir.ini keeps it

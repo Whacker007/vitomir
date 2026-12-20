@@ -16,7 +16,7 @@ public sealed partial class PlatformBoundaryTests
     /// The game modules that reference more than the API, and what: each its own game's libraries alone, which reach only the API
     /// and the formats themselves: Classic 1.1's game, its scripts and its frame controller
     /// (<see cref="The_Classic_game_s_libraries_reach_only_the_API_and_the_formats"/>). A module not named here references the API
-    /// alone, as the tactical test module does. (The enhanced game's module and library are their own repository's since 2.0.)
+    /// alone, as the tactical test module does. (The reimagined campaign's module and library are their own repository's since 2.0.)
     /// </summary>
     static readonly Dictionary<string, string[]> BeyondTheApi = new(StringComparer.Ordinal)
     {
@@ -59,24 +59,24 @@ public sealed partial class PlatformBoundaryTests
     }
 
     /// <summary>
-    /// The enhanced game is not the platform's (2.0, Q392): its library, its module, their tests and its game file are its own
-    /// repository's (<c>Vitomir-enhanced</c>, built beside this one against it), and no project here is, reaches or names one of
+    /// The reimagined campaign is not the platform's (2.0): its library, its module, their tests and its game file are its own
+    /// repository's (<c>Vitomir-reimagined</c>, built beside this one against it), and no project here is, reaches or names one of
     /// them; the program's assemblies reference none.
     /// </summary>
     [Fact]
-    public void Nothing_of_the_enhanced_game_is_in_the_platform_s_repository()
+    public void Nothing_of_the_reimagined_game_is_in_the_platform_s_repository()
     {
-        Assert.DoesNotContain(SolutionProjects(), p => p.Contains("Enhanced", StringComparison.Ordinal));
+        Assert.DoesNotContain(SolutionProjects(), p => p.Contains("Reimagined", StringComparison.Ordinal));
         foreach (var project in SolutionProjects().Where(p => File.Exists(Path.Combine(SourceRoot(p), p + ".csproj"))))
         {
             var includes = System.Xml.Linq.XDocument.Load(Path.Combine(SourceRoot(project), project + ".csproj")).Descendants("ProjectReference")
                 .Select(r => (string?)r.Attribute("Include") ?? "");
-            Assert.DoesNotContain(includes, i => i.Contains("Enhanced", StringComparison.Ordinal));
+            Assert.DoesNotContain(includes, i => i.Contains("Reimagined", StringComparison.Ordinal));
         }
-        Assert.False(Directory.Exists(SourceRoot("Vitomir.Enhanced")), "the enhanced game's library is in the platform's tree");
-        Assert.False(File.Exists(Path.Combine(SourceRoot("Vitomir.Platform.Host"), "Games", "enhanced.json")), "the enhanced game's file is the program's");
-        Assert.DoesNotContain(typeof(World).Assembly.GetReferencedAssemblies(), a => (a.Name ?? "").Contains("Enhanced", StringComparison.Ordinal));
-        Assert.DoesNotContain(typeof(Vitomir.Platform.Modules.ModuleLoader).Assembly.GetReferencedAssemblies(), a => (a.Name ?? "").Contains("Enhanced", StringComparison.Ordinal));
+        Assert.False(Directory.Exists(SourceRoot("Vitomir.Reimagined")), "the reimagined campaign's library is in the platform's tree");
+        Assert.False(File.Exists(Path.Combine(SourceRoot("Vitomir.Platform.Host"), "Games", "reimagined.json")), "the reimagined campaign's file is the program's");
+        Assert.DoesNotContain(typeof(World).Assembly.GetReferencedAssemblies(), a => (a.Name ?? "").Contains("Reimagined", StringComparison.Ordinal));
+        Assert.DoesNotContain(typeof(Vitomir.Platform.Modules.ModuleLoader).Assembly.GetReferencedAssemblies(), a => (a.Name ?? "").Contains("Reimagined", StringComparison.Ordinal));
     }
 
     /// <summary>
@@ -84,7 +84,7 @@ public sealed partial class PlatformBoundaryTests
     /// controller and the module ask what they ask of the platform's own (the network, the films, streamer mode, the setup, the
     /// player's modules, the release, the window, the screens, the 1.1 look) at the services door (the engine's <c>PlatformDoor</c>,
     /// the controller's <c>DoorHost</c>); nothing of the platform's implementation is in their reach, by project or by assembly.
-    /// Nor is the level cook's library since the engine's cell world went (Q313): a cooked level is the platform's.
+    /// Nor is the level cook's library since the engine's cell world went: a cooked level is the platform's.
     /// </summary>
     [Fact]
     public void The_Classic_game_s_libraries_reach_only_the_API_and_the_formats()

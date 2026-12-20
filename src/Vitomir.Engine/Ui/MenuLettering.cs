@@ -26,7 +26,7 @@ public enum MenuLetteringMode { Ours, Original }
 /// fixes row on the Options screen, four bars on the Gameplay screen, Vitomir's two pages' titles and buttons.</item>
 /// </list>
 /// <see cref="MenuLetteringMode.Original"/> keeps 1.1's pictures and our captions in its bitmap fonts, as first drew
-/// them. <b>Players no longer choose it</b> (Q375: Vitomir's lettering across the board, since 1.1's
+/// them. <b>Players no longer choose it</b> (Vitomir's lettering across the board, since 1.1's
 /// pictured words miss Vitomir's own wording and would only open more doors to issues). It stays for recordings: <b>a
 /// recording carries the lettering it was made in</b> (<c>interface lettering=ours</c>; a tape without the line was made in
 /// 1.1's), because the Options screen's rows are not where 1.1 has them, and a developer's <c>--menu-lettering 1.1</c> makes one.
@@ -41,7 +41,7 @@ public static partial class MenuLettering
 
     /// <summary>
     /// Puts the run's lettering in force: Vitomir's own, unless a developer's <c>--menu-lettering 1.1</c> asks for 1.1's pictures
-    /// (a test's or a recording's). <c>[interface] lettering</c> in the settings file is no longer read (2.0, Q375): a player's
+    /// (a test's or a recording's). <c>[interface] lettering</c> in the settings file is no longer read (2.0): a player's
     /// copy that still has it is told so in the log. <b>Only the program calls this.</b>
     /// </summary>
     public static MenuLetteringMode Configure(string? flag, Action<string>? complain = null, string? settingsPath = null)

@@ -67,6 +67,35 @@ public class HeldFireTests
     }
 
     /// <summary>
+    /// The same on the machine hosting a network game (issue 18 asked: an automatic weapon fired once a
+    /// press there): the host's place is the game's, and its held fire loops as a single player's does.
+    /// </summary>
+    [Fact]
+    public void Held_down_an_Uzi_keeps_firing_on_the_machine_hosting_a_network_game()
+    {
+        using var files = Install.Open();
+        var inn = ChronicleSet.Load(files)["MP_CurseDarkness"]!;
+        var settings = Vitomir.Engine.Net.GameSettings.For(inn, "Test", Vitomir.Engine.Net.GameFlags.Moderated);
+        var place = Location.Load(files, settings.Level, scene: settings.Scene, player: "Christof", entrance: settings.Entrance);
+        var minds = place.Awaken(new AiClasses(files), 1, new EffectDefinitions(files), new DisciplineDefinitions(files));
+        foreach (var m in minds.All) if (m.Thing.Actor is { } a) a.Flags |= Actor.Flag.AiPaused;
+        using var server = new Vitomir.Engine.Net.GameServer(settings, new Vitomir.Platform.Net.NetPeer(0),
+            new Vitomir.Engine.Net.NetCharacter { Name = "Anna", Template = "Christof" });
+        server.Enter(place, place.Player?.Thing);
+        Assert.Equal(NetMode.Server, NetOrders.Mode(place));
+        var christof = place.Steered!;
+        var gun = Weapon.From("submachineGun", place.Templates!.Resolve("submachineGun"))!;
+        foreach (var attack in gun.Attacks) attack.Ammo = attack.MaxAmmo = 1000;
+        christof.Actor!.Weapon = gun;
+        var sim = new Simulation(place);
+        var floor = christof.Position + new Vector3(0f, 300f, 0f);
+        christof.Actor.Pointing = new HeldFire.Pointer(true, null, floor);
+        Actions.StrikeAt(christof, floor, gun, place.Milliseconds, place.Motions);
+        Run(sim, 3000);
+        Assert.InRange(Spent(christof), 7, 10);
+    }
+
+    /// <summary>
     /// Fired at the floor, each loop takes the ground under the pointer as the new point and turns
     /// to it (the held fire's `collidePos` branch) — the stream of fire follows the mouse.
     /// </summary>

@@ -8,7 +8,7 @@
 // name, and the fold that turns every matching instance into one number.
 // What *changes* the list — applying, removing, the per-frame tick — is `EffectRuntime`.
 //
-// Since 2.0 (Q279 (b)) a thing's effects are records of the game's platform world while it has an entity: each
+// Since 2.0 a thing's effects are records of the game's platform world while it has an entity: each
 // effect an entity with a `ThingEffect` (its numbers), linked to the next, the list's ends in the thing's `ThingLists`; an
 // `Effect` reads and writes its record then, and keeps its numbers itself otherwise.
 using Vitomir.Engine.World;

@@ -4,7 +4,7 @@ namespace Vitomir.Formats.Tests;
 
 /// <summary>
 /// A color-mapped TGA (a mod's: Chronicles of the Damned ships six) reads as the picture its maker drew: an index a pixel into
-/// its palette. 1.1's reader takes such a file's palette and indices for 32-bit pixels (Q165: Vitomir shows the picture instead).
+/// its palette. 1.1's reader takes such a file's palette and indices for 32-bit pixels (Vitomir shows the picture instead).
 /// </summary>
 public class ColourMappedTgaTests
 {

@@ -21,13 +21,16 @@
 [[vk::combinedImageSampler]] [[vk::binding(11, 2)]] SamplerState SkyViewSmp : register(s11, space2);
 [[vk::combinedImageSampler]] [[vk::binding(12, 2)]] Texture2D<float4> ApInTex : register(t12, space2);
 [[vk::combinedImageSampler]] [[vk::binding(12, 2)]] SamplerState ApInSmp : register(s12, space2);
-[[vk::combinedImageSampler]] [[vk::binding(13, 2)]] Texture2D<float4> ApTrTex : register(t13, space2);
-[[vk::combinedImageSampler]] [[vk::binding(13, 2)]] SamplerState ApTrSmp : register(s13, space2);
 #define MODERN_ATMOSPHERE 1
+// The detail maps (ours), in the slot the air's transmittance had before it joined ApInTex: a level's layers in one
+// array, each texel the normal's X and Y, the roughness and the lightness, 0.5 for no change (L2DetailPack).
+[[vk::combinedImageSampler]] [[vk::binding(13, 2)]] Texture2DArray<float4> DetailTex : register(t13, space2);
+[[vk::combinedImageSampler]] [[vk::binding(13, 2)]] SamplerState DetailSmp : register(s13, space2);
 
 #include "ModernSurface.hlsli"
 #include "ModernCommon.hlsli"
 #include "ModernHex.hlsli"
+#include "ModernCourses.hlsli"
 
 #include "ModernMaterial.hlsli"
 
@@ -180,6 +183,76 @@ float PointShadow(int slot, float3 lightPos, float3 world, float3 ng)
     return sum * 0.25;
 }
 
+// ----- soft shadows from lights (ours; a request of the levels' about a fitting's facets in a small light's shadow) -----
+
+// A point's place in a light's cube: the atlas's coordinates of its face's texel and its depth there (0 at 5 cm, 1 at the
+// light's range), and its distance along the face's axis (engine units).
+float3 CubePlace(int slot, float3 lightPos, float3 p, float res, out float axis)
+{
+    float3 d = p - lightPos;
+    float3 a = abs(d);
+    int face = a.x >= a.y && a.x >= a.z ? (d.x >= 0.0 ? 0 : 1) : a.y >= a.z ? (d.y >= 0.0 ? 2 : 3) : (d.z >= 0.0 ? 4 : 5);
+    axis = max(a.x, max(a.y, a.z));
+    float4 c = mul(ShadowMatrices[slot * 6 + face], float4(p, 1.0));
+    float3 ndc = c.xyz / c.w;
+    float2 uv = clamp(float2(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5), 1.5 / res, 1.0 - 1.5 / res);
+    return float3((uv + float2(face, slot)) * float2(1.0 / 6.0, 1.0 / ClusterDepth.w), ndc.z);
+}
+
+// A light's shadow with a penumbra from the light's own size (percentage-closer soft shadows, Fernando 2005, in the cube's
+// directions): a few raw depths round the point within the light's reach find how far the things in its way stand from the
+// light; the penumbra's width at the point follows (the light's radius times the gap between them and the point, over
+// their distance); then as many comparisons over a disc of that width round the point, each through its own face, so a
+// penumbra crosses the cube's edges. A flame's shadow of its own pan is soft a hand's width off, not the pan's polygon.
+// `taps` the comparisons (LightSoft.x), `radius` the light's (engine units, LightSoft.y).
+float PointShadowSoft(int slot, float3 lightPos, float range, float3 world, float3 ng, float2 pixel, int taps, float radius)
+{
+    float3 d = world - lightPos;
+    float dist = length(d);
+    float res = 1.0 / (6.0 * ClusterDepth.z);
+    float3 p = world + ng * dist * (3.0 / res);
+    float3 dn = d / max(dist, 1e-3);
+    float3 t1 = normalize(cross(dn, abs(dn.z) < 0.9 ? float3(0.0, 0.0, 1.0) : float3(1.0, 0.0, 0.0)));
+    float3 t2 = cross(dn, t1);
+    float spin = Ign(pixel + float2(13.0, 7.0)) * 6.2831853;
+    float nearPlane = 0.05 * 72.0;
+    float2 atlas = float2(1.0 / ClusterDepth.z, ClusterDepth.w * res);
+    // The blocker search: eight raw depths over a disc of four light radii round the point.
+    float found = 0.0, blockers = 0.0;
+    [unroll] for (int k = 0; k < 8; k++)
+    {
+        float r = sqrt((k + 0.5) / 8.0) * radius * 4.0, th = k * 2.3999632 + spin;
+        float axis;
+        float3 q = CubePlace(slot, lightPos, p + (t1 * cos(th) + t2 * sin(th)) * r, res, axis);
+        float z = PointShadowTex.Load(int3(q.xy * atlas, 0));
+        float zl = nearPlane * range / (range - z * (range - nearPlane));   // the stored depth back to a distance along the axis
+        float zr = nearPlane * range / (range - q.z * (range - nearPlane));
+        if (zl < zr - 0.5) { found += zl; blockers += 1.0; }
+    }
+    if (blockers <= 0.0) return 1.0;   // nothing in the way
+    float db = found / blockers;
+    float receiver;
+    CubePlace(slot, lightPos, p, res, receiver);
+    float width = clamp(radius * (receiver - db) / max(db, 1.0), dist * 1.5 / res, radius * 24.0);
+    float sum = 0.0;
+    [loop] for (int j = 0; j < taps; j++)
+    {
+        float r = sqrt((j + 0.5) / taps) * width, th = j * 2.3999632 + spin;
+        float axis;
+        float3 q = CubePlace(slot, lightPos, p + (t1 * cos(th) + t2 * sin(th)) * r, res, axis);
+        sum += PointShadowTex.SampleCmpLevelZero(PointShadowSmp, q.xy, q.z);
+    }
+    return sum / taps;
+}
+
+// A light's shadow at a point: soft where the preset asks (LightSoft.x comparisons), else the hard 2 × 2. The light's own size
+// (its colour's w, ours: a level's per-light "size") or else the preset's (LightSoft.y) makes the soft one's penumbra.
+float LightShadow(int slot, float4 posRange, float size, float3 world, float3 ng, float2 pixel)
+{
+    if (LightSoft.x > 0.5) return PointShadowSoft(slot, posRange.xyz, posRange.w, world, ng, pixel, (int)LightSoft.x, size > 0.0 ? size : LightSoft.y);
+    return PointShadow(slot, posRange.xyz, world, ng);
+}
+
 float3 LocalLights(float3 world, float3 n, float3 ng, float3 v, float nv, float3 f0, float f90, float3 diffuse, float a, float occ, float2 pixel,
                    float3 through, float dt)
 {
@@ -204,13 +277,14 @@ float3 LocalLights(float3 world, float3 n, float3 ng, float3 v, float nv, float3
             float shFront = dot(ng, l) >= -0.05 ? 1.0 : 0.0, shBack = dot(n, l) < 0.0 ? 1.0 : 0.0;
             if (extra.z >= 0.0)
             {
-                if (shFront > 0.0) shFront = PointShadow((int)extra.z, posRange.xyz, world, ng);
-                if (shBack > 0.0) shBack = PointShadow((int)extra.z, posRange.xyz, world, -ng);
+                if (shFront > 0.0) shFront = lerp(1.0, LightShadow((int)extra.z, posRange, colour.w, world, ng, pixel), extra.w);
+                if (shBack > 0.0) shBack = lerp(1.0, LightShadow((int)extra.z, posRange, colour.w, world, -ng, pixel), extra.w);
             }
             sum += ThroughLight(n, l, diffuse, through, dt, shFront, shBack) * colour.rgb * lit;
         }
         if (dot(ng, l) < -0.05) continue;
-        if (extra.z >= 0.0) e *= PointShadow((int)extra.z, posRange.xyz, world, ng);
+        // A light's shadow fades in as it joins the casting few and out as it leaves (ours; ModernShadowSet): extra.w.
+        if (extra.z >= 0.0) e *= lerp(1.0, LightShadow((int)extra.z, posRange, colour.w, world, ng, pixel), extra.w);
         sum += Brdf(n, v, l, nv, f0, f90, diffuse, a, occ) * colour.rgb * e;
     }
     return sum;
@@ -220,9 +294,25 @@ float3 LocalLights(float3 world, float3 n, float3 ng, float3 v, float nv, float3
 
 // The relief's height at `at` (ours): the height map's, or with hex tiling the cells' blend of it — the
 // same function of the coordinates the surface's maps are read through, so the march finds the blended relief.
+// Course-keeping tiling's state for the pixel (ours; ModernCourses.hlsli), set once in PSMain: the course's shift,
+// the tiled set's gradients before the relief moves it, the set (−1: not coursed), and the shift the height map takes.
+static float2 CourseNow = float2(0.0, 0.0);
+static float2 CourseDx = float2(0.0, 0.0), CourseDy = float2(0.0, 0.0);
+static float CourseSet = -1.0;
+static float2 ReliefShift = float2(0.0, 0.0);
+
+// A map read through the material's set `set`: on a coursed stuff's tiled set, the course's shift and the set's own
+// gradients; else as it lies.
+float4 MapRead(Texture2D<float4> t, SamplerState s, float4 uvs, float set)
+{
+    float2 uv = Set(uvs, set);
+    if (abs(set - CourseSet) < 0.5) return t.SampleGrad(s, uv + CourseNow, CourseDx, CourseDy);
+    return t.Sample(s, uv);
+}
+
 float ReliefHeight(float2 at, float lod, HexFrame f, bool hex)
 {
-    if (!hex) return HeightTex.SampleLevel(HeightSmp, at, lod).r;
+    if (!hex) return HeightTex.SampleLevel(HeightSmp, at + ReliefShift, lod).r;
     // A level given, so a cell that cannot show here is skipped (ModernHex.hlsli's `live`).
     float3 h = 0.0;
     [branch] if (f.live.x > 0.0) h.x = HeightTex.SampleLevel(HeightSmp, HexAt1(f, at), lod).r;
@@ -329,6 +419,18 @@ float3 MacroVariation(float3 world)
 
 // ----- the surface -----
 
+// ----- the detail maps (ours) -----
+
+// Reoriented normal mapping (Barré-Brisebois and Hill, "Blending in Detail", 2012; ours): the detail's tangent-space
+// normal (its X and Y from the map, scaled by the fade) turned onto the surface's, so the grain follows the relief.
+float3 DetailBlend(float3 surface, float2 mapXY, float fade)
+{
+    float2 dxy = (mapXY * 2.0 - 1.0) * fade;
+    float3 t = surface + float3(0.0, 0.0, 1.0);
+    float3 u = float3(-dxy, sqrt(saturate(1.0 - dot(dxy, dxy))));
+    return normalize(t * dot(t, u) / t.z - u);
+}
+
 // ----- specular anti-aliasing (ours) -----
 
 // The GGX alpha `a` widened by the spread of the normal `n` over the pixel (Tokuyoshi and Kaplanyan 2019): the
@@ -358,6 +460,18 @@ float4 PSMain(VSOut i, bool front : SV_IsFrontFace) : SV_Target0
     float2 hexUv = Set(i.Uv, Tiling.z);
     HexFrame hf = (HexFrame)0;
     if (hex) hf = HexFrameAt(hexUv, Tiling.x, frac(Tiling.y * 0.5) * 2.0);
+
+    // Course-keeping tiling (ours): the pixel's course and the tiled set's gradients, taken before the relief
+    // moves the point (the point stays in its course's reading of the tile).
+    if (Tiling.x < 0.0)
+    {
+        float2 cuv = Set(i.Uv, Tiling.z);
+        CourseDx = ddx(cuv); CourseDy = ddy(cuv);
+        CourseNow = Tiling.w > 0.5 ? CourseShiftJoints(cuv, -Tiling.x, Joints[0], Joints[1], Joints[2], Joints[3])
+                                   : CourseShift(cuv, -Tiling.x, Tiling.y);
+        CourseSet = Tiling.z;
+        if (abs(Leaf.w - Tiling.z) < 0.5) ReliefShift = CourseNow;
+    }
 
     // Parallax: every map read at the relief's point (ours), the march through the cells' blended
     // height when the height map lies on the tiled set.
@@ -395,13 +509,27 @@ float4 PSMain(VSOut i, bool front : SV_IsFrontFace) : SV_Target0
                                                    : BaseTex.Sample(BaseSmp, Set(i.Uv, TexSets.x));
         }
     }
-    else base = BaseTex.Sample(BaseSmp, Set(i.Uv, TexSets.x));
-    base = base * BaseColorFactor * i.Color;
+    else base = MapRead(BaseTex, BaseSmp, i.Uv, TexSets.x);
+    // The vertex colour tints (ours): times Tint.x first, so with 2 a mid grey changes nothing and white lightens.
+    base = base * BaseColorFactor * float4(i.Color.rgb * (Tint.x > 0.0 ? Tint.x : 1.0), i.Color.a);
     float3 macro = float3(1.0, 0.0, 1.0);
     if (Leaf.z > 0.5)
     {
         macro = MacroVariation(i.World);
         base.rgb *= macro.x * (1.0 + float3(0.035, 0.0, -0.035) * macro.y);
+    }
+
+    // The detail map (ours): fine grain tiled many times over the surface, whole near the eye and gone by the
+    // material's fade distance, changing the lightness, the roughness and (with a normal map) the relief by its own.
+    // Read wherever the material has one (a branch the whole draw takes alike, so the read's derivatives hold).
+    float detailFade = 0.0;
+    float4 detail = float4(0.5, 0.5, 0.5, 0.5);
+    if (Detail.x >= 0.0 && Detail.z > 0.0)
+    {
+        float dist = length(i.World - CameraPos.xyz);
+        detailFade = saturate((DetailFade.y - dist) / max(DetailFade.y - DetailFade.x, 1e-3)) * Detail.z;
+        detail = DetailTex.Sample(DetailSmp, float3(Set(i.Uv, Detail.w) * Detail.y, Detail.x));
+        base.rgb *= lerp(1.0, detail.a * 2.0, detailFade);
     }
 
     float3 n = ng;
@@ -413,23 +541,52 @@ float4 PSMain(VSOut i, bool front : SV_IsFrontFace) : SV_Target0
         // x and y from the map, z rebuilt from them (ours): a unit normal either way, and a two-channel
         // BC5 map (a cooked level's) has no third channel to read.
         float2 txy = hex && abs(TexSets.z - Tiling.z) < 0.5 ? HexNormalXY(NormalTex, NormalSmp, hf, hw, tuv)
-                                                            : NormalTex.Sample(NormalSmp, Set(i.Uv, TexSets.z)).xy * 2.0 - 1.0;
+                                                            : MapRead(NormalTex, NormalSmp, i.Uv, TexSets.z).xy * 2.0 - 1.0;
         float3 tn = float3(txy, sqrt(saturate(1.0 - dot(txy, txy))));
         tn.xy *= MrFactors.z;
+        if (detailFade > 0.0) tn = DetailBlend(normalize(float3(tn.xy, max(tn.z, 1e-3))), detail.rg, detailFade);
         n = normalize(t * tn.x + b * tn.y + ng * max(tn.z, 1e-3));
     }
 
     if (Emissive.w > 0.5) n = WaterNormal(i.World, Emissive.w - 1.0, CameraPos.xyz);   // open water (ours, ModernWater.hlsli)
 
     bool hexMr = hex && abs(TexSets.y - Tiling.z) < 0.5;
-    float4 mr = hexMr ? HexSample(MrTex, MrSmp, hf, hw, tuv) : MrTex.Sample(MrSmp, Set(i.Uv, TexSets.y));
+    float4 mr = hexMr ? HexSample(MrTex, MrSmp, hf, hw, tuv) : MapRead(MrTex, MrSmp, i.Uv, TexSets.y);
     float metallic = saturate(MrFactors.x * mr.b);
-    float roughness = clamp(MrFactors.y * mr.g * macro.z, 0.045, 1.0);
+    float roughness = clamp(MrFactors.y * mr.g * macro.z * lerp(1.0, detail.b * 2.0, detailFade), 0.045, 1.0);
     // Water (ours): the film on wet or puddled stone reflects as water does, 2% at normal incidence
     // (n = 1.33), not stone's 4%. The town's materials paint their wetness into the roughness map, so a dielectric
     // whose map makes it smooth (under 0.15, and under half its factor: not a uniformly smooth material such as
     // glass) is taken as wet, fully so under 0.08; open water always.
     float film = Emissive.w > 0.5 ? 1.0 : saturate((0.15 - roughness) / 0.07) * step(mr.g, 0.5) * (1.0 - Leaf.x);
+    // The weather on the surface (ours; the levels' request for wetness). Rain reaches where the sky is open straight up (the
+    // light probes' sky visibility; everywhere where a level has none), walls less than what faces up, undersides not at all;
+    // a material may be damp whatever the weather. A porous stuff (by its roughness and metal, or as the material says) drinks
+    // the water and darkens, turning only somewhat glossier; a smooth one keeps its colour under a film of water and shines.
+    // In the height map's hollows on what faces up, below the level the hollows stand at, water: flat, mirror-smooth, the
+    // stuff under it darker. All of it in branches the whole draw takes alike (the height's level of detail holds).
+    ProbeSample probeHere = ProbesAt(i.World, ng);
+    if (Wet.w > 0.5 && (Weather.x > 0.0 || Weather.y > 0.0 || Wet.y > 0.0))
+    {
+        float open = probeHere.weight > 0.0
+            ? lerp(1.0, smoothstep(0.2, 0.55, ProbeSkyVisibility(probeHere, float3(0.0, 0.0, 1.0))), probeHere.weight) : 1.0;
+        float facing = ng.z < -0.3 ? 0.0 : lerp(0.55, 1.0, saturate(ng.z));
+        float wet = saturate(max(Weather.x * open * facing, Wet.y));
+        float porosity = Wet.x >= 0.0 ? Wet.x : saturate((roughness - 0.3) / 0.45) * (1.0 - metallic);
+        base.rgb *= 1.0 - 0.5 * porosity * wet;
+        roughness = lerp(roughness, lerp(0.06, roughness * 0.7, porosity), wet);
+        film = max(film, wet * wet * (1.0 - 0.6 * porosity));
+        if (Wet.z > 0.5 && Weather.y > 0.0)
+        {
+            float lod = HeightTex.CalculateLevelOfDetail(HeightSmp, pomUv);
+            float h = ReliefHeight(pomUv, lod, hf, hexRelief);
+            float water = saturate((Weather.y * open - h) / 0.06) * saturate((ng.z - 0.85) / 0.1);
+            n = normalize(lerp(n, ng, water));
+            roughness = lerp(roughness, 0.02, water);
+            film = max(film, water);
+            base.rgb *= lerp(1.0, 0.8, water);
+        }
+    }
     roughness = FoliageRoughness(Leaf.x, roughness);
     // Specular anti-aliasing (ours; Tokuyoshi and Kaplanyan, "Improved Geometric Specular
     // Antialiasing", 2019): where the shading normal turns within a pixel — a bump map's relief far off, the
@@ -441,7 +598,7 @@ float4 PSMain(VSOut i, bool front : SV_IsFrontFace) : SV_Target0
     float occMap;
     if (hexMr && Tiling.y >= 2.0) occMap = mr.r;   // the packed map's occlusion, already read through the cells
     else if (hex && abs(TexSets.w - Tiling.z) < 0.5) occMap = HexSample(OccTex, OccSmp, hf, hw, tuv).r;
-    else occMap = OccTex.Sample(OccSmp, Set(i.Uv, TexSets.w)).r;
+    else occMap = MapRead(OccTex, OccSmp, i.Uv, TexSets.w).r;
     float occ = lerp(1.0, occMap, MrFactors.w);
     float2 pixel = i.Pos.xy;
     float2 suv = pixel * Screen.zw;
@@ -474,6 +631,8 @@ float4 PSMain(VSOut i, bool front : SV_IsFrontFace) : SV_Target0
         float viewDepth = dot(i.World - CameraPos.xyz, CameraForward.xyz);
         float sh = Shadow(i.World, ng, viewDepth, pixel);
         if (Relief.w > 0.5 && reliefDepth > 0.0) sh *= ParallaxShadow(pomUv, reliefDepth, l, ng, jac, pomLod, hf, hexRelief);
+        // Contact shadows (ours; ModernAo.hlsl): what the shadow maps are too coarse to cast, from the occlusion's fourth channel.
+        if (Options.x > 0.5 && Flags.z < 0.5) sh *= AoTex.SampleLevel(AoSmp, suv, 0).a;
         colour += Brdf(n, v, l, FoliageViewCosine(Leaf.x, nv), f0, f90, diffuse, a, occ) * SunColor.rgb * SunDir.w * sh;
     }
     // Wax and thin cloth: the sun from behind through it, and its reflection wrapped past the shadow line.
@@ -521,7 +680,7 @@ float4 PSMain(VSOut i, bool front : SV_IsFrontFace) : SV_Target0
     // Where the level has light probes (ours): their irradiance, the sky they see and the light the
     // surfaces round them bounce, times the screen's own occlusion (the sky's from the height map is in the
     // probes already); what a reflection sees where their sky is blocked is the surroundings' light.
-    ProbeSample probe = ProbesAt(i.World, ng);
+    ProbeSample probe = probeHere;
     if (probe.weight > 0.0)
     {
         irradiance = lerp(irradiance, ProbeIrradiance(probe, n) * gtao, probe.weight);
@@ -562,7 +721,7 @@ float4 PSMain(VSOut i, bool front : SV_IsFrontFace) : SV_Target0
     {
         if (any(Emissive.rgb > 0.0)) colour += Emissive.rgb * HexSample(EmTex, EmSmp, hf, hw, tuv).rgb;
     }
-    else colour += Emissive.rgb * EmTex.Sample(EmSmp, Set(i.Uv, Flags.x)).rgb;
+    else colour += Emissive.rgb * MapRead(EmTex, EmSmp, i.Uv, Flags.x).rgb;
 
     colour = ApplyFog(colour, i.World);
     float3 inscatter = CameraPos.w > 0.5 ? SunInscatter(-v) * VolTex.SampleLevel(VolSmp, suv, 0).r : float3(0.0, 0.0, 0.0);

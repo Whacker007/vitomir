@@ -127,7 +127,7 @@ public static class ModuleLoader
     /// <summary>The name of the folder of game files next to the program.</summary>
     public const string GamesFolderName = "Games";
 
-    /// <summary>The game played when none is named: the Classic game, the one 2.0's package carries. [Q400]</summary>
+    /// <summary>The game played when none is named: the Classic game, the one 2.0's package carries.</summary>
     public const string DefaultGame = "classic";
 
     /// <summary>The program's own <c>Modules/</c>.</summary>
@@ -267,7 +267,7 @@ public static class ModuleLoader
             problems.Add($"module {m.Id}: its code says version {made.Info.Version} and its {ModuleManifest.FileName} {m.Version}; they must agree");
             return null;
         }
-        // The preview parts of the API it uses are reported, never refused; --check-modules lists them. [Q290]
+        // The preview parts of the API it uses are reported, never refused; --check-modules lists them.
         if (PreviewUse.Of(m) is { Count: > 0 } preview)
             say($"module {m.Id} uses {preview.Count} preview part(s) of the platform's API, the likeliest to change in a minor version "
                 + $"({string.Join(", ", preview.Take(3))}{(preview.Count > 3 ? ", …" : "")}; --check-modules lists them)");

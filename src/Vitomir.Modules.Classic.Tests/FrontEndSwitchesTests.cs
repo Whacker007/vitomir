@@ -54,7 +54,7 @@ public sealed class FrontEndSwitchesTests
     public void The_developers_settings_alone_are_the_front_end_too()
     {
         Assert.True(RunSettings.FrontEndWanted(["--log-window"]));
-        Assert.True(RunSettings.FrontEndWanted(["--menu-lettering", "1.1"]));     // a developer's since 2.0 (Q375)
+        Assert.True(RunSettings.FrontEndWanted(["--menu-lettering", "1.1"]));     // a developer's since 2.0
         Assert.True(RunSettings.FrontEndWanted(["--no-predict"]));
         Assert.True(RunSettings.FrontEndWanted(["--net-sim", "latency=200,jitter=20,loss=2"]));
         Assert.True(RunSettings.FrontEndWanted(["--streamer", "--window", "--skip-intro"]));

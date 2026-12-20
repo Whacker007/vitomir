@@ -123,6 +123,13 @@ internal sealed unsafe class LevelPass : IDisposable
         else (s.SunAzimuth, s.SunElevation, s.NorthYaw) = (levelSettings.SunAzimuth, levelSettings.SunElevation, levelSettings.NorthYaw);
     }
 
+    /// <summary>
+    /// The level's fixtures in the world's states (Vitomir's own; <see cref="ModernFixtures"/>): <paramref name="states"/> by fixture
+    /// (empty: each in its start, by night while the sun is down), their lights eased at <paramref name="seconds"/> of the clock.
+    /// </summary>
+    public void Fixtures(IReadOnlyList<int> states, double seconds) =>
+        stream?.Fixtures?.Follow(states, renderer.Settings.SunElevation < 0f, seconds);
+
     /// <summary>The factor the level's areas last put on the exposure, so it can be taken off again.</summary>
     float areaExposure = 1f;
     float areaStops;

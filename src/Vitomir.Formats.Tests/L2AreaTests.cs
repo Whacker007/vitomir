@@ -134,14 +134,20 @@ public class L2AreaTests
             { "lights": [ { "name": "smithy_forge", "position": [-5.4, 13.58, 1.5], "colour": [1.0, 0.5, 0.2], "intensity": 3.0, "range": 11.0 },
                           { "name": "smithy_lantern_door", "position": [-9.75, 16.2, 1.67], "intensity": 0.9 },
                           { "name": "altar_candle", "position": [-7, 14, 1.1], "intensity": 0.2, "shadows": false },
+                          { "name": "hanging_lamp", "position": [-6, 14, 2.4], "intensity": 0.8, "clear": 0.15, "size": 0.1 },
+                          { "name": "wheel", "position": [-6, 12, 3.4], "intensity": 1.5, "clear": 3, "size": 2 },
                           { "name": "dark", "position": [0, 0, 0], "intensity": 0 },
                           { "position": [0, 0, 0], "intensity": 1 },
                           { "name": "nowhere", "position": [0, 0], "intensity": 1 } ] }
             """);
         var placed = L2LayoutLights.FromLayout(layout);
-        Assert.Equal(["smithy_forge", "smithy_lantern_door", "altar_candle"], placed.Select(l => l.Name));
-        Assert.Equal([true, true, false], placed.Select(l => l.Shadows));              // a candle lights and casts none
-        placed.RemoveAt(2);
+        Assert.Equal(["smithy_forge", "smithy_lantern_door", "altar_candle", "hanging_lamp", "wheel"], placed.Select(l => l.Name));
+        Assert.Equal([true, true, false, true, true], placed.Select(l => l.Shadows));              // a candle lights and casts none
+        // A lamp's own bowl and chains cast none of its shadow within its clearance, at most a meter.
+        Assert.Equal([0f, 0f, 0f, 0.15f, L2LayoutLights.MaxClear], placed.Select(l => l.Clear));
+        // A flame's own size softens its shadow; none given is the renderer's, and at most half a meter.
+        Assert.Equal([0f, 0f, 0f, 0.1f, L2LayoutLights.MaxSize], placed.Select(l => l.Size));
+        placed.RemoveRange(2, 3);
         Assert.Equal((new Vector3(1f, 0.5f, 0.2f), 3f, 11f), (placed[0].Colour, placed[0].Intensity, placed[0].Range));
         Assert.Equal((Vector3.One, 0.9f, L2LayoutLights.DefaultRange), (placed[1].Colour, placed[1].Intensity, placed[1].Range));
         Assert.Empty(L2LayoutLights.FromLayout(JsonNode.Parse("""{ "level": "P1_OTDY" }""")));

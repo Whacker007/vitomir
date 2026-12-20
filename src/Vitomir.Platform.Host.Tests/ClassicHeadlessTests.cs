@@ -80,8 +80,8 @@ public sealed class ClassicHeadlessTests
     }
 
     /// <summary>
-    /// The Classic module has no cell world (2.0; the user's Q313): a cooked level of cells is the platform's own (its level
-    /// space, its renderer, the enhanced game). The manifest declares none of the cell levels' switches, and in the module's own
+    /// The Classic module has no cell world (2.0): a cooked level of cells is the platform's own (its level
+    /// space, its renderer, the reimagined campaign). The manifest declares none of the cell levels' switches, and in the module's own
     /// load context neither the engine nor the controller's library has a type of the old cell world. The controller's side is
     /// <c>ControllerBoundaryTests</c>'.
     /// </summary>
@@ -206,6 +206,39 @@ public sealed class ClassicHeadlessTests
                     if (most > 24) differ++;
                 }
             Assert.True(differ * 5 > all, $"only {differ} of {all} pixels in the middle differ: the page is not drawn over the main menu's Options");
+        }
+        finally { try { Directory.Delete(dir, true); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+    }
+
+    /// <summary>
+    /// Player Setup's portrait window shows the character under the interface's default layout (GitHub #17: the window was
+    /// empty for every character in 2.0.0). At 640 × 480 the default layout gives the panes the 16:9 stretch's shape, as at
+    /// 1920 × 1080, so the window is wider for its height than 1.1's at 640 × 480: the still's middle of the window holds the model.
+    /// </summary>
+    [Fact]
+    public void Player_Setup_s_portrait_window_shows_the_character_under_the_default_layout()
+    {
+        var game = GameInstall.Locate();
+        Assert.SkipWhen(game is null, "the 1.1 install is not here (VTMR_GAME_DIR)");
+        var dir = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), $"vitomir-classic-portrait-{Guid.NewGuid():N}")).FullName;
+        try
+        {
+            string png = Path.Combine(dir, "create.png");
+            var (code, said) = Run(Platform, dir, ["--game", "classic", "--developer", "--oneone", game!, "--menu", "--headless", png,
+                                                   "--size", "640x480", "--menu-open", "mpplayercreate"],
+                                   new() { ["VITOMIR_USERDATA"] = Path.Combine(dir, "user") });
+            Assert.True(code == 0 && File.Exists(png), $"--menu-open mpplayercreate (exit {code}): {string.Join(" | ", said.Split('\n').TakeLast(3))}");
+            Assert.Contains("portrait: MP_", said);
+            var rgba = Vitomir.Platform.Render.Png.Read(png, out int w, out _)!;
+            // The window's middle (it reaches 46 to 302 across and, under this layout, 92 to 270 down): black but for the model.
+            int lit = 0, all = 0;
+            for (int y = 100; y < 260; y++)
+                for (int x = 60; x < 290; x++, all++)
+                {
+                    int i = (y * w + x) * 4;
+                    if (Math.Max(rgba[i], Math.Max(rgba[i + 1], rgba[i + 2])) > 48) lit++;
+                }
+            Assert.True(lit * 33 > all, $"only {lit} of {all} pixels in the portrait window are lit: no character is drawn there");
         }
         finally { try { Directory.Delete(dir, true); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
     }

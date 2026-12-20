@@ -9,7 +9,7 @@ namespace Vitomir.LevelCook.Tests;
 
 /// <summary>
 /// <b>A cooked level read back as the game reads it</b> (Vitomir's own; the platform's level space and navigation, since Classic's
-/// engine no longer plays cooked levels, Q313): a floor and a house cook into a package whose collision, lights, starts and
+/// engine no longer plays cooked levels): a floor and a house cook into a package whose collision, lights, starts and
 /// date are all there; the floor is ground and joined, the house's closed room is not reached from outside, the roof and the
 /// body's margin round the walls are no ground; a street along a flat yard is one walkable whole and the yard gets none; a
 /// decoration-only mesh is drawn and stops nothing; a route round the house is Detour's and keeps off its walls.

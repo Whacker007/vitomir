@@ -160,8 +160,8 @@ public class ControllerBoundaryTests
     }
 
     /// <summary>
-    /// Classic has no cell world (2.0; the user's Q313): a cooked level of cells is the platform's (its level space, its
-    /// renderer, the enhanced game), and the Classic game plays 1.1's levels and converted ones. Neither the engine, the
+    /// Classic has no cell world (2.0): a cooked level of cells is the platform's (its level space, its
+    /// renderer, the reimagined campaign), and the Classic game plays 1.1's levels and converted ones. Neither the engine, the
     /// controller's library nor <c>vitomir-tools</c> carries the cell world's code again: no type of the engine's old cell
     /// namespace, no <c>CellWorlds</c> seam in the controller, no host of one in the tools.
     /// </summary>

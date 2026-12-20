@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The Classic game's pages of the program's developer window (2.0, Q329 to Q333; Vitomir's own): in developer mode only.
+// The Classic game's pages of the program's developer window (2.0; Vitomir's own): in developer mode only.
 using System.Globalization;
 using Vitomir.Engine.Ui;
 using Vitomir.Engine.World;

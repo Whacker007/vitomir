@@ -175,6 +175,7 @@ public sealed class PlayerModule
     public PlayerModuleLayer Layer => new(Id, Manifest.Version.ToString(), Record.ContentHash, Kinds, DataFolder, Archives)
     {
         Actions = Manifest.Actions, Code = Manifest.Code, Provides = Manifest.Provides, Saves = Manifest.Saves, Chronicle = Manifest.Chronicle,
+        StorytellerHide = Manifest.StorytellerHide,
     };
 
     /// <summary>The module, its version, and the first sixteen hex digits of its rules hash: <c>id version hash</c> (<see cref="PlayerModuleLayer.Stamp"/>).</summary>

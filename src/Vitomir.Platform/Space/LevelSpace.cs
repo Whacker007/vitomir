@@ -63,6 +63,17 @@ public sealed class LevelSpace : ISpace
     /// </summary>
     public LevelPlaces Places { get; init; } = LevelPlaces.None;
 
+    /// <summary>
+    /// The lights a player can put out and light (Vitomir's own, the manifest's <c>fixtures</c>): read-only here; a game makes its world's
+    /// own state of them with <see cref="LevelFixtures"/>'s constructor.
+    /// </summary>
+    public IReadOnlyList<SpaceFixture> Fixtures { get; init; } = [];
+
+    /// <summary>A manifest's fixture as a game sees it.</summary>
+    public static SpaceFixture FixtureOf(L2Fixture f) =>
+        new(f.Name, f.Kind, [.. f.States.Select(s => s.Name)], f.Start.Day, f.Start.Night, f.PutOutBy, f.Kept == true,
+            f.At is { Length: 3 } at ? new Vector3(at[0], at[1], at[2]) * L2Manifest.EngineUnitsPerMetre : null);
+
     public LevelSpace(string name, CollisionWorld collision, LevelNavigation? navigation = null, IReadOnlyList<LevelAnchor>? anchors = null)
     {
         Name = name; Collision = collision; Navigation = navigation; Anchors = anchors ?? [];
@@ -147,7 +158,7 @@ public sealed class LevelSpace : ISpace
         return new LevelSpace(manifest.Name, collision, navigation, anchors)
         {
             Source = packageFolder, Exits = LevelExits.From(manifest.Exits), Bounds = bounds,
-            Places = LevelPlacesReading.From(manifest),
+            Places = LevelPlacesReading.From(manifest), Fixtures = [.. (manifest.Fixtures ?? []).Select(FixtureOf)],
         };
     }
 

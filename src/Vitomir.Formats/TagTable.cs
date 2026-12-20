@@ -123,7 +123,7 @@ public static partial class TagTable
         why = null;
         text = text.Trim();
         var raw = new byte[32];
-        // A key with no data (a patch's KEY = null, Q166): the tag there, its value's bytes all zero, as the original's editor leaves an
+        // A key with no data (a patch's KEY = null): the tag there, its value's bytes all zero, as the original's editor leaves an
         // empty field. A text that is the word itself is written in quotes.
         if (text == TextPatch.Null) return new NodTag(id, raw);
         if (text.StartsWith("hex ", StringComparison.OrdinalIgnoreCase))

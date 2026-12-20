@@ -141,7 +141,7 @@ public class WindowingTests
         Assert.Equal(new DisplayRect(2560, 0, 2560, 1440), Borderless.Place(size, [side, surround], null));
         Assert.Equal(new DisplayRect(-1600, 0, 1600, 900), Borderless.Place(size, [side, surround], "Side"));
         Assert.Null(Borderless.Place(size, [], null));
-        // The Enhanced game's centered window (its own rules, the same arithmetic) lands in the same place.
+        // The Reimagined game's centered window (its own rules, the same arithmetic) lands in the same place.
         Assert.Equal(new Vitomir.Platform.Presentation.DisplayRect(2560, 0, 2560, 1440),
                      Vitomir.Platform.Presentation.WindowPlacement.Centre(new Vitomir.Platform.Presentation.DisplayRect(0, 0, 7680, 1440), 2560, 1440));
     }
@@ -259,5 +259,38 @@ public class WindowingTests
         Assert.Null(Borderless.Start(start, Borderless.Read(keys), null, replaying: false, sizeFlag: true, windowFlag: false, fullscreenFlag: false).Borderless);
         Assert.Null(Borderless.Start(start, Borderless.Read(keys), "off", replaying: false, sizeFlag: false, windowFlag: false, fullscreenFlag: false).Borderless);
         Assert.Null(Borderless.Start(start, Borderless.Read(keys), "2560x1440", replaying: true, sizeFlag: false, windowFlag: false, fullscreenFlag: false).Borderless);
+    }
+
+    [Fact]
+    public void A_first_start_on_several_screens_side_by_side_is_one_screens_size_in_the_middle()
+    {
+        // His three 2560x1440 screens as one Surround display: one screen's size, not 7680x1440 at a render scale of 200 %.
+        Assert.Equal(new ScreenMode(2560, 1440), Borderless.OneScreen(7680, 1440));
+        Assert.Equal(new ScreenMode(1920, 1200), Borderless.OneScreen(5760, 1200));    // three 16:10 screens: one screen's width
+        Assert.Equal(new ScreenMode(1920, 1080), Borderless.OneScreen(5760, 1080));
+        Assert.Equal(new ScreenMode(2560, 1440), Borderless.OneScreen(10320, 1440));   // three 21:9: a 16:9 window inside the middle one
+        Assert.Null(Borderless.OneScreen(5120, 1440));                                // one 32:9 screen (or two, which look the same)
+        Assert.Null(Borderless.OneScreen(2560, 1440));
+        Assert.Null(Borderless.OneScreen(Surround.Width, 0));
+        // Only when nothing of how the window is made is kept, and under every switch of the command line and the ini's own size.
+        var start = FullScreen.Start(FullScreen.Read(WindowKeys.None), replaying: false, size: null, harness: false, windowFlag: false, fullscreenFlag: false);
+        var one = new ScreenMode(2560, 1440);
+        Assert.True(Borderless.NothingKept(WindowKeys.None));
+        Assert.False(Borderless.NothingKept(new WindowKeys([new(FullScreen.OnKey, "on")])));
+        Assert.False(Borderless.NothingKept(new WindowKeys([new(FullScreen.ModeKey, "desktop")])));
+        Assert.False(Borderless.NothingKept(new WindowKeys([new("borderless", "1920x1080")])));
+        Assert.False(Borderless.NothingKept(new WindowKeys([new("borderless", "on")])));     // the Display screen's borderless window
+        Assert.True(Borderless.NothingKept(new WindowKeys([new("x", "2560"), new("y", "0")])));  // the guard's own place, written
+        Assert.False(Borderless.Start(start, new ScreenMode(1920, 1080), null, replaying: false, sizeFlag: false, windowFlag: false, fullscreenFlag: false).Keep);
+        var first = Borderless.Start(start, null, null, replaying: false, sizeFlag: false, windowFlag: false, fullscreenFlag: false, oneScreen: one);
+        Assert.Equal(one, first.Borderless);
+        Assert.True(first.Keep);                                                      // what the player chooses from it is kept
+        Assert.False(first.Full);
+        Assert.Null(Borderless.Start(start, null, null, replaying: false, sizeFlag: false, windowFlag: false, fullscreenFlag: true, oneScreen: one).Borderless);
+        Assert.Null(Borderless.Start(start, null, null, replaying: false, sizeFlag: false, windowFlag: true, fullscreenFlag: false, oneScreen: one).Borderless);
+        Assert.Null(Borderless.Start(start, null, "off", replaying: false, sizeFlag: false, windowFlag: false, fullscreenFlag: false, oneScreen: one).Borderless);
+        Assert.Null(Borderless.Start(start, null, null, replaying: true, sizeFlag: false, windowFlag: false, fullscreenFlag: false, oneScreen: one).Borderless);
+        Assert.Equal(new ScreenMode(1920, 1080),
+                     Borderless.Start(start, new ScreenMode(1920, 1080), null, replaying: false, sizeFlag: false, windowFlag: false, fullscreenFlag: false, oneScreen: one).Borderless);
     }
 }

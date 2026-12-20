@@ -10,7 +10,7 @@ namespace Vitomir.Platform.Modules;
 /// Which preview parts of the platform's API a code module uses (Vitomir's own; since 2.0): the types and members marked
 /// <see cref="PreviewAttribute"/> that the assemblies in a module's folder reference, read from their metadata without running them.
 /// The loader reports them when it loads the module, and the module checker lists them. This is a note, never a refusal: every part of
-/// the API may be used, and the marked parts are only the likeliest to change. [Q290]
+/// the API may be used, and the marked parts are only the likeliest to change.
 /// </summary>
 public static class PreviewUse
 {

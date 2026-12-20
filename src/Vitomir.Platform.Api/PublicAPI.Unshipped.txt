@@ -3800,6 +3800,7 @@ Vitomir.Platform.Presentation.FrameView.SwingArc.get -> System.Collections.Gener
 Vitomir.Platform.Presentation.FrameView.SwingArcOpacity.get -> float
 Vitomir.Platform.Presentation.FrameView.SwingArcOpacity.set -> void
 Vitomir.Platform.Presentation.FrameView.SwingTrail.get -> System.Collections.Generic.List<Vitomir.Platform.Presentation.SwingTrailLine>!
+Vitomir.Platform.Presentation.FrameView.FixtureStates.get -> System.Collections.Generic.List<int>!
 Vitomir.Platform.Presentation.FrameView.TimeOfDay.get -> float?
 Vitomir.Platform.Presentation.FrameView.TimeOfDay.set -> void
 Vitomir.Platform.Presentation.FrameView.View.get -> Vitomir.Platform.Presentation.ViewPoint
@@ -4718,3 +4719,59 @@ Vitomir.Platform.Hosting.GameStart.Refusal.get -> string?
 Vitomir.Platform.Hosting.GameStart.Refusal.init -> void
 Vitomir.Platform.Hosting.IProgram.IsProgramSwitch(string! name) -> bool
 Vitomir.Platform.Presentation.IStreamerMode.Redact(System.Collections.Generic.IReadOnlyList<string!>! texts) -> System.Collections.Generic.IReadOnlyList<string!>!
+Vitomir.Platform.PlayerModules.NameList
+const Vitomir.Platform.PlayerModules.NameList.MaxLength = 64 -> int
+static Vitomir.Platform.PlayerModules.NameList.Lines(string! text, System.Action<int, string!>? refused = null) -> System.Collections.Generic.IReadOnlyList<string!>!
+static Vitomir.Platform.PlayerModules.NameList.Matches(string! pattern, string! name) -> bool
+static Vitomir.Platform.PlayerModules.NameList.Problem(string? line) -> string?
+Vitomir.Platform.PlayerModules.PlayerModuleLayer.StorytellerHide.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Vitomir.Platform.PlayerModules.PlayerModuleLayer.StorytellerHide.init -> void
+Vitomir.Platform.Space.ISpace.Fixtures.get -> System.Collections.Generic.IReadOnlyList<Vitomir.Platform.Space.SpaceFixture!>!
+Vitomir.Platform.Space.LevelFixtures
+Vitomir.Platform.Space.LevelFixtures.Ask(string? all, System.Collections.Generic.IEnumerable<string!>! one, long tick, System.Collections.Generic.List<string!>! problems) -> void
+Vitomir.Platform.Space.LevelFixtures.Count.get -> int
+Vitomir.Platform.Space.LevelFixtures.Digest(ref Vitomir.Platform.Core.Fnv1a64 hash) -> void
+Vitomir.Platform.Space.LevelFixtures.Fixtures.get -> System.Collections.Generic.IReadOnlyList<Vitomir.Platform.Space.SpaceFixture!>!
+Vitomir.Platform.Space.LevelFixtures.IndexOf(string! name) -> int
+Vitomir.Platform.Space.LevelFixtures.Keep() -> System.Text.Json.Nodes.JsonNode!
+Vitomir.Platform.Space.LevelFixtures.LevelFixtures(System.Collections.Generic.IReadOnlyList<Vitomir.Platform.Space.SpaceFixture!>! fixtures) -> void
+Vitomir.Platform.Space.LevelFixtures.Restore(System.Text.Json.Nodes.JsonNode! kept) -> void
+Vitomir.Platform.Space.LevelFixtures.Set(int fixture, string! stateName, long tick) -> bool
+Vitomir.Platform.Space.LevelFixtures.Since(int fixture) -> long
+Vitomir.Platform.Space.LevelFixtures.Start(bool night) -> void
+Vitomir.Platform.Space.LevelFixtures.Start(float hour, int dayOfYear) -> void
+Vitomir.Platform.Space.LevelFixtures.StateName(int fixture) -> string!
+Vitomir.Platform.Space.LevelFixtures.StateOf(int fixture) -> int
+Vitomir.Platform.Space.LevelFixtures.States.get -> System.Collections.Generic.IReadOnlyList<int>!
+Vitomir.Platform.Space.SpaceFixture
+Vitomir.Platform.Space.SpaceFixture.<Clone>$() -> Vitomir.Platform.Space.SpaceFixture!
+Vitomir.Platform.Space.SpaceFixture.At.get -> System.Numerics.Vector3?
+Vitomir.Platform.Space.SpaceFixture.At.init -> void
+Vitomir.Platform.Space.SpaceFixture.Deconstruct(out string! Name, out string! Kind, out System.Collections.Generic.IReadOnlyList<string!>! States, out string! StartDay, out string! StartNight, out System.Collections.Generic.IReadOnlyList<string!>! PutOut, out bool Kept, out System.Numerics.Vector3? At) -> void
+Vitomir.Platform.Space.SpaceFixture.Equals(Vitomir.Platform.Space.SpaceFixture? other) -> bool
+Vitomir.Platform.Space.SpaceFixture.Kept.get -> bool
+Vitomir.Platform.Space.SpaceFixture.Kept.init -> void
+Vitomir.Platform.Space.SpaceFixture.Kind.get -> string!
+Vitomir.Platform.Space.SpaceFixture.Kind.init -> void
+Vitomir.Platform.Space.SpaceFixture.Name.get -> string!
+Vitomir.Platform.Space.SpaceFixture.Name.init -> void
+Vitomir.Platform.Space.SpaceFixture.PutOut.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Vitomir.Platform.Space.SpaceFixture.PutOut.init -> void
+Vitomir.Platform.Space.SpaceFixture.SpaceFixture(string! Name, string! Kind, System.Collections.Generic.IReadOnlyList<string!>! States, string! StartDay, string! StartNight, System.Collections.Generic.IReadOnlyList<string!>! PutOut, bool Kept, System.Numerics.Vector3? At) -> void
+Vitomir.Platform.Space.SpaceFixture.StartDay.get -> string!
+Vitomir.Platform.Space.SpaceFixture.StartDay.init -> void
+Vitomir.Platform.Space.SpaceFixture.StartNight.get -> string!
+Vitomir.Platform.Space.SpaceFixture.StartNight.init -> void
+Vitomir.Platform.Space.SpaceFixture.StateIndex(string! state) -> int
+Vitomir.Platform.Space.SpaceFixture.States.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Vitomir.Platform.Space.SpaceFixture.States.init -> void
+const Vitomir.Platform.Space.LevelFixtures.AllSwitch = "--fixtures" -> string!
+const Vitomir.Platform.Space.LevelFixtures.Latitude = 50 -> float
+const Vitomir.Platform.Space.LevelFixtures.OneSwitch = "--fixture" -> string!
+override Vitomir.Platform.Space.SpaceFixture.Equals(object? obj) -> bool
+override Vitomir.Platform.Space.SpaceFixture.GetHashCode() -> int
+override Vitomir.Platform.Space.SpaceFixture.ToString() -> string!
+static Vitomir.Platform.Space.LevelFixtures.IsNight(float hour, int dayOfYear) -> bool
+static Vitomir.Platform.Space.LevelFixtures.None.get -> Vitomir.Platform.Space.LevelFixtures!
+static Vitomir.Platform.Space.SpaceFixture.operator !=(Vitomir.Platform.Space.SpaceFixture? left, Vitomir.Platform.Space.SpaceFixture? right) -> bool
+static Vitomir.Platform.Space.SpaceFixture.operator ==(Vitomir.Platform.Space.SpaceFixture? left, Vitomir.Platform.Space.SpaceFixture? right) -> bool

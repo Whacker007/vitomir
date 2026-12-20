@@ -47,7 +47,7 @@ namespace Vitomir.Engine.World;
 /// <para><b>Props only under the game camera, with no conversation going on</b> (<see cref="FadesThings"/>; 1.0.1). A
 /// cutscene's shot, a camera path's and a conversation's are the designers' own composition: the bed Christof lies in while
 /// Anezka and the archbishop talk to him, the smithy's anvil, the amulet he holds up. There only the level's walls and
-/// ceilings are seen through (what keeps a pulled-in shot from clipping, S269); its props are drawn as 1.1 draws them. And
+/// ceilings are seen through (what keeps a pulled-in shot from clipping); its props are drawn as 1.1 draws them. And
 /// under any camera, <b>nothing a subject carries is ever faded</b> (<see cref="Fades"/>): a thing attached to one, at any
 /// depth, is part of it; nor <b>anything within <see cref="NearKeep"/> of a subject</b> (<see cref="Near"/>):
 /// what it stands at, sits on or lies in — the bed, the anvil, the table — belongs in the picture with it.

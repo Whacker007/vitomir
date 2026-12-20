@@ -22,6 +22,8 @@ cbuffer Ao : register(b1, space3)
     float4 AoParams2;   // x: strength (a power on the visibility); y: largest radius in pixels; z: 1 = the height map is used; w: its nearest skyline distance (units)
     float4 HeightMap;   // xy: the height map's centre (world); z: half its side (units); w: 1 / texels along a side
     float4 HeightRange; // x: the top of the map's depth range (z); y: its depth (units); zw unused
+    float4 Contact;     // ours: contact shadows: x how far the sun's ray goes (units; 0: off); y steps; z how thick a thing in front of
+                        // it is taken to be (units); w the shadow's strength
 };
 
 [[vk::combinedImageSampler]] [[vk::binding(0, 2)]] Texture2D<float> DepthTex : register(t0, space2);
@@ -126,11 +128,40 @@ float SkyVisibility(float3 p, float3 n, float2 pixel)
     return total > 0.0 ? 1.0 - skyShare * blocked / total : 1.0;
 }
 
+// Contact shadows (ours; the levels' request for small-scale shadowing): the shadow maps' texels are tens of centimetres, so
+// a sill, a joint, a beam meeting a wall casts no shadow of its own there. The sun's ray from the point (view space, lifted
+// off the surface a little more the farther away it is) is marched a short way across the depth buffer; where the buffer
+// holds something nearer than the ray by more than a bias and less than a thing's thickness, the point is in its shadow,
+// softer the farther along the ray it was found. 1 lit, down to 1 − strength. Written to the occlusion's fourth channel.
+float ContactShadow(float3 P, float3 N, float2 pixel)
+{
+    if (Contact.x <= 0.0 || SunDir.w <= 0.0) return 1.0;
+    float3 L = normalize(float3(dot(SunDir.xyz, CameraRight.xyz), dot(SunDir.xyz, CameraUp.xyz), dot(SunDir.xyz, CameraForward.xyz)));
+    if (dot(N, L) <= 0.02) return 1.0;   // turned from the sun: the shadow maps' and the shading's own
+    int steps = (int)Contact.y;
+    float jitter = Ign(pixel + float2(17.0, 29.0));
+    float3 start = P + N * (1.0 + P.z * 0.003);
+    float bias = 0.5 + P.z * 0.004;
+    [loop] for (int k = 0; k < steps; k++)
+    {
+        float t = (k + jitter) / steps;
+        float3 Q = start + L * (t * Contact.x);
+        if (Q.z <= 1.0) break;
+        float2 uv = float2(Q.x * CameraRight.w / Q.z * 0.5 + 0.5, 0.5 - Q.y * CameraUp.w / Q.z * 0.5);
+        if (any(uv < 0.0) || any(uv > 1.0)) break;
+        float depth = DepthTex.SampleLevel(DepthSmp, uv, 0);
+        if (depth <= 0.0) continue;   // the sky
+        float dz = Q.z - LinearDepth(depth);
+        if (dz > bias && dz < Contact.z) return lerp(1.0 - Contact.w, 1.0, t * t);
+    }
+    return 1.0;
+}
+
 float4 PSMain(ScreenOut i) : SV_Target0
 {
     float2 uv = OwnTexel(i.Uv);
     float depth = DepthTex.SampleLevel(DepthSmp, uv, 0);
-    if (depth <= 0.0) return float4(1.0, 60000.0, 1.0, 0);
+    if (depth <= 0.0) return float4(1.0, 60000.0, 1.0, 1.0);
     float3 P = ViewPos(uv);
     float3 nw = normalize(NormalTex.SampleLevel(NormalSmp, uv, 0).xyz * 2.0 - 1.0);
     float sky = 1.0;
@@ -143,7 +174,7 @@ float4 PSMain(ScreenOut i) : SV_Target0
     float3 V = normalize(-P);
     float radiusPx = min(AoParams.x * CameraUp.w * 0.5 * Screen.y / P.z, AoParams2.y);
     float metres = P.z / 72.0;
-    if (radiusPx < 2.0) return float4(pow(sky, AoParams2.x), metres, 1.0, 0);
+    if (radiusPx < 2.0) return float4(pow(sky, AoParams2.x), metres, 1.0, 1.0);
 
     float falloffRange = AoParams.y * AoParams.x;
     float falloffFrom = AoParams.x - falloffRange;
@@ -186,5 +217,5 @@ float4 PSMain(ScreenOut i) : SV_Target0
     }
     vis = saturate(vis / slices);
     // b: the screen's occlusion alone, for surfaces lit by the light probes, which hold the sky's (ours).
-    return float4(pow(max(vis * sky, 0.03), AoParams2.x), metres, pow(max(vis, 0.03), AoParams2.x), 0);
+    return float4(pow(max(vis * sky, 0.03), AoParams2.x), metres, pow(max(vis, 0.03), AoParams2.x), ContactShadow(P, N, i.Pos.xy));
 }

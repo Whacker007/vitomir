@@ -67,6 +67,17 @@ internal sealed unsafe class TextureStreamer : IDisposable
     /// <summary>Mips a frame may copy in at most, in bytes.</summary>
     public long UploadBytesPerFrame { get; set; } = 16L << 20;
     public long ResidentBytes => textures.Sum(t => t.Bytes(t.Top));
+
+    /// <summary>
+    /// How many maps the last frame's plan gave a coarser top mip than their surfaces asked for, because of the budget: none
+    /// means the budget is not what limits the picture's sharpness (Vitomir's own; a request of the levels).
+    /// </summary>
+    public int HeldBelow { get; private set; }
+
+    /// <summary>A line for the log: what is held against the budget, and how many maps it keeps below what they ask for.</summary>
+    public string Report() =>
+        $"textures: {ResidentBytes / 1048576.0:0} MB resident of a {BudgetBytes / 1048576.0:0} MB budget, {textures.Count} maps, " +
+        (HeldBelow == 0 ? "none held below the mip its surfaces ask for" : $"{HeldBelow} held below the mip their surfaces ask for by the budget");
     public int Count => textures.Count;
     public int Loads { get; private set; }
     public int Shrinks { get; private set; }
@@ -112,6 +123,8 @@ internal sealed unsafe class TextureStreamer : IDisposable
         Ktx2Format.Bc7Unorm => SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_BC7_RGBA_UNORM,
         Ktx2Format.Bc5Unorm => SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_BC5_RG_UNORM,
         Ktx2Format.Bc4Unorm => SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_BC4_R_UNORM,
+        Ktx2Format.Bc1Srgb => SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_BC1_RGBA_UNORM_SRGB,
+        Ktx2Format.Bc1Unorm => SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_BC1_RGBA_UNORM,
         Ktx2Format.Rgba8Srgb => SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM_SRGB,
         _ => SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM,
     };
@@ -198,6 +211,15 @@ internal sealed unsafe class TextureStreamer : IDisposable
         }
     }
 
+    /// <summary>How many maps asked for a mip this frame a plan gives a coarser top than they asked for (the budget's doing).</summary>
+    public static int Held(IReadOnlyList<(long[] LevelBytes, int Top, int Small, int Requested, int Age)> maps, int[] plan)
+    {
+        int held = 0;
+        for (int i = 0; i < maps.Count; i++)
+            if (maps[i].Requested != int.MaxValue && plan[i] > Math.Max(maps[i].Requested, 0)) held++;
+        return held;
+    }
+
     /// <summary>The plan's maps and its answer, kept from frame to frame.</summary>
     readonly List<(long[] LevelBytes, int Top, int Small, int Requested, int Age)> planMaps = [];
     int[] plan = [];
@@ -211,6 +233,7 @@ internal sealed unsafe class TextureStreamer : IDisposable
             planMaps.Add((t.LevelBytes, t.Top, t.Small, t.LastRequested == frame - 1 ? t.Requested : int.MaxValue, frame - 1 - t.LastRequested));
         if (plan.Length < textures.Count) plan = new int[textures.Count];
         Plan(planMaps, BudgetBytes, plan);
+        HeldBelow = Held(planMaps, plan);
         long uploaded = 0;
         for (int i = 0; i < textures.Count; i++)
         {
@@ -422,12 +445,21 @@ internal static class CellMaterials
             DiffuseTransmissionColorFactor = m.DiffuseTransmission > 0f && m.DiffuseTransmissionColor != Vector3.One
                 ? [m.DiffuseTransmissionColor.X, m.DiffuseTransmissionColor.Y, m.DiffuseTransmissionColor.Z] : null,
             DiffuseTransmissionTexture = m.DiffuseTransmission > 0f ? map(m.DiffuseTransmissionTexture, TextureKind.Data) : null,
+            Tint = m.TintRange != 1f ? new L2Tint { Range = m.TintRange } : null,
+            // How it takes the weather (ours): written only where the glTF said something.
+            Wet = m.Porosity >= 0f || m.Damp > 0f || !m.Puddles ? new L2Wet { Porosity = m.Porosity >= 0f ? m.Porosity : null, Damp = m.Damp, Puddles = m.Puddles } : null,   // ours: a tint that can lighten
         };
     }
 
-    public static (GltfScene Scene, List<string> Files) Load(string package, IReadOnlyList<string> materialFiles)
+    /// <summary>
+    /// A cooked level's materials (<paramref name="materialFiles"/>) and, Vitomir's own, its detail maps
+    /// (<paramref name="detailMaps"/>, the manifest's <c>detailMaps</c>, read whole into the scene's detail layers).
+    /// </summary>
+    public static (GltfScene Scene, List<string> Files) Load(string package, IReadOnlyList<string> materialFiles, IReadOnlyList<string>? detailMaps = null,
+                                                             Action<string>? warn = null)
     {
         var scene = new GltfScene();
+        scene.DetailLayers.AddRange(GltfDetails.LoadLayers(package, detailMaps, warn));
         var files = new List<string>();
         var textureOf = new Dictionary<(string, bool, bool, bool, bool), int>();
         GltfTextureSlot Slot(L2MaterialMap? map)
@@ -462,6 +494,10 @@ internal static class CellMaterials
                 Transmission = Math.Clamp(m.TransmissionFactor, 0f, 1f), TransmissionTexture = Slot(m.TransmissionTexture),
                 DiffuseTransmission = Math.Clamp(m.DiffuseTransmissionFactor, 0f, 1f), DiffuseTransmissionTexture = Slot(m.DiffuseTransmissionTexture),
                 DiffuseTransmissionColor = m.DiffuseTransmissionColorFactor is [var r, var g, var b] ? new Vector3(r, g, b) : Vector3.One,
+                Detail = GltfDetails.Load(m.Detail, scene.DetailLayers.Count),   // ours
+                TintRange = m.Tint is { } tint ? Math.Clamp(tint.Range, 1f, 4f) : 1f,   // ours
+                Porosity = m.Wet?.Porosity is { } porosity ? Math.Clamp(porosity, 0f, 1f) : -1f,   // ours: how it takes the weather
+                Damp = Math.Clamp(m.Wet?.Damp ?? 0f, 0f, 1f), Puddles = m.Wet?.Puddles ?? true,
             });
         }
         return (scene, files);

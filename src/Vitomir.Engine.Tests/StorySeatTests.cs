@@ -6,6 +6,7 @@ using Vitomir.Engine.Net;
 using Vitomir.Engine.Rpg;
 using Vitomir.Engine.Ui;
 using Vitomir.Engine.World;
+using Vitomir.Formats;
 
 namespace Vitomir.Engine.Tests;
 
@@ -230,12 +231,12 @@ public class StorySeatTests
     }
 
     /// <summary>
-    /// The object pane lists a template under a kind when 1.1's class (tag 5) puts it there or its thing type does (GitHub #12: a
-    /// module's templates missing from the pane, where 1.1 sorts by class alone): the base game's wolves (class 1) stay among the
-    /// actors by their type, and a potion of class 0xf, an item by type, is listed among the props too, as 1.1 lists it.
+    /// The object pane lists the base game's templates exactly as 1.1 does, by its class (tag 5) alone — the Shape of the Beast's
+    /// wolves (class 1) are not listed, the creature wolf is, and a potion of class 0xf is a prop only — and a module's own templates
+    /// by 1.1's class or their thing type (GitHub #12: a module's templates missing from the pane).
     /// </summary>
     [Fact]
-    public void The_object_pane_lists_a_template_by_1_1_s_class_or_by_its_type()
+    public void The_object_pane_lists_the_base_game_by_1_1_s_class_and_a_modules_own_by_its_type_too()
     {
         Assert.Equal(StoryPowers.Kind.Items, StoryPowers.ClassOf(0x14));
         Assert.Equal(StoryPowers.Kind.Actors, StoryPowers.ClassOf(0xc));
@@ -246,12 +247,61 @@ public class StorySeatTests
         using var files = Install.Open();
         using var host = StoryCarryTests.Open(files);
         var powers = new StoryPowers(host.Server, host.Inn, null);
+        var set = host.Inn.Templates!;
         var actors = powers.Templates(StoryPowers.Kind.Actors, null).ToList();
         var items = powers.Templates(StoryPowers.Kind.Items, null).ToList();
         var props = powers.Templates(StoryPowers.Kind.Props, null).ToList();
-        Assert.Contains("wolf_Black", actors);                  // class 1: 1.1 lists it nowhere; an actor by type
-        Assert.Contains("potionHealth_NH", items);              // an item by type
+        Assert.True(set.Shipped("wolf_Black"));
+        Assert.DoesNotContain("wolf_Black", actors);            // class 1: 1.1 lists it nowhere, and nor does Vitomir
+        Assert.Contains("Wolf", actors);                        // class 5: the creature
+        Assert.DoesNotContain("potionHealth_NH", items);        // an item by type, but the base game's
         Assert.Contains("potionHealth_NH", props);              // class 0xf: 1.1's props
-        Assert.Equal(actors.Order(StringComparer.OrdinalIgnoreCase), actors);
+        // Every base template listed is listed by its class, under the kind 1.1 lists it.
+        foreach (var (kind, names) in new[] { (StoryPowers.Kind.Actors, actors), (StoryPowers.Kind.Items, items), (StoryPowers.Kind.Props, props) })
+            Assert.All(names.Where(set.Shipped), n =>
+                Assert.Equal(kind, StoryPowers.ClassOf(set.Resolve(n).TryGetValue(Tags.Class, out var c) ? c.AsUInt() : null)));
+        Assert.Equal(actors.OrderBy(StoryPowers.SortKey, StringComparer.Ordinal), actors);
+
+        // A module's own: an actor and an item of no listed class are listed by their type.
+        static NotTemplate T(string name, params NodTag[] tags) => new(name, 0, tags, "");
+        var mod = NotFileWrite.Write([
+            T("VTest12_Beast", NodTag.Of(Tags.Type, (uint)ThingType.Actor), NodTag.Of(Tags.Class, 1u), NodTag.Of(Tags.Model, "wolf")),
+            T("VTest12_Potion", NodTag.Of(Tags.Type, (uint)ThingType.Item), NodTag.Of(Tags.Model, "wolf")),
+        ]);
+        set.AddFile(NotFile.Read(mod, "_VTest12.not"));
+        Assert.False(set.Shipped("VTest12_Beast"));
+        Assert.Contains("VTest12_Beast", powers.Templates(StoryPowers.Kind.Actors, null));
+        Assert.Contains("VTest12_Potion", powers.Templates(StoryPowers.Kind.Items, null));
+    }
+
+    /// <summary>
+    /// A template named with a leading underscore is listed by its class, as 1.1 lists it (GitHub #17: DoomPack names every
+    /// actor and item so, `_Doom3_Demon_Imp`, and none reached the pane); a base with a type and no class is not, the type
+    /// alone never listing such a name; and the list sorts as 1.1's lower-case tree does, the underscore before the letters.
+    /// </summary>
+    [Fact]
+    public void The_object_pane_lists_a_template_named_with_a_leading_underscore_by_its_class()
+    {
+        Assert.True(string.CompareOrdinal(StoryPowers.SortKey("_Doom3_Demon_Imp"), StoryPowers.SortKey("Ahzra")) < 0);
+
+        using var files = Install.Open();
+        using var host = StoryCarryTests.Open(files);
+        var powers = new StoryPowers(host.Server, host.Inn, null);
+        static NotTemplate T(string name, params NodTag[] tags) => new(name, 0, tags, "");
+        var mod = NotFileWrite.Write([
+            T("_actor_VTest17"),
+            T("_VTest17_Demon_Imp", NodTag.Of(NotTemplate.TagParent, "_actor_VTest17"), NodTag.Of(Tags.Class, 5u), NodTag.Of(Tags.Model, "wolf")),
+            T("_item_VTest17", NodTag.Of(Tags.Type, (uint)ThingType.Item), NodTag.Of(Tags.Model, "wolf")),
+            T("_VTest17_Ammo", NodTag.Of(NotTemplate.TagParent, "_item_VTest17"), NodTag.Of(Tags.Class, 0x15u)),
+        ]);
+        host.Inn.Templates!.AddFile(NotFile.Read(mod, "_VTest17.not"));
+        var actors = powers.Templates(StoryPowers.Kind.Actors, null).ToList();
+        var items = powers.Templates(StoryPowers.Kind.Items, null).ToList();
+        Assert.Contains("_VTest17_Demon_Imp", actors);          // class 5, whatever its name
+        Assert.Contains("_VTest17_Ammo", items);                // class 0x15
+        Assert.DoesNotContain("_actor_VTest17", actors);        // a base with no class
+        Assert.DoesNotContain("_item_VTest17", items);          // an item by type alone, but a base
+        Assert.True(actors.IndexOf("_VTest17_Demon_Imp") < actors.FindIndex(n => char.IsLetter(n[0])));
+        Assert.Equal(actors.OrderBy(StoryPowers.SortKey, StringComparer.Ordinal), actors);
     }
 }

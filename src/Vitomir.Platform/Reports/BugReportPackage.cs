@@ -40,7 +40,7 @@ public sealed record BugReportResult(string Path, long Bytes, int Files, string?
 /// five most recent logs of each kind (the launcher's, the platform's and each game's, including the game's earlier runs), and the most
 /// recent save when the player asks for it. Every text in it is redacted (<see cref="Redaction"/>), a README says what is in it and what
 /// was removed, and it is kept under GitHub's 25 MB limit for an attachment. The packages are kept in the user folder's
-/// <c>Bug Reports</c> folder, the ten most recent. [Q396–Q399]
+/// <c>Bug Reports</c> folder, the ten most recent.
 /// </summary>
 public static partial class BugReportPackage
 {

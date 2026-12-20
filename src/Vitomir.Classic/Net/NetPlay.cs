@@ -52,6 +52,9 @@ public sealed unsafe class NetPlay : IDisposable
     }
     Action<WorldThing>? advance;
 
+    /// <summary>Whether the game's advancement screen is up, which the Storyteller's seat steps aside for (<see cref="Storyteller.Aside"/>).</summary>
+    public Func<bool>? Advancing { get; set; }
+
     /// <summary>
     /// The host's advancement walk: the screen opened on slot 0's character with every
     /// player's to follow (<see cref="WalkParty"/>) — the Storyteller's Advancement button and a
@@ -139,7 +142,7 @@ public sealed unsafe class NetPlay : IDisposable
         if (server.Journey(went, me, alone) && left is not null) storyParts?.Scenes?.KeepRunning(left);
         if (storyParts is { } p && pass is not null)
         {
-            Story = new Storyteller(server, went, p.Strings, p.Ui.Assets, p.Game, p.Files, p.Chronicle, p.Scenes, p.Hud, p.Hovered) { Advance = advance, Follow = Follow, Camera = () => View?.Camera };
+            Story = new Storyteller(server, went, p.Strings, p.Ui.Assets, p.Game, p.Files, p.Chronicle, p.Scenes, p.Hud, p.Hovered) { Advance = advance, Follow = Follow, Camera = () => View?.Camera, Aside = () => Advancing?.Invoke() == true };
             pass.Panes = new MenuPass(p.Ui, Story.Menus) { Pictures = Story.Checkboxes };   // each pane's boxes right after it
             pass.Extra = null;
             if (seated) Story.Take();
@@ -307,7 +310,7 @@ public sealed unsafe class NetPlay : IDisposable
             }
             server.Enter(location, me);
             if (scenes is not null) Scripting.NetNatives.Register(scenes, server);
-            Story = new Storyteller(server, location, strings, ui.Assets, game, files, chronicle, scenes, hud, hovered) { Advance = Walk, Follow = Follow, Camera = () => View?.Camera };
+            Story = new Storyteller(server, location, strings, ui.Assets, game, files, chronicle, scenes, hud, hovered) { Advance = Walk, Follow = Follow, Camera = () => View?.Camera, Aside = () => Advancing?.Invoke() == true };
             if (!wired) server.Texts.WalkAsked += () => { if (server.Slots[0]?.Avatar is { } mine) Walk(mine); };
             // The panes' check boxes drawn right after their own pane, so a pane or a dialog over it covers them:
             // until then a pass of their own after every pane.

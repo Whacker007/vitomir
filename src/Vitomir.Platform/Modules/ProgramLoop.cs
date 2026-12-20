@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The program's one loop for every game, and its side of the door a game asks it for (IProgram). [Q276 (a)]
+// The program's one loop for every game, and its side of the door a game asks it for (IProgram).
 using Vitomir.Platform.Core;
 using Vitomir.Platform.Hosting;
 
@@ -87,7 +87,7 @@ public sealed class ProgramDoor(IReadOnlyList<string> args, string? gameFolder, 
 /// stepped as the policy says (a world that keeps the frame's time, <see cref="FrameTime"/>, once a frame; a world of fixed ticks, 120
 /// a second, as many times as the frame's time holds), with its systems reading the frame through the door (<see cref="ProgramDoor"/>),
 /// and then its frame systems run once (<see cref="World.Frame"/>: what a fixed-tick world draws between its ticks). No module keeps a
-/// loop of its own. [Q276 (a)]
+/// loop of its own.
 /// </summary>
 public static class ProgramLoop
 {

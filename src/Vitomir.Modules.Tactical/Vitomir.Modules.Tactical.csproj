@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- The tactical test module: a small game of tokens on a grid whose time goes in rounds that can pause, the
-       platform's third reference game beside Classic and Enhanced. It references the platform's API and nothing else of
+       platform's third reference game beside Classic and Reimagined. It references the platform's API and nothing else of
        ours (PlatformBoundaryTests lists no exemption for it), so it is the worked example of a module written against the
        API alone. It is run headless from its tests only; no program lays it out, so it is not in the player's package
        (tools/package.ps1 refuses a package that holds it). It is a module folder all the same (module.json and bin\, laid

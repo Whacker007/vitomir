@@ -156,7 +156,7 @@ public sealed class PlayerModuleTests : IDisposable
     public void The_manifest_is_read_strictly_each_problem_named()
     {
         var problems = new List<string>();
-        Assert.Null(PlayerModuleManifest.Parse("""{ "id": "x", "name": "X", "version": "1.0", "game": "enhanced", "dependancies": {} }""", "module.json", problems));
+        Assert.Null(PlayerModuleManifest.Parse("""{ "id": "x", "name": "X", "version": "1.0", "game": "reimagined", "dependancies": {} }""", "module.json", problems));
         Assert.Contains(problems, p => p.Contains("unknown field 'dependancies'", StringComparison.Ordinal));
         Assert.Contains(problems, p => p.Contains("'version' is '1.0', not a version", StringComparison.Ordinal));
         Assert.Contains(problems, p => p.Contains("player modules are for the game 'classic'", StringComparison.Ordinal));
@@ -591,7 +591,7 @@ public sealed class PlayerModuleTests : IDisposable
     // ---- the checks ----------------------------------------------------------------------------------------------------------------
 
     /// <summary>
-    /// Patch clashes (Q164): two modules' patches changing one entry warn which wins, entry by entry (and are not taken for two files
+    /// Patch clashes: two modules' patches changing one entry warn which wins, entry by entry (and are not taken for two files
     /// given whole); the override report shows every entry's sequence.
     /// </summary>
     [Fact]

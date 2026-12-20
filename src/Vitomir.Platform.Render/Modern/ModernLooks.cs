@@ -194,13 +194,15 @@ internal static class ModernLooks
 /// by day, windows lit at night):
 /// <code>
 /// { "lights": [ { "position": [x, y, z], "colour": [r, g, b], "intensity": 31.8, "range": 30,
-///                 "direction": [x, y, z], "inner": 20, "outer": 30 } ],
+///                 "direction": [x, y, z], "inner": 20, "outer": 30, "clear": 0.1, "size": 0.05 } ],
 ///   "materials": { "name": { "emissive": [r, g, b], "strength": 9, "fraction": 0.58, "seed": 1, "hidden": false } } }
 /// </code>
 /// Positions are meters, Z up (Blender's axes; the engine's are 72 times them); intensity is the relative
 /// irradiance one meter away (Blender's watts over 4π for its point lights); range, in meters, is optional
 /// (else the reach where the light falls to <see cref="ModernSettings.LightCutoff"/>); a direction and cone
-/// angles in degrees make a spot. A material's <c>fraction</c> lights only that share of the primitives
+/// angles in degrees make a spot; <c>clear</c>, meters, is the room round the light within which nothing casts its shadow
+/// (its own fixture's parts; none if left out); <c>size</c>, meters, the flame's own radius, which softens its shadow's edge
+/// (the preset's if left out). A material's <c>fraction</c> lights only that share of the primitives
 /// that use it, picked by a hash of their index (half a street's windows, say); <c>hidden</c> drops them.
 /// </summary>
 internal static class ModernDressing
@@ -220,14 +222,16 @@ internal static class ModernDressing
                 float intensity = l.TryGetProperty("intensity", out var i) ? i.GetSingle() : 1f;
                 float range = l.TryGetProperty("range", out var r) ? r.GetSingle() * u
                               : ModernLights.ReachFor(intensity * MathF.Max(colour.X, MathF.Max(colour.Y, colour.Z)), cutoff);
+                float clear = l.TryGetProperty("clear", out var cl) ? Math.Clamp(cl.GetSingle(), 0f, 1f) * u : 0f;
+                float size = l.TryGetProperty("size", out var sz) ? Math.Clamp(sz.GetSingle(), 0f, 0.5f) * u : 0f;
                 if (l.TryGetProperty("direction", out var d))
                 {
                     float inner = l.TryGetProperty("inner", out var ia) ? ia.GetSingle() : 0f;
                     float outer = l.TryGetProperty("outer", out var oa) ? oa.GetSingle() : 45f;
                     lights.Add(new ModernPointLight(pos, colour * intensity, range, Vector3.Normalize(V3(d)),
-                                                    MathF.Cos(inner * MathF.PI / 180f), MathF.Cos(outer * MathF.PI / 180f)));
+                                                    MathF.Cos(inner * MathF.PI / 180f), MathF.Cos(outer * MathF.PI / 180f), Clear: clear, Size: size));
                 }
-                else lights.Add(new ModernPointLight(pos, colour * intensity, range));
+                else lights.Add(new ModernPointLight(pos, colour * intensity, range, Clear: clear, Size: size));
             }
         if (root.TryGetProperty("materials", out var ms))
             foreach (var m in ms.EnumerateObject())

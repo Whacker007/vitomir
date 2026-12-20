@@ -37,6 +37,32 @@ public class StoryBarTests
                                 && !ReferenceEquals(t, not) && !t.Template.Equals(StoryPowers.GhostTemplate, StringComparison.OrdinalIgnoreCase));
 
     [Fact]
+    public void The_disposition_button_shows_the_mode_the_character_is_in_and_the_new_one_at_once()
+    {
+        using var files = Install.Open();
+        var (server, place, st, _) = Seat(files);
+        using var _s = server;
+        var knight = Someone(place);
+        var a = knight.Actor!;
+        a.Flags &= ~(Actor.Flag.TalkTo | Actor.Flag.Neutral);
+        Assert.Equal("stsbCharEnemy", StoryPowers.ModePicture(knight, held: false));
+        Assert.Equal("stsbCharEnemyDep", StoryPowers.ModePicture(knight, held: true));
+        st.CycleDisposition(knight);                                                 // Enemy -> Talk
+        Assert.Equal("stsbCharTalk", StoryPowers.ModePicture(knight, held: false));
+        st.CycleDisposition(knight);                                                 // Talk -> Neutral
+        Assert.Equal("stsbCharNeutral", StoryPowers.ModePicture(knight, held: false));
+        Assert.Equal("stsbCharNeutralDep", StoryPowers.ModePicture(knight, held: true));
+        // Nothing for what is no character: the bar's own art shows.
+        Assert.Null(StoryPowers.ModePicture(place.Things.First(t => t.Type == ThingType.Prop), held: false));
+        Assert.Null(StoryPowers.ModePicture(null, held: false));
+        // And the six are 1.1's own pictures.
+        var assets = new UiAssets(files);
+        foreach (var art in new[] { "stsbCharTalk", "stsbCharNeutral", "stsbCharEnemy" })
+            foreach (var name in new[] { art, art + "Dep" })
+                Assert.NotNull(assets.Texture(name));
+    }
+
+    [Fact]
     public void The_bars_Revive_heals_a_living_character_and_refuses_only_what_is_no_character()
     {
         using var files = Install.Open();

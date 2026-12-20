@@ -10,6 +10,11 @@ public enum Ktx2Format : uint
     Undefined = 0,
     Rgba8Unorm = 37,
     Rgba8Srgb = 43,
+    /// <summary>Three channels with no alpha, from 4 × 4 blocks of 8 bytes: an opaque material's data maps when the cook is
+    /// asked for it (<c>--opaque-bc1</c>; Vitomir's own), half BC7's bytes.</summary>
+    Bc1Unorm = 133,
+    /// <summary>As <see cref="Bc1Unorm"/>, its color in sRGB: an opaque material's color maps when the cook is asked for it.</summary>
+    Bc1Srgb = 134,
     /// <summary>One channel, from 4 × 4 blocks of 8 bytes: height maps (Vitomir's own).</summary>
     Bc4Unorm = 139,
     /// <summary>Two channels, 8 bits of precision each from 4 × 4 blocks of 16 bytes: normal maps' X and Y.</summary>
@@ -40,17 +45,17 @@ public sealed class Ktx2
     /// <summary>Level 0 (the full size) first.</summary>
     public List<byte[]> Levels { get; init; } = [];
 
-    public bool Compressed => Format is Ktx2Format.Bc4Unorm or Ktx2Format.Bc5Unorm or Ktx2Format.Bc7Unorm or Ktx2Format.Bc7Srgb;
-    public bool Srgb => Format is Ktx2Format.Bc7Srgb or Ktx2Format.Rgba8Srgb;
+    public bool Compressed => Format is Ktx2Format.Bc1Unorm or Ktx2Format.Bc1Srgb or Ktx2Format.Bc4Unorm or Ktx2Format.Bc5Unorm or Ktx2Format.Bc7Unorm or Ktx2Format.Bc7Srgb;
+    public bool Srgb => Format is Ktx2Format.Bc1Srgb or Ktx2Format.Bc7Srgb or Ktx2Format.Rgba8Srgb;
 
     /// <summary>A level's width and height.</summary>
     public static (int W, int H) LevelSize(int width, int height, int level) => (Math.Max(1, width >> level), Math.Max(1, height >> level));
 
-    /// <summary>The bytes one level takes: 16 per 4 × 4 block when compressed (8 for BC4), 4 per pixel otherwise.</summary>
+    /// <summary>The bytes one level takes: 16 per 4 × 4 block when compressed (8 for BC1 and BC4), 4 per pixel otherwise.</summary>
     public static int LevelBytes(Ktx2Format format, int width, int height, int level)
     {
         var (w, h) = LevelSize(width, height, level);
-        if (format == Ktx2Format.Bc4Unorm) return ((w + 3) / 4) * ((h + 3) / 4) * 8;
+        if (format is Ktx2Format.Bc4Unorm or Ktx2Format.Bc1Unorm or Ktx2Format.Bc1Srgb) return ((w + 3) / 4) * ((h + 3) / 4) * 8;
         bool compressed = format is Ktx2Format.Bc5Unorm or Ktx2Format.Bc7Unorm or Ktx2Format.Bc7Srgb;
         return compressed ? ((w + 3) / 4) * ((h + 3) / 4) * 16 : w * h * 4;
     }
@@ -142,9 +147,10 @@ public sealed class Ktx2
             Ktx2Format.Bc7Unorm or Ktx2Format.Bc7Srgb => (134, 3, 16, [(0, 127, 0)]),
             Ktx2Format.Bc5Unorm => (131, 3, 16, [(0, 63, 0), (64, 63, 1)]),
             Ktx2Format.Bc4Unorm => (131, 3, 8, [(0, 63, 0)]),
+            Ktx2Format.Bc1Unorm or Ktx2Format.Bc1Srgb => (128, 3, 8, [(0, 63, 0)]),
             _ => (1, 0, 4, [(0, 7, 0), (8, 7, 1), (16, 7, 2), (24, 7, 15)]),
         };
-        bool srgb = format is Ktx2Format.Bc7Srgb or Ktx2Format.Rgba8Srgb;
+        bool srgb = format is Ktx2Format.Bc1Srgb or Ktx2Format.Bc7Srgb or Ktx2Format.Rgba8Srgb;
         int blockSize = 24 + 16 * d.Samples.Length;
         var b = new byte[4 + blockSize];
         BinaryPrimitives.WriteUInt32LittleEndian(b, (uint)b.Length);

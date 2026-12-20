@@ -12,7 +12,7 @@ public sealed record ActionRow(string Action, string Label);
 /// <summary>
 /// The actions a game's Controls page lists. The platform keeps the page and the player's bindings; the
 /// game says which actions the page lists and in what words: its main actions in order, a second group under its own heading (the
-/// Enhanced game's quick slots), and the actions it doesn't list (a key a file gives one of those is kept). An action in the
+/// Reimagined game's quick slots), and the actions it doesn't list (a key a file gives one of those is kept). An action in the
 /// bindings that is in neither group is listed after the main ones, named from its identifier (<see cref="Label"/>).
 /// </summary>
 [Preview]

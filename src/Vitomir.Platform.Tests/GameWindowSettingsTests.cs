@@ -24,7 +24,7 @@ public sealed class GameWindowSettingsTests : IDisposable
     public void Each_game_keeps_its_window_in_its_own_file_under_the_platform_s_user_data()
     {
         Assert.Equal(Path.Combine(root, "Games", "classic", "window.json"), GameWindowSettings.PathFor(root, "classic"));
-        Assert.NotEqual(GameWindowSettings.PathFor(root, "classic"), GameWindowSettings.PathFor(root, "enhanced"));
+        Assert.NotEqual(GameWindowSettings.PathFor(root, "classic"), GameWindowSettings.PathFor(root, "reimagined"));
     }
 
     [Fact]

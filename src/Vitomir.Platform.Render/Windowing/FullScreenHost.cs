@@ -47,7 +47,7 @@ static unsafe class FullScreenHost
         lastExclusive = kept.Mode;
         worldSize = FullScreen.ReadWorldSize(ini);
         // Vitomir's own: `[window] borderless = WxH` and `--borderless`, over all of that when they apply (Borderless.Start).
-        return BorderlessHost.Plan(start, ini, borderless, sizeGiven, windowFlag, fullscreenFlag);
+        return BorderlessHost.Plan(start, ini, borderless, sizeGiven, windowFlag, fullscreenFlag, harness);
     }
 
     /// <summary>The window, and whether what happens to it is written (<see cref="WindowStart.Keep"/>).</summary>

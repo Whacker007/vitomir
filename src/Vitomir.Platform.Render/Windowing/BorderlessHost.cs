@@ -26,11 +26,15 @@ static unsafe class BorderlessHost
     /// what <see cref="FullScreen.Start"/> decided, <paramref name="flag"/> is <c>--borderless</c>'s value.
     /// A value that does not read is said and passed over.
     /// </summary>
-    public static WindowStart Plan(WindowStart asToday, WindowKeys ini, string? flag, bool sizeFlag, bool windowFlag, bool fullscreenFlag)
+    public static WindowStart Plan(WindowStart asToday, WindowKeys ini, string? flag, bool sizeFlag, bool windowFlag, bool fullscreenFlag, bool harness = false)
     {
         if (flag is not null && !Borderless.Parse(flag, out _))
             Console.WriteLine($"window: --borderless {flag} is not a size (WxH, at least {FullScreen.MinWidth}x{FullScreen.MinHeight}) or off; passed over");
-        return Borderless.Start(asToday, Borderless.Read(ini), flag, WindowRun.Replaying, sizeFlag, windowFlag, fullscreenFlag);
+        // A first start on a desktop of several screens side by side: one screen's size in its middle (Borderless.OneScreen).
+        ScreenMode? oneScreen = null;
+        if (!harness && Borderless.NothingKept(ini) && Borderless.Display(Displays(), Borderless.KeptDisplay(ini)) is { } on)
+            oneScreen = Borderless.OneScreen(on.Bounds.Width, on.Bounds.Height);
+        return Borderless.Start(asToday, Borderless.Read(ini), flag, WindowRun.Replaying, sizeFlag, windowFlag, fullscreenFlag, oneScreen);
     }
 
     /// <summary>

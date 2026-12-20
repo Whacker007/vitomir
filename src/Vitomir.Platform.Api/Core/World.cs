@@ -191,7 +191,7 @@ public sealed class World
 
     /// <summary>
     /// Adds a service after the world is built (preview). It must be one the digest never reads, so adding it changes nothing the
-    /// world does or saves, such as a trace's receipts and their event queue (the Enhanced game's AI decisions). A digested service
+    /// world does or saves, such as a trace's receipts and their event queue (the Reimagined game's AI decisions). A digested service
     /// (<see cref="IDigestedService"/>) is refused: only <see cref="WorldBuilder.Service{T}"/> registers those, in digest order.
     /// </summary>
     [Preview]

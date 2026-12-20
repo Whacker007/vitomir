@@ -6,7 +6,7 @@ using Vitomir.Platform.Modules;
 namespace Vitomir.Platform.Tests;
 
 /// <summary>
-/// The game's time as a policy: whole ticks (the platform's default and the enhanced game's), one step a frame (the Classic
+/// The game's time as a policy: whole ticks (the platform's default and the reimagined campaign's), one step a frame (the Classic
 /// game's), and rounds that pause (a tactical game's). What a step does never depends on real time, only how many steps there
 /// are, so a recording of each step's input replays the same under any policy.
 /// </summary>

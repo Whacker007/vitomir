@@ -11,7 +11,7 @@
 //   sections/classic/world/<location>.jsonc  every place the game still remembers, one each
 //   sections/classic/modules/<id>.jsonc      a player module's own block (1.2.0, the module SDK), when its code keeps one
 //
-// Since 2.0 the game's parts are its section of a platform save (Q278 (a)), as every module's: each part a section of the
+// Since 2.0 the game's parts are its section of a platform save, as every module's: each part a section of the
 // Classic module's (`classic:save`, `classic:world:<location>` …), listed in the manifest, and the save checked against the game's
 // modules before it is read. 1.0 to 1.2 wrote the same parts at the top of the file, with no manifest; those still read as they were.
 //

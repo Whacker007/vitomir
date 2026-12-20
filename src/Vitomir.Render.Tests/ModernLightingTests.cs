@@ -237,6 +237,28 @@ public class ModernLightingTests
         Assert.Equal(-1f, packed[0 * 4 + 3].Z);
         Assert.Equal(0f, packed[1 * 4 + 3].Z);
         Assert.Equal(1f, packed[3 * 4 + 3].Z);
+        // A light's own size rides in its colour's fourth number (0: the preset's), in engine units.
+        Assert.Equal(0f, packed[1 * 4 + 1].W);
+        Assert.Equal(0.25f * m, ModernLights.Pack([lights[1] with { Size = 0.25f * m }])[1].W);
+        // Packed into an array kept from frame to frame: the same numbers, the rest of a larger array untouched, a short one refused.
+        var kept = Enumerable.Repeat(new Vector4(9), 64).ToArray();
+        Assert.Equal(16, ModernLights.PackInto(kept, lights, [1, 3]));
+        Assert.Equal(packed, kept.Take(16));
+        ModernLights.PackInto(kept, lights, [1, 3], i => i * 0.25f);   // how much of each caster's shadow shows
+        Assert.Equal((0f, 0f, 0.25f, 0.75f), (kept[0 * 4 + 3].W, kept[2 * 4 + 3].W, kept[1 * 4 + 3].W, kept[3 * 4 + 3].W));
+        Assert.Equal(new Vector4(9), kept[16]);
+        Assert.Throws<ArgumentException>(() => ModernLights.PackInto(new Vector4[12], lights));
+        Assert.Equal(4, ModernLights.PackInto(kept, []));
+        Assert.Equal(Vector4.Zero, kept[0]);
+        // A hub's 2,000 lights packed again into the kept array allocate nothing (a new array would be 128 KB on the large heap).
+        var hub = Enumerable.Range(0, 2000).Select(i => new ModernPointLight(new Vector3(i, 0, 0), Vector3.One, 5 * m)).ToList();
+        var big = new Vector4[2000 * 4];
+        int[] casting = [3, 70];
+        Func<int, float> whole = _ => 1f;
+        ModernLights.PackInto(big, hub, casting, whole);
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        ModernLights.PackInto(big, hub, casting, whole);
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
     }
 
     /// <summary>A camera at the origin looking along +X, the free camera's default field of view (about 97° across a 16:9 picture).</summary>

@@ -18,7 +18,7 @@ internal static class ModernBench
         var s = renderer.Settings;
         int lightShadows = s.LightShadows;
         float cover = s.Clouds.Cover, cloudShadows = s.Clouds.ShadowStrength;
-        int parallax = s.ParallaxSteps, ssr = s.SsrSteps;
+        int parallax = s.ParallaxSteps, ssr = s.SsrSteps, contact = Math.Max(s.ContactShadowSteps, 8), soft = Math.Max(s.LightShadowTaps, 12);
         var features = new (string Name, Func<bool> Get, Action<bool> Set)[]
         {
             ("sun shadows", () => s.Shadows, v => s.Shadows = v),
@@ -39,6 +39,9 @@ internal static class ModernBench
             ("physical sky and air", () => s.Atmosphere, v => s.Atmosphere = v),
             ("large-scale variation", () => s.MacroVariation, v => s.MacroVariation = v),
             ("hex tiling", () => s.HexTiling, v => s.HexTiling = v),   // (ours)
+            ("detail maps", () => s.DetailMaps, v => s.DetailMaps = v),   // (ours)
+            ("contact shadows", () => s.ContactShadowSteps > 0, v => s.ContactShadowSteps = v ? contact : 0),   // (ours)
+            ("the lights' soft shadows", () => s.LightShadowTaps > 0 && s.LightShadows > 0, v => s.LightShadowTaps = v ? soft : 0),   // (ours)
         };
         var on = features.Select(f => f.Get()).ToArray();
         double all = renderer.TimeFrames(scene, camera, width, height, frames);

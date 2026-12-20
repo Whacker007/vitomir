@@ -6,7 +6,7 @@ using Vitomir.Platform.Modules;
 namespace Vitomir.Platform.Host.Tests;
 
 /// <summary>
-/// The program's Graphics page over a game's own interface (<see cref="GraphicsPageOverScreens"/>; 2.0, Q328 and Q334): opened where
+/// The program's Graphics page over a game's own interface (<see cref="GraphicsPageOverScreens"/>; 2.0): opened where
 /// 1.1's Advanced display screen was, as one of the screens the game draws over its interface and gives the input first; each change
 /// shown at once, Escape putting back what was drawn, OK keeping the rows in the program's settings.
 /// </summary>
@@ -17,7 +17,7 @@ public sealed class GraphicsPageOverScreensTests
     [Fact]
     public void The_page_opens_over_the_game_s_screens_shows_each_change_and_keeps_its_rows_on_OK()
     {
-        var screens = new ScreenService(AssetRegistry.ForModule(Path.Combine(AppContext.BaseDirectory, "Modules", "Enhanced")));
+        var screens = new ScreenService(AssetRegistry.ForModule(Path.Combine(AppContext.BaseDirectory, "TestData", "ScreensModule")));
         var settings = new PlatformSettings();
         var drawn = new Render.GraphicsChoice { AntiAliasing = "fxaa" };
         var shown = new List<Render.GraphicsChoice>();
@@ -56,14 +56,14 @@ public sealed class GraphicsPageOverScreensTests
     }
 
     /// <summary>
-    /// Each look's page lists only what it draws (Q390): the 1.1 look (the Classic game) has no temporal pass, so
+    /// Each look's page lists only what it draws: the 1.1 look (the Classic game) has no temporal pass, so
     /// its anti-aliasing list is Off and FXAA, a "temporal" kept from an older setting shows as FXAA (what it draws), and its hint names no
     /// other game; the modern look lists Temporal too, and its hint says which two rows it does not draw.
     /// </summary>
     [Fact]
     public void Each_look_s_page_lists_only_the_anti_aliasing_it_draws()
     {
-        var screens = new ScreenService(AssetRegistry.ForModule(Path.Combine(AppContext.BaseDirectory, "Modules", "Enhanced")));
+        var screens = new ScreenService(AssetRegistry.ForModule(Path.Combine(AppContext.BaseDirectory, "TestData", "ScreensModule")));
         var drawn = new Render.GraphicsChoice { AntiAliasing = "temporal" };
         var classic = new GraphicsPageOverScreens(screens, new PlatformSettings(), () => drawn, g => drawn = g);
         Assert.True(classic.Open());
@@ -91,7 +91,7 @@ public sealed class GraphicsPageOverScreensTests
     [Fact]
     public void Each_row_is_a_drop_down_its_look_s_own_value_marked_default_and_a_click_on_an_option_chooses_it()
     {
-        var screens = new ScreenService(AssetRegistry.ForModule(Path.Combine(AppContext.BaseDirectory, "Modules", "Enhanced")));
+        var screens = new ScreenService(AssetRegistry.ForModule(Path.Combine(AppContext.BaseDirectory, "TestData", "ScreensModule")));
         var drawn = new Render.GraphicsChoice();
         var modern = Render.GraphicsChoice.OneOneLook with { Anisotropy = 16, AmbientOcclusion = "half", AntiAliasing = "fxaa", BloomPercent = 50 };
         var page = new GraphicsPageOverScreens(screens, new PlatformSettings(), () => drawn, g => drawn = g, defaults: () => modern);

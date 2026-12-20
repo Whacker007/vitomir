@@ -719,9 +719,26 @@ public sealed class MenuPane
             // A value bar's slider is where its value has moved it (the bar moves the control itself).
             if (e.Type == "scrollslider" && Bars.Values.FirstOrDefault(b => ReferenceEquals(b.Slider, e)) is { } bar)
                 (left, bottom) = (X + bar.Element.Pos[0] + bar.SliderX, Y + bar.Element.Pos[1]);
+            // So is a list's, where the list's scroll has moved it — the place it is drawn — rather than
+            // where its file puts it (the bottom of its track), so the slider one sees is the one caught.
+            else if (e.Type == "scrollslider" && !Lift.ContainsKey(e.Name) && ListSliderAt(e) is { } moved)
+                (left, bottom) = moved;
             if (x >= left && x < left + e.Size[0] && y >= bottom && y < bottom + e.Size[1]) return e;
         }
         return null;
+    }
+
+    /// <summary>
+    /// Where a list's scroll bar has moved its slider (its bottom-left corner in the 640 x 480 space), or null
+    /// for a slider that is not a list's: the bar names the slider, the list names the bar (`vscrollbar=`).
+    /// </summary>
+    public (float X, float Y)? ListSliderAt(NuiElement slider)
+    {
+        var bar = Nui.Elements.FirstOrDefault(b => b.Type == "scrollbar" && b.Pos.Length > 1
+            && slider.Name.Equals(b.Get("slider"), StringComparison.OrdinalIgnoreCase));
+        if (bar is null) return null;
+        var list = Lists.Values.FirstOrDefault(l => bar.Name.Equals(l.Element.Get("vscrollbar"), StringComparison.OrdinalIgnoreCase));
+        return list is null ? null : (X + bar.Pos[0], Y + list.SliderY(bar, slider));
     }
 
     /// <summary>

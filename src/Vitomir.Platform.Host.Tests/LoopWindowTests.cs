@@ -17,7 +17,7 @@ public sealed class LoopWindowTests : IDisposable
     Hosting.WindowAsk Ask(PlatformSettings settings, string[] args, bool kept = false)
     {
         Directory.CreateDirectory(root);
-        string windowFile = Path.Combine(root, "Games", "enhanced", GameWindowSettings.FileName);
+        string windowFile = Path.Combine(root, "Games", "reimagined", GameWindowSettings.FileName);
         if (kept) { Directory.CreateDirectory(Path.GetDirectoryName(windowFile)!); File.WriteAllText(windowFile, "{ }"); }
         using var log = new HostLog(Path.Combine(root, "test.log"));
         return new ProgramPlay(new Cli(args), settings, log).WindowAsk(false, new GameWindowSettings(windowFile));

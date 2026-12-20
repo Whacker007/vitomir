@@ -18,7 +18,7 @@ public enum DataOverrideOp
 
 /// <summary>
 /// One module data value changed for a single load of the modules (a scenario's <c>overrides.data</c>): the asset
-/// (<c>enhanced:combat/weapons</c>), an RFC 6901 pointer into it (<c>/activeWindow/strikeStarts/0/metres</c>), the new value as JSON
+/// (<c>reimagined:combat/weapons</c>), an RFC 6901 pointer into it (<c>/activeWindow/strikeStarts/0/metres</c>), the new value as JSON
 /// text (null for <see cref="DataOverrideOp.Remove"/>) and the operation. The loader applies every one to its asset's bytes
 /// <b>before</b> any module reads them (the loader's <c>ModuleLoadOptions.DataOverrides</c>), so the module's own reader checks the result;
 /// nothing is written to the files, and another load without them reads the files as they are.

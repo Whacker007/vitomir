@@ -5,7 +5,7 @@ using System.Globalization;
 namespace Vitomir.Platform.Render;
 
 /// <summary>
-/// The program's graphics choices over a look's own (2.0's advanced graphics page, Q325 to Q328; the program's settings, Q320):
+/// The program's graphics choices over a look's own (2.0's advanced graphics page; the program's settings):
 /// each null is the look's own (the 1.1 look as 1.1 drew it; the modern look's quality preset). Presentation only: nothing reaches
 /// the simulation, a recording or a save. A row a look cannot draw yet is kept and not drawn.
 /// </summary>

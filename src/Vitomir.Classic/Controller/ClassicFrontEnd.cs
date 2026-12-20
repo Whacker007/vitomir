@@ -122,6 +122,9 @@ unsafe sealed class ClassicFrontEnd : ClassicRun
             Keys = () => (host.KeyDown(LoopScancode.Left), host.KeyDown(LoopScancode.Right)),   // straight from SDL, not the tape's
         };
         menuPass.Hook = pane => mp.DrawsPortrait(pane) ? portraitPass : null;
+        // Turned with a left drag and zoomed with the wheel inside the model window (Vitomir's own; the arrow keys as 1.1's),
+        // while a character is shown there and its screen is the one in front.
+        menus.Grabber = new PortraitMouse(portraitPass, () => mp.PortraitTemplate is not null && menus.Active() is { } front && mp.DrawsPortrait(front));
         // The advancement screen after Create, over the front end (`CreateAdvancement`).
         createAdvance = new CreateAdvancement(ui, mp, new Vitomir.Engine.Rpg.DisciplineDefinitions(files), text, () => (menus.PointerX, menus.PointerY));
         // With no model to show it is still run, drawing nothing, so its clock and its "shown last" go on as earlier.

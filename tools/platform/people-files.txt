@@ -1,6 +1,6 @@
 # The models repository's files the platform's package carries (by design: the repository is read from disk while
 # developing, and the package copies what is used). One path a line, relative to the models repository (VITOMIR_MODELS_DIR
-# by default: -ModelsRepo), copied into a package's People\ keeping it (tools/package.ps1 -WithPeople, and the enhanced game's own package); a
+# by default: -ModelsRepo), copied into a package's People\ keeping it (tools/package.ps1 -WithPeople, and the reimagined campaign's own package); a
 # line starting with # is a comment. The player (PersonRecipe.Player: base_male, townsman_male, hair_collar_male, beard_short_male) and the woman
 # (PersonRecipe.Woman: base_female, townswoman_female, hair_braids_female), each file with its .json and its fit, and the motions.
 # The townsfolk drawn as the models repository's crowd (TownsfolkBodies): the crowd's file, and what its people wear by role and

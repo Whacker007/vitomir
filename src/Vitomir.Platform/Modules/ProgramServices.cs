@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 // The platform's own services that every game is offered at the services door (Vitomir's own): the network, the movies, streamer
-// mode, the setup, the player's modules and the release, each backed by the platform's own code. [Q254 (a), Q272 (a)]
+// mode, the setup, the player's modules and the release, each backed by the platform's own code.
 using Vitomir.Platform.Films;
 using Vitomir.Platform.Hosting;
 using Vitomir.Platform.Net;

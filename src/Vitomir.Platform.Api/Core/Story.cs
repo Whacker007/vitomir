@@ -46,7 +46,7 @@ public readonly record struct Trigger(string Kind, PlaceId Place)
 /// and triggers a handler raises run inside it, nested, the way a script engine's callbacks do. Anything that should happen a
 /// phase later belongs in the world's event queues (<see cref="EventQueue{T}"/>), not here.</para>
 /// <para><b>The story's state.</b> Named flags, numbers and words, each name namespaced by its module
-/// (<c>enhanced:met_anezka</c>). A change raises <see cref="StateChanged"/> in the current place, with the name as its word. The
+/// (<c>reimagined:met_anezka</c>). A change raises <see cref="StateChanged"/> in the current place, with the name as its word. The
 /// state is saved with the world and is part of its digest. A module whose story lives in its own scripts (the Classic game) keeps
 /// it there instead.</para>
 /// <para>A world with places registers this (<c>WorldBuilder.Service(new Story(scopes))</c>).</para>

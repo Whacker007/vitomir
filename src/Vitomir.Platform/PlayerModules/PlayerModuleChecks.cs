@@ -223,7 +223,7 @@ public static class PlayerModuleChecks
             }
             if (missing.Count > 0)
                 // A warning, not an error: a whole pack's own slip (a material named vane10 for its vane010.tga) can't be told apart from a pack
-                // missing files, and 1.1 plays both, drawing those parts with no texture. [Q167]
+                // missing files, and 1.1 plays both, drawing those parts with no texture.
                 problems.Add(new(ProblemLevel.Warning, order[i].Id, missing[0],
                     $"{Count(missing.Count, "model")} {(missing.Count == 1 ? "uses a material or texture" : "use materials or textures")} found nowhere, in 1.1's files or the enabled modules (named in brackets)",
                     "those parts are drawn with no texture, as 1.1 draws them: the pack may be missing files, need another module on, or name them wrongly itself") { Kind = "missing", Files = missing });
@@ -319,7 +319,7 @@ public static class PlayerModuleChecks
     /// <summary>
     /// Finds patch clashes: two modules' patches changing one entry (the same key, or a section or record one of them takes out), where the
     /// later one's patch is used; and a module's patch of a file that a later module supplies whole, which replaces it with the rest of the
-    /// file. One warning per pair of modules, naming every entry. [Q164]
+    /// file. One warning per pair of modules, naming every entry.
     /// </summary>
     static IEnumerable<PlayerModuleProblem> Patches(LayeredFiles layers, IReadOnlyList<PlayerModule> order, CancellationToken cancel)
     {

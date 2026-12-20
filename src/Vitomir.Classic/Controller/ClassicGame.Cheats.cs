@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The developer window's Cheats page (2.0, Q330's third page, Q337; Vitomir's own): 1.1's own console cheats as rows, and spawning and
+// The developer window's Cheats page (2.0, its third page; Vitomir's own): 1.1's own console cheats as rows, and spawning and
 // removing by the inspector's thing.
 using Vitomir.Engine.Ai;
 using Vitomir.Engine.Diagnostics;
@@ -13,7 +13,7 @@ namespace Vitomir.Classic;
 unsafe sealed partial class ClassicGame
 {
     /// <summary>
-    /// The Cheats page (Vitomir's own; Q337: the cheats in developer mode, a save made then marked): 1.1's console cheats as rows, each
+    /// The Cheats page (Vitomir's own: the cheats in developer mode, a save made then marked): 1.1's console cheats as rows, each
     /// run through the console's own command so it does exactly what typing it does — God Mode (<c>god</c>, the party's first
     /// member), AI (<c>ai</c>), Free Casting (<c>freecasting</c>), Free Ammo (<c>freeammo</c>), No Item Stat Checks
     /// (<c>noitemstatchecks</c>), Combat Messages (<c>combatmessages</c>), Revive (<c>revive</c>) — and two of Vitomir's on the

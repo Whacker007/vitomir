@@ -32,7 +32,7 @@ public sealed class StringServiceTests
     }
 
     /// <summary>
-    /// A game's own tables taken away (Q277 (a): the Classic game's at a run's end): every id answered again by the tables
+    /// A game's own tables taken away (the Classic game's at a run's end): every id answered again by the tables
     /// left, as they were put and in their order, an override of theirs kept as an override; another owner's tables untouched.
     /// </summary>
     [Fact]

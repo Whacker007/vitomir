@@ -144,7 +144,7 @@ public sealed class LayoutTests
     [InlineData(1024, 600)]
     public void With_the_toggled_rows_the_page_still_fits(int w, int h)
     {
-        // The page's own (a game's own rows are set into it by the game; the enhanced game's are tested with them, in that game's
+        // The page's own (a game's own rows are set into it by the game; the reimagined campaign's are tested with them, in that game's
         // own tests). The quick slots' group below the other actions makes the bindings scroll (the same in units at every size); the
         // rest of the page still fits.
         var s = Fixtures.LaidPage(w, h).Screen;

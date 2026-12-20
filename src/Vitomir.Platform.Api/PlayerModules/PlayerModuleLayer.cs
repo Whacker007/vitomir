@@ -109,6 +109,13 @@ public sealed record PlayerModuleLayer(string Id, string Version, string Content
     /// <summary>The chronicle a new game starts (its manifest's <c>chronicle</c>), or null.</summary>
     public string? Chronicle { get; init; }
 
+    /// <summary>
+    /// The templates it keeps off the Storyteller's object list (its manifest's <c>storytellerHide</c>, since 2.0.1): lines of a name list
+    /// (<see cref="NameList"/>), read after the game's own and before the player's file, so a player's line wins. A list, not a rule:
+    /// nothing reads it but the host's own list, so it is no part of the rules hash.
+    /// </summary>
+    public IReadOnlyList<string> StorytellerHide { get; init; } = [];
+
     /// <summary>The module's own folder (its <c>module.json</c>, <c>bin\</c> and <c>Data\</c>).</summary>
     public string ModuleFolder => Path.GetDirectoryName(DataFolder.TrimEnd('\\', '/')) ?? DataFolder;
 

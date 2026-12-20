@@ -58,6 +58,10 @@ internal sealed unsafe class ModernScene : IDisposable
     readonly Dictionary<(int Image, bool Srgb), nint> textures = [];
     readonly Dictionary<(bool, bool, bool, bool), nint> samplers = [];
     readonly SDL_GPUTexture* white, whiteSrgb, flatNormal;
+    // The detail maps (ours): the scene's layers as one array, made the first time they are drawn; and a one-texel
+    // array that changes nothing, bound when there are none or they are off.
+    SDL_GPUTexture* detail;
+    readonly SDL_GPUTexture* neutralDetail;
     float anisotropy;
 
     /// <summary>
@@ -95,6 +99,7 @@ internal sealed unsafe class ModernScene : IDisposable
         white = up.Texture(1, 1, [255, 255, 255, 255], srgb: false, mips: false);
         whiteSrgb = up.Texture(1, 1, [255, 255, 255, 255], srgb: true, mips: false);
         flatNormal = up.Texture(1, 1, [128, 128, 255, 255], srgb: false, mips: false);
+        neutralDetail = up.TextureArray(1, bc7: false, [[[.. Vitomir.Formats.L2.L2DetailPack.Neutral]]]);
         if (uploadImages)
             foreach (var m in materials.Materials)
             {
@@ -117,29 +122,40 @@ internal sealed unsafe class ModernScene : IDisposable
 
     readonly bool external;
 
-    public ModernScene(Gpu gpu, GltfScene scene, float anisotropy = 16f)
+    /// <param name="maxTexture">
+    /// Vitomir's own: the largest side a texture is sent up at, in texels (0: as the file has it); a larger image is halved
+    /// until it fits, for a still of a level too large for the machine's memory at full size.
+    /// </param>
+    public ModernScene(Gpu gpu, GltfScene scene, float anisotropy = 16f, int maxTexture = 0)
     {
         this.gpu = gpu;
         this.anisotropy = anisotropy;
         Source = scene;
         Lights = ModernLights.FromGltf(scene, new ModernSettings().LightCutoff);
         var up = new ModernDevice.Uploader(gpu);
-        var vertices = new List<ModernVertex>();
-        var indices = new List<uint>();
-        var draws = new List<Draw>();
+        // The geometry in arrays of its exact size, sent before the pictures (ours: no list grown by doubling, no third copy).
+        int vertexCount = 0, indexCount = 0;
+        foreach (var p in scene.Primitives) { vertexCount += p.Vertices.Length; indexCount += p.Indices.Length; }
+        var vertices = new ModernVertex[vertexCount];
+        var indices = new uint[indexCount];
+        var draws = new List<Draw>(scene.Primitives.Count);
+        int vAt = 0, iAt = 0;
         foreach (var p in scene.Primitives)
         {
-            uint baseVertex = (uint)vertices.Count;
-            draws.Add(new Draw((uint)indices.Count, (uint)p.Indices.Length, p.Material, p.Min, p.Max));
-            vertices.AddRange(p.Vertices);
-            foreach (var i in p.Indices) indices.Add(i + baseVertex);
+            uint baseVertex = (uint)vAt;
+            draws.Add(new Draw((uint)iAt, (uint)p.Indices.Length, p.Material, p.Min, p.Max));
+            p.Vertices.CopyTo(vertices, vAt);
+            vAt += p.Vertices.Length;
+            foreach (var i in p.Indices) indices[iAt++] = i + baseVertex;
         }
         Draws = draws;
-        Vertices = up.Buffer<ModernVertex>(SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_VERTEX, vertices.ToArray());
-        Indices = up.Buffer<uint>(SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_INDEX, indices.ToArray());
+        Vertices = up.Buffer<ModernVertex>(SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_VERTEX, vertices);
+        Indices = up.Buffer<uint>(SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_INDEX, indices);
+        up.Submit();
         white = up.Texture(1, 1, [255, 255, 255, 255], srgb: false, mips: false);
         whiteSrgb = up.Texture(1, 1, [255, 255, 255, 255], srgb: true, mips: false);
         flatNormal = up.Texture(1, 1, [128, 128, 255, 255], srgb: false, mips: false);
+        neutralDetail = up.TextureArray(1, bc7: false, [[[.. Vitomir.Formats.L2.L2DetailPack.Neutral]]]);
         foreach (var m in scene.Materials)
         {
             Want(m.BaseColorTexture, true); Want(m.EmissiveTexture, true);
@@ -154,9 +170,37 @@ internal sealed unsafe class ModernScene : IDisposable
             int image = scene.Textures[slot.Texture].Image;
             if (textures.ContainsKey((image, srgb))) return;
             var img = scene.Images[image];
-            if (img.Rgba is null) return;
-            textures[(image, srgb)] = (nint)up.Texture(img.Width, img.Height, img.Rgba, srgb, mips: true);
+            // An image the reader left undecoded (GltfReadOptions.DeferImages) is decoded now, sent, and not kept (ours).
+            if (img.Decode() is not { } rgba) return;
+            int w = img.Width, h = img.Height;
+            while (maxTexture > 0 && Math.Max(w, h) > maxTexture && w > 1 && h > 1) rgba = Halve(rgba, ref w, ref h);
+            textures[(image, srgb)] = (nint)up.Texture(w, h, rgba, srgb, mips: true);
+            if (up.Pending > SendEvery && img.Rgba is null)
+            {
+                // So no more than this many decoded bytes wait at once: sent, then let go at once rather than at the
+                // runtime's leisure (the pictures are large objects, collected only in its slowest pass).
+                up.Submit();
+                GC.Collect(2, GCCollectionMode.Forced, blocking: true);
+            }
         }
+    }
+
+    /// <summary>How many bytes of pictures a scene read from a glTF sends up at a time (Vitomir's own; a request of the levels').</summary>
+    const long SendEvery = 256L << 20;
+
+    /// <summary>An RGBA picture at half its size each way, each texel the mean of four (an odd last row or column dropped).</summary>
+    internal static byte[] Halve(byte[] rgba, ref int width, ref int height)
+    {
+        int w = Math.Max(1, width / 2), h = Math.Max(1, height / 2);
+        var half = new byte[w * h * 4];
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                int a = ((2 * y) * width + 2 * x) * 4, b = a + width * 4, o = (y * w + x) * 4;
+                for (int c = 0; c < 4; c++) half[o + c] = (byte)((rgba[a + c] + rgba[a + 4 + c] + rgba[b + c] + rgba[b + 4 + c] + 2) >> 2);
+            }
+        width = w; height = h;
+        return half;
     }
 
     /// <summary>The texture and sampler for a material's slot, or the stand-in when the slot is empty.</summary>
@@ -176,6 +220,29 @@ internal sealed unsafe class ModernScene : IDisposable
             sampler = Sampler(true, true, false, false),
         };
     }
+
+    /// <summary>Whether the scene has detail maps (Vitomir's own).</summary>
+    public bool HasDetail => Source.DetailLayers.Count > 0;
+
+    /// <summary>
+    /// Puts the scene's detail maps on the GPU when they are to be drawn and are not yet (Vitomir's own): called
+    /// before a frame's passes, so a preset that leaves them out never holds them, and turning them on loads them then.
+    /// </summary>
+    public void PrepareDetail(bool on)
+    {
+        if (!on || detail != null || !HasDetail) return;
+        var layers = Source.DetailLayers;
+        var up = new ModernDevice.Uploader(gpu);
+        detail = up.TextureArray(layers[0].Size, layers[0].Bc7, [.. layers.Select(l => l.Levels)]);
+        up.Submit();
+    }
+
+    /// <summary>The detail maps' array and a repeating sampler, or the array that changes nothing when there are none or <paramref name="on"/> is false.</summary>
+    public SDL_GPUTextureSamplerBinding DetailBinding(bool on) => new()
+    {
+        texture = on && detail != null ? detail : neutralDetail,
+        sampler = Sampler(true, true, false, false),
+    };
 
     SDL_GPUSampler* Sampler(bool ru, bool rv, bool mu, bool mv)
     {
@@ -197,5 +264,7 @@ internal sealed unsafe class ModernScene : IDisposable
         SDL_ReleaseGPUTexture(gpu.Device, white);
         SDL_ReleaseGPUTexture(gpu.Device, whiteSrgb);
         SDL_ReleaseGPUTexture(gpu.Device, flatNormal);
+        SDL_ReleaseGPUTexture(gpu.Device, neutralDetail);
+        if (detail != null) SDL_ReleaseGPUTexture(gpu.Device, detail);
     }
 }

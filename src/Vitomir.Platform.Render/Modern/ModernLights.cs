@@ -8,12 +8,13 @@ namespace Vitomir.Platform.Render.Modern;
 /// <summary>
 /// A point or spot light of the modern path (Vitomir's own): where it is (engine units), its color times its
 /// intensity (relative units: the irradiance it gives one meter away, facing it), how far it reaches
-/// (engine units; the light fades to nothing there), for a spot its direction and cone, and whether it may take one of the
-/// shadowed lights (a level's candle says not).
+/// (engine units; the light fades to nothing there), for a spot its direction and cone, whether it may take one of the
+/// shadowed lights (a level's candle says not), the clearance round it within which nothing casts its shadow, and its own
+/// size (engine units, the radius that softens its shadow's edge; 0: the preset's, <see cref="ModernSettings.LightRadiusMetres"/>).
 /// </summary>
 internal readonly record struct ModernPointLight(Vector3 Position, Vector3 Colour, float Range,
                                                Vector3 Direction = default, float CosInner = 1f, float CosOuter = -2f,
-                                               bool CastsShadows = true)
+                                               bool CastsShadows = true, float Clear = 0f, float Size = 0f)
 {
     public bool Spot => CosOuter > -1.5f;
 }
@@ -91,32 +92,53 @@ internal static class ModernLights
     static float MaxChannel(Vector3 c) => MathF.Max(c.X, MathF.Max(c.Y, c.Z));
 
     /// <summary>
-    /// The lights packed for the shader: four float4 each — position and range; color; a spot's
+    /// The lights packed for the shader: four float4 each — position and range; color and (ours) the light's size, 0 for the
+    /// preset's; a spot's
     /// direction and outer cone cosine (−2 for a point light); the inner cosine, 1 / (inner − outer), and
-    /// the light's row in the shadow atlas (−1 for no shadows), from <paramref name="shadowed"/>.
+    /// the light's row in the shadow atlas (−1 for no shadows), from <paramref name="shadowed"/>, and (ours) how much of its
+    /// shadow shows, 0 to 1 (<paramref name="strength"/>, by the light's index; 1 without it), as its shadow fades in and out.
     /// </summary>
-    public static Vector4[] Pack(IReadOnlyList<ModernPointLight> lights, IReadOnlyList<int>? shadowed = null)
+    public static Vector4[] Pack(IReadOnlyList<ModernPointLight> lights, IReadOnlyList<int>? shadowed = null, Func<int, float>? strength = null)
+    {
+        var data = new Vector4[Math.Max(Math.Min(lights.Count, MaxLights), 1) * 4];
+        PackInto(data, lights, shadowed, strength);
+        return data;
+    }
+
+    /// <summary>
+    /// <see cref="Pack"/> into <paramref name="data"/> (at least four float4 a light, up to <see cref="MaxLights"/>), so a
+    /// renderer keeps one array from frame to frame instead of a new one each frame (Vitomir's own: a street's 4,096 lights
+    /// are 256 KB, which the runtime keeps among its large objects and collects only in its slowest pass). Returns how many
+    /// float4 it wrote (four a light, at least four).
+    /// </summary>
+    public static int PackInto(Vector4[] data, IReadOnlyList<ModernPointLight> lights, IReadOnlyList<int>? shadowed = null, Func<int, float>? strength = null)
     {
         int n = Math.Min(lights.Count, MaxLights);
-        var data = new Vector4[Math.Max(n, 1) * 4];
-        var slot = new Dictionary<int, int>();
-        for (int k = 0; shadowed is not null && k < shadowed.Count; k++) slot[shadowed[k]] = k;
+        if (data.Length < Math.Max(n, 1) * 4) throw new ArgumentException($"room for {data.Length / 4} lights, {n} to pack", nameof(data));
+        if (n == 0) data.AsSpan(0, 4).Clear();
         for (int i = 0; i < n; i++)
         {
             var l = lights[i];
             data[i * 4] = new Vector4(l.Position, l.Range);
-            data[i * 4 + 1] = new Vector4(l.Colour, 0);
+            data[i * 4 + 1] = new Vector4(l.Colour, MathF.Max(l.Size, 0f));
             data[i * 4 + 2] = new Vector4(l.Spot ? Vector3.Normalize(l.Direction) : Vector3.UnitZ, l.CosOuter);
-            data[i * 4 + 3] = new Vector4(l.CosInner, 1f / MathF.Max(l.CosInner - l.CosOuter, 1e-4f), slot.TryGetValue(i, out int k) ? k : -1, 0);
+            data[i * 4 + 3] = new Vector4(l.CosInner, 1f / MathF.Max(l.CosInner - l.CosOuter, 1e-4f), -1, 0f);
         }
-        return data;
+        // The few that cast: their row in the atlas and how much of their shadow shows (a handful, so no table).
+        for (int k = 0; shadowed is not null && k < shadowed.Count; k++)
+            if (shadowed[k] >= 0 && shadowed[k] < n)
+            {
+                int i = shadowed[k];
+                data[i * 4 + 3] = data[i * 4 + 3] with { Z = k, W = strength?.Invoke(i) ?? 1f };
+            }
+        return Math.Max(n, 1) * 4;
     }
 
     /// <summary>
     /// Which lights cast shadows this frame: up to <paramref name="budget"/> of those whose reach comes
     /// within <paramref name="near"/> of the eye or is in view, the ones giving most light at the eye
     /// first (color's brightest channel over the square of the distance, floored at 1 m). A light that casts no
-    /// shadows is never one.
+    /// shadows is never one, nor a light that gives none (a fixture's that is out).
     /// </summary>
     public static List<int> PickShadowed(IReadOnlyList<ModernPointLight> lights, Vector3 eye, int budget, ReadOnlySpan<Vector4> viewPlanes)
     {
@@ -125,7 +147,7 @@ internal static class ModernLights
         for (int i = 0; i < n && budget > 0; i++)
         {
             var l = lights[i];
-            if (!l.CastsShadows) continue;
+            if (!l.CastsShadows || MathF.Max(l.Colour.X, MathF.Max(l.Colour.Y, l.Colour.Z)) <= 0f) continue;   // a fixture's light that is out: none
             var r = new Vector3(l.Range);
             if (!ModernMath.BoxVisible(viewPlanes, l.Position - r, l.Position + r)) continue;
             float d = MathF.Max(Vector3.Distance(l.Position, eye) / ModernMath.UnitsPerMetre, 1f);
@@ -306,5 +328,69 @@ internal static class ModernLights
                 }
         var q = Vector3.Clamp(c, min, max);
         return Vector3.DistanceSquared(q, c) <= r * r;
+    }
+}
+
+/// <summary>
+/// Vitomir's own (a request of the levels' about lights that snap as one walks): the lights that cast shadows,
+/// kept from frame to frame. The budget's few are picked as <see cref="ModernLights.PickShadowed"/> picks them, but a light
+/// already casting keeps its place until another gives more than <see cref="Margin"/> times its light (so the set does not
+/// flicker where two are nearly equal), and a light's shadow fades in over <see cref="FadeSeconds"/> when it joins and out as
+/// long when it leaves, keeping its cube until it is gone (a newcomer waits for the place). The first frame, and one after a
+/// pause of more than a second (a cut, a still), takes the set as it is, whole.
+/// </summary>
+internal sealed class ModernShadowSet
+{
+    public const float Margin = 1.3f, FadeSeconds = 0.4f;
+    int[] slots = [];
+    float[] strength = [];
+    long last;
+
+    /// <summary>How much of a light's shadow shows now, 0 to 1 (0 for one not casting).</summary>
+    public float StrengthOf(int light)
+    {
+        int s = Array.IndexOf(slots, light);
+        return s >= 0 ? strength[s] : 0f;
+    }
+
+    /// <summary>
+    /// The set at time <paramref name="now"/> (a <see cref="System.Diagnostics.Stopwatch"/> timestamp): the casting lights in
+    /// their places' order (a light's row in the shadow atlas is its place among them).
+    /// </summary>
+    public List<int> Update(IReadOnlyList<ModernPointLight> lights, Vector3 eye, int budget, ReadOnlySpan<Vector4> viewPlanes, long now)
+    {
+        if (slots.Length != budget) { slots = [.. Enumerable.Repeat(-1, Math.Max(budget, 0))]; strength = new float[slots.Length]; last = 0; }
+        double seconds = last == 0 ? double.MaxValue : (now - last) / (double)System.Diagnostics.Stopwatch.Frequency;
+        bool whole = seconds > 1.0;
+        float step = whole ? 1f : (float)(seconds / FadeSeconds);
+        last = now;
+        // The candidates as PickShadowed has them (every one, not only the budget's), a light already casting given the margin.
+        var ranked = ModernLights.PickShadowed(lights, eye, int.MaxValue, viewPlanes);
+        var wanted = ranked
+            .Select(i => (Index: i, Score: Rank(lights, eye, i) * (Array.IndexOf(slots, i) >= 0 && !whole ? Margin : 1f)))
+            .OrderByDescending(x => x.Score).ThenBy(x => x.Index).Take(slots.Length).Select(x => x.Index).ToHashSet();
+        for (int s = 0; s < slots.Length; s++)
+        {
+            if (slots[s] < 0) continue;
+            if (slots[s] >= lights.Count) { slots[s] = -1; strength[s] = 0; continue; }
+            if (wanted.Contains(slots[s])) strength[s] = MathF.Min(1f, strength[s] + step);
+            else if ((strength[s] = MathF.Max(0f, strength[s] - step)) <= 0f) slots[s] = -1;
+        }
+        foreach (int i in wanted)
+        {
+            if (Array.IndexOf(slots, i) >= 0) continue;
+            int free = Array.IndexOf(slots, -1);
+            if (free < 0) break;
+            slots[free] = i;
+            strength[free] = whole ? 1f : MathF.Min(1f, step);
+        }
+        return [.. slots.Where(i => i >= 0)];
+    }
+
+    static float Rank(IReadOnlyList<ModernPointLight> lights, Vector3 eye, int i)
+    {
+        var l = lights[i];
+        float d = MathF.Max(Vector3.Distance(l.Position, eye) / ModernMath.UnitsPerMetre, 1f);
+        return MathF.Max(l.Colour.X, MathF.Max(l.Colour.Y, l.Colour.Z)) / (d * d);
     }
 }

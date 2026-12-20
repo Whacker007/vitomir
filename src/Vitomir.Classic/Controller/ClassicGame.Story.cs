@@ -147,6 +147,7 @@ unsafe sealed partial class ClassicGame
         net?.Texts(name => { Vitomir.Engine.Ui.DocumentOpen.Before(captions, worldCam, location.Steered); if (readPass.Enabled || documents.Find(name) is not { } doc) return false; Vitomir.Engine.Ui.ReadPaneOpen.Accepted(worldCam, location.Steered, menus.CloseGamePanes, menus); readPass.Pane!.Open(doc); return true; },
                    readPass.Pane, session.Quests, powers);
         if (net is not null) net.Advance = OpenAdvancement;
+        if (net is not null) net.Advancing = () => advancement is not null;
 
         // Whether the character sheet is standing in for the advancement screen (`Advance`), so that
         // closing it sends the party on.

@@ -513,7 +513,7 @@ public sealed class ScreenLoader
             var other => Said(ScreenLayer.Game, $"{name}: no layer \"{other}\" (game, menu or modal); drawn in the game's"),
         };
         screen.Note = top.String("note", "");     // a word about the screen for whoever reads its file (the HUD: a stand-in)
-        // Its look (the developer's, Q341) is read first and applies while its pieces are built, so their styles and colors are the look's.
+        // Its look (the developer's) is read first and applies while its pieces are built, so their styles and colors are the look's.
         if (top.String("theme") is { } themeName)
             screen.Look = Theme.Named(themeName) ?? Said(Theme.Game, $"{name}: no theme \"{themeName}\" ({string.Join(", ", Theme.All.Select(t => t.Name))}); the game's");
         using var look = Theme.Use(screen.Look);

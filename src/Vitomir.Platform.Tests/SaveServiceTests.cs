@@ -57,7 +57,7 @@ public sealed class SaveServiceTests : IDisposable
     [Fact]
     public void A_game_that_writes_its_own_file_begins_the_manifest_here_and_has_a_save_checked_without_reading_any_of_it()
     {
-        // The Classic game's way (Q278 (a)): the manifest begun by the game's saves, its sections listed by the game itself.
+        // The Classic game's way: the manifest begun by the game's saves, its sections listed by the game itself.
         var game = Game("classic", ("classic", "0.1.0"));
         var manifest = game.NewManifest();
         Assert.Equal(("classic", PlatformApi.Version.ToString(), "Fixed"), (manifest.Game, manifest.Platform, manifest.Time));
@@ -75,13 +75,13 @@ public sealed class SaveServiceTests : IDisposable
         Assert.Empty(check.Notes);
 
         // Another game's, a module this game lacks, a part missing: every reason at once, and a newer module's version a note.
-        read.Game = "enhanced";
-        read.Modules = [new SaveModule("classic", "0.2.0", "h"), new SaveModule("enhanced", "0.1.0", "h")];
-        read.Sections.Add(new SaveSectionInfo("enhanced:look", "enhanced", 1, false));
+        read.Game = "reimagined";
+        read.Modules = [new SaveModule("classic", "0.2.0", "h"), new SaveModule("reimagined", "0.1.0", "h")];
+        read.Sections.Add(new SaveSectionInfo("reimagined:look", "reimagined", 1, false));
         check = game.Check(read, parts[..2]);
         Assert.False(check.Loads);
-        Assert.Equal(["it is a save of the game enhanced, not classic", "it was played with the module enhanced 0.1.0, which this game does not have",
-                      "its section classic:world:vienna is missing", "its section enhanced:look is missing"], check.Reasons);
+        Assert.Equal(["it is a save of the game reimagined, not classic", "it was played with the module reimagined 0.1.0, which this game does not have",
+                      "its section classic:world:vienna is missing", "its section reimagined:look is missing"], check.Reasons);
         Assert.Equal(["the module classic was 0.2.0 when it was saved, 0.1.0 now"], check.Notes);
     }
 

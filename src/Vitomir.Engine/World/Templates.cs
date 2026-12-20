@@ -250,14 +250,42 @@ public enum CollideShape : uint
 public sealed class TemplateSet
 {
     readonly List<NotFile> files = [];
+    readonly GameFiles game;
+
+    /// <summary>The original's four template files, read first, in this order.</summary>
+    public static readonly string[] BaseFiles = ["global", "darkAges", "modernDay", "multiplayer"];
 
     public TemplateSet(GameFiles game)
     {
-        foreach (var name in new[] { "global", "darkAges", "modernDay", "multiplayer" })
+        this.game = game;
+        foreach (var name in BaseFiles)
             if (game.TryRead($"misc/templates/{name}.not", out var data)) files.Add(NotFile.Read(data, name + ".not"));
         foreach (var path in game.List("misc/templates/").Where(p => Path.GetFileName(p).StartsWith('_') && p.EndsWith(".not", StringComparison.OrdinalIgnoreCase)))
             files.Add(NotFile.Read(game.Read(path), path));
     }
+
+    /// <summary>
+    /// Whether <paramref name="name"/> is one of the templates the original game ships (Vitomir's own): in its four files as its own
+    /// archives hold them (<see cref="GameFiles.TryReadShipped"/>), whatever a module adds or changes — so a module's template of the
+    /// same name is the base game's still. False for every name when the install's own files can't be read, which treats every template
+    /// as a module's. Read once for each install.
+    /// </summary>
+    public bool Shipped(string name) => ShippedNames(game) is { } names && names.Contains(name);
+
+    static readonly System.Runtime.CompilerServices.ConditionalWeakTable<GameFiles, HashSet<string>?> shipped = [];
+
+    static HashSet<string>? ShippedNames(GameFiles game) => shipped.GetValue(game, g =>
+    {
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        bool any = false;
+        foreach (var file in BaseFiles)
+        {
+            if (!g.TryReadShipped($"misc/templates/{file}.not", out var data)) continue;
+            any = true;
+            names.UnionWith(NotFile.Read(data, file + ".not").ByName.Keys);
+        }
+        return any ? names : null;
+    });
 
     /// <summary>A scene's own file: after everything loaded, so it adds names and replaces none.</summary>
     public void AddFile(NotFile file) => files.Add(file);

@@ -27,7 +27,7 @@ public sealed class SaveGame
     public Dictionary<string, ModuleSave> Modules { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 }
 
-/// <summary>`modules/<id>.jsonc`: one player module's own block in a save, with the version of its own format it was written under.</summary>
+/// <summary>`modules/&lt;id&gt;.jsonc`: one player module's own block in a save, with the version of its own format it was written under.</summary>
 public sealed class ModuleSave
 {
     /// <summary>The module's own version of its block's format (it reads older ones as it chooses).</summary>
@@ -89,7 +89,7 @@ public sealed class SaveHeader
     /// <summary>A player's own note. Kept word for word; the game never writes it.</summary>
     public string Notes { get; set; } = "";
     /// <summary>
-    /// True when the save was made with developer mode on (Vitomir's own, 2.0, Q337: the developer window's cheats are there then, so a save
+    /// True when the save was made with developer mode on (Vitomir's own, 2.0: the developer window's cheats are there then, so a save
     /// made then is marked, and the save and load screens' lines say so); left out otherwise, so a save made without it is as before.
     /// </summary>
     public bool? Developer { get; set; }

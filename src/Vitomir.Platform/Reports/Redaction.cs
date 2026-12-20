@@ -10,7 +10,7 @@ namespace Vitomir.Platform.Reports;
 /// What a bug report leaves out of the text it carries, since a report is posted in public: the player's Windows folder becomes
 /// <c>%USERPROFILE%</c>, their Windows user name <c>%USERNAME%</c>, and the computer's name <c>%COMPUTERNAME%</c>; every network address
 /// with its port, and every host name typed to join a game, becomes <c>(hidden)</c>. The loopback and the unspecified address stay, since
-/// they say nothing about the player's network. [Q397]
+/// they say nothing about the player's network.
 /// </summary>
 public sealed partial class Redaction
 {

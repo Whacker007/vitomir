@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The launcher's bug report (About's Make Bug Report…): the report itself, and the package a player attaches on GitHub [Q396–Q399].
+// The launcher's bug report (About's Make Bug Report…): the report itself, and the package a player attaches on GitHub.
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text.Json;

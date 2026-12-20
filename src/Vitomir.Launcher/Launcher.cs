@@ -101,13 +101,13 @@ public sealed partial class Launcher
     IReadOnlyList<LocationProblem> location = [];
     string? editWas;
     bool canPlay;
-    /// <summary>Whether the Play page's checklist is opened by <b>Details</b> while everything is ready (all well is one line otherwise). [D2]</summary>
+    /// <summary>Whether the Play page's checklist is opened by <b>Details</b> while everything is ready (all well is one line otherwise). </summary>
     bool readyDetails;
-    /// <summary>Whether the details of Setup's result (a check's, an import's, a verification's) are shown. [D1]</summary>
+    /// <summary>Whether the details of Setup's result (a check's, an import's, a verification's) are shown. </summary>
     bool setupDetails;
-    /// <summary>Whether the details of the Modules page's result (an add's refused files) are shown. [D1]</summary>
+    /// <summary>Whether the details of the Modules page's result (an add's refused files) are shown. </summary>
     bool moduleDetails;
-    /// <summary>Whether the Folders page's vitomir.ini is shown (it shows by itself when it has a problem). [D1]</summary>
+    /// <summary>Whether the Folders page's vitomir.ini is shown (it shows by itself when it has a problem). </summary>
     bool ufDetails;
     int ends;
     string playFrom = "", playWhy = "", playResult = "", openWhy = "", aboutResult = "";
@@ -384,7 +384,7 @@ public sealed partial class Launcher
         if (state.Ready) playFrom = string.Join(" ", state.Notes.Where(n => n.Length > 0).Select(n => char.ToUpperInvariant(n[0]) + SetupWords.Plain(n[1..]) + "."));
         else if (dev is not null) playFrom = $"It plays from {Path.GetFullPath(dev)}, VTMR_GAME_DIR's (a developer's: nothing is imported).";
         else playFrom = "";
-        // Play's reason names the item only; its row in the checklist says what to do. [H2]
+        // Play's reason names the item only; its row in the checklist says what to do.
         playWhy = canPlay ? ""
             : folderItem.Stops ? NotReady(folderItem.Name)
             : programItem.Stops ? NotReady(programItem.Name)
@@ -414,7 +414,7 @@ public sealed partial class Launcher
         _ => "The default location.",
     };
 
-    /// <summary>The Classic game's one name, wherever the launcher names it. [Q1]</summary>
+    /// <summary>The Classic game's one name, wherever the launcher names it.</summary>
     public const string GameName = "Vampire: The Masquerade \u2013 Redemption";
 
     /// <summary>The quiet line under the game's name where it is the thing played (the Play page, its row on Modules).</summary>
@@ -481,7 +481,7 @@ public sealed partial class Launcher
         switch (a.Name)
         {
             case "page" when Pages.Contains(a.Argument):
-                // Each page opens at its top, since the pages share one scrolling area. [G3]
+                // Each page opens at its top, since the pages share one scrolling area.
                 if (Page != a.Argument && Screen.Find("pageArea") is Scroll area) area.Offset = 0f;
                 Page = a.Argument;
                 focus = "tab" + char.ToUpperInvariant(Page[0]) + Page[1..];
@@ -1222,7 +1222,7 @@ public sealed partial class Launcher
         bool characters = asked.All(a => a.Item.Kind == OriginalKind.Character), saves = asked.All(a => a.Item.Kind != OriginalKind.Character);
         bool one = asked.Count == 1;
         string what = saves ? (one ? "save" : "saves") : characters ? (one ? "character" : "characters") : (one ? "file" : "files");
-        // Each one is named plainly (not in the warning red, since nothing went wrong), with no folder path. [N1]
+        // Each one is named plainly (not in the warning red, since nothing went wrong), with no folder path.
         var lines = new List<PageLine>();
         lines.AddRange(asked.Select(a => new PageLine($"{a.Item.Id} \"{SetupWords.Plain(a.Item.Description)}\"")));
         lines.Add(new(one ? $"This {what} is already imported. Replace it? The one there now is kept as a backup (.previous)."
@@ -1243,11 +1243,11 @@ public sealed partial class Launcher
         say($"launcher: the game ended at {when}, exit code {code}; its lines in {game.LogPath}");
         if (code == 0)
         {
-            // A normal end needs no message: the launcher coming back is the news. [E2]
+            // A normal end needs no message: the launcher coming back is the news.
             playResult = "";
             return;
         }
-        // No exit code on the page: it is in the log. [E1]
+        // No exit code on the page: it is in the log.
         playResult = $"The game ended with an error at {when}.";
         if (code is 7 or 8)
         {
@@ -1259,7 +1259,7 @@ public sealed partial class Launcher
                 [("Go to Modules", () => { Notice = null; Page = "modules"; focus = "tabModules"; }), ("Close", () => Notice = null)], Default: 0, Cancel: 1);
             return;
         }
-        // What the game said last, with Open Log (its exit code and the log's path are in launcher.log). [E1]
+        // What the game said last, with Open Log (its exit code and the log's path are in launcher.log).
         string meaning = code switch
         {
             2 => "Its command line or its modules were refused.",
@@ -1346,7 +1346,7 @@ public sealed partial class Launcher
         d.Set("canPlay", playNow);
         d.Set("toSetup", !canPlay && !folderItem.Stops && !programItem.Stops);
         d.Set("playFrom", canPlay ? playFrom : "");
-        // The modules' problems: a one-line note with Go to Modules (the list is on Modules only), and Play Anyway beside Play. [Q2]
+        // The modules' problems: a one-line note with Go to Modules (the list is on Modules only), and Play Anyway beside Play.
         bool modulesNote = canPlay && problems && modulesBlock is not null && !Modules.Importing && !Modules.Checking;
         d.Set("playWhy", playNow ? "" : canPlay && UserFolder.Moving ? "Unavailable while the user folder is being moved." : canPlay && busy ? "Unavailable while Setup " + BusyWords(s.BusyWith) + "."
             : canPlay && Running is not null ? "Unavailable while the game is running." : canPlay ? modulesNote ? "" : modulesBlock ?? "" : playWhy);
@@ -1397,7 +1397,7 @@ public sealed partial class Launcher
         d.Set("startWhy", busy ? busyWhy : folderBlock is not null ? folderBlock : s.Chosen is null ? (s.Other && s.Path.Trim().Length > 0 ? "Click 'Use This Folder' first (step 1)." : "Select a copy of the game first (step 1).") : "");
         bool imported = s.HasImport;
         // Verify Files is offered once something is imported (a command that can't apply is hidden). While a step runs, its reason
-        // is shown once, under the first row of buttons. [Q3, G9]
+        // is shown once, under the first row of buttons.
         d.Set("imported", imported);
         d.Set("canVerify", imported && !busy);
         d.Set("verifyWhy", "");
@@ -1409,7 +1409,7 @@ public sealed partial class Launcher
         d.Set("canCancel", busy && s.BusyWith is "check" or "import" or "verify" or "repair");
         var progress = s.Progress;
         d.Set("progress", progress?.Share ?? 0f);
-        // A short -ing phrase and how far along it is. [E4]
+        // A short -ing phrase and how far along it is.
         d.Set("progressText", !busy ? "" : s.BusyWith switch
         {
             "check" => "Checking\u2026",
@@ -1449,7 +1449,7 @@ public sealed partial class Launcher
         d.Set("canClear", !busy && !none);
         d.Set("canImportSaves", !busy && !none && folderBlock is null);
         string selectAllWhy = busy ? busyWhy : all ? "All the saves that can be imported are selected." : "";
-        // No reason line right after an import that worked: the result says what happened. [E2]
+        // No reason line right after an import that worked: the result says what happened.
         string selectFirst = busy ? busyWhy : none && !s.SaveResult.Any(l => !l.Warn) ? "Select the saves to import first." : "";
         d.Set("selectAllWhy", selectAllWhy);
         d.Set("clearWhy", selectFirst);
@@ -1459,7 +1459,7 @@ public sealed partial class Launcher
         Lines("saveResult", s.SaveResult);
         d.Set("noFFmpeg", s.FFmpeg is null);
         d.Set("ffmpegWhy", s.FFmpeg is null ? busyWhy : "");
-        // Its path and version are on About. [A3]
+        // Its path and version are on About.
         d.Set("ffmpegLine", s.FFmpeg is not null ? "FFmpeg found: the movies will play." : "FFmpeg is not found: the movies will be skipped.");
         d.Set("ffmpegNote", (s.FFmpegNote.Length > 0 ? s.FFmpegNote + " " : "") + "Any FFmpeg on your PATH works too.");
         FillShortcuts();
@@ -1531,7 +1531,7 @@ public sealed partial class Launcher
     {
         var d = Data;
         var report = Ready;
-        // When everything is ready the checklist folds to one line, and Details opens it; a failing or warning item opens it by itself. [D2]
+        // When everything is ready the checklist folds to one line, and Details opens it; a failing or warning item opens it by itself.
         bool allWell = report.Ready && report.Items.All(i => i.State == ReadyState.Ready);
         d.Set("readyMark", report.Ready ? allWell ? "ready" : "warning" : "failed");
         d.Set("readyTitle", report.Ready ? "Ready to Play" : "Not Ready Yet");
@@ -1592,7 +1592,7 @@ public sealed partial class Launcher
         d.Set("ufPath", set ? u.Choice.Folder : "Not set");
         d.Set("ufThere", set && Directory.Exists(u.Choice.Folder));
         d.Set("ufHow", set ? HowShort(u.Choice) : "");
-        // vitomir.ini's text is shown by itself when it has a problem (its bad line in red), and otherwise behind Details. [D1]
+        // vitomir.ini's text is shown by itself when it has a problem (its bad line in red), and otherwise behind Details.
         bool iniProblem = u.Choice.Problems.Count > 0 || u.Choice.Ini.Problems.Count > 0;
         d.Set("ufHasDetails", !iniProblem);
         d.Set("ufDetailsWord", ufDetails ? "Hide Details" : "Details");
@@ -1626,7 +1626,7 @@ public sealed partial class Launcher
         d.Set("canAddModule", !importing && FolderBlock is null);
         d.Set("addWhy", importing ? importingWhy : FolderBlock ?? "");
         int players = rows.Count;
-        // Offered with two or more modules (a command that can't apply is hidden). [Q3]
+        // Offered with two or more modules (a command that can't apply is hidden).
         d.Set("offerSort", players >= 2);
         d.Set("canSort", !importing && players >= 2);
         string sortWhy = importing && players >= 2 ? importingWhy : "";
@@ -1643,7 +1643,7 @@ public sealed partial class Launcher
         var classic = ProgramModules.FirstOrDefault(r => r.Id == Game);
         d.Set("classicOn", true);
         d.Set("classicToggle", false);
-        // The game's one name and its line; no version on its row (About has Vitomir's). [Q1]
+        // The game's one name and its line; no version on its row (About has Vitomir's).
         d.Set("classicName", GameName);
         d.Set("classicWhy", "Always on, always first.");
         d.Set("classicLine", "Always on, always first.");
@@ -1673,7 +1673,7 @@ public sealed partial class Launcher
                 var dependency = current?.Problems.FirstOrDefault(p => p.Module == r.Id && p.Kind == "dependency");
                 string needs = man is null || man.Dependencies.Count == 0 ? ""
                     : "needs " + string.Join(", ", man.Dependencies.Select(dep => names.GetValueOrDefault(dep.Id, dep.Id)));
-                // A dependency's problem is described once, in the checks; the row's red line points to it. [H2]
+                // A dependency's problem is described once, in the checks; the row's red line points to it.
                 string warn = r.Broken is { } why ? $"Not usable: {why}." : "";
                 string verifyWhy = importing ? importingWhy : verifyingWhy.Length > 0 ? verifyingWhy : r.Module is null ? "It was not fully imported: remove it, or add it again." : "";
                 string removeWhy = importing ? importingWhy : verifyingWhy;
@@ -1735,7 +1735,7 @@ public sealed partial class Launcher
                      .Set("error", p.Level == ProblemLevel.Error).Set("warning", p.Level == ProblemLevel.Warning).Set("note", p.Level == ProblemLevel.Note);
             }
         });
-        // Which Module Wins (Q164, like the mod loader of MechWarrior 5: Mercenaries): closed at first, under the checks; each module's
+        // Which Module Wins (like the mod loader of MechWarrior 5: Mercenaries): closed at first, under the checks; each module's
         // count, then the clashes, or every file and entry that more than one source gives.
         var report = checking ? null : m.Overrides;
         d.Set("hasOverrides", report is not null && report.Lines.Count > 0);
@@ -1790,7 +1790,7 @@ public sealed partial class Launcher
         fill(() => Data.Add(list));
     }
 
-    /// <summary>Fills a list of lines; a line of the details (<see cref="PageLine.Detail"/>) is shown only while they are open. [D1]</summary>
+    /// <summary>Fills a list of lines; a line of the details (<see cref="PageLine.Detail"/>) is shown only while they are open. </summary>
     void Lines(string list, IReadOnlyList<PageLine> lines, bool details = false) =>
         Rows(list, string.Join("\n", lines.Select(l => (l.Warn ? "!" : " ") + (l.Detail ? "d" : " ") + (l.Caution ? "c" : " ") + l.Text)) + "#" + details, add =>
         {

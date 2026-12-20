@@ -1,5 +1,53 @@
 # Changes
 
+## 2.0.1
+
+Fixes for what players reported after 2.0.0, most of them in the Storyteller's seat, and a list for keeping things off the
+Storyteller's object list.
+
+### The Storyteller
+
+- **The object list lists the original game's templates exactly as the original does.** 2.0.0 also listed about a hundred
+  that the original leaves out, among them the claws, bites and fists that creatures fight with, the wolves a vampire turns
+  into (which stood still when placed), and many of the original's own entries a second time under the other heading. A
+  module's own templates are still listed by what they are, so a module's creatures and items all show.
+- **You can keep templates off the object list:** the first time you take the Storyteller's seat, Vitomir creates
+  `storyteller-hidden.txt`, with instructions, in the `Modules\classic\` folder of your user folder
+  (`%LOCALAPPDATA%\Vitomir` unless you moved it). Each line hides a template, or every template that matches a pattern
+  such as `Zombie_*`; `SAVE*` hides the save points, for example. A `!` in front of a name brings back what an earlier
+  line hid. Changes take effect the next time you take the seat. The chronicle's short list is never shortened. A module
+  can keep its own templates off too.
+- **The object list shows every template the original game lists**, whatever its name: a module whose templates' names
+  all start with an underscore (as DoomPack's do) had none of them listed. The rows are sorted and shown in lower case, as
+  in the original, and the box under the list shows the chosen template's description.
+- **The Talk / Neutral / Enemy button shows the mode the character is in**, on the bar and on the actor pane, and it
+  changes as soon as you click it.
+- **The bar's pane buttons show which panes are open.** A button could stay pressed after its pane had been closed.
+- **The actor list's scroll bar can be dragged.** The save and load lists' sliders can now be grabbed wherever they are,
+  too.
+- **The advancement screen can be finished from the Storyteller's seat.** Its Revert and OK buttons were hidden under the
+  Storyteller's bar.
+
+### Playing
+
+- **Holding the mouse button keeps attacking on the computer hosting a network game**, with *Auto Repeat Attack* ticked
+  on the Controls screen. The host's character had stopped after one attack.
+- **A character the Storyteller controls in another location keeps firing an automatic weapon** while the button is held.
+- **Player Setup shows your character again** in the portrait window with the default interface layout.
+- **The character on the character screens can be turned and zoomed:** drag it with the left mouse button, use the wheel
+  to zoom in to the face or out for a character too large for the window, and click the middle button to put it back. In a
+  widescreen window the whole character is now shown.
+- **The first start on several screens joined into one** (NVIDIA Surround, AMD Eyefinity) opens a borderless window the
+  size of one screen in the middle, instead of full screen across all of them. Choose another mode on the Display screen
+  or with Alt+Enter, and Vitomir keeps it.
+- **Games played with the platform's own menus have a Display page** in the pause menu: the window mode and resolution,
+  as the original game's Display screen offers them.
+
+### Mods and modding
+
+- **A module can keep its own templates off the Storyteller's object list** with `"storytellerHide"` in its
+  `module.json`, in the same form as the player's list. The player's list is read last, so the player's lines decide.
+
 ## 2.0.0
 
 This is the platform release. The original game now runs entirely on Vitomir's own platform, the foundation that later

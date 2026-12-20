@@ -306,6 +306,7 @@ public sealed unsafe class PlatformRenderer : IModernLook, IDisposable
             var world = (ww, wh) == (pw, ph) ? picture : WorldTarget(ww, wh);
             characters.Prepare(cmd, frame.Characters, new SkinView(frame.View, ph > 0 ? pw / (float)ph : 16f / 9f));   // the people in view
             level.TimeOfDay(frame.TimeOfDay);
+            level.Fixtures(frame.FixtureStates, frame.Seconds);   // the lights a player can put out and light, in the world's states
             level.Draw(cmd, world, ww, wh, FreeCamera.From(frame.View), frame.Seconds, characters.Extra);
             // The reach highlight: in the world, against the scene's depth, under the overlay.
             reach.Draw(cmd, world, level.Depth, ww, wh, frame);

@@ -119,7 +119,7 @@ public static class MenuTips
             ? GraphicsPageTip   // the program's Graphics page opens there now
             : All.TryGetValue((pane, control), out var tip) ? tip : null;
 
-    /// <summary>The Advanced button's tip when it opens the program's Graphics page (2.0, Q328 and Q334).</summary>
+    /// <summary>The Advanced button's tip when it opens the program's Graphics page (2.0).</summary>
     public const string GraphicsPageTip = "Opens Advanced Graphical Settings: anisotropic filtering, anti-aliasing, draw distance and more, applied immediately without restart required.";
 
     /// <summary>

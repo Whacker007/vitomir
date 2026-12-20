@@ -43,6 +43,8 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
         public Vector4 Atmo;   // the physically based sky (ModernAtmosphere; ours)
         public Vector4 ProbeOrigin, ProbeGrid, ProbeDims;   // the light probes (ModernProbes; ours)
         public fixed float ProbeRooms[8 * ModernProbeRoom.Most];   // the rooms in them (ModernProbeRoom; ours): origin and cosine each, then size and sine each
+        public Vector4 Weather;        // ours: x how wet the town is, y how full the hollows stand (ModernSettings.Wetness, Puddles)
+        public Vector4 LightSoft;      // ours: x the lights' soft shadows' comparisons (0: hard), y a light's radius (units)
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -53,6 +55,11 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
         public Vector4 Tiling;         // ours: hex tiling (ModernHex.hlsli)
         public Vector4 Transmit;       // glass (ModernMaterial.hlsli, ModernTransmission.hlsli)
         public Vector4 Through;        // wax and thin cloth (KHR_materials_diffuse_transmission; ModernPbr.hlsl): rgb its colour, w its factor
+        public Vector4 Detail;         // ours: the detail map's layer (−1: none), tiles per tile, strength, coordinate set
+        public Vector4 DetailFade;     // ours: where it fades, engine units from the eye: x whole nearer, y gone past
+        public Vector4 Tint;           // ours: x what the vertex colour is multiplied by before it tints (1 as glTF; 0 read as 1)
+        public Vector4 Wet;            // ours: x the porosity (−1: from the roughness and metal), y how damp always, z 1 = holds water, w 1 = takes the weather
+        public Vector4 Joints0, Joints1, Joints2, Joints3;   // ours: a coursed stuff's own joints (ModernCourses.hlsli; 2 past the last)
     }
 
     /// <summary>The surfaces' and shadows' vertex constants: the view-projection and, Vitomir's own, the foliage's sway (ModernFoliage.hlsli).</summary>
@@ -61,6 +68,7 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
     {
         public Matrix4x4 ViewProj;
         public Vector4 Sway;
+        public Vector4 Clear;          // ours: the shadow cube's light (xyz) and the room round it nothing casts in (w, units; 0 none)
     }
 
     /// <summary>The prepass's constants: the cut-out and, Vitomir's own, the roughness that marks surfaces for screen-space reflections.</summary>
@@ -69,6 +77,8 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
     {
         public Vector4 Cut, Rough;
         public Vector4 Tiling;   // ours: the roughness read through hex tiling's cells
+        public Vector4 Wet;      // ours: how wet the surface may be, and whether water may stand on it (the screen's reflections' mark)
+        public Vector4 Joints0, Joints1, Joints2, Joints3;   // ours: as the surfaces'
     }
 
     /// <summary>The surface shader's sampler slots (ModernPbr.hlsl): the material's five maps, the shadows, occlusion, shafts, the lights' cubes, glass's transmission map, the height map, the atmosphere's three tables, the light probes and the screen's reflections.</summary>
@@ -92,9 +102,9 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
     /// <summary>The surface shader's mode (ModernMaterial.hlsli's <c>Flags.z</c>): opaque, blended by its alpha, or glass's own light.</summary>
     enum SurfaceMode { Opaque = 0, Blended = 1, GlassLight = 2 }
 
-    void PushVertex(SDL_GPUCommandBuffer* cmd, Matrix4x4 viewProj, Vector4 sway)
+    void PushVertex(SDL_GPUCommandBuffer* cmd, Matrix4x4 viewProj, Vector4 sway, Vector4 clear = default)
     {
-        var u = new VertexUniforms { ViewProj = viewProj, Sway = sway };
+        var u = new VertexUniforms { ViewProj = viewProj, Sway = sway, Clear = clear };
         SDL_PushGPUVertexUniformData(cmd, 0, (nint)(&u), (uint)sizeof(VertexUniforms));
     }
 
@@ -430,6 +440,8 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
         // The shadowed lights' cubes, drawn again only when the lights that cast shadows change (the scene is static).
         if (shadowed.Count > 0 && !PointShadowsCurrent(scene)) PointShadowPass(cmd, scene);
 
+        // The scene's detail maps, the first frame they are drawn (Vitomir's own; ModernScene.PrepareDetail).
+        scene.PrepareDetail(Settings.DetailMaps);
         // The atmosphere's tables, when the sun or the eye's height has changed (Vitomir's own; ModernRenderer.Atmosphere.cs).
         UpdateAtmosphere(cmd, light, camera, frame.Fog.Z);
         // The light probes' light, when the sky has changed (Vitomir's own; ModernRenderer.Probes.cs).
@@ -499,11 +511,14 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
                     bindings[0] = scene.Binding(m.BaseColorTexture, srgb: true);
                     bindings[1] = scene.Binding(m.MetallicRoughnessTexture, srgb: false);
                     SDL_BindGPUFragmentSamplers(pass, 0, bindings, 2);
+                    var (j0, j1, j2, j3) = JointsFor(m);
                     var p = new CutUniforms
                     {
                         Cut = new Vector4(m.AlphaMode == GltfAlphaMode.Mask ? m.AlphaCutoff : -1f, m.BaseColorFactor.W, m.BaseColorTexture.TexCoord, m.Foliage ? 1 : 0),
                         Rough = ReflectionMark(m),
                         Tiling = TilingFor(m),
+                        Wet = WetMark(m, Settings),
+                        Joints0 = j0, Joints1 = j1, Joints2 = j2, Joints3 = j3,
                     };
                     SDL_PushGPUFragmentUniformData(cmd, 0, (nint)(&p), (uint)sizeof(CutUniforms));
                     SDL_DrawGPUIndexedPrimitives(pass, d.IndexCount, 1, d.FirstIndex, d.BaseVertex, 0);
@@ -618,7 +633,8 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
         bindings[5] = shared[0]; bindings[6] = shared[1]; bindings[7] = shared[2]; bindings[8] = shared[3];
         bindings[9] = scene.Binding(TransmissionMapOf(m), srgb: false);   // glass's, or the diffuse transmission's (white for anything else)
         bindings[10] = scene.Binding(ReliefOrWeights(m), srgb: false);
-        bindings[11] = shared[4]; bindings[12] = shared[5]; bindings[13] = shared[6];
+        bindings[11] = shared[4]; bindings[12] = shared[5];
+        bindings[13] = scene.DetailBinding(Settings.DetailMaps);   // the detail maps (ours; the slot the air's second table had)
         bindings[14] = shared[7]; bindings[15] = SsrBinding(shared[1]);   // the screen's reflections (ours)
         SDL_BindGPUFragmentSamplers(pass, 0, bindings, SurfaceSamplers);
         var u = MaterialFor(m, mode);
@@ -626,7 +642,13 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
         SDL_DrawGPUIndexedPrimitives(pass, d.IndexCount, 1, d.FirstIndex, d.BaseVertex, 0);
     }
 
-    MaterialUniforms MaterialFor(GltfMaterial m, SurfaceMode mode) => new()
+    MaterialUniforms MaterialFor(GltfMaterial m, SurfaceMode mode)
+    {
+        var (j0, j1, j2, j3) = JointsFor(m);
+        return MaterialOf(m, mode) with { Joints0 = j0, Joints1 = j1, Joints2 = j2, Joints3 = j3 };
+    }
+
+    MaterialUniforms MaterialOf(GltfMaterial m, SurfaceMode mode) => new()
     {
         BaseColorFactor = m.BaseColorFactor,
         MrFactors = new Vector4(m.MetallicFactor, m.RoughnessFactor, m.NormalScale, m.OcclusionTexture.Present ? m.OcclusionStrength : 0f),
@@ -638,7 +660,41 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
         Tiling = TilingFor(m),
         Transmit = TransmitFor(m),
         Through = ThroughFor(m),
+        Detail = DetailFor(m, Settings),
+        DetailFade = DetailFadeFor(m, Settings),
+        Tint = new Vector4(m.TintRange, 0f, 0f, 0f),
+        Wet = WetFor(m),
     };
+
+    /// <summary>
+    /// How a material takes the weather (ModernMaterial.hlsli's <c>Wet</c>; ours): its porosity (−1: the shader's from the
+    /// roughness and metal), its dampness, whether water stands in its height map's hollows, and whether it takes the weather
+    /// at all (not foliage, open water, glass or a glow).
+    /// </summary>
+    /// <summary>The prepass's weather (ModernPrepass.hlsl's <c>Wet</c>; ours): how wet the surface may be, and whether water may stand on it.</summary>
+    internal static Vector4 WetMark(GltfMaterial m, ModernSettings s)
+    {
+        var w = WetFor(m);
+        if (w.W < 0.5f) return Vector4.Zero;
+        return new Vector4(MathF.Max(Math.Clamp(s.Wetness, 0f, 1f), w.Y), w.Z > 0.5f && s.Puddles > 0f ? 1f : 0f, 0f, 0f);
+    }
+
+    internal static Vector4 WetFor(GltfMaterial m) =>
+        new(m.Porosity, m.Damp, m.Puddles && m.HeightTexture.Present ? 1f : 0f,
+            m.Foliage || ModernWater.IsWater(m) || m.Transmission > 0f || m.EmissiveStrength * m.EmissiveFactor.Length() > 0f ? 0f : 1f);
+
+    /// <summary>
+    /// The detail map's constants (ModernMaterial.hlsli's <c>Detail</c>; ours): its layer, tiles per tile, strength and
+    /// coordinate set; layer −1 for a material without one, foliage, or with detail maps off.
+    /// </summary>
+    internal static Vector4 DetailFor(GltfMaterial m, ModernSettings s) =>
+        !s.DetailMaps || m.Detail is not { Layer: >= 0 } d || m.Foliage ? new Vector4(-1f, 0f, 0f, 0f) : new Vector4(d.Layer, d.Scale, d.Strength, d.TexCoord);
+
+    /// <summary>Where the detail map fades (<c>DetailFade</c>): its distances times the settings' reach, in engine units.</summary>
+    internal static Vector4 DetailFadeFor(GltfMaterial m, ModernSettings s) =>
+        m.Detail is { } d
+            ? new Vector4(d.FadeStart * s.DetailReach * ModernMath.UnitsPerMetre, d.FadeEnd * s.DetailReach * ModernMath.UnitsPerMetre, 0f, 0f)
+            : Vector4.Zero;
 
     /// <summary>
     /// Glass's constants (ModernMaterial.hlsli's <c>Transmit</c>): the factor, its map's set, whether alpha is coverage, the cut-off.
@@ -789,6 +845,8 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
         };
         (f.CloudShape, f.CloudMotion, f.CloudLight) = ModernClouds.Uniforms(s.Clouds, s.NorthYaw);
         f.Atmo = AtmosphereUniforms(light, camera, f.Fog.Z);   // the physically based sky (ours)
+        f.Weather = new Vector4(Math.Clamp(Settings.Wetness, 0f, 1f), Math.Clamp(Settings.Puddles, 0f, 1f), 0f, 0f);   // the weather on the surfaces (ours)
+        f.LightSoft = new Vector4(Math.Clamp(Settings.LightShadowTaps, 0, 32), MathF.Max(Settings.LightRadiusMetres, 0.005f) * ModernMath.UnitsPerMetre, 0f, 0f);   // ours
         groundZ = f.Fog.Z;
         var sky = ModernAmbient.Sky(light, s);
         var bounce = ModernAmbient.Bounce(light, s, sky);

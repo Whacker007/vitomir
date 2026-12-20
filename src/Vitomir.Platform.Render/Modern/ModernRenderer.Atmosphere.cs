@@ -16,7 +16,9 @@ namespace Vitomir.Platform.Render.Modern;
 /// </summary>
 internal sealed unsafe partial class ModernRenderer
 {
-    SDL_GPUTexture* skyViewTex, apInTex, apTrTex;
+    // The aerial perspective's two tables side by side in one texture: the light the air adds on the left, the light it
+    // lets through on the right (ours; one sampler slot, which the surface pass needed for the detail maps).
+    SDL_GPUTexture* skyViewTex, apTex;
     (ModernAtmosphere? Atm, Vector3 Sun, float AltitudeKm) atmosphereKey;
 
     /// <summary>How many times the tables were worked out (for tests and the log).</summary>
@@ -30,8 +32,7 @@ internal sealed unsafe partial class ModernRenderer
         var use = SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_SAMPLER;
         skyViewTex = gpu.CreateTarget(ModernAtmosphere.SkyW, ModernAtmosphere.SkyH, LutFormat, use);
         int aw = ModernAtmosphere.ApAz * ModernAtmosphere.ApColumns, ah = ModernAtmosphere.ApEl * (ModernAtmosphere.ApSlices / ModernAtmosphere.ApColumns);
-        apInTex = gpu.CreateTarget(aw, ah, LutFormat, use);
-        apTrTex = gpu.CreateTarget(aw, ah, LutFormat, use);
+        apTex = gpu.CreateTarget(2 * aw, ah, LutFormat, use);
     }
 
     static float AltitudeKm(FreeCamera camera, float groundZ) =>
@@ -60,10 +61,10 @@ internal sealed unsafe partial class ModernRenderer
         var sky = atm.SkyView(light.ToSun, alt);
         var (ins, tra) = atm.AerialPerspective(light.ToSun, alt);
         int aw = ModernAtmosphere.ApAz * ModernAtmosphere.ApColumns, ah = ModernAtmosphere.ApEl * (ModernAtmosphere.ApSlices / ModernAtmosphere.ApColumns);
-        Upload(cmd, [((nint)skyViewTex, sky, ModernAtmosphere.SkyW, ModernAtmosphere.SkyH), ((nint)apInTex, ins, aw, ah), ((nint)apTrTex, tra, aw, ah)]);
+        Upload(cmd, [((nint)skyViewTex, sky, 0, ModernAtmosphere.SkyW, ModernAtmosphere.SkyH), ((nint)apTex, ins, 0, aw, ah), ((nint)apTex, tra, aw, aw, ah)]);
     }
 
-    void Upload(SDL_GPUCommandBuffer* cmd, (nint Texture, Vector3[] Data, int W, int H)[] items)
+    void Upload(SDL_GPUCommandBuffer* cmd, (nint Texture, Vector3[] Data, int X, int W, int H)[] items)
     {
         long total = items.Sum(i => (long)i.W * i.H * 8);
         var tinfo = new SDL_GPUTransferBufferCreateInfo { usage = SDL_GPUTransferBufferUsage.SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, size = (uint)total };
@@ -83,7 +84,7 @@ internal sealed unsafe partial class ModernRenderer
         foreach (var it in items)
         {
             var src = new SDL_GPUTextureTransferInfo { transfer_buffer = transfer, offset = offset, pixels_per_row = (uint)it.W, rows_per_layer = (uint)it.H };
-            var dst = new SDL_GPUTextureRegion { texture = (SDL_GPUTexture*)it.Texture, w = (uint)it.W, h = (uint)it.H, d = 1 };
+            var dst = new SDL_GPUTextureRegion { texture = (SDL_GPUTexture*)it.Texture, x = (uint)it.X, w = (uint)it.W, h = (uint)it.H, d = 1 };
             SDL_UploadToGPUTexture(copy, &src, &dst, false);
             offset += (uint)(it.W * it.H * 8);
         }
@@ -91,17 +92,20 @@ internal sealed unsafe partial class ModernRenderer
         SDL_ReleaseGPUTransferBuffer(gpu.Device, transfer);
     }
 
-    /// <summary>The three tables' bindings, for the surface, sky and reflection shaders.</summary>
+    /// <summary>
+    /// The tables' bindings, for the surface, sky and reflection shaders: the sky's view and the aerial perspective's pair
+    /// (one texture now); the sky's slot that held the transmittance on its own still takes the pair, unread.
+    /// </summary>
     void AtmosphereBindings(SDL_GPUTextureSamplerBinding* at)
     {
         EnsureAtmosphereTextures();
         at[0] = new SDL_GPUTextureSamplerBinding { texture = skyViewTex, sampler = postSampler };
-        at[1] = new SDL_GPUTextureSamplerBinding { texture = apInTex, sampler = postSampler };
-        at[2] = new SDL_GPUTextureSamplerBinding { texture = apTrTex, sampler = postSampler };
+        at[1] = new SDL_GPUTextureSamplerBinding { texture = apTex, sampler = postSampler };
+        at[2] = at[1];
     }
 
     void DisposeAtmosphere()
     {
-        Release(ref skyViewTex); Release(ref apInTex); Release(ref apTrTex);
+        Release(ref skyViewTex); Release(ref apTex);
     }
 }

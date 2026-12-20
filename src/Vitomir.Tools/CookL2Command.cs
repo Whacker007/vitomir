@@ -14,7 +14,7 @@ namespace Vitomir;
 
 /// <summary>
 /// Vitomir's own. <c>vitomir --cook-l2 &lt;scene.glb&gt; [--layout layout.json] &lt;out.l2&gt;</c>: a glTF scene
-/// cooked into a cell level (<see cref="CellCook"/>), which the platform's level space reads and the enhanced game plays
+/// cooked into a cell level (<see cref="CellCook"/>), which the platform's level space reads and the reimagined campaign plays
 /// (<c>vitomir-platform --level &lt;package.l2&gt;</c>).
 /// </summary>
 public static class CookL2Command
@@ -43,7 +43,7 @@ public static class CookL2Command
         {
             if (args[i] == "--layout" || args[i] == "--name" || args[i] == "--ground" || args[i] == "--passable" || args[i] == "--sun" || args[i] == "--north"
                 || args[i] == "--walk-nodes" || args[i] == "--cell-size" || args[i] == "--block" || args[i] == "--repeat" || args[i] == "--skyline" || args[i] == "--scene" || args[i] == "--scene-drop"
-                || args[i] == "--nav-agent") { i++; continue; }
+                || args[i] == "--nav-agent" || args[i] == "--half-size" || args[i] == "--opaque-bc1") { i++; continue; }
             if (args[i].StartsWith("--")) break;
             positional.Add(args[i]);
         }
@@ -51,7 +51,7 @@ public static class CookL2Command
         {
             Console.Error.WriteLine("usage: vitomir --cook-l2 <scene.glb|gltf> [--layout layout.json] <out.l2> " +
                                     "[--name N] [--ground a,b] [--passable a,b] [--walk-nodes a,b] [--sun azimuth,elevation] [--north yaw] " +
-                                    "[--cell-size metres (48; 0 for one cell)] [--block cells (2)] [--repeat CxR[,stepX,stepY]] [--skyline city.glb] [--scene [LEVEL/]CHAPTER] [--scene-drop a,b] [--nav-agent human|radius,height,climb,slope] [--no-textures] [--no-probes] [--probes-only]");
+                                    "[--cell-size metres (48; 0 for one cell)] [--block cells (2)] [--repeat CxR[,stepX,stepY]] [--skyline city.glb] [--scene [LEVEL/]CHAPTER] [--scene-drop a,b] [--nav-agent human|radius,height,climb,slope] [--half-size colour,orm,normal,height] [--opaque-bc1 colour,orm] [--no-textures] [--no-probes] [--probes-only]");
             return 2;
         }
         string source = positional[0], output = positional[1].TrimEnd('/', '\\');
@@ -152,9 +152,17 @@ public static class CookL2Command
         if (noStand.Length > 0) Console.WriteLine($"cook: not to be stood on: {string.Join(", ", noStand)}");
         var triNoStand = new List<bool>();
         var triPassable = new List<bool>();
+        // The lights a player can put out and light (Vitomir's own; L2LayoutFixtures, a request of the levels'): each mesh a fixture names is
+        // its part, drawn on its own; a fixture's flames give no torch of the cook's.
+        var fixtureProblems = new List<string>();
+        var fixtures = L2LayoutFixtures.FromLayout(layoutEarly, fixtureProblems);
+        var (fixtureParts, partOfPrimitive) = L2LayoutFixtures.Parts(fixtures, [.. scene.Primitives.Select(p => p.Name.Split('#')[0])]);
+        var triFixture = new List<bool>();
         const float Scale = L2Manifest.EngineUnitsPerMetre;
+        int primitiveAt = 0;
         foreach (var p in scene.Primitives)
         {
+            bool fixturePart = partOfPrimitive[primitiveAt++] != 0;
             int m = p.Material;
             if (m < 0) { if (defaultMaterial < 0) { defaultMaterial = materialNames.Count; materialNames.Add("(default)"); } m = defaultMaterial; }
             int baseVertex = vertices.Count;
@@ -165,7 +173,7 @@ public static class CookL2Command
             bool passOk = passMeshes.Contains(p.Name.Split('#')[0], StringComparer.OrdinalIgnoreCase);
             bool climbNo = noClimb.Contains(p.Name.Split('#')[0], StringComparer.OrdinalIgnoreCase);
             bool standNo = noStand.Contains(p.Name.Split('#')[0], StringComparer.OrdinalIgnoreCase);
-            for (int t = 0; t < p.Indices.Length / 3; t++) { triMaterials.Add(m); triWalkable.Add(walkOk); triPassable.Add(passOk); triNoClimb.Add(climbNo); triNoStand.Add(standNo); }
+            for (int t = 0; t < p.Indices.Length / 3; t++) { triMaterials.Add(m); triWalkable.Add(walkOk); triPassable.Add(passOk); triNoClimb.Add(climbNo); triNoStand.Add(standNo); triFixture.Add(fixturePart); }
             if (CellCook.Drawn(p.Name, collisionOnly)) draws.Add(new L2Draw(materialNames[m], p.Indices.Length / 3, p.Min / Scale, p.Max / Scale));
         }
         bool Named(string material, string[] parts) => parts.Any(x => material.Contains(x, StringComparison.OrdinalIgnoreCase));
@@ -182,7 +190,7 @@ public static class CookL2Command
                                   (held[k] == 0 ? " (no triangle lies wholly inside its box: nothing marked)" : ""));
         }
 
-        var lights = Torches(vertices, indices, triMaterials, materialNames);
+        var lights = Torches(vertices, indices, triMaterials, materialNames, [.. triFixture]);
         var layout = Opt("--layout") is { } lp && File.Exists(lp) ? JsonNode.Parse(File.ReadAllText(lp)) : null;
         // The street's lanterns by day (Vitomir's own; L2LayoutLights.LanternsOut): out, so no torch stands at one.
         if (L2LayoutLights.LanternsOut(layout) is { } lanternsOut)
@@ -198,6 +206,21 @@ public static class CookL2Command
             lights = L2LayoutLights.With(lights, placed);
             Console.WriteLine($"cook: {placed.Count} lights placed by the layout ({string.Join(", ", placed.Select(l => l.Name))}), in place of {torches + placed.Count - lights.Count} of the {torches} torches");
         }
+        // The fixtures: their lights must be placed ones (a cook's torch has no name to give); what is wrong is said.
+        if (fixtures.Count > 0)
+        {
+            foreach (var f in fixtures)
+                foreach (var light in f.Fixture.Lights.Where(l => !lights.Any(x => string.Equals(x.Name, l, StringComparison.OrdinalIgnoreCase))).ToList())
+                {
+                    fixtureProblems.Add($"fixture {f.Fixture.Name}: light {light} is not a light the layout places; left out");
+                    f.Fixture.Lights.Remove(light);
+                }
+            foreach (var f in fixtures.Where(f => f.Parts.Count > 0 && !fixtureParts.Any(p => fixtures[p.Fixture] == f)))
+                fixtureProblems.Add($"fixture {f.Fixture.Name}: no mesh of the scene is named by its parts");
+            Console.WriteLine($"cook: {fixtures.Count} fixtures ({fixtures.Count(f => f.Fixture.Lights.Count > 0)} with lights), {fixtureParts.Count} parts " +
+                              $"in {partOfPrimitive.Count(k => k != 0)} meshes");
+        }
+        foreach (var problem in fixtureProblems) Console.WriteLine($"cook: the layout's {problem}");
         // Every entrance's starts and the chronicle's exits, when the layout has them (Vitomir's own; L2LayoutExits).
         var anchors = L2LayoutExits.Starts(layout, name) ?? new List<L2Anchor> { Start(name, layout, vertices) };
         var exits = L2LayoutExits.Exits(layout);
@@ -233,13 +256,15 @@ public static class CookL2Command
         }
         // The render meshes for the cells' MESH buffers (meters, the renderer's own vertex layout), one per primitive.
         var meshes = new List<CookMesh>(scene.Primitives.Count);
+        primitiveAt = 0;
         foreach (var p in scene.Primitives)
         {
+            int part = partOfPrimitive[primitiveAt++];
             if (!CellCook.Drawn(p.Name, collisionOnly)) continue;
             var vs = System.Runtime.InteropServices.MemoryMarshal.Cast<ModernVertex, L2Vertex>(p.Vertices).ToArray();
             for (int i = 0; i < vs.Length; i++) vs[i].Position /= Scale;
             int m = p.Material < 0 ? defaultMaterial : p.Material;
-            meshes.Add(new CookMesh(p.Name, m, vs, p.Indices));
+            meshes.Add(new CookMesh(p.Name, m, vs, p.Indices, part));
         }
         float cellSize = Opt("--cell-size") is { } cs ? float.Parse(cs, CultureInfo.InvariantCulture) : CellCook.DefaultCellSize;
         int block = Opt("--block") is { } bs ? int.Parse(bs, CultureInfo.InvariantCulture) : 2;
@@ -264,12 +289,18 @@ public static class CookL2Command
             Extras = extras, Date = date, North = north, Areas = areas, Exits = exits, Scene = sceneFor, Lifts = lifts,
             Traversal = traversal,
             Nav = nav,
+            Fixtures = [.. fixtures.Select(f => f.Fixture)], FixtureParts = fixtureParts,
         }, output);
         Console.WriteLine($"cook: {result.Package}: {result.Triangles:N0} collision triangles ({result.Walkable:N0} walkable), " +
                           $"navigation mesh {result.NavWalkPolygons:N0} walkable polygons of {result.NavPolygons:N0} ({result.NavTime.TotalSeconds:0.0}s), " +
                           $"{result.Lights} lights, {result.Anchors} anchors; {watch.Elapsed.TotalSeconds:0.0}s in all");
         CookMemory.Settle();
-        if (!args.Contains("--no-textures")) CookMaterials(scene, materialNames, m => Named(m, ground), m => Named(m, passable), output);
+        if (MapKinds(Opt("--half-size"), "--half-size", all: true) is not { } halfKinds || MapKinds(Opt("--opaque-bc1"), "--opaque-bc1", all: false) is not { } bc1Kinds) return 2;
+        if (!args.Contains("--no-textures"))
+        {
+            CookMaterials(scene, materialNames, m => Named(m, ground), m => Named(m, passable), output, halfKinds, bc1Kinds);
+            Console.WriteLine(WorkingSet.Line(WorkingSet.Of(output)));   // what a place asks of the streamer (Vitomir's own)
+        }
         skyline?.Cook(output);
         CookMemory.Settle();
         // The light probes (Vitomir's own; ModernProbeBake): passable materials let light by.
@@ -290,7 +321,32 @@ public static class CookL2Command
     /// (<see cref="TextureCook"/>; a cut-out material's color with mips that keep its cover) — and the manifest's
     /// <c>materialFiles</c> in its materials' order. The images are decoded here, one or two at a time.
     /// </summary>
-    static void CookMaterials(GltfScene scene, List<string> names, Func<string, bool> ground, Func<string, bool> passable, string output)
+    /// <summary>
+    /// The map kinds a size or format switch names (Vitomir's own; a request of the levels): <c>colour</c> (or <c>color</c>),
+    /// <c>orm</c> (the data maps: occlusion, roughness, metal), and with <paramref name="all"/> <c>normal</c> and <c>height</c> too;
+    /// none when the switch is not given. Null, said on the error stream, for a word it does not know.
+    /// </summary>
+    static HashSet<TextureKind>? MapKinds(string? list, string sw, bool all)
+    {
+        var kinds = new HashSet<TextureKind>();
+        foreach (var word in (list ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            TextureKind? k = word.ToLowerInvariant() switch
+            {
+                "colour" or "color" => TextureKind.Colour,
+                "orm" => TextureKind.Data,
+                "normal" when all => TextureKind.Normal,
+                "height" when all => TextureKind.Height,
+                _ => null,
+            };
+            if (k is null) { Console.Error.WriteLine($"cook: {sw} takes {(all ? "colour, orm, normal and height" : "colour and orm")}, not '{word}'"); return null; }
+            kinds.Add(k.Value);
+        }
+        return kinds;
+    }
+
+    static void CookMaterials(GltfScene scene, List<string> names, Func<string, bool> ground, Func<string, bool> passable, string output,
+                              HashSet<TextureKind>? halfKinds = null, HashSet<TextureKind>? bc1Kinds = null)
     {
         var watch = System.Diagnostics.Stopwatch.StartNew();
         var jobs = new Dictionary<(int Image, TextureKind Kind), string>();
@@ -327,6 +383,10 @@ public static class CookL2Command
         foreach (var def in materials)
             if (def.AlphaMode == "MASK" && def.BaseColorTexture?.File is { } map && def.BaseColorFactor[3] > 0f)
                 cutoffs.TryAdd(map, Math.Clamp(def.AlphaCutoff / def.BaseColorFactor[3], 0f, 1f));
+        // A base color whose alpha a material reads (a cut-out or a blend) keeps BC7 whatever --opaque-bc1 asks: BC1 has no alpha.
+        var alphaMaps = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var def in materials)
+            if (def.AlphaMode != "OPAQUE" && def.BaseColorTexture?.File is { } map) alphaMaps.Add(map);
         Directory.CreateDirectory(Path.Combine(output, "textures"));
         Directory.CreateDirectory(Path.Combine(output, "materials"));
         long bytes = 0, source = 0, decodeTicks = 0;
@@ -342,20 +402,45 @@ public static class CookL2Command
             if (decoded is not { } rgba) { Console.WriteLine($"cook: image {img.Name}: a PNG the reader cannot decode; {job.Value} left out"); return; }
             if (job.Key.Kind == TextureKind.Colour) img.Mean ??= ModernProbeBake.MeanLinear(rgba, img.Width, img.Height);
             float? cutoff = job.Key.Kind == TextureKind.Colour && cutoffs.TryGetValue(job.Value, out var c) ? c : null;
-            var ktx = TextureCook.Cook(rgba, img.Width, img.Height, job.Key.Kind, cutoff).Write();
+            int w = img.Width, h = img.Height;
+            // --half-size: the kind's top mip left out (Vitomir's own), so the map starts at the next.
+            if (halfKinds?.Contains(job.Key.Kind) == true && (w > 1 || h > 1)) (rgba, w, h) = TextureCook.Half(rgba, w, h, job.Key.Kind);
+            bool bc1 = bc1Kinds?.Contains(job.Key.Kind) == true && !(job.Key.Kind == TextureKind.Colour && alphaMaps.Contains(job.Value));
+            var ktx = TextureCook.Cook(rgba, w, h, job.Key.Kind, cutoff, bc1).Write();
             Interlocked.Add(ref kindTicks[(int)job.Key.Kind], System.Diagnostics.Stopwatch.GetTimestamp() - t1);
             File.WriteAllBytes(Path.Combine(output, job.Value), ktx);
             Interlocked.Add(ref bytes, ktx.Length);
             Interlocked.Add(ref source, (long)img.Width * img.Height * 4 * 4 / 3);
             CookMemory.Settle();
         });
+        // The detail maps (Vitomir's own): the pictures the materials' extras.detail name, packed into layers of one
+        // size (materials naming the same pictures sharing one), each BC7 linear with its mips; the materials carry their layer.
+        var detailLayers = GltfDetails.Pack(scene, out int detailSize);
+        var detailFiles = new List<string>();
+        for (int k = 0; k < detailLayers.Count; k++)
+        {
+            var file = $"textures/detail_{k}.ktx2";
+            for (int n = 2; !used.Add(file); n++) file = $"textures/detail_{k}_{n}.ktx2";
+            var ktx = TextureCook.Cook(detailLayers[k], detailSize, detailSize, TextureKind.Data).Write();
+            File.WriteAllBytes(Path.Combine(output, file), ktx);
+            bytes += ktx.Length;
+            detailFiles.Add(file);
+        }
+        for (int i = 0; i < materials.Count && i < scene.Materials.Count; i++) materials[i].Detail = GltfDetails.Define(scene.Materials[i].Detail);
+        if (detailLayers.Count > 0)
+            Console.WriteLine($"cook: {detailLayers.Count} detail map{(detailLayers.Count == 1 ? "" : "s")}, {detailSize} square, BC7, for " +
+                              $"{materials.Count(m => m.Detail is not null)} materials");
         for (int i = 0; i < files.Count; i++) File.WriteAllText(Path.Combine(output, files[i]), materials[i].Write(), new System.Text.UTF8Encoding(false));
         var package = L2Package.Open(output);
         package.Manifest.MaterialFiles = files;
+        package.Manifest.DetailMaps = detailFiles.Count > 0 ? detailFiles : null;
         File.WriteAllText(Path.Combine(output, L2Package.ManifestFile), package.Manifest.Write(), new System.Text.UTF8Encoding(false));
-        Console.WriteLine($"cook: {files.Count} materials, {jobs.Count} textures to KTX2 (BC7/BC5/BC4, full mips): {bytes / 1048576.0:0.0} MB " +
+        if (halfKinds is { Count: > 0 }) Console.WriteLine($"cook: --half-size: {string.Join(", ", halfKinds.Select(KindWord))} maps cooked at half their size");
+        if (bc1Kinds is { Count: > 0 }) Console.WriteLine($"cook: --opaque-bc1: {string.Join(", ", bc1Kinds.Select(KindWord))} maps in BC1 but where a material reads their alpha");
+        Console.WriteLine($"cook: {files.Count} materials, {jobs.Count} textures to KTX2 (BC7/BC5/BC4{(bc1Kinds is { Count: > 0 } ? "/BC1" : "")}, full mips): {bytes / 1048576.0:0.0} MB " +
                           $"(RGBA8 with mips would be {source / 1048576.0:0.0} MB) in {watch.Elapsed.TotalSeconds:0.0}s");
         double S(long ticks) => ticks / (double)System.Diagnostics.Stopwatch.Frequency;
+        static string KindWord(TextureKind k) => k switch { TextureKind.Colour => "colour", TextureKind.Data => "orm", TextureKind.Normal => "normal", _ => "height" };
         Console.WriteLine($"cook: maps' thread-seconds: reading and decoding the PNGs {S(decodeTicks):0}, mips and compressing colour (BC7) " +
                           $"{S(kindTicks[(int)TextureKind.Colour]):0}, data (BC7) {S(kindTicks[(int)TextureKind.Data]):0}, " +
                           $"normals (BC5) {S(kindTicks[(int)TextureKind.Normal]):0}, height (BC4) {S(kindTicks[(int)TextureKind.Height]):0}");
@@ -387,14 +472,16 @@ public static class CookL2Command
 
     /// <summary>
     /// The torches: every flame-colored cluster of triangles (a material named <c>flame</c> or
-    /// <c>fire</c>) as one point light a little above its middle, warm, reaching 8 m. Vitomir's own.
+    /// <c>fire</c>) as one point light a little above its middle, warm, reaching 8 m. Vitomir's own. A fixture's part
+    /// (<paramref name="fixture"/>, by triangle) gives none: its fixture's lights are the only light its flames give.
     /// </summary>
-    static List<L2Light> Torches(List<Vector3> vertices, List<int> indices, List<int> triMaterials, List<string> materials)
+    static List<L2Light> Torches(List<Vector3> vertices, List<int> indices, List<int> triMaterials, List<string> materials, bool[]? fixture = null)
     {
         const float Scale = L2Manifest.EngineUnitsPerMetre, Join = 0.6f * Scale;
         var centres = new List<Vector3>();
         for (int t = 0; t < triMaterials.Count; t++)
         {
+            if (fixture is not null && fixture[t]) continue;
             var m = materials[triMaterials[t]];
             if (!m.Contains("flame", StringComparison.OrdinalIgnoreCase) && !m.Contains("fire", StringComparison.OrdinalIgnoreCase)) continue;
             centres.Add((vertices[indices[3 * t]] + vertices[indices[3 * t + 1]] + vertices[indices[3 * t + 2]]) / 3f);

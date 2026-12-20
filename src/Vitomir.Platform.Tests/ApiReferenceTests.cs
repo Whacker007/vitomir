@@ -8,7 +8,7 @@ using Vitomir.Platform.Modules;
 namespace Vitomir.Platform.Tests;
 
 /// <summary>
-/// The API's reference (2.0; Q291 (a)): the API's comments file is built beside it, and every settled part (a type with no
+/// The API's reference (2.0): the API's comments file is built beside it, and every settled part (a type with no
 /// <see cref="PreviewAttribute"/>, and its public members) says what it is — the reference made from it
 /// (<c>tools/reference/reference.cs</c>) has a line for each. Preview parts may still lack one (the reference's <c>missing.txt</c>
 /// lists them).

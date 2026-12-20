@@ -57,7 +57,7 @@ internal readonly record struct ModernProbeRoom(Vector3 Origin, float RotZ, Vect
     public static Vector3 ReadThrough(IReadOnlyList<ModernProbeRoom> rooms, Vector3 surface, Vector3 lifted, float spacing, out int room)
     {
         for (room = 0; room < rooms.Count; room++)
-            if (rooms[room].Holds(surface)) return rooms[room].Read(surface, lifted, spacing);
+            if (rooms[room].Holds(surface) && !rooms[room].FacesOut(surface, lifted - surface)) return rooms[room].Read(surface, lifted, spacing);
         room = -1;
         return lifted;
     }
@@ -68,6 +68,24 @@ internal readonly record struct ModernProbeRoom(Vector3 Origin, float RotZ, Vect
         var q = ToRoom(surface);
         var inside = Vector3.Min(q, Size - q);
         return MathF.Min(inside.X, MathF.Min(inside.Y, inside.Z)) / Rise + 1f > 0f;
+    }
+
+    /// <summary>
+    /// Whether a surface beyond one of the box's faces faces out through it (<paramref name="normal"/> any length): a floor or a
+    /// roof over the room, a ceiling under it, a house's outer wall. Such a surface is the outside's, even within the
+    /// <see cref="Rise"/>, which is for what lies in a wall's thickness and faces along it or up (a doorway's reveals, its
+    /// threshold). Without it, the East Gate's deck 6 cm over the winch room's box read the room's dark probes and showed black
+    /// by day under open sky (a request of the levels').
+    /// </summary>
+    public bool FacesOut(Vector3 surface, Vector3 normal)
+    {
+        var q = ToRoom(surface);
+        float c = MathF.Cos(RotZ), s = MathF.Sin(RotZ);
+        var n = new Vector3(c * normal.X + s * normal.Y, -s * normal.X + c * normal.Y, normal.Z);
+        const float along = 1e-4f;
+        for (int axis = 0; axis < 3; axis++)
+            if ((q[axis] < 0f && n[axis] < -along) || (q[axis] > Size[axis] && n[axis] > along)) return true;
+        return false;
     }
 
     Vector3 ToRoom(Vector3 p)
@@ -84,6 +102,7 @@ internal readonly record struct ModernProbeRoom(Vector3 Origin, float RotZ, Vect
     /// </summary>
     public Vector3 Read(Vector3 surface, Vector3 lifted, float spacing)
     {
+        if (FacesOut(surface, lifted - surface)) return lifted;
         var q = ToRoom(surface);
         var inside = Vector3.Min(q, Size - q);
         float depth = MathF.Min(inside.X, MathF.Min(inside.Y, inside.Z));

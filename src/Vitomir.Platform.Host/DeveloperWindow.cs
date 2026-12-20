@@ -12,7 +12,7 @@ namespace Vitomir.Platform.Host;
 /// while it is open, and the game keeps running behind it. The list of pages is on its left and the selected page's rows on its right:
 /// a choice steps through its words and sets the game's state at once, a value is read again a few times a second, and a button acts.
 /// The program adds its own pages, and each game adds its own (<see cref="IDeveloperPages.Add"/>). When a row's getter, setter or
-/// action throws, the error is shown on the window's last line and in the log, and the game carries on. [Q329–Q333]
+/// action throws, the error is shown on the window's last line and in the log, and the game carries on.
 /// </summary>
 public sealed class DeveloperWindow : IDeveloperPages
 {
@@ -22,7 +22,7 @@ public sealed class DeveloperWindow : IDeveloperPages
     /// <summary>
     /// The program's key that opens and closes the window: F10 (the key under Escape always opens 1.1's own console in the Classic game, and
     /// other games may bind it to their consoles, so it stays theirs). A game that binds a key of its own to the window
-    /// (<see cref="GameBindsKey"/>: the Classic game does, remappable on its key page) leaves F10 to its bindings. [Q335]
+    /// (<see cref="GameBindsKey"/>: the Classic game does, remappable on its key page) leaves F10 to its bindings.
     /// </summary>
     public const int Key = Modules.LoopScancode.F10;
 

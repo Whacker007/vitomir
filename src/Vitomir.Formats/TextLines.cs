@@ -6,7 +6,7 @@ using System.Text;
 namespace Vitomir.Formats;
 
 /// <summary>
-/// Patches of 1.1's keyed-line text files (Vitomir's own; Q168: in a file the game reads by its parts, every part can be
+/// Patches of 1.1's keyed-line text files (Vitomir's own: in a file the game reads by its parts, every part can be
 /// replaced). Each of these files is lines of words, the first word (or the first two) naming what the line is; a patch is written in
 /// the file's own syntax, and its lines replace <b>all</b> the lines of their key in the file, where the first of them stood (a key the
 /// file lacks is added at the end). <c>remove KEY</c> takes every line of a key out; <c>KEY null</c> leaves the key with no words after it.

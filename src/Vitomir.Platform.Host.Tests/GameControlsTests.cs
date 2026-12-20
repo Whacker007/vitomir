@@ -5,7 +5,7 @@ using System.Text.Json.Nodes;
 namespace Vitomir.Platform.Host.Tests;
 
 /// <summary>
-/// The controls are each game's own (Q368: *"Platform wide settings should be very limited and truly
+/// The controls are each game's own (Whacker007's words: *"Platform wide settings should be very limited and truly
 /// apply to all modules and functionality"*): the bindings, the mouse's sensitivity and inverting the view, which the program's
 /// Controls page edits for the game that asks for the program's menus, are kept in that game's own folder of the user folder
 /// (<c>Modules\&lt;game&gt;\controls.json</c>), not the program's <c>settings.json</c>. The one set the program's file kept until 2.0
@@ -133,11 +133,11 @@ public sealed class GameControlsTests : IDisposable
     [Fact]
     public void A_game_s_own_file_is_never_overwritten_by_the_program_s_old_one()
     {
-        var mine = PlatformSettings.Load(Program, null, "enhanced");
+        var mine = PlatformSettings.Load(Program, null, "reimagined");
         mine.Bindings["jump"] = ["L"];
         mine.Save(Program);
         ProgramFile(Kept);   // an older build saved its set since
-        Assert.Equal(["L"], PlatformSettings.Load(Program, null, "enhanced").Bindings["jump"]);
+        Assert.Equal(["L"], PlatformSettings.Load(Program, null, "reimagined").Bindings["jump"]);
         Assert.DoesNotContain("bindings", File.ReadAllText(Program), StringComparison.Ordinal);
     }
 
@@ -150,6 +150,6 @@ public sealed class GameControlsTests : IDisposable
         Assert.Equal(["Up"], s.Bindings["forward"]);
         s.Save(Program);
         Assert.Contains("\"bindings\"", File.ReadAllText(Program), StringComparison.Ordinal);
-        Assert.False(Directory.Exists(Path.Combine(user, "Modules", "enhanced")) && File.Exists(Own("enhanced")));
+        Assert.False(Directory.Exists(Path.Combine(user, "Modules", "reimagined")) && File.Exists(Own("reimagined")));
     }
 }

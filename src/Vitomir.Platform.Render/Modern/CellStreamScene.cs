@@ -170,6 +170,9 @@ internal sealed unsafe class CellStreamScene : IDisposable
 
     /// <summary>The level's cooked maps streamed by mip, or null for a level whose images come whole from its glTF.</summary>
     public TextureStreamer? Textures { get; }
+
+    /// <summary>The level's lights a player can put out and light, as drawn (Vitomir's own); null for a level with none.</summary>
+    internal ModernFixtures? Fixtures { get; }
     readonly int[][] materialImages;
 
     public CellStreamScene(Gpu gpu, RenderLevel level, float anisotropy, ModernStreamSettings? settings = null)
@@ -196,7 +199,7 @@ internal sealed unsafe class CellStreamScene : IDisposable
         if (level.Manifest.MaterialFiles is { Count: > 0 } defs && TextureStreamer.Supported(gpu)
             && Environment.GetEnvironmentVariable("VITOMIR_STREAM_TEXTURES") != "0")
         {
-            (materials, var files) = CellMaterials.Load(level.Package, defs);
+            (materials, var files) = CellMaterials.Load(level.Package, defs, level.Manifest.DetailMaps);   // and its detail maps (ours)
             Textures = new TextureStreamer(gpu, level.Package, files, (long)Settings.TextureBudgetMB << 20);
             Scene = new ModernScene(gpu, materials, vertexBuffer, indexBuffer, anisotropy, uploadImages: false);
             var textures = Textures;
@@ -225,7 +228,10 @@ internal sealed unsafe class CellStreamScene : IDisposable
             Probes = new ModernProbes(probeGrid) { Rooms = ModernProbeRoom.From(level.Manifest.Areas) };
             Scene.Probes = Probes;
         }
-        Scene.Lights.AddRange(level.Lights.Select(l => new ModernPointLight(l.Position * scale, l.Colour * l.Intensity, l.Range * scale, CastsShadows: l.Shadows)));
+        int firstLight = Scene.Lights.Count;
+        Scene.Lights.AddRange(level.Lights.Select(l => new ModernPointLight(l.Position * scale, l.Colour * l.Intensity, l.Range * scale, CastsShadows: l.Shadows, Clear: l.Clear * scale, Size: l.Size * scale)));
+        // The lights a player can put out and light (Vitomir's own; ModernFixtures): their lights eased to their states, their parts shown in them.
+        if (level.Manifest.Fixtures is { Count: > 0 }) Fixtures = new ModernFixtures(level.Manifest, level.Lights, Scene.Lights, firstLight);
 
         var grid = level.Manifest.Grid;
         int bc = grid?.BlockCells ?? 1;
@@ -395,6 +401,7 @@ internal sealed unsafe class CellStreamScene : IDisposable
             for (int k = 0; k < meshDraws.Count; k++)
             {
                 var d = meshDraws[k];
+                if (d.Part != 0 && Fixtures is { } fixtures && !fixtures.Shown(d.Part)) continue;   // a fixture's flame in a state without it
                 var min = d.Min * scale; var max = d.Max * scale;
                 var draw = new ModernScene.Draw((uint)(r.Index + d.FirstIndex), (uint)d.IndexCount, d.Material, min, max, (int)r.Vertex);
                 casters.Add(draw);
@@ -462,6 +469,13 @@ internal sealed unsafe class CellStreamScene : IDisposable
         // not, and the skyline's near the camera; set only once the level's cells are in.
         Scene.Casters = casters;
         Textures?.Update(cmd);
+        // What the texture streamer holds against its budget, every ten seconds while a level is drawn (Vitomir's own; the
+        // levels' request): resident memory, the budget, and how many maps the budget keeps below the mip they ask for.
+        if (Textures is { } streamer && reportClock.Elapsed.TotalSeconds >= 10)
+        {
+            Console.Error.WriteLine("stream: " + streamer.Report());
+            reportClock.Restart();
+        }
         DrawnCellsLod0 = lod0; DrawnCellsLod1 = lod1; DrawnFar = far; DrawnTriangles = triangles;
         EnsureWorker();
     }
@@ -641,7 +655,7 @@ internal sealed unsafe class CellStreamScene : IDisposable
             try
             {
                 var cell = L2Cell.ReadFile(Path.Combine(level.Package, item.File), t => t == L2Mesh.Tag);
-                var mesh = cell.Find(L2Mesh.Tag) is { Version: L2MeshBuffers.Version2 } m ? L2MeshBuffers.Decode(m) : new L2MeshBuffers();
+                var mesh = cell.Find(L2Mesh.Tag) is { } m && L2MeshBuffers.IsBuffers(m.Version) ? L2MeshBuffers.Decode(m) : new L2MeshBuffers();
                 foreach (var lod in mesh.Lods)
                 {
                     var v = lod.Vertices;
@@ -664,8 +678,11 @@ internal sealed unsafe class CellStreamScene : IDisposable
     /// <summary>The level's light probes (Vitomir's own), or null when its package has none.</summary>
     public ModernProbes? Probes { get; }
 
+    readonly System.Diagnostics.Stopwatch reportClock = System.Diagnostics.Stopwatch.StartNew();
+
     public void Dispose()
     {
+        if (Textures is { } streamer) Console.Error.WriteLine("stream: " + streamer.Report());   // once more at the end: a still's one line
         lock (gate) { stopping = true; Monitor.PulseAll(gate); }
         worker?.Join(2000);
         Scene.Dispose();

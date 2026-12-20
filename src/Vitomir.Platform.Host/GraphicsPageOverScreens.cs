@@ -12,7 +12,7 @@ namespace Vitomir.Platform.Host;
 /// game draws and gives the input to first), where 1.1 opened its Advanced display screen. Its rows are what the host draws
 /// (<paramref name="drawn"/>: the settings, with the run's switches applied). Each change is shown at once (<paramref name="show"/>);
 /// OK keeps the rows in the program's settings (saved to <paramref name="settingsPath"/>, or not at all for tests), and Cancel restores
-/// what was drawn when it opened. [Q328, Q334]
+/// what was drawn when it opened.
 /// </summary>
 public sealed class GraphicsPageOverScreens : IGraphicsPage
 {

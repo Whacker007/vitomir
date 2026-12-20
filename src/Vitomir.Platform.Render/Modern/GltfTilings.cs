@@ -16,8 +16,16 @@ internal static class GltfTilings
 {
     /// <summary>
     /// <c>extras.tiling</c>: <c>{"mode": "hex", "rotate": true|false, "scale": ~0.5}</c>; null when absent or not an
-    /// object (a plain repeat). A missing scale is ½, a missing rotate false, a missing mode <c>hex</c>.
+    /// object (a plain repeat). A missing scale is ½, a missing rotate false, a missing mode <c>hex</c>. Or
+    /// <c>{"mode": "courses", "courses": n, "phase": f}</c>: a coursed stuff's tile holding <c>n</c> courses along its v, its
+    /// first joint <c>f</c> of a course above v = 0 (0 when missing); without a number of courses, a plain repeat. Or, for courses of
+    /// their own heights (a request of the levels': Prague's small-block masonry, 12 to 28 cm), <c>{"mode": "courses", "joints": [0,
+    /// 0.27, 0.51, 0.77]}</c>: each joint's place along the tile's v, 2 to <see cref="MaxJoints"/> of them, ascending within one tile
+    /// (each taken as its fraction), which stand for the number of courses and the phase; each course stays in its own row and is slid
+    /// along it at random. A list that is not that is a plain repeat.
     /// </summary>
+    public const int MaxJoints = 16;
+
     public static GltfTiling? Read(JsonElement extras)
     {
         if (!extras.TryGetProperty("tiling", out var t) || t.ValueKind != JsonValueKind.Object) return null;
@@ -25,7 +33,29 @@ internal static class GltfTilings
         bool rotate = t.TryGetProperty("rotate", out var r) && r.ValueKind == JsonValueKind.True;
         float scale = t.TryGetProperty("scale", out var s) && s.ValueKind == JsonValueKind.Number ? s.GetSingle() : 0.5f;
         int set = t.TryGetProperty("texCoord", out var c) && c.ValueKind == JsonValueKind.Number ? c.GetInt32() : 0;
-        return new GltfTiling(mode, rotate, Math.Clamp(scale, 0.01f, 4f), set);
+        int courses = t.TryGetProperty("courses", out var n) && n.ValueKind == JsonValueKind.Number ? Math.Clamp(n.GetInt32(), 0, 256) : 0;
+        float phase = t.TryGetProperty("phase", out var ph) && ph.ValueKind == JsonValueKind.Number ? ph.GetSingle() - MathF.Floor(ph.GetSingle()) : 0f;
+        float[]? joints = mode == "courses" && t.TryGetProperty("joints", out var j) ? Joints(j) : null;
+        if (joints is not null) (courses, phase) = (joints.Length, 0f);
+        return new GltfTiling(mode, rotate, Math.Clamp(scale, 0.01f, 4f), set)
+        {
+            Courses = mode == "courses" ? courses : 0, Phase = mode == "courses" ? phase : 0f, Joints = joints,
+        };
+    }
+
+    /// <summary>A joint list's places, each as its fraction, when there are 2 to <see cref="MaxJoints"/> numbers rising within one tile; else null.</summary>
+    public static float[]? Joints(JsonElement list)
+    {
+        if (list.ValueKind != JsonValueKind.Array || list.GetArrayLength() is < 2 or > MaxJoints) return null;
+        var at = new float[list.GetArrayLength()];
+        int i = 0;
+        foreach (var e in list.EnumerateArray())
+        {
+            if (e.ValueKind != JsonValueKind.Number || !float.IsFinite(e.GetSingle())) return null;
+            at[i++] = e.GetSingle() - MathF.Floor(e.GetSingle());
+        }
+        for (int k = 1; k < at.Length; k++) if (at[k] <= at[k - 1]) return null;
+        return at;
     }
 
     /// <summary>
@@ -41,7 +71,7 @@ internal static class GltfTilings
         foreach (var m in materials)
         {
             if (m.Tiling is not null || m.DecalOn is null) continue;
-            var under = materials.FirstOrDefault(x => x.Name == m.DecalOn && x.Tiling is { Hex: true });
+            var under = materials.FirstOrDefault(x => x.Name == m.DecalOn && x.Tiling is { Hex: true } or { Coursed: true });
             if (under?.Tiling is not { } tiling) continue;
             int set = -1;
             if (m.NormalTexture.Present && m.NormalTexture.Texture == under.NormalTexture.Texture) set = m.NormalTexture.TexCoord;
@@ -57,11 +87,11 @@ internal static class GltfTilings
     public static L2Tiling? Define(GltfTiling? t, Func<GltfTextureSlot, TextureKind, L2MaterialMap?> map) =>
         t is null ? null : new L2Tiling
         {
-            Mode = t.Mode, Rotate = t.Rotate, Scale = t.Scale, TexCoord = t.TexCoord,
+            Mode = t.Mode, Rotate = t.Rotate, Scale = t.Scale, TexCoord = t.TexCoord, Courses = t.Courses, Phase = t.Phase, Joints = t.Joints,
             Weights = t.Weights.Present ? map(t.Weights, TextureKind.Height) : null,
         };
 
     /// <summary>A cooked level's tiling back into the renderer's (the inverse of <see cref="Define"/>), its weights' map through <paramref name="slot"/>.</summary>
     public static GltfTiling? Load(L2Tiling? t, Func<L2MaterialMap?, GltfTextureSlot> slot) =>
-        t is null ? null : new GltfTiling(t.Mode, t.Rotate, t.Scale, t.TexCoord) { Weights = slot(t.Weights) };
+        t is null ? null : new GltfTiling(t.Mode, t.Rotate, t.Scale, t.TexCoord) { Weights = slot(t.Weights), Courses = t.Courses, Phase = t.Phase, Joints = t.Joints };
 }

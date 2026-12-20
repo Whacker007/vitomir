@@ -44,11 +44,11 @@ public static class PlatformDoor
     /// <summary>The player's modules: an imported module's folder read.</summary>
     public static IPlayerModules? PlayerModules { get; private set; }
 
-    /// <summary>The program's strings, which the game's string tables go into (Q277 (a)); none in a tool's run or a test's, where the game keeps its own.</summary>
+    /// <summary>The program's strings, which the game's string tables go into; none in a tool's run or a test's, where the game keeps its own.</summary>
     public static IStrings? Strings { get; private set; }
 
     /// <summary>
-    /// The game's saves: the manifest a Classic save is written under and the check it is read after (Q278 (a)); none in a tool's run
+    /// The game's saves: the manifest a Classic save is written under and the check it is read after; none in a tool's run
     /// or a test's, where the Classic game writes its own manifest and checks nothing.
     /// </summary>
     public static ISaves? Saves { get; private set; }
@@ -57,7 +57,7 @@ public static class PlatformDoor
     public static IWindow? Window { get; private set; }
 
     /// <summary>
-    /// The program's Graphics page (2.0's advanced graphics rows, Q328 and Q334), opened where 1.1's Advanced display screen was; none
+    /// The program's Graphics page (2.0's advanced graphics rows), opened where 1.1's Advanced display screen was; none
     /// in a tool's run or a test's, where 1.1's own screen opens as before.
     /// </summary>
     public static IGraphicsPage? GraphicsPage { get; private set; }

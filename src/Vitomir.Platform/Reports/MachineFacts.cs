@@ -7,7 +7,7 @@ namespace Vitomir.Platform.Reports;
 
 /// <summary>
 /// The computer as a bug report describes it: the processor, the memory, the display adapters with their drivers, and the language
-/// Windows runs in. Nothing that names the player or the computer. [Q397]
+/// Windows runs in. Nothing that names the player or the computer.
 /// </summary>
 public sealed record MachineFacts(string Processor, int LogicalProcessors, long MemoryBytes, IReadOnlyList<string> Adapters, string Language)
 {

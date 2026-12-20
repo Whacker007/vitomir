@@ -23,6 +23,7 @@
     <!-- Our own lettering: each face's distance-field atlas and its measures, made by
          tools/ui/font/atlas.py from our own outlines. Nothing of the game's. -->
     <EmbeddedResource Include="Fonts\*.json;Fonts\*.png" LogicalName="Fonts/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Net\StorytellerHidden.txt" LogicalName="Net/StorytellerHidden.txt" />
   </ItemGroup>
   <ItemGroup>
     <!-- The Classic snapshot's data types: the platform's. -->

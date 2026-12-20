@@ -28,9 +28,9 @@
     <InternalsVisibleTo Include="vitomir-tools" />
     <InternalsVisibleTo Include="Vitomir.Render" />
     <InternalsVisibleTo Include="Vitomir.Render.Tests" />
-    <!-- The renderer's people drawn with the enhanced game's people (its character batch, its skinning on helper threads, the first
-         person's mesh): those tests are the enhanced game's repository's since 2.0 (Q392), where its people are. -->
-    <InternalsVisibleTo Include="Vitomir.Enhanced.Render.Tests" />
+    <!-- The renderer's people drawn with the reimagined campaign's people (its character batch, its skinning on helper threads, the first
+         person's mesh): those tests are the reimagined campaign's repository's since 2.0, where its people are. -->
+    <InternalsVisibleTo Include="Vitomir.Reimagined.Render.Tests" />
   </ItemGroup>
   <!-- Our lettering (made by tools/ui/font), copied from src/Vitomir.Engine/Fonts at b4185ef:
        the book face for the status line and the banner; the uncial and the capitals' atlases for the interface,

@@ -72,7 +72,7 @@ namespace Vitomir.Engine.Tests;
 /// <item><c>title-new-game</c>: the title screen and the main menu as 1.1 has them (1.1's pictured words, its stretch): Single
 /// Player, New Game. The record of 1.1's own menus.</item>
 /// <item><c>menu-walk</c>: the menus as Vitomir has them (2.0: its lettering, the 16:9 stretch at 1280x720), recorded by the platform's
-/// program, kept beside <c>title-new-game</c> rather than in its place (Q376: the old run the record of how 1.1's menus
+/// program, kept beside <c>title-new-game</c> rather than in its place (the old run the record of how 1.1's menus
 /// worked, this one of Vitomir's, rebased with a note whenever the menus change on purpose): the main menu's Options, the Keys page and
 /// Cancel, the Fixes page and Cancel, Display, Advanced Options and Advanced Graphical Settings (its Anisotropic Filtering list opened
 /// by the keys, 4x chosen, OK), Display's Cancel, Done.</item>

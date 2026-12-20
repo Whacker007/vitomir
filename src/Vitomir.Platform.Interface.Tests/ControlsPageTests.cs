@@ -267,7 +267,7 @@ public sealed class ControlsPageTests
     [Fact]
     public void Switch_mode_is_not_listed_and_the_pointers_click_is_listed_sharing_attacks_button()
     {
-        // DI: click mode is not the enhanced game's; a file's Tab on switchMode is kept but not shown.
+        // DI: click mode is not the reimagined campaign's; a file's Tab on switchMode is kept but not shown.
         var mine = Fixtures.Defaults();
         mine.Bindings["switchMode"] = ["Tab"];
         var page = Fixtures.Page(mine);

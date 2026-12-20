@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
-// The developer window's drawing in the world, on the 1.1 look (2.0, Q331; Vitomir's own): the frame's lines and labels (IDebugDraw)
+// The developer window's drawing in the world, on the 1.1 look (2.0; Vitomir's own): the frame's lines and labels (IDebugDraw)
 // projected with the camera the world was drawn with and laid onto the finished frame as the diagnostic overlay's flat quads,
 // in its plain font, so nothing of it can be taken for the game's own. Drawn through walls (no depth), cut at the eye and at
 // the world's rows (the status bar's rows stay the bar's).

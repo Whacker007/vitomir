@@ -103,7 +103,7 @@ internal sealed unsafe class ProgramPlay
     /// (<c>--window</c>, <c>--fullscreen</c>, <c>--borderless WxH</c>, <c>--size WxH</c>). A run's <c>--centered WxH</c> is a window of
     /// that size with no title bar at the center of the display's whole bounds, ignoring the taskbar (the window of <c>--borderless
     /// WxH</c>), and <c>--windowed WxH</c> is a window of that size with its title bar. A headless run's picture is <c>--size</c>'s, or
-    /// 640x480. [Q321]
+    /// 640x480.
     /// </summary>
     public Hosting.WindowAsk WindowAsk(bool windowless, Windowing.GameWindowSettings windowKept)
     {

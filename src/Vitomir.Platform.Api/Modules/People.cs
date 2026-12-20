@@ -16,7 +16,7 @@ public enum PersonRole
 /// <summary>
 /// The extension point modules use to dress the people the program creates. The program creates a body (the player at a start,
 /// the townsfolk around them) and reports it here; each module that registered a handler gives it what its rules need (the
-/// Enhanced module adds an actor sheet). That way the program needs to know none of the modules' types. Handlers run immediately,
+/// Reimagined module adds an actor sheet). That way the program needs to know none of the modules' types. Handlers run immediately,
 /// in the order the modules registered them (the game's load order), so the world comes out the same, digest for digest, as when
 /// the program added the sheets itself. Every <see cref="WorldBuilder"/> registers one (<see cref="WorldBuilder.People"/>), and
 /// it is a service of the world it builds.
@@ -30,7 +30,7 @@ public sealed class PeopleHooks
 
     /// <summary>
     /// Adds a handler that is also given the character the person is drawn as: an original-game catalog or template name
-    /// (<c>Christof</c>, <c>rudolfGuard</c>, <c>KnightOfStJohn_torch</c>), or null when the program has none. The Enhanced module
+    /// (<c>Christof</c>, <c>rudolfGuard</c>, <c>KnightOfStJohn_torch</c>), or null when the program has none. The Reimagined module
     /// uses it to pick a fighter's sheet.
     /// </summary>
     public void OnMade(Action<EntityId, PersonRole, string?> handler) => handlers.Add(handler);

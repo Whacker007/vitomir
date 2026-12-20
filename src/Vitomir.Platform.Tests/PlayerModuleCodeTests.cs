@@ -162,6 +162,28 @@ public sealed class PlayerModuleCodeTests : IDisposable
         Assert.Null(Read("", problems)!.Saves);
     }
 
+    [Fact]
+    public void The_storyteller_hide_list_is_read_checked_and_written_back()
+    {
+        // A module's own lines for the Storyteller's object list (since 2.0.1): names, patterns and a leading "!".
+        var problems = new List<string>();
+        var m = Read(", \"storytellerHide\": [ \"Claw_*\", \"!Claw_dragon\", \"testDummy\", \"@carried\" ]", problems);
+        Assert.Empty(problems);
+        Assert.Equal(["Claw_*", "!Claw_dragon", "testDummy", "@carried"], m!.StorytellerHide);
+        var again = PlayerModuleManifest.Parse(m.ToJson(), "module.json", problems);
+        Assert.Empty(problems);
+        Assert.Equal(m.StorytellerHide, again!.StorytellerHide);
+        Assert.Empty(Read("", problems)!.StorytellerHide);
+        Assert.DoesNotContain("storytellerHide", Read("", problems)!.ToJson());
+
+        // A line that is no name, a space in one, and a number: each named, the module refused.
+        problems.Clear();
+        Assert.Null(Read(", \"storytellerHide\": [ \"two words\", \"\", 7 ]", problems));
+        Assert.Contains(problems, p => p.Contains("'two words' is not a name or a pattern"));
+        Assert.Contains(problems, p => p.Contains("an empty line"));
+        Assert.Contains(problems, p => p.Contains("holds templates' names and patterns"));
+    }
+
     [Theory]
     [InlineData("\"saves\": \"\"", "'saves' is empty")]
     [InlineData("\"saves\": \"A123456789012345678901234567890123\"", "longer than 32 characters")]

@@ -8,7 +8,7 @@ using static SDL.SDL3;
 namespace Vitomir.Platform.Render.Classic;
 
 /// <summary>
-/// The 1.1 look's ambient occlusion (Vitomir's own; 2.0's advanced graphics page's row, Q326): the world's depth, kept after its pass,
+/// The 1.1 look's ambient occlusion (Vitomir's own; 2.0's advanced graphics page's row): the world's depth, kept after its pass,
 /// read for how much each point's surroundings shade it (<c>ClassicOcclusion.hlsl</c>, at half the frame's size or its whole), and
 /// that multiplied into the frame within the world's rectangle before it is shown. 1.1 has no normals to read, so they are rebuilt
 /// from the depth; the sky (the far plane) is never darkened. Not drawn with multisampling (its depth is not one to read).

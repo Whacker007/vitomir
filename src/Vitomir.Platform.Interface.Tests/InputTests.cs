@@ -168,7 +168,7 @@ public sealed class InputTests
     {
         var page = Fixtures.LaidPage(2560, 1440);
         var s = page.Screen;
-        var invert = s.Find("invert")!;        // the page's own (the facing toggle is the enhanced game's, set in by it)
+        var invert = s.Find("invert")!;        // the page's own (the facing toggle is the reimagined campaign's, set in by it)
         Assert.Equal("Off", s.Data.Text("invert"));
         Fixtures.Click(s, invert);
         Assert.Equal("On", s.Data.Text("invert"));

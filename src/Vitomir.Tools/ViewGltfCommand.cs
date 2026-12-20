@@ -26,10 +26,11 @@ public static unsafe class ViewGltfCommand
                          "       [--exposure x] [--haze <visibility km, 0 off>] [--haze-height <m>] [--no-shadows] [--cascades 1-4] [--shadow-res n]\n" +
                          "       [--no-fxaa] [--aniso n] [--vertex-colours on|off] [--size WxH] [--headless out.png] [--gpu <driver>]\n" +
                          "       [--look chronicle|golden|dusk|morning] [--clouds <cover 0..1>] [--wind <from°,m/s>] [--cloud-steps n] [--cloud-time <s>]\n" +
-                         "       [--lights <dressing.json>] [--no-lights] [--light-shadows n] [--no-ao] [--ao-radius <m>]\n" +
+                         "       [--lights <dressing.json>] [--no-lights] [--light-shadows n] [--light-soft n] [--no-ao] [--ao-radius <m>]\n" +
                          "       [--no-shafts] [--shaft-steps n] [--no-bloom] [--bloom <share>] [--bloom-threshold x] [--no-flare]\n" +
                          "       [--taa|--no-taa] [--tonemap aces|agx] [--bench <frames>] [--debug ao|shafts] [--quality low|medium|high|ultra|auto] [--cloud-pass half|full]\n" +
-                         "       [--parallax-steps n] [--ssr-steps n] [--no-atmosphere] [--aerosols x] [--no-macro] [--tiling hex|plain]";
+                         "       [--parallax-steps n] [--ssr-steps n] [--no-atmosphere] [--aerosols x] [--no-macro] [--tiling hex|plain] [--detail off|<reach>]\n" +
+                         "       [--wetness w] [--puddles p] [--max-texture <texels>]";
 
     public static int Run(string[] args)
     {
@@ -53,9 +54,14 @@ public static unsafe class ViewGltfCommand
         if (Arg("--size") is { } size) { var wh = size.Split('x'); width = int.Parse(wh[0], CultureInfo.InvariantCulture); height = int.Parse(wh[1], CultureInfo.InvariantCulture); }
 
         var clock = Stopwatch.StartNew();
-        var gltf = GltfReader.Load(file, new GltfReadOptions(VertexColours: vertexColours));
+        // The pictures left in the file and decoded one at a time as they are sent up, not all held at once (ours; the levels'
+        // request: a 400 MB level's still ran a machine with 6 GB out of memory), and the detail maps packed from them.
+        var gltf = GltfReader.Load(file, new GltfReadOptions(VertexColours: vertexColours, DeferImages: true));
+        GltfDetails.PackInto(gltf);
+        int maxTexture = MaxTexture(args);
         Console.WriteLine($"read {file}: {gltf.Primitives.Count} primitives, {gltf.TriangleCount} triangles, {gltf.Materials.Count} materials, " +
-                          $"{gltf.Images.Count(i => i.Rgba is not null)}/{gltf.Images.Count} images in {clock.ElapsedMilliseconds} ms");
+                          $"{gltf.Images.Count(i => i.Present)}/{gltf.Images.Count} images in {clock.ElapsedMilliseconds} ms" +
+                          (maxTexture > 0 ? $"; pictures at most {maxTexture} texels a side" : ""));
         var dressed = new List<ModernPointLight>();
         if (Arg("--lights") is { } dressing) dressed = ModernDressing.Apply(dressing, gltf, settings.LightCutoff);
         foreach (var w in gltf.Warnings.Distinct().Take(20)) Console.WriteLine($"  warning: {w}");
@@ -151,6 +157,16 @@ public static unsafe class ViewGltfCommand
         if (Arg("--aerosols") is { } aer) settings.AtmosphereAerosols = Math.Clamp(F(aer), 0f, 100f);
         if (Flag("--no-macro")) settings.MacroVariation = false;
         if (Arg("--tiling") is { } tl) settings.HexTiling = tl != "plain";   // Ours: the materials' hex tiling
+        // Ours: the weather on the surfaces, 0 to 1 each (the puddles as wet when left out).
+        if (Arg("--wetness") is { } wet) { settings.Wetness = Math.Clamp(F(wet), 0f, 1f); settings.Puddles = settings.Wetness; }
+        if (Arg("--puddles") is { } pud) settings.Puddles = Math.Clamp(F(pud), 0f, 1f);
+        // Ours: the lights' soft shadows, their comparisons (0: the hard filter).
+        if (Arg("--light-soft") is { } lso) settings.LightShadowTaps = Math.Clamp(int.Parse(lso, CultureInfo.InvariantCulture), 0, 32);
+        if (Arg("--detail") is { } dm)   // Ours: the materials' detail maps, off or their reach (times their fade distances)
+        {
+            settings.DetailMaps = dm != "off";
+            if (settings.DetailMaps) settings.DetailReach = Math.Clamp(F(dm), 0.05f, 8f);
+        }
 
         return settings;
     }
@@ -167,7 +183,7 @@ public static unsafe class ViewGltfCommand
         var preset = Render.CellLooks.ResolveQuality(gpu);
         var settings = Options(args, preset);
         var clock = Stopwatch.StartNew();
-        using var scene = new ModernScene(gpu, gltf, settings.Anisotropy);
+        using var scene = new ModernScene(gpu, gltf, settings.Anisotropy, MaxTexture(args));
         scene.Lights.AddRange(dressed);
         using var renderer = new ModernRenderer(gpu, settings, gpu.ColorFormat);
         Console.WriteLine($"  on the GPU ({gpu.Driver}) in {clock.ElapsedMilliseconds} ms; {scene.Lights.Count} point and spot lights");
@@ -253,6 +269,13 @@ public static unsafe class ViewGltfCommand
             SDL_SubmitGPUCommandBuffer(cmd);
             if (D3D12SamplerBudget.Stopped is not null) return;   // Direct3D 12 could not draw it: said once, and the viewer closes (ours)
         }
+    }
+
+    /// <summary><c>--max-texture n</c>: the largest side a picture is sent up at (0, or left out: as the file has it).</summary>
+    static int MaxTexture(string[] args)
+    {
+        int i = Array.IndexOf(args, "--max-texture");
+        return i >= 0 && i + 1 < args.Length ? Math.Max(0, int.Parse(args[i + 1], CultureInfo.InvariantCulture)) : 0;
     }
 
     static string Fmt(Vector3 v) => $"({v.X:0},{v.Y:0},{v.Z:0})";

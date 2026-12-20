@@ -738,9 +738,9 @@ public sealed class LauncherTests : IDisposable
     }
 
     [Fact]
-    public void The_launcher_lists_only_the_classic_game_and_never_names_the_enhanced_module_in_any_build()
+    public void The_launcher_lists_only_the_classic_game_and_never_names_the_reimagined_module_in_any_build()
     {
-        // The launcher lists the Classic game only (the enhanced game's module, where it is laid out beside the program, never).
+        // The launcher lists the Classic game only (the reimagined campaign's module, where it is laid out beside the program, never).
         string modulesFolder = Path.Combine(AppContext.BaseDirectory, "Modules");
         var modules = Vitomir.Launcher.Launcher.FindModules(modulesFolder);
         var classic = Assert.Single(modules);
@@ -757,7 +757,7 @@ public sealed class LauncherTests : IDisposable
         {
             launcher.Act("page", page);
             foreach (var w in Drawn(launcher).Concat(launcher.Screen.Root.Walk().OfType<TextPiece>().Select(t => t.Words)))
-                Assert.False(w.Contains("nhanced", StringComparison.OrdinalIgnoreCase) || w.Contains("enhanced game", StringComparison.OrdinalIgnoreCase), $"the {page} page says: {w}");
+                Assert.False(w.Contains("nhanced", StringComparison.OrdinalIgnoreCase) || w.Contains("reimagined campaign", StringComparison.OrdinalIgnoreCase), $"the {page} page says: {w}");
         }
         foreach (var (label, value, _) in launcher.About()) Assert.DoesNotContain("nhanced", label + value, StringComparison.OrdinalIgnoreCase);
     }
@@ -1132,7 +1132,7 @@ public sealed class LauncherTests : IDisposable
     }
 
     /// <summary>
-    /// Which module wins (Q164): under the checks, closed at first, one line saying how many files or entries more than one module
+    /// Which module wins: under the checks, closed at first, one line saying how many files or entries more than one module
     /// changes; opened, each module's count and the clashes, every step named, and every line on asking.
     /// </summary>
     [Fact]
@@ -1402,7 +1402,7 @@ public sealed class LauncherTests : IDisposable
     }
 
     /// <summary>
-    /// Developer mode (Q354): a checkbox at the About page's foot, off by default, kept in the launcher's settings; with it on the game
+    /// Developer mode: a checkbox at the About page's foot, off by default, kept in the launcher's settings; with it on the game
     /// is started with <c>--developer</c> as the switch starts it, and a launcher started again has it on.
     /// </summary>
     [Fact]

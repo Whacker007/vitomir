@@ -312,7 +312,7 @@ public sealed class TacticalModuleTests
     /// <summary>
     /// The preview parts of the platform's API that the module uses are named, read from its assembly without running it: those
     /// only one game uses so far (its rounds, its orders, its sound), never the settled ones two games use (the world, the strings,
-    /// the screens, the saves) [Q290].
+    /// the screens, the saves).
     /// </summary>
     [Fact]
     public void The_preview_parts_of_the_API_it_uses_are_named_and_the_settled_ones_are_not()

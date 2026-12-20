@@ -120,7 +120,7 @@ public sealed class GameFiles : IDisposable
     /// The patches of one game path, in the order they apply (the first module in the load order first, so the last module's
     /// entries win): each module's, from its loose files or its archives (<see cref="TextPatch"/>). <b>Only the modules after
     /// <paramref name="over"/></b>, the module that gives the file whole under them (null: none does, the base game's is under them all):
-    /// a module that gives a file whole replaces it, earlier modules' patches of it with it, as the later module wins (Q164).
+    /// a module that gives a file whole replaces it, earlier modules' patches of it with it, as the later module wins.
     /// </summary>
     public IEnumerable<(string Module, byte[] Patch)> PatchesOf(string path, string? over = null)
     {
@@ -340,6 +340,21 @@ public sealed class GameFiles : IDisposable
     }
 
     public byte[] Read(string path) => TryRead(path, out var d) ? d : throw new FileNotFoundException(path);
+
+    /// <summary>
+    /// A file as the original game ships it (Vitomir's own): from the install's own archives, or their laid-out copy, and never from a
+    /// developer's folder, a player's module, a loose file in the game's folder or the recooked text — what is the base game's, whatever
+    /// a mod changes. False when the install has no such file.
+    /// </summary>
+    public bool TryReadShipped(string path, out byte[] data)
+    {
+        path = path.Replace('\\', '/').TrimStart('/');
+        if (laidOut is not null && laidOut.TryGetValue(path, out var placed)) { data = File.ReadAllBytes(placed); return true; }
+        foreach (var a in archives)
+            if (a.TryRead(path, out data)) return true;
+        data = [];
+        return false;
+    }
 
     /// <summary>
     /// The recooked base game (Vitomir's own, <see cref="Recooked"/>): the text the import made of the original's templates, scenes and camera

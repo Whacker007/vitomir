@@ -605,6 +605,9 @@ public interface ISpace
     /// <summary>The level's anchors (its starts and its other named places).</summary>
     IReadOnlyList<LevelAnchor> Anchors { get; }
 
+    /// <summary>The level's lights a player can put out and light (Vitomir's own; <see cref="LevelFixtures"/> keeps their states); none by default.</summary>
+    IReadOnlyList<SpaceFixture> Fixtures => [];
+
     /// <summary>The level's navigation, when it has any.</summary>
     INavigation? Navigation { get; }
 }

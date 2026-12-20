@@ -4,7 +4,7 @@ namespace Vitomir.Platform.Modules;
 
 /// <summary>
 /// A namespaced asset id: the module that owns an asset or data file, and its path in that module, written <c>module:path</c>
-/// (<c>enhanced:profiles/prototype_sandbox</c>, <c>people:motions/run</c>, <c>oneone:3d/models/christof.nod</c>). It is never a
+/// (<c>reimagined:profiles/prototype_sandbox</c>, <c>people:motions/run</c>, <c>oneone:3d/models/christof.nod</c>). It is never a
 /// bare file path, so two modules can't refer to the same file by accident, and nothing reads into a module without knowing it.
 /// <para>The rules: a module id is a lower-case letter followed by lower-case letters, digits, <c>_</c> or
 /// <c>-</c>, at most 64; a path is segments joined by <c>/</c>, each of lower-case letters, digits, <c>_</c>,

@@ -331,6 +331,8 @@ public static partial class CellCook
             Name = input.Name, Bounds = all.Empty ? new L2Box() : all.ToL2(), Cells = cellList, Materials = [.. input.Materials],
             GlobalLight = input.Sun, Anchors = anchors, Extras = input.Extras ?? [], Date = input.Date, North = input.North, Areas = input.Areas, Exits = input.Exits ?? [],
             Scene = input.Scene, Lifts = input.Lifts,
+            Fixtures = input.Fixtures is { Count: > 0 } ? input.Fixtures : null,
+            FixtureParts = input.FixtureParts is { Count: > 0 } ? input.FixtureParts : null,
             // How the navigation was baked, where it is not Recast's own (Vitomir's own): absent for every cook before.
             Navigation = input.Nav.StairLedges ? new L2Navigation { Ledges = L2Navigation.StairLedges } : null,
             // The level's ladders (Vitomir's own): absent for every cook whose layout has none.
@@ -404,10 +406,12 @@ public static partial class CellCook
             return ([.. v], [.. Enumerable.Range(0, v.Count)], [.. s]);
         }
 
-        // The full level of detail of some drawn entries (g·reps + r): per material, vertices shared within each.
+        // The full level of detail of some drawn entries (g·reps + r): per material and fixture part (a fixture's flame drawn on
+        // its own, so it can be left out when its fixture is in a state that doesn't show it), vertices shared within each.
         L2MeshLod DrawnMesh(List<int> list, ref Box box)
         {
-            var byMaterial = list.GroupBy(e => input.Meshes[MeshOf(e / reps)].Material).OrderBy(g => g.Key);
+            var byMaterial = list.GroupBy(e => (input.Meshes[MeshOf(e / reps)].Material, input.Meshes[MeshOf(e / reps)].Part))
+                                 .OrderBy(g => g.Key.Material).ThenBy(g => g.Key.Part);
             var verts = new List<L2Vertex>();
             var idx = new List<uint>();
             var draws = new List<L2MeshDraw>();
@@ -436,7 +440,7 @@ public static partial class CellCook
                     }
                 }
                 box.Add(dmin); box.Add(dmax);
-                draws.Add(new L2MeshDraw(group.Key, first, idx.Count - first, dmin, dmax, 0f));
+                draws.Add(new L2MeshDraw(group.Key.Material, first, idx.Count - first, dmin, dmax, 0f, group.Key.Part));
             }
             var vArr = verts.ToArray(); var iArr = idx.ToArray();
             for (int d = 0; d < draws.Count; d++)

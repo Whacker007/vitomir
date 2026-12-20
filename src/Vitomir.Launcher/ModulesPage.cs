@@ -77,7 +77,7 @@ public sealed class ModulesPage
     public ModuleStart? Start { get; private set; }
 
     /// <summary>
-    /// Which Module Wins (since 1.2.0, Q164; <see cref="OverrideReport"/>): made with each check, for the enabled modules in their order.
+    /// Which Module Wins (since 1.2.0; <see cref="OverrideReport"/>): made with each check, for the enabled modules in their order.
     /// Null before the first check, while none is enabled, or when the base game's files aren't available.
     /// </summary>
     public OverrideReport? Overrides { get; private set; }
@@ -436,7 +436,7 @@ public sealed class ModulesPage
         else lines.Add(new($"{AddingName} was not added: {SetupWords.Plain(report.Refusal ?? "it was refused")}.", true));
         if (refused.Count > 0)
         {
-            // The count, stated plainly (they were never imported, so it isn't an error); the files are behind Details, and each is in launcher.log. [D1]
+            // The count, stated plainly (they were never imported, so it isn't an error); the files are behind Details, and each is in launcher.log.
             lines.Add(new(NotUsedLine(refused.Count) + "."));
             foreach (var o in refused.Take(12)) lines.Add(new($"    {SetupWords.Plain(o.Path)}: {SetupWords.Plain(o.Why)}", false, true));
             if (refused.Count > 12) lines.Add(new($"    and {N(refused.Count - 12)} more (each named in launcher.log)", false, true));
@@ -679,7 +679,7 @@ public sealed class ModulesPage
             lines.Add(new($"{what}: {N(of.Count)} {(of.Count == 1 ? "file" : "files")}, {Size(of.Sum(f => f.Size))} ({string.Join(", ", folders)})."));
         }
         if (m.Record.Archives.Count > 0) lines.Add(new($"Archives kept whole: {string.Join(", ", m.Record.Archives.Select(a => a.Path))}."));
-        // Each line only when it has something to say. [H3]
+        // Each line only when it has something to say.
         if (Needs(man) is { Length: > 0 } needs) lines.Add(new(needs));
         if (man.MadeFor is { Count: > 0 } bases)
             lines.Add(new("Made for: " + string.Join(", ", bases.Select(b => b == Platform.Modules.AssetId.OneOne ? "1.1's models" : $"{b}'s models")) + "."));
@@ -833,7 +833,7 @@ public sealed class ModulesPage
             ? string.Join(", ", p.Files.Take(3)) + (p.Files.Count > 3 ? $" and {N(p.Files.Count - 3)} more" : "")
             : p.File;
         string todo = Named(p.PageToDo);
-        // "Error: Story Bits needs …" where the check says "it needs …"; another "it" may be a file's, so it stays. [H5]
+        // "Error: Story Bits needs …" where the check says "it needs …"; another "it" may be a file's, so it stays.
         string head = text.StartsWith("it needs ", StringComparison.Ordinal) ? $"{level}: {who} {text[3..]}." : $"{level}: {who}: {text}.";
         return (head, files.Length > 0 ? "Files: " + SetupWords.Plain(files) : "", todo.Length > 0 ? "To do: " + SetupWords.Plain(todo) + "." : "");
     }

@@ -77,6 +77,10 @@ public sealed class CellCookInput
     public L2Scene? Scene { get; init; }
     /// <summary>Where the level's ground departs from the carried 1.1 scene's, for the manifest (Vitomir's own; <see cref="L2Lift"/>), or null for nowhere.</summary>
     public List<L2Lift>? Lifts { get; init; }
+    /// <summary>The lights a player can put out and light, and the draws' parts of them (Vitomir's own; <see cref="L2Fixture"/>); null for none.</summary>
+    public List<L2Fixture>? Fixtures { get; init; }
+    /// <summary>The fixture parts a mesh's <see cref="CookMesh.Part"/> names (1 and up), in order.</summary>
+    public List<L2FixturePart>? FixtureParts { get; init; }
     /// <summary>The level's ladders for the manifest (Vitomir's own, <see cref="L2Traversal"/>), or null for none.</summary>
     public L2Traversal? Traversal { get; init; }
     /// <summary>Free-form settings kept in the manifest's <c>extras</c> (the sun's bearing and height for the modern renderer).</summary>
@@ -103,8 +107,11 @@ public sealed class CellCookInput
     public Action<string>? Log { get; init; }
 }
 
-/// <summary>One material's triangles for drawing: vertices in meters, Z up (the renderer's layout), and a material index into the cook's list.</summary>
-public sealed record CookMesh(string Name, int Material, L2Vertex[] Vertices, uint[] Indices);
+/// <summary>
+/// One material's triangles for drawing: vertices in meters, Z up (the renderer's layout), and a material index into the cook's list;
+/// <see cref="Part"/> is its fixture part (1 and up, <see cref="CellCookInput.FixtureParts"/>), drawn only in its fixture's states, or 0.
+/// </summary>
+public sealed record CookMesh(string Name, int Material, L2Vertex[] Vertices, uint[] Indices, int Part = 0);
 
 /// <summary>
 /// The whole scene laid down <see cref="Columns"/> × <see cref="Rows"/> times, <see cref="StepX"/> and

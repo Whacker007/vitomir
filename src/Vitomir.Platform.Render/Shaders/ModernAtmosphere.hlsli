@@ -3,15 +3,17 @@
 // Taken from the earlier build's modern renderer (its ModernAtmosphere.hlsli at b4185ef), reworked for the platform; the one copy since 2.0 (the tools draw with it).
 // Reading the physically based atmosphere's tables (ours; ModernAtmosphere.cs makes them on the CPU, after Hillaire 2020): the sky's view, and the aerial
 // perspective's in-scattered light and transmittance by direction and distance. A shader that includes this
-// declares SkyViewTex, ApInTex and ApTrTex (with their samplers) and defines MODERN_ATMOSPHERE before
-// including ModernCommon.hlsli. The mappings are ModernAtmosphere.SkyUv and ApV, kept in step by hand.
+// declares SkyViewTex and ApInTex (with their samplers) and defines MODERN_ATMOSPHERE before including
+// ModernCommon.hlsli. ApInTex holds both of the aerial perspective's tables side by side, the in-scattered light on
+// the left and the transmittance on the right (one sampler slot; ModernRenderer.Atmosphere.cs). The mappings are ModernAtmosphere.SkyUv and ApV, kept in step by hand.
 
 #ifndef MODERN_ATMOSPHERE_HLSLI
 #define MODERN_ATMOSPHERE_HLSLI
 
 static const float AtmoApRangeKm = 64.0;
 static const float AtmoApSize = 32.0;      // directions round and up, and slices
-static const float2 AtmoApAtlas = float2(256.0, 128.0);   // 8 slices across, 4 down
+static const float2 AtmoApAtlas = float2(512.0, 128.0);   // each table 8 slices across, 4 down; the two side by side
+static const float2 AtmoApTr = float2(0.5, 0.0);          // the transmittance's table, from the in-scattered light's
 
 bool AtmosphereOn() { return Atmo.x > 0.5; }
 
@@ -57,11 +59,11 @@ void AtmoAerial(float3 d, float km, out float3 inscatter, out float3 transmittan
     {
         float2 uv = AtmoApUv(k, inTile);
         l0 = ApInTex.SampleLevel(ApInSmp, uv, 0).rgb;
-        t0 = ApTrTex.SampleLevel(ApTrSmp, uv, 0).rgb;
+        t0 = ApInTex.SampleLevel(ApInSmp, uv + AtmoApTr, 0).rgb;
     }
     int k1 = min(k + 1, (int)AtmoApSize - 1);
     float2 uv1 = AtmoApUv(k1, inTile);
-    float3 l1 = ApInTex.SampleLevel(ApInSmp, uv1, 0).rgb, t1 = ApTrTex.SampleLevel(ApTrSmp, uv1, 0).rgb;
+    float3 l1 = ApInTex.SampleLevel(ApInSmp, uv1, 0).rgb, t1 = ApInTex.SampleLevel(ApInSmp, uv1 + AtmoApTr, 0).rgb;
     inscatter = lerp(l0, l1, saturate(f)) * Atmo.y;
     transmittance = lerp(t0, t1, saturate(f));
 }

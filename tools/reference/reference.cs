@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Whacker007. Part of Vitomir, under the Vitomir Licence 1.0 (the repository's LICENSE).
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 //
-// The platform API's reference (2.0, the release's second batch; Q291, Q293 (c)): a page a namespace, in Markdown, made from the
+// The platform API's reference (2.0, the release's second batch): a page a namespace, in Markdown, made from the
 // built API assembly and its comments file, for the site (tools/site/build.cs --reference) and the SDK's download.
 //
 //   dotnet run tools/reference/reference.cs -- [--api <Vitomir.Platform.Api.dll>] [--out <folder>] [--check]

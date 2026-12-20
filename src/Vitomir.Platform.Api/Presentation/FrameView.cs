@@ -71,6 +71,11 @@ public sealed class FrameView
     public float InterfaceScale { get; set; } = 1f;
     /// <summary>Hours since midnight for the sky and the sun, 0 to 24 (the level's own time when null).</summary>
     public float? TimeOfDay { get; set; }
+    /// <summary>
+    /// The state of each of the level's lights a player can put out and light (Vitomir's own; the world's <c>LevelFixtures.States</c>),
+    /// by the fixture's index in the level's manifest, an index into its states; empty, or −1 for one, for its start at the hour.
+    /// </summary>
+    public List<int> FixtureStates { get; } = [];
     /// <summary>Simulation seconds at this frame (for animated materials, clouds, water).</summary>
     public double Seconds { get; set; }
     /// <summary>A line drawn in a corner (build, frame time, sandbox warning), or null.</summary>

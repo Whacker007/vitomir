@@ -172,7 +172,7 @@ public static class PlatformApi
     /// <c>INavigation</c> (the nearest walkable point, routes, random reachable points), <c>SpaceSurface</c> and the space's data
     /// types (<c>CollisionHit</c>, <c>Capsule</c>, <c>SweepMath</c>, <c>Ladder</c>, <c>TurnedBox</c>, <c>LevelExit</c>,
     /// <c>PlaceKind</c>, <c>LevelAnchor</c>, <c>NoClimbArea</c>, <c>HoldsArea</c>). Preview.</para>
-    /// <para>2.9.0: the modern look's data: the frame the Enhanced game hands the renderer
+    /// <para>2.9.0: the modern look's data: the frame the Reimagined game hands the renderer
     /// (<c>FrameView</c>, <c>ViewPoint</c>, <c>DrawnCharacter</c>, the reticle's answer and target), the skinned model's data
     /// (<c>SkinnedModel</c>, <c>SkinVertex</c>, <c>BoneInfo</c>, <c>BoneTransform</c>, <c>Skeleton</c>, <c>ModelPart</c>), the
     /// cursors, the combat log, the developer overlays' marks (<c>AwarenessMark</c> and <c>AwarenessEdge</c>, <c>DrawnVolume</c>,
@@ -186,7 +186,7 @@ public static class PlatformApi
     /// <para>2.11.0: a game's own options on the Controls page: <c>IControlsOptions</c> (the game's
     /// screen file placed where the page's "options" part is, its values written into the page's data and read back, and its own
     /// defaults for the page's Defaults button). Preview.</para>
-    /// <para>2.12.0: what the Enhanced game's library read from the platform itself: <c>IOneOneFiles</c> (the
+    /// <para>2.12.0: what the Reimagined game's library read from the platform itself: <c>IOneOneFiles</c> (the
     /// player's 1.1 install by the original game's paths, as the platform's install reader gives it), <c>NavAgent</c> and the
     /// navigation agent, mixed cells and the ledge filter, <c>IKeptState</c> (a service's state saved with the world),
     /// <c>World.AddLateService</c> (a service the digest never reads, added once the world is built), <c>KeptJson</c>,

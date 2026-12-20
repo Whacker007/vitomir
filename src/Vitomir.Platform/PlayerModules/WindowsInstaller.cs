@@ -9,7 +9,7 @@ namespace Vitomir.Platform.PlayerModules;
 /// The package is a compound file (<see cref="CompoundFile"/>) of database tables and streams. Its files are in cabinets
 /// (<see cref="Cabinet"/>), inside it or next to it, keyed by the File table; where each goes comes from the Directory and Component
 /// tables; and how the mod is started comes from its shortcuts' arguments (Age of Redemption's <c>-console -user AoR -chron aor_sp</c>).
-/// What it lays out is given as the folder it installs into, so that the import reads it as it reads an installed mod. [Q157]
+/// What it lays out is given as the folder it installs into, so that the import reads it as it reads an installed mod.
 /// </summary>
 public sealed class WindowsInstaller
 {

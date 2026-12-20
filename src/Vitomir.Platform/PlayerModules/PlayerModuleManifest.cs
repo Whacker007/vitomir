@@ -62,7 +62,8 @@ public sealed record PlayerDependency(string Id, VersionRange Versions);
 ///   "code": { "assembly": "bin/SharperPrague.dll", "type": "SharperPrague.Mod", "sdk": "1.0.0" },
 ///   "provides": { "actions": { "open-stash": { "words": "opens the stash", "rules": true } } },
 ///   "saves": "AoR_Saves",
-///   "chronicle": "aor_sp"
+///   "chronicle": "aor_sp",
+///   "storytellerHide": [ "Claw_*", "!Claw_dragon" ]
 /// }
 /// </code>
 /// <para><b>Code (since 1.2.0, the module SDK).</b> <c>code</c> names the module's assembly (under its <c>bin/</c>), the type in it
@@ -81,13 +82,13 @@ public sealed record PlayerModuleManifest
     /// <summary>The fields a player module's manifest may have.</summary>
     public static readonly string[] Fields =
         ["id", "name", "version", "author", "description", "game", "kind", "dependencies", "loadAfter", "incompatible", "madeFor", "fits", "actions",
-         "code", "provides", "saves", "chronicle"];
+         "code", "provides", "saves", "chronicle", "storytellerHide"];
 
     /// <summary>The only game player modules can be made for at present.</summary>
     public const string ClassicGame = "classic";
 
     /// <summary>The ids no player module may take: 1.1's own source and the platform's modules.</summary>
-    public static readonly string[] Reserved = [AssetId.OneOne, "classic", "enhanced", "people", "platform", "vitomir"];
+    public static readonly string[] Reserved = [AssetId.OneOne, "classic", "reimagined", "people", "platform", "vitomir"];
 
     public required string Id { get; init; }
     public required string Name { get; init; }
@@ -135,6 +136,15 @@ public sealed record PlayerModuleManifest
 
     /// <summary>The chronicle a new game starts (<c>aor_sp</c>, its <c>chronicles\aor_sp.nsc</c>), as written; null for the game's own.</summary>
     public string? Chronicle { get; init; }
+
+    /// <summary>
+    /// The templates it keeps off the Storyteller's object list (since 2.0.1): lines of a name list (<see cref="NameList"/>), as written —
+    /// its creatures' own claws and bites, its test pieces. Up to <see cref="MaxStorytellerHide"/>.
+    /// </summary>
+    public IReadOnlyList<string> StorytellerHide { get; init; } = [];
+
+    /// <summary>The most lines a module's <c>storytellerHide</c> may give.</summary>
+    public const int MaxStorytellerHide = 2000;
 
     /// <summary>The base game's own saves folders, which no module may name: Vitomir's and 1.1's.</summary>
     public static readonly string[] BaseSaves = ["Saves", "SaveGames"];
@@ -321,13 +331,22 @@ public sealed record PlayerModuleManifest
         if (saves is not null && SavesProblem(saves) is { } sp) f.Problem($"'saves': {sp}");
         string? chronicle = f.Text("chronicle", required: false);
         if (chronicle is not null && ChronicleProblem(chronicle) is { } cp) f.Problem($"'chronicle': {cp}");
+        var hide = new List<string>();
+        foreach (var item in f.Array("storytellerHide"))
+        {
+            if (item.ValueKind != JsonValueKind.String) { f.Problem("'storytellerHide' holds templates' names and patterns (strings)"); continue; }
+            var line = item.GetString()!;
+            if (NameList.Problem(line) is { } hp) { f.Problem($"'storytellerHide': {hp}"); continue; }
+            hide.Add(line);
+        }
+        if (hide.Count > MaxStorytellerHide) f.Problem($"'storytellerHide' gives {hide.Count} lines; up to {MaxStorytellerHide}");
 
         if (problems.Count > before || id is null || name is null || version is null || game is null) return null;
         return new PlayerModuleManifest
         {
             Id = id, Name = name, Version = version.Value, Author = author ?? "", Description = description ?? "", Game = game, Kind = kind,
             Dependencies = dependencies, LoadAfter = loadAfter, Incompatible = incompatible, MadeFor = madeFor, Fits = fits, Actions = actions,
-            Code = code, Provides = provides, Saves = saves, Chronicle = chronicle,
+            Code = code, Provides = provides, Saves = saves, Chronicle = chronicle, StorytellerHide = hide,
         };
     }
 
@@ -421,6 +440,7 @@ public sealed record PlayerModuleManifest
             }
             if (Saves is { } savesFolder) w.WriteString("saves", savesFolder);
             if (Chronicle is { } story) w.WriteString("chronicle", story);
+            if (StorytellerHide.Count > 0) Strings("storytellerHide", StorytellerHide);
             w.WriteEndObject();
         }
         return Encoding.UTF8.GetString(stream.ToArray()) + "\n";

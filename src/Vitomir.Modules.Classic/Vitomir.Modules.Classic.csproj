@@ -9,7 +9,7 @@
        reaches the platform's implementation (PlatformBoundaryTests), and none names an SDL type (ControllerBoundaryTests).
 
        It is a module folder: module.json and bin\, laid out as Modules\Classic\ beside the
-       program by ..\Vitomir.ModuleLayout.targets. Unlike the enhanced module it ships libraries of its own
+       program by ..\Vitomir.ModuleLayout.targets. Unlike the Reimagined module it ships libraries of its own
        (VitomirModuleDependencies): the engine, the scripting, IKVM's runtime and its ikvm\ folder, the converted ecj,
        and NLayer all go into bin\, where the loader finds them (ModuleDependencies). -->
   <PropertyGroup>

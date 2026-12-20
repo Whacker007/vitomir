@@ -5,7 +5,7 @@ using Vitomir.Platform.Render;
 namespace Vitomir.Platform.Host.Tests;
 
 /// <summary>
-/// The graphics test (<c>--graphics-test</c>, Q327's): each step's rows drawn in turn, each let settle and then measured, the frames
+/// The graphics test (<c>--graphics-test</c>): each step's rows drawn in turn, each let settle and then measured, the frames
 /// summed up a step, and the report saying what each means for play.
 /// </summary>
 public sealed class GraphicsTestTests

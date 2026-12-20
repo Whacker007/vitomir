@@ -9,7 +9,7 @@ using Vitomir.Platform.Saves;
 namespace Vitomir.Engine.Tests;
 
 /// <summary>
-/// The Classic save as a platform save (Q278 (a)): the platform's manifest first, the game's parts as the Classic module's
+/// The Classic save as a platform save: the platform's manifest first, the game's parts as the Classic module's
 /// sections, a save checked against the game's modules before any of it is read, and 1.0 to 1.2's layout (the parts at the top
 /// of the file, no manifest) still read as it was. No install needed: the save is made by hand.
 /// </summary>
@@ -71,7 +71,7 @@ public sealed class SaveLayoutTests : IDisposable
     [Fact]
     public void A_save_made_in_developer_mode_is_marked_on_the_save_and_load_screens_and_one_made_without_is_as_before()
     {
-        // Q337 (Vitomir's own): the header's developer mark, left out of a save made without developer mode, so that save is as before.
+        // Vitomir's own: the header's developer mark, left out of a save made without developer mode, so that save is as before.
         var plainSave = Small();
         var marked = Small();
         marked.Header.Developer = true;
@@ -109,18 +109,18 @@ public sealed class SaveLayoutTests : IDisposable
         // Another game's save, with a module this game lacks that kept a section of its own: every reason at once, as a save the
         // game cannot read.
         var manifest = SaveManifest.Read(texts["platform.jsonc"]);
-        manifest.Game = "enhanced";
-        manifest.Modules = [new SaveModule("classic", "0.1.0", "h"), new SaveModule("enhanced", "0.1.0", "h")];
-        manifest.Sections.Add(new SaveSectionInfo("enhanced:look", "enhanced", 1, Optional: false));
+        manifest.Game = "reimagined";
+        manifest.Modules = [new SaveModule("classic", "0.1.0", "h"), new SaveModule("reimagined", "0.1.0", "h")];
+        manifest.Sections.Add(new SaveSectionInfo("reimagined:look", "reimagined", 1, Optional: false));
         var other = new Dictionary<string, string>(texts, StringComparer.OrdinalIgnoreCase)
         {
             ["platform.jsonc"] = manifest.Write(),
-            ["sections/enhanced/look.jsonc"] = "{}",
+            ["sections/reimagined/look.jsonc"] = "{}",
         };
         var refused = Assert.Throws<InvalidDataException>(() => SaveArchive.FromFile(other, game));
         var reasons = Assert.IsType<SaveRefusedException>(refused.InnerException).Reasons;
-        Assert.Equal(["it is a save of the game enhanced, not classic", "it was played with the module enhanced 0.1.0, which this game does not have"], reasons);
-        Assert.StartsWith("this save cannot be loaded: it is a save of the game enhanced", refused.Message);
+        Assert.Equal(["it is a save of the game reimagined, not classic", "it was played with the module reimagined 0.1.0, which this game does not have"], reasons);
+        Assert.StartsWith("this save cannot be loaded: it is a save of the game reimagined", refused.Message);
         Same(Small(), SaveArchive.FromFile(other, saves: null));               // a tool's run checks nothing
 
         // A section the manifest lists and the file lacks.

@@ -114,7 +114,7 @@ internal static unsafe class Program
         log.Say($"{PlatformVersion.Text} ({RuntimeInformationLine()})");
         if (TextConsole.Said is { } consoleSaid) log.Say(consoleSaid);
         // Streamer mode is each game's own setting, kept in the running game's user folder (the platform kept one for every game before 2.0,
-        // carried over once); --streamer turns it on for this run (a players' switch, declared in each game's manifest). [Q366]
+        // carried over once); --streamer turns it on for this run (a players' switch, declared in each game's manifest).
         log.Say(Vitomir.Platform.Presentation.StreamerMode.Start(
             LoopCommand.UserFolderOf(ModulesCommand.GameChoice(cli) ?? ModuleLoader.DefaultGame), args, log.Say, UserData.Folder));
         string moduleLogs = Path.Combine(LoopCommand.UserFolderOf(ModulesCommand.GameChoice(cli) ?? ModuleLoader.DefaultGame), "Logs");
@@ -164,7 +164,7 @@ internal static unsafe class Program
             log.Say(ToolSwitches.Refusal(tool));
             return 2;
         }
-        // The program's settings, with the running game's own controls (each game's, in its folder of the user folder). [Q368]
+        // The program's settings, with the running game's own controls (each game's, in its folder of the user folder).
         var settings = PlatformSettings.Load(UserData.SettingsPath, log.Say, ModulesCommand.GameChoice(cli) ?? ModuleLoader.DefaultGame);
         try
         {
@@ -173,7 +173,7 @@ internal static unsafe class Program
             // A module's screen drawn over black (--headless-screen <module>:screens/<name>): the game's modules are loaded, and no game is played.
             if (cli.Arg(MenuStill.Flag) is { } screenName && screenName.Contains(':')) return ModuleScreenStill(cli, settings, log, screenName);
             // The game's own command lines and tools (the scenarios, the arena, the surveys, the snag check, a recording's check and dump, the
-            // recorded drives, its stills), answered by its module's start. [Q323 (b)]
+            // recorded drives, its stills), answered by its module's start.
             if (GameTools(cli, settings, log, stdout) is { } answered) return answered;
             // A game played a frame at a time on the program's loop (every game: the Classic game, or a game of fixed ticks that draws a frame
             // at a time), with the still of the program's menus over it among its runs.

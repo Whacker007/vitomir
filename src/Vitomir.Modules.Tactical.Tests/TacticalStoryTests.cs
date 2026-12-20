@@ -91,11 +91,11 @@ public sealed class TacticalStoryTests
         {
             Copy(Path.Combine(AppContext.BaseDirectory, "Modules", "Tactical"), root);
             File.WriteAllText(Path.Combine(root, "Data", "story", "rules.json"),
-                """{ "rules": [ { "on": "tactical:sighted", "do": [ { "add": "enhanced:sightings" } ] } ] }""");
+                """{ "rules": [ { "on": "tactical:sighted", "do": [ { "add": "reimagined:sightings" } ] } ] }""");
             var files = AssetRegistry.ForModule(root).For("tactical");
             var e = Assert.Throws<ModuleRefusedException>(() => new TacticalModule().Configure(new ModuleConfigContext { Assets = files }));
             Assert.Equal("tactical", e.ModuleId);
-            Assert.StartsWith("tactical:story/rules: rule 1 (tactical:sighted): \"add\" \"enhanced:sightings\" is another module's", Assert.Single(e.Reasons));
+            Assert.StartsWith("tactical:story/rules: rule 1 (tactical:sighted): \"add\" \"reimagined:sightings\" is another module's", Assert.Single(e.Reasons));
             File.Delete(Path.Combine(root, "Data", "story", "rules.json"));
             var gone = Assert.Throws<ModuleRefusedException>(() => new TacticalModule().Configure(
                 new ModuleConfigContext { Assets = AssetRegistry.ForModule(root).For("tactical") }));

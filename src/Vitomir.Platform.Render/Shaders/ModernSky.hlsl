@@ -12,8 +12,9 @@
 [[vk::combinedImageSampler]] [[vk::binding(2, 2)]] SamplerState SkyViewSmp : register(s2, space2);
 [[vk::combinedImageSampler]] [[vk::binding(3, 2)]] Texture2D<float4> ApInTex : register(t3, space2);
 [[vk::combinedImageSampler]] [[vk::binding(3, 2)]] SamplerState ApInSmp : register(s3, space2);
-[[vk::combinedImageSampler]] [[vk::binding(4, 2)]] Texture2D<float4> ApTrTex : register(t4, space2);
-[[vk::combinedImageSampler]] [[vk::binding(4, 2)]] SamplerState ApTrSmp : register(s4, space2);
+// Slot 4 held the transmittance's table until it joined the in-scattered light's in ApInTex; kept, unread.
+[[vk::combinedImageSampler]] [[vk::binding(4, 2)]] Texture2D<float4> Spare3Tex : register(t4, space2);
+[[vk::combinedImageSampler]] [[vk::binding(4, 2)]] SamplerState Spare3Smp : register(s4, space2);
 [[vk::combinedImageSampler]] [[vk::binding(5, 2)]] Texture2D<float4> Spare2Tex : register(t5, space2);
 [[vk::combinedImageSampler]] [[vk::binding(5, 2)]] SamplerState Spare2Smp : register(s5, space2);
 #define MODERN_ATMOSPHERE 1

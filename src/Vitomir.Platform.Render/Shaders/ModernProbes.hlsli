@@ -40,6 +40,11 @@ float3 ProbeRoomPoint(float3 world, float3 p)
         float3 inside = min(q, b.xyz - q);
         float t = saturate(min(inside.x, min(inside.y, inside.z)) / ProbeGrid.z + 1.0);
         if (t <= 0.0) continue;
+        // Beyond a face and facing out through it (a floor or a roof over the room, a house's outer wall): the outside's.
+        float3 o = p - world;
+        float3 nq = float3(a.w * o.x + b.w * o.y, -b.w * o.x + a.w * o.y, o.z);
+        float3 outward = (float3)(q < 0.0) * (float3)(nq < -1e-4) + (float3)(q > b.xyz) * (float3)(nq > 1e-4);
+        if (dot(outward, 1.0) > 0.0) continue;
         float3 e = p - a.xyz;
         float3 r = float3(a.w * e.x + b.w * e.y, -b.w * e.x + a.w * e.y, e.z);
         float k = ProbeGrid.w * (abs(a.w) + abs(b.w));

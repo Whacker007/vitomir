@@ -79,7 +79,7 @@ public interface IModule
     ModuleStamp Stamp { get; }
 
     /// <summary>
-    /// A line the program must show on screen while the module runs as configured (the Enhanced module's research sandbox uses
+    /// A line the program must show on screen while the module runs as configured (the Reimagined module's research sandbox uses
     /// it), or null. The program knows a module only through this interface.
     /// </summary>
     string? Banner => null;

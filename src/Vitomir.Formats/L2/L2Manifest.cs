@@ -44,6 +44,12 @@ public sealed class L2Manifest
     [JsonPropertyName("far")] public List<L2FarEntry>? Far { get; set; }
     /// <summary>A cooked level's material definitions and their textures (version 2, <c>materials/</c> and <c>textures/</c>).</summary>
     [JsonPropertyName("materialFiles")] public List<string>? MaterialFiles { get; set; }
+    /// <summary>
+    /// A cooked level's detail maps (Vitomir's own): one KTX2 file each (<c>textures/detail_&lt;n&gt;.ktx2</c>), all the
+    /// same size, BC7 linear, each texel the normal's X and Y, the roughness and the lightness (<see cref="L2DetailPack"/>);
+    /// a material's <see cref="L2Detail.Layer"/> is an index into it. Null for none.
+    /// </summary>
+    [JsonPropertyName("detailMaps")] public List<string>? DetailMaps { get; set; }
     /// <summary>A cell level's skyline: the city round it, drawn only (Vitomir's own, <see cref="L2Skyline"/>).</summary>
     [JsonPropertyName("skyline")] public L2Skyline? Skyline { get; set; }
     /// <summary>A cell level's date: the day of the year and perhaps the hour its sun follows (Vitomir's own, <see cref="L2Date"/>); null keeps mid-May.</summary>
@@ -60,6 +66,10 @@ public sealed class L2Manifest
     [JsonPropertyName("navigation")] public L2Navigation? Navigation { get; set; }
     /// <summary>What a cell level says of traversal for the platform to read at run time: its ladders (Vitomir's own, <see cref="L2Traversal"/>); null for none.</summary>
     [JsonPropertyName("traversal")] public L2Traversal? Traversal { get; set; }
+    /// <summary>Vitomir's own: the lights a player can put out and light (<see cref="L2Fixture"/>); null in a level with none.</summary>
+    [JsonPropertyName("fixtures")] public List<L2Fixture>? Fixtures { get; set; }
+    /// <summary>Vitomir's own: the draws' fixture parts (a draw's part <c>k</c> is entry <c>k − 1</c>; <see cref="L2FixturePart"/>).</summary>
+    [JsonPropertyName("fixtureParts")] public List<L2FixturePart>? FixtureParts { get; set; }
     /// <summary>Top-level properties this build does not know, kept for the write.</summary>
     [JsonExtensionData] public Dictionary<string, JsonElement>? Unknown { get; set; }
 

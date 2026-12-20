@@ -1,7 +1,7 @@
 # The tactical module (the platform SDK's worked example)
 
 A small game of tokens on a grid, with time that passes in rounds that can pause: the platform's third reference game, next to
-the Classic game and the Enhanced one, written against the platform's API alone. Read it alongside the guide
+the Classic game and the Reimagined one, written against the platform's API alone. Read it alongside the guide
 (`..\..\README.md`):
 
 - `TacticalModule.cs`: the module (`IModule`): its configuration, then what it registers: lasting names, places and timers,

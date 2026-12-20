@@ -76,9 +76,9 @@ public sealed class ScreenService : IScreensOver
     /// </summary>
     /// <summary>
     /// The pieces of the program's screens that a restyled screen may leave out: buttons added after modules restyled the screens,
-    /// which the program uses only when they are there (the pause menu's Graphics button, added in 2.0).
+    /// which the program uses only when they are there (the pause menu's Graphics button, added in 2.0, and its Display button, in 2.0.1).
     /// </summary>
-    static readonly Dictionary<string, string[]> Optional = new(StringComparer.Ordinal) { ["pause"] = ["graphics"] };
+    static readonly Dictionary<string, string[]> Optional = new(StringComparer.Ordinal) { ["pause"] = ["graphics", "display"] };
 
     public void Check(List<string> problems)
     {
