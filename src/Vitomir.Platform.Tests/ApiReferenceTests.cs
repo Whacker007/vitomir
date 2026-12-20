@@ -40,6 +40,11 @@ public sealed class ApiReferenceTests
             if (!t.IsEnum)
                 foreach (var f in t.GetFields(Declared).Where(f => !Preview(f)))
                     if (!said.Contains($"F:{id}.{f.Name}")) missing.Add($"F:{id}.{f.Name}");
+            // A constructor with parameters, as the reference's own check counts it (tools/reference/reference.cs --check, which the
+            // site's build runs): a record's primary one carries its type's comment; a parameterless one may go without.
+            var constructors = t.GetConstructors(BindingFlags.Public | BindingFlags.Instance).Where(c => c.GetParameters().Length > 0 && !Preview(c)).ToList();
+            if (said.Count(s => s.StartsWith($"M:{id}.#ctor(", StringComparison.Ordinal)) < constructors.Count)
+                missing.AddRange(constructors.Select(c => $"M:{id}.#ctor({string.Join(",", c.GetParameters().Select(p => p.ParameterType.Name))})"));
             foreach (var m in t.GetMethods(Declared).Where(m => !m.IsSpecialName && !Preview(m) && !Generated(t, m)))
                 if (!said.Any(s => s.StartsWith($"M:{id}.{m.Name}(", StringComparison.Ordinal) || s == $"M:{id}.{m.Name}"
                                    || s.StartsWith($"M:{id}.{m.Name}``", StringComparison.Ordinal)))

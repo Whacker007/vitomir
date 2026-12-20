@@ -47,6 +47,10 @@ public sealed class LevelFixtures : IDigestedService, IKeptState
     /// <summary>A level with none.</summary>
     public static LevelFixtures None => new([]);
 
+    /// <summary>
+    /// The level's fixtures (<see cref="ISpace.Fixtures"/>), each in its first state until <see cref="Start(float, int)"/> or
+    /// <see cref="Set"/> puts it in another.
+    /// </summary>
     public LevelFixtures(IReadOnlyList<SpaceFixture> fixtures)
     {
         Fixtures = fixtures;
