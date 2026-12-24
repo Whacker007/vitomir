@@ -473,6 +473,7 @@ public sealed partial class Location
         Doomed?.Invoke(thing);                         // its scripts, at its deletion (LocationDoomed.cs)
         things.Remove(thing);
         byGuid.Remove(thing.Guid);
+        if (Doomed is not null) removing[thing.Guid] = thing;   // still found by its GUID until its deletion (LocationDoomed.cs)
         Props?.Leave(thing);
         // A thing with sounds on it lets them go — they stay where it was.
         if ((thing.Flags & WorldThing.Flag.SoundLink) != 0) Audio?.Mixer.Forget(thing);

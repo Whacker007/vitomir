@@ -32,6 +32,15 @@ public class ModernProbeTests
             return this;
         }
 
+        public Builder Triangle(Vector3 a, Vector3 b, Vector3 c, Vector3 albedo)
+        {
+            int o = Positions.Count;
+            Positions.AddRange([a, b, c]);
+            Indices.AddRange([o, o + 1, o + 2]);
+            Albedo.Add(albedo);
+            return this;
+        }
+
         public Builder Ground(float half, Vector3 albedo) =>
             Quad(new(-half, -half, 0), new(half, -half, 0), new(half, half, 0), new(-half, half, 0), albedo);
 
@@ -163,6 +172,63 @@ public class ModernProbeTests
         var west = probes.Compute(none, bounce, new Vector3(6f), Vector3.Normalize(new Vector3(-1, 0, 1)), Vector3.Zero, 1f);
         var e = probes.IrradianceAt(west, new Vector3(2.5f, 0, 5f), -Vector3.UnitX);
         Assert.InRange(e.X, 0.1f, 1.5f);
+    }
+
+    [Fact]
+    public void The_relight_spread_over_the_threads_gives_each_probe_what_the_sum_over_its_harmonics_gives()
+    {
+        // A grid of 9,000 probes (three runs of the relight's 4,096) with every part made up, and a sun 17° from the
+        // baked one, so the baked bounce and the old model's surroundings are both in.
+        var random = new Random(7);
+        float R() => (float)random.NextDouble();
+        int n = 10 * 10 * 90;
+        var g = new L2ProbeGrid
+        {
+            Nx = 10, Ny = 10, Nz = 90, Spacing = 1.5f, ToSun = StreetSun, Rays = 64, State = new byte[n],
+            Visibility = [.. Enumerable.Range(0, n * 9).Select(_ => R() - 0.3f)],
+            SunBounce = [.. Enumerable.Range(0, n * 12).Select(_ => R())],
+            SkyBounce = [.. Enumerable.Range(0, n * 12).Select(_ => R())],
+        };
+        Vector3[] Harmonics() => [.. Enumerable.Range(0, 9).Select(_ => new Vector3(R(), R(), R()) - new Vector3(0.2f))];
+        var (sky, bounce) = (Harmonics(), Harmonics());
+        var toSun = Vector3.Normalize(Vector3.Transform(StreetSun, Matrix4x4.CreateRotationZ(17f * MathF.PI / 180f)));
+        var probes = new ModernProbes(g);
+        float share = probes.SunShare(toSun);
+        Assert.InRange(share, 0.1f, 0.9f);
+        var (sun, skyAverage, scale) = (new Vector3(5f, 4.5f, 4f), new Vector3(0.3f, 0.35f, 0.5f), 0.8f);
+        var light = probes.Compute(sky, bounce, sun, toSun, skyAverage, scale);
+
+        var envM = ModernProbes.ProductMatrix(ModernProbes.Raw(sky));
+        var oldM = ModernProbes.ProductMatrix(ModernProbes.Raw(bounce));
+        float oldK = (1f - share) * scale, one = 2f * MathF.Sqrt(MathF.PI);
+        for (int p = 0; p < n; p += 7)
+            for (int k = 0; k < 4; k++)
+            {
+                var l = Vector3.Zero;
+                for (int i = 0; i < 9; i++)
+                {
+                    float v = g.Visibility[p * 9 + i];
+                    l += envM[i * 4 + k] * v + oldM[i * 4 + k] * ((i == 0 ? one : 0f) - v) * oldK;
+                }
+                int o = p * 12 + k * 3;
+                l += new Vector3(g.SunBounce[o], g.SunBounce[o + 1], g.SunBounce[o + 2]) * sun * share * scale;
+                l += new Vector3(g.SkyBounce[o], g.SkyBounce[o + 1], g.SkyBounce[o + 2]) * skyAverage * share * scale;
+                l *= k == 0 ? MathF.PI : 2f * MathF.PI / 3f;
+                var got = light[p * 4 + k];
+                Assert.True(Vector3.Distance(new Vector3(got.X, got.Y, got.Z), l) < 1e-4f * (1f + l.Length()), $"probe {p}, coefficient {k}");
+                Assert.Equal(g.Visibility[p * 9 + k], got.W);
+            }
+        // What goes to the GPU is the same light in half floats, coefficient k of every probe in slab k.
+        var halves = new Half[n * 16];
+        unsafe { fixed (Half* at = halves) probes.Write(at, sky, bounce, sun, toSun, skyAverage, scale); }
+        for (int p = 0; p < n; p += 7)
+            for (int k = 0; k < 4; k++)
+            {
+                var want = light[p * 4 + k];
+                int o = (k * n + p) * 4;
+                Assert.Equal(((Half)want.X, (Half)want.Y, (Half)want.Z, (Half)want.W), (halves[o], halves[o + 1], halves[o + 2], halves[o + 3]));
+            }
+        Assert.True(ModernProbes.Threads >= Math.Min(2, Environment.ProcessorCount));
     }
 
     [Fact]

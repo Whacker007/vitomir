@@ -159,13 +159,39 @@ public class ModCallbackTests(Scripts s)
             t => heard.Add((t.Subject, string.Join(";", ModProbe.Heard()).Contains($" destroyed {it} 0"))));
         var entity = dagger.Entity;
         m.Where.Remove(dagger);
-        Assert.Null(m.Where.Thing(it));                       // destroyed: out of the world's list
+        // Destroyed: out of the world's list, and still found by its GUID until its deletion, as 1.1's hashtable keeps it.
+        Assert.DoesNotContain(dagger, m.Where.Things);
+        Assert.Same(dagger, m.Where.Thing(it));
+        Assert.Null(m.Where.Live(it));
         m.Sim.Step(1f / 30f);
         Assert.Equal([(entity, true)], heard);
         // Deleted at its tick, and its own script, asking about it, still finds it: 1.1 lets the
         // GUID go after the teardown. Age of Redemption's arrows ask their projectile its owner here.
         Assert.Contains($" destroyed {it} 0 type {(int)ThingType.Weapon}", string.Join(";", ModProbe.Heard()));
         Assert.Null(m.Where.Thing(it));                       // and gone once it has been told
+    }
+
+    [Fact]
+    public void A_hitscan_shot_a_script_fires_is_read_by_its_GUID_after_the_fire_until_the_next_walk()
+    {
+        // Age of Redemption's guns fire their bullet with `FireProjectileAtPos` and, in the same call, read the bullet's
+        // template name for their rate of fire. A firearm's shot is a hitscan, destroyed inside the fire; 1.1's destroy only
+        // flags it, so the name is still there to read. Answering "***ERR:Bad Thing***" there made the rate fall
+        // back to AoR's one second, and the burst stalled with its shooter frozen in the aim.
+        using var m = Place.Enter(s, "P1_MON1");
+        var me = s.Runtime!.NewThingRef("CodexThing", m.Christof.Guid);
+        var at = m.Christof.Position + new System.Numerics.Vector3(0f, 600f, 40f);
+        int shot = Place.Int(Place.Call(s, "CodexThing.FireProjectileAtPos", me, "proj_bullet",
+                                        new[] { at.X, at.Y, at.Z }, new[] { 0f, 0f, 50f }));
+        Assert.NotEqual(0, shot);
+        Assert.True(m.Where.Thing(shot) is { Removed: true }, "the shot is over before the fire returns");
+        Assert.Null(m.Where.Live(shot));
+        var bullet = s.Runtime!.NewThingRef("CodexThing", shot);
+        Assert.Equal("proj_bullet", Place.Call(s, "CodexThing.GetTemplateName", bullet)?.ToString());
+        // Deleted as the next walk begins: then it is gone.
+        m.Sim.Step(1f / 30f);
+        Assert.Null(m.Where.Thing(shot));
+        Assert.Equal("***ERR:Bad Thing***", Place.Call(s, "CodexThing.GetTemplateName", bullet)?.ToString());
     }
 
     [Fact]

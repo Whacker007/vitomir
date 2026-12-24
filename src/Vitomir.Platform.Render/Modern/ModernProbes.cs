@@ -2,6 +2,7 @@
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 // Adapted from the earlier build's modern renderer (its ModernProbes.cs), reworked for the platform; the only copy since 2.0 (the tools draw with it too).
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using SDL;
 using Vitomir.Formats.L2;
 using static SDL.SDL3;
@@ -39,8 +40,8 @@ internal sealed unsafe class ModernProbes : IDisposable
     Vector4[]? key;
     /// <summary>How many times the probes' light was worked out (for tests and the log).</summary>
     public int Updates { get; private set; }
-    /// <summary>The last light worked out: per probe, four float4s (the irradiance coefficients' RGB and the visibility's).</summary>
-    public Vector4[]? Light { get; private set; }
+    /// <summary>How long the last relight took, milliseconds (worked out and written for the GPU; for the log and tests).</summary>
+    public double LastMs { get; private set; }
 
     public ModernProbes(L2ProbeGrid grid) => Grid = grid;
 
@@ -89,7 +90,7 @@ internal sealed unsafe class ModernProbes : IDisposable
     }
 
     /// <summary>The 9 × 4 matrix that takes a visibility's nine coefficients to the first four of its product with <paramref name="radiance"/> (raw, not convolved).</summary>
-    static Vector3[] ProductMatrix(ReadOnlySpan<Vector3> radiance)
+    internal static Vector3[] ProductMatrix(ReadOnlySpan<Vector3> radiance)
     {
         var g = Gaunt();
         var m = new Vector3[9 * 4];
@@ -116,12 +117,55 @@ internal sealed unsafe class ModernProbes : IDisposable
     /// the ground below the horizon, <see cref="ModernAmbient.Sky"/>), the old model's surroundings
     /// <paramref name="bounce"/> (<see cref="ModernAmbient.Bounce"/>), a sun of <paramref name="sunLight"/>
     /// (color times strength) towards <paramref name="toSun"/>, and a sky of average radiance
-    /// <paramref name="skyAverage"/>; <paramref name="bounceScale"/> scales both bounces.
+    /// <paramref name="skyAverage"/>; <paramref name="bounceScale"/> scales both bounces. Per probe, four float4s
+    /// (<see cref="Evaluate"/>); <see cref="Update"/> writes the same straight into the GPU's half floats.
     /// </summary>
     public Vector4[] Compute(ReadOnlySpan<Vector3> sky, ReadOnlySpan<Vector3> bounce, Vector3 sunLight, Vector3 toSun, Vector3 skyAverage, float bounceScale)
     {
         var g = Grid;
-        int n = g.Count;
+        var q = Relight(sky, bounce, sunLight, toSun, skyAverage, bounceScale);
+        var outp = new Vector4[g.Count * 4];
+        Spread(g.Count, (from, to) =>
+        {
+            Span<Vector3> l = stackalloc Vector3[4];
+            for (int p = from; p < to; p++)
+            {
+                q.At(g, p, l);
+                for (int k = 0; k < 4; k++) outp[p * 4 + k] = new Vector4(l[k], g.Visibility[p * 9 + k]);
+            }
+        });
+        return outp;
+    }
+
+    /// <summary>
+    /// The light's part of the relight, worked out once for all the probes: per coefficient k, the nine
+    /// visibilities' weights (the sky seen less the old model's surroundings, which take the directions the probe
+    /// sees blocked), the surroundings' constant, and the two bounces' factors, each already convolved (times its
+    /// band's cosine factor), so a probe's coefficient is nine multiply-adds and two more.
+    /// </summary>
+    sealed class Kernel
+    {
+        public readonly Vector3[] Seen = new Vector3[9 * 4];
+        public readonly Vector3[] Constant = new Vector3[4], Sun = new Vector3[4], Sky = new Vector3[4];
+
+        /// <summary>Probe <paramref name="p"/>'s four coefficients into <paramref name="l"/>.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void At(L2ProbeGrid g, int p, Span<Vector3> l)
+        {
+            ReadOnlySpan<float> sun = g.SunBounce.AsSpan(p * 12, 12), sky = g.SkyBounce.AsSpan(p * 12, 12), vis = g.Visibility.AsSpan(p * 9, 9);
+            ReadOnlySpan<Vector3> seen = Seen;
+            for (int k = 0; k < 4; k++)
+                l[k] = Constant[k] + new Vector3(sun[k * 3], sun[k * 3 + 1], sun[k * 3 + 2]) * Sun[k] + new Vector3(sky[k * 3], sky[k * 3 + 1], sky[k * 3 + 2]) * Sky[k];
+            for (int i = 0; i < 9; i++)
+            {
+                float v = vis[i];
+                l[0] += seen[i * 4] * v; l[1] += seen[i * 4 + 1] * v; l[2] += seen[i * 4 + 2] * v; l[3] += seen[i * 4 + 3] * v;
+            }
+        }
+    }
+
+    Kernel Relight(ReadOnlySpan<Vector3> sky, ReadOnlySpan<Vector3> bounce, Vector3 sunLight, Vector3 toSun, Vector3 skyAverage, float bounceScale)
+    {
         var envM = ProductMatrix(Raw(sky));
         var oldM = ProductMatrix(Raw(bounce));
         float share = toSun.Z > -0.02f ? SunShare(toSun) : 0f;
@@ -129,26 +173,30 @@ internal sealed unsafe class ModernProbes : IDisposable
         var skyK = skyAverage * share * bounceScale;
         float oldK = (1f - share) * bounceScale;
         float one = 2f * MathF.Sqrt(MathF.PI);   // the constant 1's first coefficient
-        var band = new[] { MathF.PI, 2f * MathF.PI / 3f, 2f * MathF.PI / 3f, 2f * MathF.PI / 3f };
-        var outp = new Vector4[n * 4];
-        Parallel.For(0, n, new ParallelOptions { MaxDegreeOfParallelism = 2 }, p =>
+        var q = new Kernel();
+        for (int k = 0; k < 4; k++)
         {
-            for (int k = 0; k < 4; k++)
-            {
-                var l = Vector3.Zero;
-                for (int i = 0; i < 9; i++)
-                {
-                    float v = g.Visibility[p * 9 + i];
-                    l += envM[i * 4 + k] * v;
-                    if (oldK > 0f) l += oldM[i * 4 + k] * ((i == 0 ? one : 0f) - v) * oldK;
-                }
-                int o = p * 12 + k * 3;
-                l += new Vector3(g.SunBounce[o], g.SunBounce[o + 1], g.SunBounce[o + 2]) * sunK;
-                l += new Vector3(g.SkyBounce[o], g.SkyBounce[o + 1], g.SkyBounce[o + 2]) * skyK;
-                outp[p * 4 + k] = new Vector4(l * band[k], g.Visibility[p * 9 + k]);
-            }
-        });
-        return outp;
+            float band = k == 0 ? MathF.PI : 2f * MathF.PI / 3f;
+            for (int i = 0; i < 9; i++) q.Seen[i * 4 + k] = (envM[i * 4 + k] - oldM[i * 4 + k] * MathF.Max(oldK, 0f)) * band;
+            q.Constant[k] = oldK > 0f ? oldM[k] * one * oldK * band : Vector3.Zero;
+            q.Sun[k] = sunK * band;
+            q.Sky[k] = skyK * band;
+        }
+        return q;
+    }
+
+    /// <summary>
+    /// How many of the processor's threads a relight takes: all but one, and two on a two-thread processor (the frame
+    /// waits for it, so it is done as quickly as the processor allows; the one left keeps the game's own work going).
+    /// </summary>
+    public static int Threads => Math.Max(Math.Min(2, Environment.ProcessorCount), Environment.ProcessorCount - 1);
+
+    /// <summary>Runs <paramref name="work"/> over <c>0..<paramref name="count"/></c> in runs of a few thousand probes, on <see cref="Threads"/>.</summary>
+    static void Spread(int count, Action<int, int> work)
+    {
+        const int run = 4096;
+        int runs = (count + run - 1) / run;
+        Parallel.For(0, runs, new ParallelOptions { MaxDegreeOfParallelism = Threads }, r => work(r * run, Math.Min(count, (r + 1) * run)));
     }
 
     /// <summary>A probe's irradiance on a surface facing <paramref name="normal"/>, from four of <see cref="Compute"/>'s float4s.</summary>
@@ -188,8 +236,8 @@ internal sealed unsafe class ModernProbes : IDisposable
         if (texture != null && key is { } old && Same(old, k)) return;
         key = k;
         Updates++;
-        var light = Compute(sky, bounce, sunLight, toSun, skyAverage, bounceScale);
-        Light = light;
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var q = Relight(sky, bounce, sunLight, toSun, skyAverage, bounceScale);
         this.gpu = gpu;
         var g = Grid;
         if (texture == null)
@@ -203,17 +251,35 @@ internal sealed unsafe class ModernProbes : IDisposable
             texture = SDL_CreateGPUTexture(gpu.Device, &info);
             if (texture == null) throw new SdlException("SDL_CreateGPUTexture (light probes)");
         }
-        Upload3D(gpu, cmd, texture, g.Nx, g.Ny, 4 * g.Nz, (at, total) =>
+        Upload3D(gpu, cmd, texture, g.Nx, g.Ny, 4 * g.Nz, (at, total) => Write(q, (Half*)at));
+        LastMs = clock.Elapsed.TotalMilliseconds;
+    }
+
+    /// <summary>
+    /// The same light as <see cref="Compute"/>, written as the GPU's texture holds it (<paramref name="into"/>: <c>16 · Count</c> half
+    /// floats; slab k holds coefficient k of every probe, in the probes' own order), each run of probes worked out and written by one thread.
+    /// </summary>
+    internal void Write(Half* into, ReadOnlySpan<Vector3> sky, ReadOnlySpan<Vector3> bounce, Vector3 sunLight, Vector3 toSun, Vector3 skyAverage, float bounceScale) =>
+        Write(Relight(sky, bounce, sunLight, toSun, skyAverage, bounceScale), into);
+
+    void Write(Kernel q, Half* into)
+    {
+        var g = Grid;
+        int n = g.Count;
+        var at = (nint)into;
+        Spread(n, (from, to) =>
         {
             var map = (Half*)at;
-            // Slab k holds coefficient k of every probe, in the probes' own order.
-            long o = 0;
-            for (int s = 0; s < 4; s++)
-                for (int p = 0; p < g.Count; p++)
+            Span<Vector3> l = stackalloc Vector3[4];
+            for (int p = from; p < to; p++)
+            {
+                q.At(g, p, l);
+                for (int k = 0; k < 4; k++)
                 {
-                    var v = light[p * 4 + s];
-                    map[o++] = (Half)v.X; map[o++] = (Half)v.Y; map[o++] = (Half)v.Z; map[o++] = (Half)v.W;
+                    var h = map + ((long)k * n + p) * 4;
+                    h[0] = (Half)l[k].X; h[1] = (Half)l[k].Y; h[2] = (Half)l[k].Z; h[3] = (Half)g.Visibility[p * 9 + k];
                 }
+            }
         });
     }
 

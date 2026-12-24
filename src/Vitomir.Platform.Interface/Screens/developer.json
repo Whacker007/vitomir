@@ -46,7 +46,8 @@
                             { "type": "text", "text": "{name}", "style": "label", "width": "fill", "height": 28 },
                             { "type": "toggle", "bind": "value", "optionsFrom": "options", "action": "changed", "arg": "{index}", "width": 250, "visible": "isChoice" },
                             { "type": "text", "text": "{value}", "style": "value", "width": 360, "height": 28, "visible": "isValue" },
-                            { "type": "button", "text": "{label}", "action": "press", "arg": "{index}", "width": 250, "visible": "isButton" }
+                            { "type": "button", "text": "{label}", "action": "press", "arg": "{index}", "width": 250, "visible": "isButton" },
+                            { "type": "textfield", "bind": "value", "placeholder": "{placeholder}", "action": "submit", "arg": "{index}", "width": 360, "visible": "isText", "typeOn": "typing" }
                           ]
                         }
                       }

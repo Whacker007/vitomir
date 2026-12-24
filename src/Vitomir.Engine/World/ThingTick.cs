@@ -33,6 +33,7 @@ public sealed partial class Simulation
     void StepThings(float seconds)
     {
         BeginThings(seconds);
+        Location.ForgetRemoved();                       // the GUIDs of the things destroyed before this walk let go (LocationDoomed.cs)
         foreach (var thing in Location.ListOrder)
         {
             if (thing.Removed) { Scripts.DeleteThing(thing); continue; }

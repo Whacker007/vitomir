@@ -20,7 +20,8 @@ internal sealed unsafe class ModernScene : IDisposable
     /// One primitive's indices in the shared buffer. <see cref="BaseVertex"/> is added to every index (a
     /// streamed cell's buffers sit anywhere in the shared ones, their indices counted from their own start).
     /// </summary>
-    public readonly record struct Draw(uint FirstIndex, uint IndexCount, int Material, Vector3 Min, Vector3 Max, int BaseVertex = 0)
+    public readonly record struct Draw(uint FirstIndex, uint IndexCount, int Material, Vector3 Min, Vector3 Max, int BaseVertex = 0,
+                                       CellClusters? Clusters = null)
     {
         public Vector3 Centre => (Min + Max) * 0.5f;
     }
@@ -32,6 +33,8 @@ internal sealed unsafe class ModernScene : IDisposable
     public IReadOnlyList<Draw> Draws { get; set; }
     /// <summary>The draws that cast the sun's shadow when not all of <see cref="Draws"/> do (Vitomir's own: a streamed level leaves its far skyline out).</summary>
     public IReadOnlyList<Draw>? Casters { get; set; }
+    /// <summary>Which of the draws' clusters the sun can't reach (Vitomir's own, <see cref="Modern.SunOcclusion"/>), or null for none.</summary>
+    public SunOcclusion? SunOcclusion { get; set; }
     /// <summary>The level's baked light probes, when it has them (Vitomir's own; <see cref="ModernProbes"/>); the scene does not own them.</summary>
     public ModernProbes? Probes { get; set; }
     public GltfScene Source { get; }
@@ -54,6 +57,14 @@ internal sealed unsafe class ModernScene : IDisposable
     /// caller may add or replace them (a look's torches, the game's lights) before drawing.
     /// </summary>
     public List<ModernPointLight> Lights { get; }
+
+    /// <summary>
+    /// The plumes of hot air over the burning fires and torches this frame (Vitomir's own; the heat haze, ModernHaze.hlsl), set by
+    /// the level's fixtures each frame (<see cref="ModernFixtures.Haze"/>), and the clock their shimmer runs on (seconds).
+    /// </summary>
+    public List<ModernHazeSource> Haze { get; } = [];
+    /// <inheritdoc cref="Haze"/>
+    public double HazeSeconds { get; set; }
 
     readonly Dictionary<(int Image, bool Srgb), nint> textures = [];
     readonly Dictionary<(bool, bool, bool, bool), nint> samplers = [];

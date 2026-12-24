@@ -10,7 +10,8 @@ namespace Vitomir.Platform.Host;
 /// The developer window (<see cref="IDeveloperPages"/>; since 2.0; Vitomir's own): the program's window of pages, opened with its key
 /// (<see cref="Key"/>) in developer mode as one of the screens over the game (<c>platform:screens/developer</c>). It takes the keys
 /// while it is open, and the game keeps running behind it. The list of pages is on its left and the selected page's rows on its right:
-/// a choice steps through its words and sets the game's state at once, a value is read again a few times a second, and a button acts.
+/// a choice steps through its words and sets the game's state at once, a value is read again a few times a second, a button acts, and
+/// a line of text is typed and given to the game with Enter.
 /// The program adds its own pages, and each game adds its own (<see cref="IDeveloperPages.Add"/>). When a row's getter, setter or
 /// action throws, the error is shown on the window's last line and in the log, and the game carries on.
 /// </summary>
@@ -51,6 +52,11 @@ public sealed class DeveloperWindow : IDeveloperPages
     long lastRefreshNs = long.MinValue;
     string message = "";
     string? wanted;
+    // The text row the window was opened to type in (Type), and whether that opened it (it closes again once the line is given).
+    DeveloperText? typedFor;
+    bool closeAfterTyping;
+    // The keys of rows the window took this frame or before, whose releases it takes too.
+    readonly HashSet<int> keysTaken = [];
 
     public DeveloperWindow(Action<string>? say = null) => this.say = say ?? (_ => { });
 
@@ -123,6 +129,30 @@ public sealed class DeveloperWindow : IDeveloperPages
     {
         screen?.Close();
         screen = null;
+        (typedFor, closeAfterTyping) = (null, false);
+    }
+
+    /// <summary>
+    /// Opens the window at the page named <paramref name="page"/> with the typing begun in its text row named <paramref name="row"/>; when
+    /// this opened the window, it closes again once the line is given (<see cref="IDeveloperPages.Type"/>).
+    /// </summary>
+    public bool Type(string page, string row)
+    {
+        int at = pages.FindIndex(p => Named(p, page));
+        if (at < 0) return false;
+        int r = -1;
+        for (int i = 0; i < pages[at].Rows.Count && r < 0; i++)
+            if (pages[at].Rows[i] is DeveloperText && string.Equals(pages[at].Rows[i].Name, row, StringComparison.OrdinalIgnoreCase)) r = i;
+        if (r < 0) return false;
+        bool wasOpen = IsOpen;
+        (current, message) = (at, "");
+        if (wasOpen) Show();
+        else if (!Open()) return false;
+        if (r >= rowItems.Count) return false;
+        rowItems[r].Set("typing", true);
+        typedFor = (DeveloperText)pages[at].Rows[r];
+        closeAfterTyping = !wasOpen || closeAfterTyping;
+        return true;
     }
 
     /// <summary>Handles the window's key: opens the window when closed, and closes it when open (the key that opened it closes it).</summary>
@@ -149,15 +179,58 @@ public sealed class DeveloperWindow : IDeveloperPages
         {
             var e = input[i];
             bool ours = key >= 0 && e.Kind is Modules.LoopInputKind.KeyDown or Modules.LoopInputKind.KeyUp && e.Code == key;
+            // A row's own key (DeveloperRow.Key): pressed, its row is worked; its release is taken with it.
+            if (!ours && e.Kind == Modules.LoopInputKind.KeyDown && !Typing && RowFor(e.Code, e.Mods) is ({ } page, { } row))
+            {
+                ours = true;
+                keysTaken.Add(e.Code);
+                if (!e.Repeat) Work(page, row);
+            }
+            else if (!ours && e.Kind == Modules.LoopInputKind.KeyUp && keysTaken.Remove(e.Code)) ours = true;
             if (ours && kept is null) kept = [.. input.Take(i)];
             if (ours)
             {
-                if (e.Kind == Modules.LoopInputKind.KeyDown && !e.Repeat) Toggle();
+                if (e.Kind == Modules.LoopInputKind.KeyDown && !e.Repeat && key >= 0 && e.Code == key) Toggle();
                 continue;
             }
             kept?.Add(e);
         }
         return kept ?? input;
+    }
+
+    /// <summary>Whether a box of the window is being typed in (every key is the box's then).</summary>
+    bool Typing => IsOpen && screens is IScreensOver { Typing: true };
+
+    /// <summary>
+    /// The row whose own key a key at <paramref name="code"/> with <paramref name="held"/> held is (the page shown first, then the others in
+    /// order), or none: while the window is closed, only a row whose key works then (<see cref="DeveloperRow.KeyWhenClosed"/>).
+    /// </summary>
+    (DeveloperPage? Page, DeveloperRow? Row) RowFor(int code, Modules.LoopMods held)
+    {
+        for (int k = 0; k < pages.Count; k++)
+        {
+            var page = pages[(current + k) % pages.Count];
+            foreach (var row in page.Rows)
+                if (row.Key is { } rk && rk.Matches(code, held) && (IsOpen || row.KeyWhenClosed)) return (page, row);
+        }
+        return (null, null);
+    }
+
+    /// <summary>Works <paramref name="row"/> of <paramref name="page"/> by its own key: a button pressed, a box's typing begun (the window opened at its page).</summary>
+    void Work(DeveloperPage page, DeveloperRow row)
+    {
+        switch (row)
+        {
+            case DeveloperButton b:
+                message = "";
+                try { b.Press(); }
+                catch (Exception e) when (e is not OutOfMemoryException) { Failed(b, "pressing", e); }
+                if (IsOpen) Refresh();
+                return;
+            case DeveloperText t:
+                Type(page.Name, t.Name);
+                return;
+        }
     }
 
     /// <summary>Called for each of the program's frames at <paramref name="nowNs"/>: reads the values shown again when their time comes.</summary>
@@ -184,9 +257,11 @@ public sealed class DeveloperWindow : IDeveloperPages
             {
                 var row = page.Rows[i];
                 var item = d.Add("rows").Set("name", row.Name).Set("index", i.ToString(CultureInfo.InvariantCulture))
-                            .Set("isChoice", row is DeveloperChoice).Set("isValue", row is DeveloperValue).Set("isButton", row is DeveloperButton);
+                            .Set("isChoice", row is DeveloperChoice).Set("isValue", row is DeveloperValue).Set("isButton", row is DeveloperButton)
+                            .Set("isText", row is DeveloperText);
                 if (row is DeveloperChoice c) item.Set("options", string.Join('|', c.Options));
                 if (row is DeveloperButton b) item.Set("label", b.Label);
+                if (row is DeveloperText t) item.Set("placeholder", t.Placeholder).Set("value", Read(t, t.Get) ?? "").Set("typing", false);   // read here and after Enter only
                 rowItems.Add(item);
             }
         Refresh();
@@ -265,6 +340,14 @@ public sealed class DeveloperWindow : IDeveloperPages
                 message = "";
                 try { b.Press(); }
                 catch (Exception e) when (e is not OutOfMemoryException) { Failed(b, "pressing", e); }
+                Refresh();
+                return;
+            case "submit" when row is DeveloperText t && at < rowItems.Count:
+                message = "";
+                try { t.Submit(rowItems[at].Text("value")); }
+                catch (Exception e) when (e is not OutOfMemoryException) { Failed(t, "giving it the line", e); }
+                rowItems[at].Set("value", Read(t, t.Get) ?? "");
+                if (closeAfterTyping && ReferenceEquals(t, typedFor)) { Close(); return; }   // opened for this line: closed again once it is given
                 Refresh();
                 return;
         }

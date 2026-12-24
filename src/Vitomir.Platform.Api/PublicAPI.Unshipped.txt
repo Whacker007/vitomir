@@ -4684,6 +4684,7 @@ Vitomir.Platform.Hosting.GameEntryContext.Pictures.init -> void
 Vitomir.Platform.Hosting.IPictureLook
 Vitomir.Platform.Hosting.IPictureLook.CharacterTextureBytes.get -> long
 Vitomir.Platform.Hosting.IPictureLook.CharacterTextureLimit.get -> int
+Vitomir.Platform.Hosting.IPictureLook.MeasureFrame(System.Action<string!>! report) -> void
 Vitomir.Platform.Hosting.IPictures
 Vitomir.Platform.Hosting.IPictures.Bindings.get -> Vitomir.Platform.Control.BindingTable!
 Vitomir.Platform.Hosting.IPictures.InterfaceScale.get -> float
@@ -4775,3 +4776,68 @@ static Vitomir.Platform.Space.LevelFixtures.IsNight(float hour, int dayOfYear) -
 static Vitomir.Platform.Space.LevelFixtures.None.get -> Vitomir.Platform.Space.LevelFixtures!
 static Vitomir.Platform.Space.SpaceFixture.operator !=(Vitomir.Platform.Space.SpaceFixture? left, Vitomir.Platform.Space.SpaceFixture? right) -> bool
 static Vitomir.Platform.Space.SpaceFixture.operator ==(Vitomir.Platform.Space.SpaceFixture? left, Vitomir.Platform.Space.SpaceFixture? right) -> bool
+Vitomir.Platform.Interface.IScreensOver.Typing.get -> bool
+Vitomir.Platform.Interface.IScreensOver.Modal.get -> bool
+Vitomir.Platform.Hosting.DeveloperText
+Vitomir.Platform.Hosting.DeveloperText.DeveloperText(string! name, System.Func<string!>! get, System.Action<string!>! submit, string! placeholder = "", string? hint = null) -> void
+Vitomir.Platform.Hosting.DeveloperText.Get.get -> System.Func<string!>!
+Vitomir.Platform.Hosting.DeveloperText.Placeholder.get -> string!
+Vitomir.Platform.Hosting.DeveloperText.Submit.get -> System.Action<string!>!
+Vitomir.Platform.Hosting.IDeveloperPages.Type(string! page, string! row) -> bool
+Vitomir.Platform.Hosting.DeveloperRow.Key.get -> Vitomir.Platform.Hosting.DeveloperKey?
+Vitomir.Platform.Hosting.DeveloperRow.Key.init -> void
+Vitomir.Platform.Hosting.DeveloperRow.KeyWhenClosed.get -> bool
+Vitomir.Platform.Hosting.DeveloperRow.KeyWhenClosed.init -> void
+Vitomir.Platform.Hosting.DeveloperKey
+Vitomir.Platform.Hosting.DeveloperKey.DeveloperKey() -> void
+Vitomir.Platform.Hosting.DeveloperKey.DeveloperKey(int Code, Vitomir.Platform.Modules.LoopMods Mods, string! Name) -> void
+Vitomir.Platform.Hosting.DeveloperKey.Code.get -> int
+Vitomir.Platform.Hosting.DeveloperKey.Code.init -> void
+Vitomir.Platform.Hosting.DeveloperKey.Mods.get -> Vitomir.Platform.Modules.LoopMods
+Vitomir.Platform.Hosting.DeveloperKey.Mods.init -> void
+Vitomir.Platform.Hosting.DeveloperKey.Name.get -> string!
+Vitomir.Platform.Hosting.DeveloperKey.Name.init -> void
+Vitomir.Platform.Hosting.DeveloperKey.Matches(int code, Vitomir.Platform.Modules.LoopMods held) -> bool
+Vitomir.Platform.Hosting.DeveloperKey.Deconstruct(out int Code, out Vitomir.Platform.Modules.LoopMods Mods, out string! Name) -> void
+Vitomir.Platform.Hosting.DeveloperKey.Equals(Vitomir.Platform.Hosting.DeveloperKey other) -> bool
+~override Vitomir.Platform.Hosting.DeveloperKey.Equals(object obj) -> bool
+override Vitomir.Platform.Hosting.DeveloperKey.GetHashCode() -> int
+~override Vitomir.Platform.Hosting.DeveloperKey.ToString() -> string
+static Vitomir.Platform.Hosting.DeveloperKey.operator !=(Vitomir.Platform.Hosting.DeveloperKey left, Vitomir.Platform.Hosting.DeveloperKey right) -> bool
+static Vitomir.Platform.Hosting.DeveloperKey.operator ==(Vitomir.Platform.Hosting.DeveloperKey left, Vitomir.Platform.Hosting.DeveloperKey right) -> bool
+Vitomir.Platform.Space.ISpace.Sky.get -> Vitomir.Platform.Space.SpaceSky?
+Vitomir.Platform.Space.SpaceFixture.Lights.get -> System.Collections.Generic.IReadOnlyList<Vitomir.Platform.Space.SpaceLight!>!
+Vitomir.Platform.Space.SpaceFixture.Lights.init -> void
+Vitomir.Platform.Space.SpaceFixture.ShareOf(int state) -> float
+Vitomir.Platform.Space.SpaceFixture.Shares.get -> System.Collections.Generic.IReadOnlyList<float>!
+Vitomir.Platform.Space.SpaceFixture.Shares.init -> void
+Vitomir.Platform.Space.SpaceLight
+Vitomir.Platform.Space.SpaceLight.<Clone>$() -> Vitomir.Platform.Space.SpaceLight!
+Vitomir.Platform.Space.SpaceLight.Brightness.get -> float
+Vitomir.Platform.Space.SpaceLight.Brightness.init -> void
+Vitomir.Platform.Space.SpaceLight.Deconstruct(out System.Numerics.Vector3 Position, out float Brightness, out float Range) -> void
+Vitomir.Platform.Space.SpaceLight.Equals(Vitomir.Platform.Space.SpaceLight? other) -> bool
+Vitomir.Platform.Space.SpaceLight.Position.get -> System.Numerics.Vector3
+Vitomir.Platform.Space.SpaceLight.Position.init -> void
+Vitomir.Platform.Space.SpaceLight.Range.get -> float
+Vitomir.Platform.Space.SpaceLight.Range.init -> void
+Vitomir.Platform.Space.SpaceLight.SpaceLight(System.Numerics.Vector3 Position, float Brightness, float Range) -> void
+Vitomir.Platform.Space.SpaceSky
+Vitomir.Platform.Space.SpaceSky.BounceAt(System.Numerics.Vector3 point) -> float
+Vitomir.Platform.Space.SpaceSky.Nx.get -> int
+Vitomir.Platform.Space.SpaceSky.Ny.get -> int
+Vitomir.Platform.Space.SpaceSky.Nz.get -> int
+Vitomir.Platform.Space.SpaceSky.OpenAt(System.Numerics.Vector3 point) -> float
+Vitomir.Platform.Space.SpaceSky.Origin.get -> System.Numerics.Vector3
+Vitomir.Platform.Space.SpaceSky.SpaceSky(System.Numerics.Vector3 origin, float spacing, int nx, int ny, int nz, float[]! open, float[]! bounce, System.Numerics.Vector3 toSun, float[]? side = null) -> void
+Vitomir.Platform.Space.SpaceSky.SideAt(System.Numerics.Vector3 point) -> float
+Vitomir.Platform.Space.SpaceSky.Spacing.get -> float
+Vitomir.Platform.Space.SpaceSky.ToSun.get -> System.Numerics.Vector3
+override Vitomir.Platform.Space.SpaceLight.Equals(object? obj) -> bool
+override Vitomir.Platform.Space.SpaceLight.GetHashCode() -> int
+override Vitomir.Platform.Space.SpaceLight.ToString() -> string!
+static Vitomir.Platform.Space.SpaceLight.operator !=(Vitomir.Platform.Space.SpaceLight? left, Vitomir.Platform.Space.SpaceLight? right) -> bool
+static Vitomir.Platform.Space.SpaceLight.operator ==(Vitomir.Platform.Space.SpaceLight? left, Vitomir.Platform.Space.SpaceLight? right) -> bool
+static Vitomir.Platform.Space.SpaceSky.BounceOf(float r, float g, float b) -> float
+static Vitomir.Platform.Space.SpaceSky.OpenOf(System.ReadOnlySpan<float> visibility) -> float
+static Vitomir.Platform.Space.SpaceSky.SideOf(System.ReadOnlySpan<float> visibility) -> float

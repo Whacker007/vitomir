@@ -59,20 +59,23 @@ internal sealed unsafe partial class ModernRenderer
     {
         var budget = new D3D12SamplerBudget();
         bool TwoSided(ModernScene.Draw d) => scene.Material(d.Material).DoubleSided;
-        // The characters' draws that <paramref name="within"/> sees, the pipeline bound again when the sidedness changes.
+        // The characters' draws that <paramref name="within"/> sees, the pipeline bound again when the sidedness changes (and in the
+        // sun's shadows when a part's cutting out does: a solid part's pipeline has no samplers, ExtraShadows).
         void Extras(Vector4[] within, int samplers, bool shadow = false)
         {
             if (!HasExtra) return;
-            bool? bound = null;
+            int bound = -1;
             foreach (var d in Extra!.Draws)
             {
                 if (!(shadow ? d.InShadows : d.InView) || !ModernMath.BoxVisible(within, d.Min, d.Max)) continue;   // the passes a draw is in
-                if (bound != d.DoubleSided) { budget.Pipeline(samplers); bound = d.DoubleSided; }
+                bool solid = shadow && d.AlphaCutoff < 0;
+                int kind = (solid ? 2 : 0) + (d.DoubleSided ? 1 : 0);
+                if (bound != kind) { budget.Pipeline(solid ? 0 : samplers); bound = kind; }
                 budget.Draw(-1L - d.Texture);
             }
         }
 
-        // ShadowPass: each cascade's casters, by sidedness, in the scene's order.
+        // ShadowPass: each cascade's solid casters, by sidedness, with a pipeline of no samplers; then its cut-out ones.
         if (sunCascades > 0)
         {
             if (scene.Vertices != null)
@@ -80,31 +83,34 @@ internal sealed unsafe partial class ModernRenderer
                 for (int c = 0; c < sunCascades; c++)
                 {
                     int firstSide = order.Within(scene.Casters ?? scene.Draws, scene.Source, ModernMath.FrustumPlanes(cascades[c]));
-                    for (int turn = 0; turn < 2 && firstSide >= 0; turn++)
-                    {
-                        var group = order.Cascade[turn == 0 ? firstSide : 1 - firstSide];
-                        if (group.Count == 0) continue;
-                        budget.Pipeline(Gpu.FragmentSamplers);
-                        foreach (var d in group) budget.Draw(d.Material);
-                    }
+                    for (int cut = 0; cut < 2 && firstSide >= 0; cut++)
+                        for (int side = 0; side < 2; side++)
+                        {
+                            bool bound = false;
+                            foreach (var d in order.Cascade[side])
+                            {
+                                if ((scene.Material(d.Material).AlphaMode == GltfAlphaMode.Mask) != (cut == 1)) continue;
+                                if (!bound) { budget.Pipeline(cut == 1 ? Gpu.FragmentSamplers : 0); bound = true; }
+                                budget.Draw(d.Material);
+                            }
+                        }
                 }
             }
             for (int c = 0; c < sunCascades; c++) Extras(ModernMath.FrustumPlanes(cascades[c]), Gpu.FragmentSamplers, shadow: true);
         }
 
         // PointShadowPass, when the lights that cast have changed: one pipeline, every face of every cube.
-        bool cubesCurrent = ReferenceEquals(scene, pointShadowScene) && pointShadowMatrices.AsSpan().SequenceEqual(pointShadowDrawn);
-        if (shadowed.Count > 0 && !cubesCurrent && scene.Vertices != null)
+        if (shadowed.Count > 0 && !PointShadowsAsDrawn(scene) && scene.Vertices != null)
         {
             budget.Pipeline(Gpu.FragmentSamplers);
             for (int face = 0; face < shadowed.Count * 6 && face < pointShadowMatrices.Length; face++)
             {
                 var within = ModernMath.FrustumPlanes(pointShadowMatrices[face]);
-                foreach (var d in scene.Draws)
+                int k = face / 6;
+                for (int i = pointCasterStart[k]; i < pointCasterStart[k + 1]; i++)
                 {
-                    var mat = scene.Material(d.Material);
-                    if (mat.SeenThrough || Glows(mat) || !ModernMath.BoxVisible(within, d.Min, d.Max)) continue;
-                    budget.Draw(d.Material);
+                    var d = pointCasters[i];
+                    if (ModernMath.BoxVisible(within, d.Min, d.Max)) budget.Draw(d.Material);
                 }
             }
         }

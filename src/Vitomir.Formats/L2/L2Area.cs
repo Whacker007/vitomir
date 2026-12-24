@@ -54,12 +54,19 @@ public sealed class L2Area
     [JsonPropertyName("exit")] public int? Exit { get; set; }
     /// <summary>The area's doorways (Vitomir's own; typed): the thresholds the party crosses.</summary>
     [JsonPropertyName("doors")] public List<L2AreaDoor>? Doors { get; set; }
+    /// <summary>
+    /// Vitomir's own (a request of the levels'): the room's top as a roof's slopes under the box's own top, or null for the box's
+    /// flat top (<see cref="L2AreaRoof"/>). Read where <see cref="Depth"/> is (the exposure, what may not be stood on) and by the
+    /// light probes' rooms; the party's area and the places keep the box.
+    /// </summary>
+    [JsonPropertyName("roof")] public L2AreaRoof? Roof { get; set; }
     /// <summary>Properties this build does not know, kept for the write.</summary>
     [JsonExtensionData] public Dictionary<string, JsonElement>? Unknown { get; set; }
 
     /// <summary>
     /// Returns how deep a point (meters, the level's frame) is inside the area's box: the distance to the nearest face
-    /// when inside (positive), minus the distance to the box when outside.
+    /// when inside (positive), minus the distance to the box when outside. Under a sound <see cref="Roof"/> its slopes are
+    /// faces too: a point above them is outside, by at least its distance from the nearest slope.
     /// </summary>
     public float Depth(Vector3 point)
     {
@@ -71,8 +78,10 @@ public sealed class L2Area
         Vector3 size = new(b.Size[0], b.Size[1], b.Size[2]);
         Vector3 inside = Vector3.Min(p, size - p);                 // each axis: how far inside its nearer face
         float least = MathF.Min(inside.X, MathF.Min(inside.Y, inside.Z));
-        if (least >= 0) return least;
-        return -Vector3.Max(-inside, Vector3.Zero).Length();
+        float roof = Roof is { Sound: true } r ? r.Depth(p, size) : float.PositiveInfinity;
+        if (least >= 0 && roof >= 0) return MathF.Min(least, roof);
+        float box = least >= 0 ? 0f : Vector3.Max(-inside, Vector3.Zero).Length();
+        return -MathF.Max(box, roof < 0 ? -roof : 0f);
     }
 
     /// <summary>
@@ -125,6 +134,7 @@ public sealed class L2Area
             if (a is null || a.Name.Length == 0 || !a.Box.Sound) continue;
             if (!float.IsFinite(a.Exposure)) a.Exposure = 0;
             if (a.ExposureNight is { } night && !float.IsFinite(night)) a.ExposureNight = null;
+            if (a.Roof is { Sound: false }) { a.Unsound = a.Roof; a.Roof = null; }
             Threshold(a, layout!);
             areas.Add(a);
         }
@@ -169,7 +179,12 @@ public sealed class L2Area
         return v;
     }
 
+    /// <summary>A roof the layout gave that could not be read (<see cref="L2AreaRoof.Sound"/>), kept only to be said; never written.</summary>
+    [JsonIgnore] public L2AreaRoof? Unsound { get; private set; }
+
     public override string ToString() => $"{Name} ({Kind}, {Box.Size[0]:0.#} × {Box.Size[1]:0.#} × {Box.Size[2]:0.#} m" +
+                                         (Roof is { Sound: true } roof ? $", {roof}" : "") +
+                                         (Unsound is not null ? $", its roof not read ({L2AreaRoof.Rule})" : "") +
                                          (Exposure != 0 ? $", {Exposure:+0.#;-0.#} stops" : "") +
                                          (ExposureNight is { } night ? $", by night {night:+0.#;-0.#;0}" : "") +
                                          (Place is { Length: > 0 } ? $", stands for {Place}" + (Exit is { } e ? $" by exit {e}" : "") : "") + ")";
@@ -190,6 +205,66 @@ public sealed class L2AreaDoor
     /// <summary>A point on the ground just outside the door (Vitomir's own).</summary>
     [JsonPropertyName("outside")] public float[]? Outside { get; set; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? Unknown { get; set; }
+}
+
+/// <summary>
+/// An area's top as a roof's slopes (Vitomir's own; a request of the levels': a tower's gallery whose box runs up into its
+/// hipped roof): from <see cref="Eaves"/> meters above the box's floor each side slopes in at <see cref="Pitch"/> degrees, so a
+/// hip, to an apex on a square box and a ridge on a longer one; with <see cref="Ridge"/> a gable, only the two sides along it
+/// sloping. The box's own top still caps it. A point above the slopes is outside the room.
+/// </summary>
+public sealed class L2AreaRoof
+{
+    /// <summary>What a sound roof is, as the cook says it.</summary>
+    public const string Rule = "eaves 0 m or more, pitch 5 to 85 degrees, ridge \"x\", \"y\" or none";
+    /// <summary>Meters above the box's floor where the slopes begin.</summary>
+    [JsonPropertyName("eaves")] public float Eaves { get; set; }
+    /// <summary>The slopes' pitch from the horizontal, degrees.</summary>
+    [JsonPropertyName("pitch")] public float Pitch { get; set; }
+    /// <summary>
+    /// <c>"x"</c> or <c>"y"</c>: a gable whose ridge runs along the box's own x or y side, only the two sides along it sloping;
+    /// none: a hip, every side sloping.
+    /// </summary>
+    [JsonPropertyName("ridge")] public string? Ridge { get; set; }
+    [JsonExtensionData] public Dictionary<string, JsonElement>? Unknown { get; set; }
+
+    /// <summary>The eaves finite and not below the floor, the pitch 5 to 85 degrees, the ridge <c>x</c>, <c>y</c> or none.</summary>
+    [JsonIgnore] public bool Sound => float.IsFinite(Eaves) && Eaves >= 0 && float.IsFinite(Pitch) && Pitch >= 5 && Pitch <= 85
+                                      && Ridge is null or "x" or "y";
+
+    /// <summary>1 a hip; 2 a ridge along the box's x (its sides along x slope, those across it stand); 3 along its y. The shader's code.</summary>
+    [JsonIgnore] public int Mode => Ridge switch { "x" => 2, "y" => 3, _ => 1 };
+
+    /// <summary>
+    /// How far a point <paramref name="p"/> in the box's own frame (meters from its lowest corner) is under the nearest slope,
+    /// at a right angle to it: positive under, negative above. <paramref name="size"/> is the box's.
+    /// </summary>
+    public float Depth(Vector3 p, Vector3 size)
+    {
+        float rad = Pitch * MathF.PI / 180f;
+        return Across(p, size) * MathF.Sin(rad) - (p.Z - Eaves) * MathF.Cos(rad);
+    }
+
+    /// <summary>The slope over <paramref name="p"/> (the box's own frame) as its outward normal: up and out through the nearest sloping side.</summary>
+    public Vector3 Outward(Vector3 p, Vector3 size)
+    {
+        float rad = Pitch * MathF.PI / 180f;
+        float hx = MathF.Min(p.X, size.X - p.X), hy = MathF.Min(p.Y, size.Y - p.Y);
+        bool facesX = Mode == 3 || (Mode == 1 && hx <= hy);
+        var side = facesX ? new Vector2(p.X < size.X * 0.5f ? -1f : 1f, 0f) : new Vector2(0f, p.Y < size.Y * 0.5f ? -1f : 1f);
+        return new Vector3(side * MathF.Sin(rad), MathF.Cos(rad));
+    }
+
+    /// <summary>How far in from the nearest sloping side, along the floor.</summary>
+    float Across(Vector3 p, Vector3 size)
+    {
+        float hx = MathF.Min(p.X, size.X - p.X), hy = MathF.Min(p.Y, size.Y - p.Y);
+        return Mode switch { 2 => hy, 3 => hx, _ => MathF.Min(hx, hy) };
+    }
+
+    public override string ToString() =>
+        string.Create(System.Globalization.CultureInfo.InvariantCulture,
+            $"{(Ridge is null ? "a hip" : $"a gable along {Ridge}")} from {Eaves:0.##} m at {Pitch:0.#}°");
 }
 
 /// <summary>An area's box (Vitomir's own): its lowest corner, its turn about the vertical axis and its sizes along its own sides, meters.</summary>

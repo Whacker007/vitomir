@@ -267,7 +267,7 @@ public partial class SaveScriptTests
         Assert.Equal(2, again.Keyframes.Length);
         Assert.Equal(bone, bitten.Attachments.Single(a => ReferenceEquals(a.Child, again)).Bone);    // on the bone it rode
         EffectRuntime.Remove(bitten, bitten.Effects.Find(effectGuid)!, notify: true);
-        Assert.Null(back.Place.Thing(beam));
+        Assert.Null(back.Place.Live(beam));                                             // out of the world with its effect
         Assert.Equal(1, LoadedEffects.Swept(back.Place));
         // The drinker's flash, put back part-way, is left to fade as it would have been: the engine ends only a shell that would stay.
         var him = back.Place.Player!.Thing;

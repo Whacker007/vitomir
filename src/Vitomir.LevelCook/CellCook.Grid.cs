@@ -163,6 +163,15 @@ public static partial class CellCook
         var entries = new ConcurrentDictionary<int, L2CellEntry>();
         long lod0 = 0, lod1 = 0, cellBytes = 0, leaves0 = 0, leaves1 = 0, leavesFar = 0;
         Func<int, bool>? foliage = input.Foliage is { } fol ? m => m >= 0 && m < fol.Length && fol[m] : null;
+        // A stuff blended over a surface and the surface under it are kept whole at the second level of detail, and the layer is
+        // left out of the far versions (CellCookInput.LayerMaterials).
+        static Func<int, bool>? Of(bool[]? set) => set is { } s ? m => m >= 0 && m < s.Length && s[m] : null;
+        Func<int, bool>? layer = Of(input.LayerMaterials), layered = Of(input.LayeredMaterials);
+        Func<int, bool>? whole = layer is null && layered is null ? null : m => layer?.Invoke(m) == true || layered?.Invoke(m) == true;
+        L2MeshLod NoLayers(L2MeshLod lod) =>
+            input.LayerMaterials is not { } lm || !lod.Draws.Any(d => d.Material >= 0 && d.Material < lm.Length && lm[d.Material]) ? lod
+            : new L2MeshLod { Error = lod.Error, Vertices = lod.Vertices, Indices = lod.Indices,
+                              Draws = [.. lod.Draws.Where(d => !(d.Material >= 0 && d.Material < lm.Length && lm[d.Material]))] };
         int navPolys = 0, navWalk = 0, collisionTotal = 0, walkTotal = 0;
         long navTicks = 0L, collTicks = 0, meshTicks = 0, lodTicks = 0;
         var watch = System.Diagnostics.Stopwatch.StartNew();
@@ -227,7 +236,7 @@ public static partial class CellCook
                 float x0 = sq.X0, y0 = sq.Y0, x1 = sq.X0 + size, y1 = sq.Y0 + size, near = gridded ? CutMargin : float.MaxValue;
                 var reduced = Reduce(full, input.Lod1Ratio, input.Lod1MaxError,
                                      p => MathF.Min(MathF.Min(MathF.Abs(p.X - x0), MathF.Abs(p.X - x1)), MathF.Min(MathF.Abs(p.Y - y0), MathF.Abs(p.Y - y1))) < near,
-                                     foliage);
+                                     foliage, whole);
                 Interlocked.Add(ref leaves0, FoliageTriangles(full, foliage)); Interlocked.Add(ref leaves1, FoliageTriangles(reduced, foliage));
                 Interlocked.Add(ref meshTicks, m1 - m0); Interlocked.Add(ref lodTicks, System.Diagnostics.Stopwatch.GetTimestamp() - m1);
                 mesh = new L2MeshBuffers { Lods = [full, reduced] };
@@ -290,19 +299,40 @@ public static partial class CellCook
         CookMemory.Settle();
         var far = new ConcurrentBag<L2FarEntry>();
         long farTris = 0, farBytes = 0;
+        int farTrees = 0;
         if (gridded && input.Meshes.Count > 0)
         {
             int bc = Math.Max(1, input.BlockCells);
             var blocks = cellList.Where(e => e.At is not null).GroupBy(e => (e.At![0] / bc, e.At![1] / bc)).ToList();
             float clusterSize = FarClusterSize(size * bc);
+            // Far trees drawn as their pictures (ours; a request of the levels'): each with the far version of the block its middle
+            // is in, its mesh's triangles left out of every far version.
+            var trees = new Dictionary<(int, int), List<CookImpostor>>();
+            if (input.Impostors is { Count: > 0 } impostors)
+                for (int r = 0; r < reps; r++)
+                    foreach (var t in impostors)
+                    {
+                        var at = t with { Centre = t.Centre + offsets[r] };
+                        int flat = CellOf(at.Centre);
+                        var key = (flat % columns / bc, flat / columns / bc);
+                        if (!trees.TryGetValue(key, out var list)) trees[key] = list = [];
+                        list.Add(at);
+                    }
             Parallel.ForEach(blocks, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, input.Threads) }, block =>
             {
                 var drawn = new List<int>();
                 foreach (var e in block) if (renderBucket[e.At![1] * columns + e.At![0]] is { } list) drawn.AddRange(list);
-                if (drawn.Count == 0) return;
+                if (input.Impostors is { Count: > 0 }) drawn.RemoveAll(e => input.Meshes[MeshOf(e / reps)].Impostor >= 0);
+                trees.TryGetValue(block.Key, out var blockTrees);
+                if (drawn.Count == 0 && blockTrees is null) return;
                 var box = new Box();
                 var full = DrawnMesh(drawn, ref box);
-                var lod = Clustered(full, clusterSize, foliage);
+                var lod = drawn.Count == 0 ? full : Clustered(NoLayers(full), clusterSize, foliage);
+                if (blockTrees is not null)
+                {
+                    lod = WithImpostors(lod, blockTrees, ref box);
+                    Interlocked.Add(ref farTrees, blockTrees.Count);
+                }
                 Interlocked.Add(ref leavesFar, FoliageTriangles(lod, foliage));
                 var cell = new L2Cell { Chunks = [new L2MeshBuffers { Lods = [lod] }.Encode()] };
                 var id = L2Grid.FarId(block.Key.Item1, block.Key.Item2);
@@ -318,6 +348,11 @@ public static partial class CellCook
         }
         foreach (var e in cellList.Where(e => e.FarFile is not null))
             if (!far.Any(f => f.File == e.FarFile)) e.FarFile = null;
+        if (farTrees > 0)
+            log($"cook: far trees: {farTrees:N0} drawn as their pictures in the far versions, {input.Impostors!.Select(t => t.Material).Distinct().Count()} kind(s)");
+        int farOff = (input.Impostors?.Count ?? 0) * reps - farTrees;
+        if (gridded && input.Meshes.Count > 0 && farOff > 0)
+            log($"cook: far trees: {farOff:N0} stand where no cell is, and are drawn near only");
         if (foliage is not null)
             log($"cook: foliage, by whole cards: {leaves0:N0} triangles near, {leaves1:N0} at the second level of detail, {leavesFar:N0} in the far versions");
 
@@ -449,6 +484,38 @@ public static partial class CellCook
         }
     }
 
+    /// <summary>The corners of a far tree's square (ModernImpostor.hlsli spreads them across the view).</summary>
+    static readonly Vector2[] ImpostorCorners = [new(-1f, -1f), new(1f, -1f), new(1f, 1f), new(-1f, 1f)];
+
+    /// <summary>
+    /// A far version with its block's far trees added (Vitomir's own; a request of the levels'): one draw a kind, each tree four
+    /// corners at its middle, its turn in the normal, its radius in the tangent (w 2 marks a corner), the corner in the first set;
+    /// the draw's texture density that of one frame over the tree's width, so the streamer asks for the mip a frame needs.
+    /// </summary>
+    static L2MeshLod WithImpostors(L2MeshLod lod, List<CookImpostor> trees, ref Box box)
+    {
+        var verts = new List<L2Vertex>(lod.Vertices); var idx = new List<uint>(lod.Indices); var draws = new List<L2MeshDraw>(lod.Draws);
+        foreach (var kind in trees.GroupBy(t => t.Material).OrderBy(g => g.Key))
+        {
+            int first = idx.Count;
+            var min = new Vector3(float.MaxValue); var max = new Vector3(float.MinValue);
+            float radii = 0f;
+            foreach (var t in kind)
+            {
+                uint b = (uint)verts.Count;
+                foreach (var c in ImpostorCorners)
+                    verts.Add(new L2Vertex { Position = t.Centre, Normal = new Vector3(t.Cos, t.Sin, 0f), Tangent = new Vector4(t.Radius, 0f, 0f, 2f), Uv0 = c, Color = 0xffffffffu });
+                idx.AddRange([b, b + 1, b + 2, b, b + 2, b + 3]);
+                min = Vector3.Min(min, t.Centre - new Vector3(t.Radius)); max = Vector3.Max(max, t.Centre + new Vector3(t.Radius));
+                radii += t.Radius;
+            }
+            box.Add(min); box.Add(max);
+            float radius = MathF.Max(radii / kind.Count(), 0.01f);
+            draws.Add(new L2MeshDraw(kind.Key, first, idx.Count - first, min, max, 1f / (kind.First().Frames * 2f * radius)));
+        }
+        return new L2MeshLod { Error = lod.Error, Vertices = [.. verts], Indices = [.. idx], Draws = draws };
+    }
+
     /// <summary>A level of detail's triangles in foliage draws.</summary>
     static long FoliageTriangles(L2MeshLod lod, Func<int, bool>? foliage) =>
         foliage is null ? 0 : lod.Draws.Where(d => foliage(d.Material)).Sum(d => (long)d.IndexCount / 3);
@@ -466,11 +533,14 @@ public static partial class CellCook
     /// <summary>
     /// A level of detail's simplified copy (<see cref="MeshSimplify.Simplify"/>, per draw), its vertices
     /// compacted, its draws' boxes and densities kept. A draw whose material is <paramref name="foliage"/>
-    /// is thinned by whole cards instead (<see cref="CellFoliage.Lod1Crown"/>, Vitomir's own).
+    /// is thinned by whole cards instead (<see cref="CellFoliage.Lod1Crown"/>, Vitomir's own), and one whose material is
+    /// <paramref name="whole"/> is copied as it is (a blended layer and its surface, Vitomir's own).
     /// </summary>
-    public static L2MeshLod Reduce(L2MeshLod full, float ratio, float maxError, Func<Vector3, bool>? pinned = null, Func<int, bool>? foliage = null) =>
+    public static L2MeshLod Reduce(L2MeshLod full, float ratio, float maxError, Func<Vector3, bool>? pinned = null, Func<int, bool>? foliage = null,
+                                   Func<int, bool>? whole = null) =>
         PerDraw(full, (d, v, i) =>
         {
+            if (whole?.Invoke(d.Material) == true) return (v, i, 0f);
             if (foliage?.Invoke(d.Material) == true)
             {
                 var (fv, fi) = CellFoliage.Thin(v, i, CellFoliage.Lod1Crown, CellFoliage.Lod1Rooted);

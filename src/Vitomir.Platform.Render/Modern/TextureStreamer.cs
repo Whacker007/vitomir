@@ -435,11 +435,11 @@ internal static class CellMaterials
             EmissiveFactor = [m.EmissiveFactor.X, m.EmissiveFactor.Y, m.EmissiveFactor.Z], EmissiveTexture = map(m.EmissiveTexture, TextureKind.Colour),
             EmissiveStrength = m.EmissiveStrength, SpecularFactor = m.SpecularFactor, AlphaMode = m.AlphaMode.ToString().ToUpperInvariant(),
             AlphaCutoff = m.AlphaCutoff, DoubleSided = m.DoubleSided, Ground = ground, Passable = passable,
-            HeightTexture = m.HeightScale > 0 ? map(m.HeightTexture, TextureKind.Height) : null, HeightScale = m.HeightTexture.Present ? m.HeightScale : 0f,
+            HeightTexture = m.HeightScale > 0 || m.LayerSharpness > 0 ? map(m.HeightTexture, TextureKind.Height) : null, HeightScale = m.HeightTexture.Present ? m.HeightScale : 0f,   // a blended stuff's edge follows it too (ours)
             Foliage = m.Foliage ? new L2Foliage { Translucency = m.Translucency, Wind = m.Wind } : null,
             Tiling = GltfTilings.Define(m.Tiling, map),   // ours: passed through as the glTF gives it
             TransmissionFactor = m.Transmission,          // glass (KHR_materials_transmission), and its map as data
-            TransmissionTexture = m.Transmission > 0f ? map(m.TransmissionTexture, TextureKind.Data) : null,
+            TransmissionTexture = m.Transmission > 0f || m.LayerSource == 2 ? map(m.TransmissionTexture, TextureKind.Data) : null,   // or a layer's mask (ours)
             // Wax and thin cloth (KHR_materials_diffuse_transmission): the factor, the color, and the map as data (its alpha).
             DiffuseTransmissionFactor = m.DiffuseTransmission,
             DiffuseTransmissionColorFactor = m.DiffuseTransmission > 0f && m.DiffuseTransmissionColor != Vector3.One
@@ -448,6 +448,9 @@ internal static class CellMaterials
             Tint = m.TintRange != 1f ? new L2Tint { Range = m.TintRange } : null,
             // How it takes the weather (ours): written only where the glTF said something.
             Wet = m.Porosity >= 0f || m.Damp > 0f || !m.Puddles ? new L2Wet { Porosity = m.Porosity >= 0f ? m.Porosity : null, Damp = m.Damp, Puddles = m.Puddles } : null,   // ours: a tint that can lighten
+            Layer = m.LayerSource > 0 ? new L2Layer { Source = m.LayerSource == 2 ? "mask" : "vertex", Sharpness = m.LayerSharpness } : null,   // ours: a blended stuff
+            Impostor = m.ImpostorFrames > 0 ? new L2Impostor { Frames = m.ImpostorFrames } : null,   // ours: a far tree's pictures
+            SunShadow = m.SunShadow ? null : false,   // ours: written only when it casts none
         };
     }
 
@@ -498,6 +501,9 @@ internal static class CellMaterials
                 TintRange = m.Tint is { } tint ? Math.Clamp(tint.Range, 1f, 4f) : 1f,   // ours
                 Porosity = m.Wet?.Porosity is { } porosity ? Math.Clamp(porosity, 0f, 1f) : -1f,   // ours: how it takes the weather
                 Damp = Math.Clamp(m.Wet?.Damp ?? 0f, 0f, 1f), Puddles = m.Wet?.Puddles ?? true,
+                LayerSource = m.Layer is { } layer ? (layer.Source == "mask" ? 2 : 1) : 0, LayerSharpness = Math.Clamp(m.Layer?.Sharpness ?? 0f, 0f, 200f),   // ours
+                ImpostorFrames = m.Impostor is { } imp ? Math.Clamp(imp.Frames, ModernImpostorBake.FewestFrames, ModernImpostorBake.MostFrames) : 0,   // ours
+                SunShadow = m.SunShadow ?? true,   // ours
             });
         }
         return (scene, files);

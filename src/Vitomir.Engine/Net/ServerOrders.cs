@@ -21,7 +21,7 @@ public static class ServerOrders
     public static OrderResult Apply(Location place, WorldThing me, NetOrder order, int nowMs)
     {
         if (!Person(me) || me.Actor is not { } actor) return OrderResult.Refused;
-        var target = order.Target != 0 ? place.Thing(order.Target) : null;
+        var target = order.Target != 0 ? place.Live(order.Target) : null;
         var mods = (InputModifier)(order.Flags & 0xff);
         switch (order.Kind)
         {
@@ -138,10 +138,10 @@ public static class ServerOrders
     {
         why = CastWhy.Unknown;
         if (!Person(me) || me.Actor is not { } actor) return OrderResult.Refused;
-        var target = cast.Target != 0 ? place.Thing(cast.Target) : null;
+        var target = cast.Target != 0 ? place.Live(cast.Target) : null;
         var mods = (InputModifier)(cast.Mods & 0xff);
         OrderResult result;
-        if (cast.Scroll != 0 && place.Thing(cast.Scroll) is { Item: { } scroll } held
+        if (cast.Scroll != 0 && place.Live(cast.Scroll) is { Item: { } scroll } held
             && ReferenceEquals(held.Owner ?? held.Holder, me))
             result = Rpg.Cast.Order(me, target, cast.Point, null, mods, scroll, out why);
         else

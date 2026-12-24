@@ -45,6 +45,13 @@ public interface IPictureLook : IModernLook, IDisposable
 
     /// <summary>The largest side at which a character texture is uploaded.</summary>
     int CharacterTextureLimit { get; }
+
+    /// <summary>
+    /// The next drawn frame's stages measured on the GPU one by one and said in one line to <paramref name="report"/> (a developer's
+    /// measure, as the window's <c>--measure-frame</c>: the GPU's and the processor's time by stage, the draws in view, the lights and the
+    /// sun's casters by cascade). A look that cannot measure says nothing.
+    /// </summary>
+    void MeasureFrame(Action<string> report) { }
 }
 
 /// <summary>Character skinning as the modern look does it, measured one frame at a time (<see cref="IPictures.MeasureSkinning"/>).</summary>

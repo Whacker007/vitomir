@@ -272,7 +272,7 @@ public sealed partial class Teleports(Session session)
         if (teleporterGuid == 0 || Chronicle is not { } chronicle) return false;
         var place = player.Place ?? Here;
         int here = place is not null && Network is { } net ? net.IndexOf(place) : chronicle.Current;
-        if (place?.Thing(teleporterGuid) is not { } end || ThingIds.Of(place, end) is not { } id) return false;
+        if (place?.Live(teleporterGuid) is not { } end || ThingIds.Of(place, end) is not { } id) return false;
 
         int slot = Array.FindIndex(slots, s => s.OutLocation == here && s.OutThing == id);
         if (slot >= 0)

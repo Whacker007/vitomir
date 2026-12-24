@@ -32,7 +32,7 @@ public sealed partial class Minds
         {
             int guid = list[i];
             if (guid == 0) continue;
-            if (where?.Thing(guid) is { Type: ThingType.Actor or ThingType.Player, Mind: { } pet } thing
+            if (where?.Live(guid) is { Type: ThingType.Actor or ThingType.Player, Mind: { } pet } thing
                 && (pet.Flags & Mind.FlagPet) != 0 && pet.MasterGuid == master.Thing.Guid)
                 ReleasePet(master, thing);
             list[i] = 0;
@@ -85,7 +85,7 @@ public sealed partial class Minds
         {
             foreach (int guid in list.ToArray())
             {
-                if (guid == 0 || where?.Thing(guid) is not { Mind: { } pet }) continue;
+                if (guid == 0 || where?.Live(guid) is not { Mind: { } pet }) continue;
                 if (pet.Mode is AiMode.Afraid or AiMode.Dazed or AiMode.Mesmerized or AiMode.Frenzied
                     || (pet.Flags & Mind.FlagPossessed) != 0) continue;
                 SetTarget(pet, asked);

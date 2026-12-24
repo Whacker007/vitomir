@@ -69,10 +69,39 @@ public sealed class LevelSpace : ISpace
     /// </summary>
     public IReadOnlyList<SpaceFixture> Fixtures { get; init; } = [];
 
-    /// <summary>A manifest's fixture as a game sees it.</summary>
-    public static SpaceFixture FixtureOf(L2Fixture f) =>
+    /// <summary>The open sky about the level from its baked light probes (<see cref="SpaceSky"/>); null for a level with none.</summary>
+    public SpaceSky? Sky { get; init; }
+
+    /// <summary>
+    /// A manifest's fixture as a game sees it, its own lights found by name among <paramref name="lights"/> (the level's placed
+    /// lights, every cell's). Lengths are meters, as the space's (a reach point was once scaled to the engine's units,
+    /// when nothing read it).
+    /// </summary>
+    public static SpaceFixture FixtureOf(L2Fixture f, IReadOnlyList<L2Light>? lights = null) =>
         new(f.Name, f.Kind, [.. f.States.Select(s => s.Name)], f.Start.Day, f.Start.Night, f.PutOutBy, f.Kept == true,
-            f.At is { Length: 3 } at ? new Vector3(at[0], at[1], at[2]) * L2Manifest.EngineUnitsPerMetre : null);
+            f.At is { Length: 3 } at ? new Vector3(at[0], at[1], at[2]) : null)
+        {
+            Shares = [.. f.States.Select(s => s.Share)],
+            Lights = lights is null ? [] : [.. f.Lights.SelectMany(name => lights.Where(l => string.Equals(l.Name, name, StringComparison.OrdinalIgnoreCase)))
+                                                .Select(l => new SpaceLight(l.Position, l.Intensity * MathF.Max(l.Colour.X, MathF.Max(l.Colour.Y, l.Colour.Z)), l.Range))],
+        };
+
+    /// <summary>The game's sky from a level's probes (<see cref="SpaceSky"/>): each probe's open sky above and sideways, and its sun bounce.</summary>
+    public static SpaceSky SkyOf(L2ProbeGrid g)
+    {
+        int n = g.Count;
+        var open = new float[n];
+        var side = new float[n];
+        var bounce = new float[n];
+        for (int p = 0; p < n; p++)
+        {
+            var visibility = g.Visibility.AsSpan(p * 9, 9);
+            open[p] = SpaceSky.OpenOf(visibility);
+            side[p] = SpaceSky.SideOf(visibility);
+            bounce[p] = SpaceSky.BounceOf(g.SunBounce[p * 12], g.SunBounce[p * 12 + 1], g.SunBounce[p * 12 + 2]);
+        }
+        return new SpaceSky(g.Origin, g.Spacing, g.Nx, g.Ny, g.Nz, open, bounce, g.ToSun, side);
+    }
 
     public LevelSpace(string name, CollisionWorld collision, LevelNavigation? navigation = null, IReadOnlyList<LevelAnchor>? anchors = null)
     {
@@ -102,6 +131,7 @@ public sealed class LevelSpace : ISpace
         var cells = manifest.Cells.Where(c => c.Region == CellRegion).ToList();
         if (cells.Count == 0) cells = [.. manifest.Cells];
         var parts = new List<CollisionWorld>(cells.Count);
+        var lights = new List<L2Light>();
         var tiles = new List<DtMeshData>(cells.Count);
         var anchors = new List<LevelAnchor>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -114,8 +144,10 @@ public sealed class LevelSpace : ISpace
         {
             var path = Path.Combine(package.Folder, entry.File);
             if (!File.Exists(path)) continue;
-            var cell = L2Cell.ReadFile(path, t => t is L2Collision.Tag or L2NavMesh.Tag or L2AnchorChunk.Tag);
+            bool fixtures = manifest.Fixtures is { Count: > 0 };   // a fixture's lights are found among the cells' by name
+            var cell = L2Cell.ReadFile(path, t => t is L2Collision.Tag or L2NavMesh.Tag or L2AnchorChunk.Tag || fixtures && t == L2LightChunk.Tag);
             if (cell.Find(L2Collision.Tag) is { } coll) parts.Add(new CollisionWorld(L2Collision.Decode(coll)));
+            if (fixtures && cell.Find(L2LightChunk.Tag) is { } lite) lights.AddRange(L2LightChunk.Decode(lite));
             if (cell.Find(L2NavMesh.Tag) is { } navChunk && L2NavMesh.Decode(navChunk) is { Tile.Length: > 0 } nav)
             {
                 tiles.Add(LevelNavigation.ReadTile(nav.Tile));
@@ -158,11 +190,19 @@ public sealed class LevelSpace : ISpace
         return new LevelSpace(manifest.Name, collision, navigation, anchors)
         {
             Source = packageFolder, Exits = LevelExits.From(manifest.Exits), Bounds = bounds,
-            Places = LevelPlacesReading.From(manifest), Fixtures = [.. (manifest.Fixtures ?? []).Select(FixtureOf)],
+            Places = LevelPlacesReading.From(manifest), Fixtures = [.. (manifest.Fixtures ?? []).Select(f => FixtureOf(f, lights))],
+            Sky = ProbesOf(packageFolder, manifest) is { } probes ? SkyOf(probes) : null,
         };
     }
 
     static int NextPowerOfTwo(int n) { int p = 1; while (p < n) p <<= 1; return p; }
+
+    /// <summary>The package's probes, or null when it has none or they can't be read (the space is the same without them).</summary>
+    static L2ProbeGrid? ProbesOf(string packageFolder, L2Manifest manifest)
+    {
+        try { return L2ProbeGrid.ReadPackage(packageFolder, manifest); }
+        catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException) { return null; }
+    }
 
     static LevelAnchor Anchor(L2Anchor a)
     {

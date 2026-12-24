@@ -76,6 +76,32 @@ public class SpawnTests
     }
 
     [Fact]
+    public void Where_scripts_run_a_removed_thing_is_found_by_its_guid_until_its_deletion_and_never_as_live()
+    {
+        using var files = Install.Open();
+        var place = Open(files);
+        var heard = new List<WorldThing>();
+        place.Doomed = heard.Add;                       // scripts run here: their layer deletes what is destroyed
+        var made = place.Spawn(Rat, place.Player!.Thing)!;
+        int guid = made.Guid;
+
+        Assert.True(place.Remove(made));
+        Assert.Equal([made], heard);
+        Assert.DoesNotContain(made, place.Things);
+        Assert.Same(made, place.Thing(guid));           // 1.1's hashtable keeps a flagged thing until its deleting destructor
+        Assert.Null(place.Live(guid));                  // the engine's own acts see it gone
+        Assert.Contains(made, place.Removing);
+
+        place.Forget(made);                             // its deletion done
+        Assert.Null(place.Thing(guid));
+        var again = place.Spawn(Rat, place.Player!.Thing)!;
+        Assert.True(place.Remove(again));
+        place.ForgetRemoved();                          // the next walk's start lets go of the rest
+        Assert.Null(place.Thing(again.Guid));
+        Assert.Empty(place.Removing);
+    }
+
+    [Fact]
     public void A_removed_thing_leaves_the_list_the_guid_table_and_its_sector()
     {
         using var files = Install.Open();

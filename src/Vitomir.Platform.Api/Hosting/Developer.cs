@@ -41,6 +41,13 @@ public interface IDeveloperPages
     /// window's command is bound to nothing. Read only while <see cref="GameBindsKey"/> is true; null just calls it the game's key.
     /// </summary>
     Func<IReadOnlyList<string>>? GameKeyNames { get; set; }
+
+    /// <summary>
+    /// Opens the window at the page named <paramref name="page"/> with the typing begun in its text row (<see cref="DeveloperText"/>) named
+    /// <paramref name="row"/> (Vitomir's own: a note asked for at once). When this opened the window, it closes again once the line is
+    /// given. Returns false when there is no such page or row, or no screens to open it on; a host without it answers false.
+    /// </summary>
+    bool Type(string page, string row) => false;
 }
 
 /// <summary>A page of the developer window: its name (its heading), an optional shorter name for the window's list, and its rows.</summary>
@@ -68,6 +75,37 @@ public abstract class DeveloperRow
 
     /// <summary>What it does, or null.</summary>
     public string? Hint { get; }
+
+    /// <summary>
+    /// The window's own key for the row, or null (Vitomir's own): while the window is open, from any page, it presses the button or begins
+    /// the typing in the box, and the game never hears it. Not while a box is being typed in: every key is the box's then.
+    /// </summary>
+    public DeveloperKey? Key { get; init; }
+
+    /// <summary>
+    /// Whether <see cref="Key"/> works with the window closed too: it is then taken out of the game's input. Give such a key a chord no
+    /// game binds (Shift with a function key, say): the game never hears it while the developer window is there.
+    /// </summary>
+    public bool KeyWhenClosed { get; init; }
+}
+
+/// <summary>
+/// A key the developer window answers for a row (<see cref="DeveloperRow.Key"/>; Vitomir's own): <see cref="Code"/>, a key's position
+/// (<see cref="Modules.LoopScancode"/>), with <see cref="Mods"/> held (Shift for either Shift key, and the same for Ctrl, Alt and the system
+/// key; the lock keys aside), and <see cref="Name"/>, the key as the pages say it (<c>Shift+F11</c>).
+/// </summary>
+[Preview]
+public readonly record struct DeveloperKey(int Code, Modules.LoopMods Mods, string Name)
+{
+    /// <summary>Returns whether a key at <paramref name="code"/> pressed with <paramref name="held"/> held is this one: the same key, and of
+    /// Shift, Ctrl, Alt and the system key, the ones it names held and no others.</summary>
+    public bool Matches(int code, Modules.LoopMods held)
+    {
+        if (code != Code) return false;
+        foreach (var group in (ReadOnlySpan<Modules.LoopMods>)[Modules.LoopMods.Shift, Modules.LoopMods.Ctrl, Modules.LoopMods.Alt, Modules.LoopMods.Gui])
+            if (((Mods & group) != 0) != ((held & group) != 0)) return false;
+        return true;
+    }
 }
 
 /// <summary>A row that steps through a few choices (on or off, a mode, a level of detail): its current choice, and what selecting one sets.</summary>
@@ -95,6 +133,26 @@ public sealed class DeveloperValue(string name, Func<string> get, string? hint =
 {
     /// <summary>Returns the value's current text.</summary>
     public Func<string> Get { get; } = get;
+}
+
+/// <summary>
+/// A row with a line of text the developer types (Vitomir's own; a note pinned to a capture, first): a click on its box, or Enter while it
+/// has the focus, begins the typing, and Enter gives the line to <see cref="Submit"/>; Escape puts the box back as it was. The box shows
+/// <see cref="Get"/> when the page is shown and again after each Enter (so a game that empties its line once it is used has the box
+/// emptied), never while it is typed in.
+/// </summary>
+[Preview]
+public sealed class DeveloperText(string name, Func<string> get, Action<string> submit, string placeholder = "", string? hint = null)
+    : DeveloperRow(name, hint)
+{
+    /// <summary>Returns the line the box shows.</summary>
+    public Func<string> Get { get; } = get;
+
+    /// <summary>What Enter does with the line typed.</summary>
+    public Action<string> Submit { get; } = submit;
+
+    /// <summary>What the empty box shows, dimmed.</summary>
+    public string Placeholder { get; } = placeholder;
 }
 
 /// <summary>A row with a button that does something once each time it is pressed.</summary>

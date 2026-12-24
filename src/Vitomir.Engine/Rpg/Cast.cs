@@ -432,7 +432,7 @@ public static class Cast
         bool fromScroll = (inst.Flags & Discipline.FromScroll) != 0;
         if (fromScroll)
         {
-            if (place?.Thing(inst.ScrollGuid) is { Item: { Type: ItemType.Scroll } scroll } paper
+            if (place?.Live(inst.ScrollGuid) is { Item: { Type: ItemType.Scroll } scroll } paper
                 && (paper.Owner ?? paper.Holder) == caster)
             {
                 UseScroll(caster, scroll);

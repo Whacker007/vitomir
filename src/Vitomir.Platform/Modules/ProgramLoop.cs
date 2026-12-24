@@ -105,16 +105,33 @@ public static class ProgramLoop
     /// the time since the last frame is handed to the world's policy, and the world is stepped as often as the policy says (until the game
     /// asks to end), then its frame systems run. A world of fixed ticks is held while the game's screens pause it (<paramref name="held"/>:
     /// a menu is open, no step is due, and the time is dropped so that none is owed afterwards); a world that keeps the frame's time holds
-    /// itself (its one step is its frame).
+    /// itself (its one step is its frame). With <paramref name="parts"/> the ticks and the frame systems are timed (<see cref="TicksPart"/>).
     /// </summary>
-    public static void Frame(World world, ProgramDoor door, long index, long timeNs, long elapsedNs, IReadOnlyList<LoopInput> input, bool held = false)
+    public static void Frame(World world, ProgramDoor door, long index, long timeNs, long elapsedNs, IReadOnlyList<LoopInput> input, bool held = false,
+                             FrameParts? parts = null)
     {
         door.Begin(index, timeNs, input);
         if (held && !ByTheFrame(world)) world.Time.Hold();
         else world.Time.Elapse(elapsedNs / 1e9);
+        long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
         while (!door.Quitting && world.Time.TakeTick()) world.Step();
+        long t1 = System.Diagnostics.Stopwatch.GetTimestamp();
         if (!door.Quitting) world.Frame();
+        if (parts is null) return;
+        parts.Add(TicksPart, t1 - t0);
+        parts.Add(PicturePart, System.Diagnostics.Stopwatch.GetTimestamp() - t1);
+        parts.Frame();
     }
+
+    /// <summary>
+    /// The parts <see cref="Frame"/> times when it is given a <see cref="FrameParts"/> made with <see cref="PartNames"/> (Vitomir's own, a
+    /// developer's measure): the world's ticks (the game's simulation) and its frame systems (the picture: the game's own work for it and
+    /// the drawing).
+    /// </summary>
+    public const int TicksPart = 0, PicturePart = 1;
+
+    /// <summary>The names of <see cref="TicksPart"/> and <see cref="PicturePart"/>, in that order.</summary>
+    public static readonly string[] PartNames = ["ticks", "picture"];
 
     /// <summary>
     /// Builds the game's world: the platform's services the modules were given (the door among them) are passed on, and every module is

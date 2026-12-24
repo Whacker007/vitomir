@@ -121,7 +121,7 @@ public sealed class HostShops
             case 1:
             {
                 int guid = r.I32();
-                if (place.Thing(guid) is not { } item || !shops.Sell(place, store, item))
+                if (place.Live(guid) is not { } item || !shops.Sell(place, store, item))
                 {
                     server.Note($"net: {p.Name} cannot sell {guid} at {store.File}");
                     return;

@@ -28,10 +28,13 @@ cbuffer Material : register(b1, space3)
                             // of the material's own maps, its strength (0..1), the texture coordinate set it is laid out on
     float4 DetailFade;      // ours: x the distance (engine units) nearer than which the detail is whole, y past which it is gone
     float4 Tint;            // ours: x what the vertex colour is multiplied by before it tints the base colour (1 as glTF has it; 0
-                            // read as 1), so with 2 a mid grey changes nothing and white lightens
+                            // read as 1), so with 2 a mid grey changes nothing and white lightens; for a stuff blended over a
+                            // surface (GltfLayers.cs) y where its weight is (1 the vertices' alpha, 2 the mask in the transmission
+                            // slot; 0 not a layer), z its sharpness along the height map in the height slot (0: none), w the mask's set
     float4 Wet;             // ours (ModernPbr.hlsl): x the porosity 0..1 (−1: from the roughness and metal); y how damp whatever the
                             // weather; z 1 = water stands in the height map's hollows; w 1 = it takes the weather at all
     float4 Joints[4];       // ours (ModernCourses.hlsli): a coursed stuff's own joints along the tile's v, ascending, 2 past the last (Tiling.w 1)
+    float4 Impostor;        // ours (ModernImpostor.hlsli): x the frames per side of a far tree's pictures (0: not one)
 };
 
 #endif

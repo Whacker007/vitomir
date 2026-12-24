@@ -8,6 +8,16 @@
   </PropertyGroup>
 
   <!--
+    A project a solution builds through a reference, though the solution does not list it, builds in the configuration it was
+    asked for. MSBuild's default unsets it, so such a project built in its own default, Debug: the reimagined campaign's
+    solution lists only its own projects, and its Release program carried the platform's libraries unoptimized (the people's
+    skinning about six times slower; found measuring the East Gate, a request of the levels').
+  -->
+  <PropertyGroup>
+    <ShouldUnsetParentConfigurationAndPlatform>false</ShouldUnsetParentConfigurationAndPlatform>
+  </PropertyGroup>
+
+  <!--
     The release version: one number for the whole build, semantic (1.0.0 at the public release), set here and moved by the
     release batches. Every assembly carries it; the programs' version lines read it at run time from the assembly's
     informational version (Vitomir.Platform's ReleaseVersion), so no source file holds a version of its own.
@@ -18,7 +28,7 @@
     it) the line is the release version alone.
   -->
   <PropertyGroup>
-    <Version>2.0.1</Version>
+    <Version>2.1.0</Version>
   </PropertyGroup>
   <!--
     The notice after the version line where a player sees it (the game's main menu, the launcher's footer and About):

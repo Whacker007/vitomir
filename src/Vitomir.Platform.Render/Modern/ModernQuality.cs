@@ -62,6 +62,8 @@ internal sealed record ModernQualityPreset(
     public int ContactShadowSteps { get; init; } = 8;
     /// <summary>Soft shadows from the lights' comparisons (Vitomir's own; 0: the hard filter): hard at <c>low</c> and <c>medium</c>, 12, 16.</summary>
     public int LightShadowTaps { get; init; }
+    /// <summary>The heat haze over fires and torches (Vitomir's own): from <c>medium</c> up; off at <c>low</c>, a full-screen pass the less.</summary>
+    public bool HeatHaze { get; init; } = true;
 
     /// <summary>The preset with its name.</summary>
     public static ModernQualityPreset For(ModernQuality quality) => Costs(quality) with
@@ -76,6 +78,7 @@ internal sealed record ModernQualityPreset(
         DetailReach = quality switch { ModernQuality.Low => 0f, ModernQuality.Medium => 0.5f, _ => 1f },   // Ours
         ContactShadowSteps = quality switch { ModernQuality.Low => 0, ModernQuality.High => 12, ModernQuality.Ultra => 16, _ => 8 },   // Ours
         LightShadowTaps = quality switch { ModernQuality.High => 12, ModernQuality.Ultra => 16, _ => 0 },   // Ours
+        HeatHaze = quality >= ModernQuality.Medium,   // Ours
     };
 
     static ModernQualityPreset Costs(ModernQuality quality) => quality switch
@@ -95,7 +98,7 @@ internal sealed record ModernQualityPreset(
         // Medium: the renderer's and the streamer's own defaults (ModernSettings, ModernStreamSettings).
         _ => new(ModernQuality.Medium, CloudSteps: 12, ShadowResolution: 2048, Cascades: 4, ShadowReachMetres: 250f, SkylineShadowMetres: 150f,
                  LightShadows: 4, LightShadowResolution: 512, ModernAoQuality.Half, ShaftSteps: 24, Fxaa: true, Taa: false,
-                 Anisotropy: 16f, TextureBudgetMB: 256, GeometryBudgetMB: 512, ViewDistanceMetres: 800f, NearMetres: 120f,
+                 Anisotropy: 16f, TextureBudgetMB: 512, GeometryBudgetMB: 512, ViewDistanceMetres: 800f, NearMetres: 120f,
                  Lod1Metres: 90f, SkylineDetail: 1f),
     };
 
@@ -125,6 +128,7 @@ internal sealed record ModernQualityPreset(
         s.HexTiling = HexTiling;
         s.ContactShadowSteps = ContactShadowSteps;
         s.LightShadowTaps = LightShadowTaps;
+        s.HeatHaze = HeatHaze;
         s.DetailMaps = DetailReach > 0f;
         if (DetailReach > 0f) s.DetailReach = DetailReach;
     }

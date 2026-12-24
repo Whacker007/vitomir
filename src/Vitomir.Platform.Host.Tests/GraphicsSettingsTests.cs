@@ -62,4 +62,22 @@ public sealed class GraphicsSettingsTests : IDisposable
         Assert.Throws<CommandLineException>(() => settings.GraphicsFor(new Cli(["--multisample", "3"])));
         Assert.Throws<CommandLineException>(() => settings.GraphicsFor(new Cli(["--draw-distance", "99"])));
     }
+
+    [Fact]
+    public void The_near_distance_switch_sets_the_stream_s_near_cells_for_the_run_and_a_value_out_of_its_sense_is_said_and_left()
+    {
+        string? before = Environment.GetEnvironmentVariable("VITOMIR_STREAM_NEAR");
+        try
+        {
+            Environment.SetEnvironmentVariable("VITOMIR_STREAM_NEAR", null);
+            Assert.Contains("is 0 to 4000", Program.NearDistance("far"));
+            Assert.Contains("is 0 to 4000", Program.NearDistance("-5"));
+            Assert.Contains("is 0 to 4000", Program.NearDistance("5000"));
+            Assert.Null(Environment.GetEnvironmentVariable("VITOMIR_STREAM_NEAR"));
+            Assert.Contains("within 30 m", Program.NearDistance("30"));
+            Assert.Equal("30", Environment.GetEnvironmentVariable("VITOMIR_STREAM_NEAR"));
+            Assert.True(LoopCommand.IsProgramSwitch(Program.NearDistanceSwitch, programMenus: false));   // never the game's to refuse
+        }
+        finally { Environment.SetEnvironmentVariable("VITOMIR_STREAM_NEAR", before); }
+    }
 }

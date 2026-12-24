@@ -22,6 +22,7 @@ cbuffer Cut : register(b0, space3)
     float4 Wet;     // ours: x how wet the surface may be (the weather or its dampness; 0: dry or not taking the weather); y 1 = water may
                     // stand on it (the shading pass works out where): what faces up is marked for the screen's reflections
     float4 Joints[4];   // ours: as ModernPbr.hlsl's (a coursed stuff's own joints, Tiling.w 1)
+    float4 Impostor;    // ours: as ModernPbr.hlsl's (x a far tree's frames per side; 0: not one)
 };
 
 [[vk::combinedImageSampler]] [[vk::binding(0, 2)]] Texture2D<float4> BaseTex : register(t0, space2);
@@ -31,6 +32,13 @@ cbuffer Cut : register(b0, space3)
 
 float4 PSMain(VSOut i, bool front : SV_IsFrontFace) : SV_Target0
 {
+    // A far tree's picture (ours; ModernImpostor.hlsli): cut where the four frames round the eye's direction cover less than
+    // half; its normal the square's, and nothing for the screen's reflections.
+    if (Impostor.x > 0.5)
+    {
+        clip(ImpostorCover(BaseTex, BaseSmp, i.World, i.Color.xyz, normalize(i.Normal), i.Tangent.x, i.Tangent.y, i.Tangent.z, Impostor.x) - 0.5);
+        return float4(normalize(i.Normal) * 0.5 + 0.5, 0.0);
+    }
     if (Cut.x >= 0.0)
         clip(BaseTex.Sample(BaseSmp, Set(i.Uv, Cut.z)).a * Cut.y * (Cut.w > 0.5 ? 1.0 : i.Color.a) - Cut.x);
     float3 n = normalize(i.Normal) * (front ? 1.0 : -1.0);

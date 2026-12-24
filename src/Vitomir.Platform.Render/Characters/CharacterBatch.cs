@@ -62,12 +62,31 @@ internal sealed class CharacterBatch : IDisposable
 
     /// <summary>How many large skinnings are timed, half each way, before the faster is kept.</summary>
     public const int Trials = 40;
-    int trials;
-    long withHelpers, without;
+    int trials, timedWith, timedAlone;
+    // Each timed skinning's nanoseconds a vertex, each way; the ways are compared by their medians, so a skinning or two slowed by
+    // the machine's other work (a level's cells copied in at the start, say) does not decide it.
+    readonly double[] nsWith = new double[Trials / 2], nsAlone = new double[Trials / 2];
     bool? helpersFaster;
 
     /// <summary>Whether the helpers were found the faster (null while still timing, or before any large person).</summary>
     public bool? HelpersFaster => helpersFaster;
+
+    /// <summary>
+    /// The trial's figures: the helper threads beside the frame's own, and the nanoseconds a vertex took with them and on the frame's
+    /// thread alone (null before a skinning each way).
+    /// </summary>
+    public (int Helpers, double? WithNs, double? AloneNs) Trial =>
+        (workers is null ? 0 : SkinWorkers.Helpers, Median(nsWith, timedWith), Median(nsAlone, timedAlone));
+
+    /// <summary>The middle of the first <paramref name="count"/> of <paramref name="values"/> (the lower of the two middles), or null with none.</summary>
+    static double? Median(double[] values, int count)
+    {
+        if (count == 0) return null;
+        Span<double> sorted = stackalloc double[count];
+        values.AsSpan(0, count).CopyTo(sorted);
+        sorted.Sort();
+        return sorted[(count - 1) / 2];
+    }
 
     /// <summary>
     /// In first person, the share of a vertex's weight on the collapsed bones above which its triangles are
@@ -295,13 +314,14 @@ internal sealed class CharacterBatch : IDisposable
         int n = only?.Length ?? mesh.Vertices.Length;
         if (!Parallel || n < 2 * SkinWorkers.Chunk || Workers() is not { } helpers) return SkinHere(mesh, into, place, only, first, n);
         if (helpersFaster is { } faster) return faster ? helpers.Skin(mesh, into, place, only, vertices, first) : SkinHere(mesh, into, place, only, first, n);
-        // Still timing: every other large skinning on the helpers.
+        // Still timing: every other large skinning on the helpers. The ways are compared by the time a vertex took, not in all, since
+        // the people taken each way need not be the same size (with a frame's people in turn, one way can get the larger every time).
         bool use = (trials & 1) == 0;
         long t0 = Stopwatch.GetTimestamp();
         var box = use ? helpers.Skin(mesh, into, place, only, vertices, first) : SkinHere(mesh, into, place, only, first, n);
-        long spent = Stopwatch.GetTimestamp() - t0;
-        if (use) withHelpers += spent; else without += spent;
-        if (++trials >= Trials) helpersFaster = withHelpers < without;
+        double ns = (Stopwatch.GetTimestamp() - t0) * 1e9 / Stopwatch.Frequency / n;
+        if (use) nsWith[timedWith++] = ns; else nsAlone[timedAlone++] = ns;
+        if (++trials >= Trials) helpersFaster = Median(nsWith, timedWith) < Median(nsAlone, timedAlone);
         return box;
     }
 
@@ -411,8 +431,10 @@ internal sealed class CharacterBatch : IDisposable
                                    out Vector3 min, out Vector3 max)
     {
         if (from < 0 || (uint)to > (uint)source.Length || (uint)to > (uint)into.Length) throw new ArgumentOutOfRangeException(nameof(to));
-        min = new Vector3(float.MaxValue);
-        max = new Vector3(float.MinValue);
+        // The box is kept in locals and written once at the end: written through the out parameters at every vertex, each helper
+        // stored into its chunk's slot of one shared array a vertex at a time, and the threads fought over the slots' cache lines
+        // (on a machine of sixteen, 102.7 ns a vertex with the helpers against 18.5 alone, so the helpers were judged the slower).
+        Vector3 lo = new(float.MaxValue), hi = new(float.MinValue);
         ref Vector4 rows = ref Unsafe.As<Matrix4x4, Vector4>(ref MemoryMarshal.GetArrayDataReference(placed));
         ref Vector4 own = ref Unsafe.As<Matrix4x4, Vector4>(ref Unsafe.AsRef(in place));
         ref ModernVertex output = ref MemoryMarshal.GetReference(into);
@@ -421,9 +443,10 @@ internal sealed class CharacterBatch : IDisposable
         {
             ref var o = ref Unsafe.Add(ref output, i);
             SkinOne(in Unsafe.Add(ref input, i), ref rows, ref own, ref o);
-            min = Vector3.Min(min, o.Position);
-            max = Vector3.Max(max, o.Position);
+            lo = Vector3.Min(lo, o.Position);
+            hi = Vector3.Max(hi, o.Position);
         }
+        (min, max) = (lo, hi);
     }
 
     /// <summary>
@@ -434,8 +457,7 @@ internal sealed class CharacterBatch : IDisposable
                                   out Vector3 min, out Vector3 max)
     {
         if (from < 0 || (uint)to > (uint)list.Length || (uint)to > (uint)into.Length) throw new ArgumentOutOfRangeException(nameof(to));
-        min = new Vector3(float.MaxValue);
-        max = new Vector3(float.MinValue);
+        Vector3 lo = new(float.MaxValue), hi = new(float.MinValue);   // in locals, as SkinRange's box
         ref Vector4 rows = ref Unsafe.As<Matrix4x4, Vector4>(ref MemoryMarshal.GetArrayDataReference(placed));
         ref Vector4 own = ref Unsafe.As<Matrix4x4, Vector4>(ref Unsafe.AsRef(in place));
         ref ModernVertex output = ref MemoryMarshal.GetReference(into);
@@ -443,9 +465,10 @@ internal sealed class CharacterBatch : IDisposable
         {
             ref var o = ref Unsafe.Add(ref output, i);
             SkinOne(in source[list[i]], ref rows, ref own, ref o);
-            min = Vector3.Min(min, o.Position);
-            max = Vector3.Max(max, o.Position);
+            lo = Vector3.Min(lo, o.Position);
+            hi = Vector3.Max(hi, o.Position);
         }
+        (min, max) = (lo, hi);
     }
 
     /// <summary>

@@ -23,6 +23,20 @@ namespace Vitomir.Platform.Space;
 public sealed record SpaceFixture(string Name, string Kind, IReadOnlyList<string> States, string StartDay, string StartNight,
                                   IReadOnlyList<string> PutOut, bool Kept, Vector3? At)
 {
+    /// <summary>
+    /// Each state's share of its lights' brightness, by the order of <see cref="States"/> (the manifest's; <c>lit</c> 1 and
+    /// <c>out</c> 0 when it gives none). Empty: 1 for <c>lit</c>, 0 for every other.
+    /// </summary>
+    public IReadOnlyList<float> Shares { get; init; } = [];
+
+    /// <summary>Its own lights (the level's placed lights it names), where they stand and how bright they are when it burns fully.</summary>
+    public IReadOnlyList<SpaceLight> Lights { get; init; } = [];
+
+    /// <summary>The share of its lights' brightness in state <paramref name="state"/> (an index of <see cref="States"/>; <see cref="Shares"/>).</summary>
+    public float ShareOf(int state) =>
+        (uint)state < (uint)Shares.Count ? Shares[state]
+        : (uint)state < (uint)States.Count && string.Equals(States[state], "lit", StringComparison.OrdinalIgnoreCase) ? 1f : 0f;
+
     /// <summary>The index of the state named <paramref name="state"/> (case does not matter), or −1.</summary>
     public int StateIndex(string state)
     {
@@ -30,6 +44,14 @@ public sealed record SpaceFixture(string Name, string Kind, IReadOnlyList<string
         return -1;
     }
 }
+
+/// <summary>
+/// One of a level's placed lights, as a game sees it (Vitomir's own; a request of the levels').
+/// </summary>
+/// <param name="Position">Where it stands, meters in the level's frame.</param>
+/// <param name="Brightness">How bright it is: its colour's brightest channel times its intensity, on the level's scale where the sun is 6 and a torch about 2.</param>
+/// <param name="Range">How far it reaches before it has faded out, meters.</param>
+public sealed record SpaceLight(Vector3 Position, float Brightness, float Range);
 
 /// <summary>
 /// <b>A level's lights a player can put out and light</b> (Vitomir's own; a request of the levels', stage 1; preview): the level's

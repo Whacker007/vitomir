@@ -340,9 +340,19 @@ public sealed partial class Location
     /// </summary>
     public WorldThing? Steered => Minds?.Steered ?? Player?.Thing;
 
-    /// <summary>A thing by the GUID scripts use, or null. The engine's own GUID hashtable.</summary>
+    /// <summary>
+    /// A thing by the GUID scripts use, or null: the engine's own GUID hashtable, and a thing destroyed and not yet deleted
+    /// (<see cref="Removing"/>), as 1.1's hashtable still holds one flagged for removal until its deleting destructor.
+    /// </summary>
     public WorldThing? Thing(int guid) =>
-        byGuid.GetValueOrDefault(guid) ?? (deleting is { } d && d.Guid == guid ? d : null);   // one being deleted, while its scripts hear of it
+        byGuid.GetValueOrDefault(guid) ?? removing.GetValueOrDefault(guid)
+        ?? (deleting is { } d && d.Guid == guid ? d : null);   // one being deleted, while its scripts hear of it
+
+    /// <summary>
+    /// A thing by its GUID only while it is in the world: null for one destroyed and not yet deleted. For the engine's own
+    /// acts on a thing named by a GUID (an order's target, a sale, a pet, a save); scripts read <see cref="Thing"/>.
+    /// </summary>
+    public WorldThing? Live(int guid) => byGuid.GetValueOrDefault(guid);
 
     /// <summary>
     /// The thing list as it was when the walk began, in the order of entry — what the frame's
@@ -486,7 +496,7 @@ public sealed partial class Location
     /// allocation is inlined again on its own for callers that only want a free GUID —
     /// a multiplayer character's actor among them — with nothing else the thing's making does.
     /// </summary>
-    public int TakeGuid() => Guids.TakeHeld(byGuid.ContainsKey);
+    public int TakeGuid() => Guids.TakeHeld(g => byGuid.ContainsKey(g) || removing.ContainsKey(g));
 
     /// <summary>How high above a player start the eye sits.</summary>
     public const float EyeHeight = 48f;

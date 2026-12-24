@@ -138,7 +138,7 @@ public sealed partial class CodexScenes : IScriptPersistence
         // And the scripts of this place's pack items that Vitomir made on demand (CodexScenes.Callbacks.cs, `itemScripts`):
         // 1.1 writes every thing's Codex object, a pack's item's with the rest.
         foreach (var (thing, obj) in itemScripts)
-            if (!result.ByThing.ContainsKey(thing.Guid) && ReferenceEquals(place.Thing(thing.Guid), thing) && SaveOf(obj, thing.Script, 0) is { } s)
+            if (!result.ByThing.ContainsKey(thing.Guid) && ReferenceEquals(place.Live(thing.Guid), thing) && SaveOf(obj, thing.Script, 0) is { } s)
                 result.ByThing[thing.Guid] = s;
 
         // A script is named by what it belongs to: its thing, or its character's effect or discipline.
@@ -210,7 +210,7 @@ public sealed partial class CodexScenes : IScriptPersistence
         var packMade = new List<(string Name, object Script)>();
         foreach (var (guid, saved) in restore.ByThing)
         {
-            if (loc.Thing(guid) is not { Item: not null, Script.Length: > 0 } item || inWorld.Contains(item) || OwnScripts(item).Length > 0) continue;
+            if (loc.Live(guid) is not { Item: not null, Script.Length: > 0 } item || inWorld.Contains(item) || OwnScripts(item).Length > 0) continue;
             foreach (var (name, obj) in Own(item))
             {
                 RestoreOf(obj, name, saved, flags);
@@ -244,7 +244,7 @@ public sealed partial class CodexScenes : IScriptPersistence
         foreach (var (thingGuid, c) in restore.Captures)
         {
             int guid = ScriptGuidOf(c.Script);
-            if (guid == 0 || loc.Thing(thingGuid) is not { } thing) continue;
+            if (guid == 0 || loc.Live(thingGuid) is not { } thing) continue;
             // 1.1's reader hands each record to CaptureThing itself: a script that
             // already holds the thing — its constructor captured it again — only has its id set, and a new
             // hold goes on the front. Until then a hold was appended unless the same script held

@@ -449,6 +449,16 @@ float4 PSMain(VSOut i, bool front : SV_IsFrontFace) : SV_Target0
     if (FoliageFlipsNormal(front, Leaf.x)) ng = -ng;
     float3 v3 = CameraPos.xyz - i.World;
     float3 v = normalize(v3);
+    // A far tree's picture (ours; ModernImpostor.hlsli): the four frames round the eye's direction, read once; their normal is
+    // the surface's, nothing else of the material's maps is read.
+    bool impostor = Impostor.x > 0.5;
+    ImpostorPixel imp = (ImpostorPixel)0;
+    [branch] if (impostor)
+    {
+        imp = ImpostorRead(BaseTex, BaseSmp, NormalTex, NormalSmp, MrTex, MrSmp, i.World, i.Color.xyz, normalize(i.Normal),
+                           i.Tangent.x, i.Tangent.y, i.Tangent.z, Impostor.x);
+        ng = imp.Normal;
+    }
     // Glass's own light (ours; ModernTransmission.hlsli): the surface read as its first draw read it.
     bool glass = Flags.z > 1.5;
     GlassCover cover = (GlassCover)0;
@@ -490,7 +500,8 @@ float4 PSMain(VSOut i, bool front : SV_IsFrontFace) : SV_Target0
     float2 tuv = Set(i.Uv, Tiling.z);
     float3 hw = 0.0;
     float4 base;
-    if (hex)
+    if (impostor) base = imp.Colour;
+    else if (hex)
     {
         float3 bary = HexBary(hf, tuv);
         if (Tiling.w > 1.5)
@@ -511,7 +522,18 @@ float4 PSMain(VSOut i, bool front : SV_IsFrontFace) : SV_Target0
     }
     else base = MapRead(BaseTex, BaseSmp, i.Uv, TexSets.x);
     // The vertex colour tints (ours): times Tint.x first, so with 2 a mid grey changes nothing and white lightens.
-    base = base * BaseColorFactor * float4(i.Color.rgb * (Tint.x > 0.0 ? Tint.x : 1.0), i.Color.a);
+    if (impostor) base *= BaseColorFactor;
+    else base = base * BaseColorFactor * float4(i.Color.rgb * (Tint.x > 0.0 ? Tint.x : 1.0), i.Color.a);
+    // A stuff blended over a surface (ours; GltfLayers.cs): its coverage is its painted weight (the vertices' alpha, or the mask
+    // in the transmission slot) sharpened along the height map in the height slot, the surface's or its own: it fills from the
+    // hollows up, or breaks along its own edge. Sharpness 0: the weight as it is.
+    [branch] if (Tint.y > 0.5)
+    {
+        float weight = Tint.y > 1.5 ? TransTex.Sample(TransSmp, Set(i.Uv, Tint.w)).r : i.Color.a;
+        // On a hex-tiled surface its heights as the player sees them: the cells' blend, by the same weights (ours).
+        float h = hex && abs(Leaf.w - Tiling.z) < 0.5 ? HexSample(HeightTex, HeightSmp, hf, hw, tuv).r : HeightTex.Sample(HeightSmp, Set(i.Uv, Leaf.w)).r;
+        base.a = Tint.z > 0.0 ? saturate((weight - (1.0 - h)) * Tint.z) : weight;
+    }
     float3 macro = float3(1.0, 0.0, 1.0);
     if (Leaf.z > 0.5)
     {
@@ -533,7 +555,7 @@ float4 PSMain(VSOut i, bool front : SV_IsFrontFace) : SV_Target0
     }
 
     float3 n = ng;
-    if (Flags.y > 0.5)
+    if (Flags.y > 0.5 && !impostor)
     {
         float3 t = normalize(i.Tangent.xyz - ng * dot(ng, i.Tangent.xyz));
         float3 b = cross(ng, t) * (i.Tangent.w < 0.0 ? -1.0 : 1.0);
@@ -551,7 +573,7 @@ float4 PSMain(VSOut i, bool front : SV_IsFrontFace) : SV_Target0
     if (Emissive.w > 0.5) n = WaterNormal(i.World, Emissive.w - 1.0, CameraPos.xyz);   // open water (ours, ModernWater.hlsli)
 
     bool hexMr = hex && abs(TexSets.y - Tiling.z) < 0.5;
-    float4 mr = hexMr ? HexSample(MrTex, MrSmp, hf, hw, tuv) : MapRead(MrTex, MrSmp, i.Uv, TexSets.y);
+    float4 mr = impostor ? imp.Mr : hexMr ? HexSample(MrTex, MrSmp, hf, hw, tuv) : MapRead(MrTex, MrSmp, i.Uv, TexSets.y);
     float metallic = saturate(MrFactors.x * mr.b);
     float roughness = clamp(MrFactors.y * mr.g * macro.z * lerp(1.0, detail.b * 2.0, detailFade), 0.045, 1.0);
     // Water (ours): the film on wet or puddled stone reflects as water does, 2% at normal incidence

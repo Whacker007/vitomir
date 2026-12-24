@@ -127,8 +127,14 @@ internal sealed unsafe class LevelPass : IDisposable
     /// The level's fixtures in the world's states (Vitomir's own; <see cref="ModernFixtures"/>): <paramref name="states"/> by fixture
     /// (empty: each in its start, by night while the sun is down), their lights eased at <paramref name="seconds"/> of the clock.
     /// </summary>
-    public void Fixtures(IReadOnlyList<int> states, double seconds) =>
-        stream?.Fixtures?.Follow(states, renderer.Settings.SunElevation < 0f, seconds);
+    public void Fixtures(IReadOnlyList<int> states, double seconds)
+    {
+        if (stream is null) return;
+        stream.Fixtures?.Follow(states, renderer.Settings.SunElevation < 0f, seconds);
+        // The plumes of hot air over what burns now (the heat haze), on the frame's own clock so a still draws them the same.
+        if (stream.Fixtures is { } fixtures) fixtures.Haze(stream.Scene.Haze); else stream.Scene.Haze.Clear();
+        stream.Scene.HazeSeconds = seconds;
+    }
 
     /// <summary>The factor the level's areas last put on the exposure, so it can be taken off again.</summary>
     float areaExposure = 1f;
@@ -176,13 +182,28 @@ internal sealed unsafe class LevelPass : IDisposable
             // The cells round the camera: all of them in before the first picture, then as they come.
             var cull = ModernRenderer.ViewProjection(camera, (float)width / height);
             if (!stream.Started) stream.LoadNow(camera.Position, cull);
-            stream.Update(cmd, camera.Position, cull, height / (2f * MathF.Tan(camera.VerticalFov / 2f)));
+            long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+            stream.Update(cmd, camera.Position, cull, height / (2f * MathF.Tan(camera.VerticalFov / 2f)),
+                          renderer.Settings.Shadows && renderer.Settings.SunIntensity > 0f ? renderer.Settings.ToSun : null);
+            LastStreamTicks = System.Diagnostics.Stopwatch.GetTimestamp() - t0;
         }
         renderer.Extra = extra is { Draws.Count: > 0 } ? extra : null;
         renderer.Settings.Clouds.Seconds = (float)seconds;
         AreaExposure(camera.Position / ModernMath.UnitsPerMetre, seconds);
         renderer.Render(cmd, colour, width, height, scene, camera);
     }
+
+    /// <summary>The next <see cref="Draw"/>'s frame measured stage by stage first (<see cref="ModernRenderer.MeasureNext"/>; a developer's measure), said to <paramref name="report"/>.</summary>
+    public void MeasureNext(Action<string> report) => renderer.MeasureNext(report);
+
+    /// <summary>The last <see cref="Draw"/>'s streaming of cells and maps (<see cref="System.Diagnostics.Stopwatch"/> ticks; 0 for a level drawn whole).</summary>
+    public long LastStreamTicks { get; private set; }
+
+    /// <summary>The last frame's draws in view, the scene's draws, and its lights.</summary>
+    public (int Drawn, int Draws, int Lights) LastCounts => (renderer.LastDrawn, scene.Draws.Count, renderer.LastLights);
+
+    /// <summary>How often the level's light probes were lit again (each time the sky moved on) and how long the last took, or null without probes.</summary>
+    public (int Count, double LastMs)? ProbeRelights => scene.Probes is { } p ? (p.Updates, p.LastMs) : null;
 
     /// <summary>The depth the last <see cref="Draw"/> left, the picture's size (the reach highlight is tested against it).</summary>
     public SDL_GPUTexture* Depth => renderer.SceneDepth;

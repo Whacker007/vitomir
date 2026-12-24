@@ -472,7 +472,7 @@ public readonly record struct UiAction(string Name, string Argument, ScreenData 
 }
 
 /// <summary>The keys a screen responds to (the host turns its own key events into these). Space activates the focused piece; Enter activates the default button from a checkbox or a radio.</summary>
-public enum UiKey : byte { Up, Down, Left, Right, Tab, BackTab, Enter, Escape, Space, AltUp, AltDown }
+public enum UiKey : byte { Up, Down, Left, Right, Tab, BackTab, Enter, Escape, Space, AltUp, AltDown, Backspace }
 
 internal static class Invariant
 {

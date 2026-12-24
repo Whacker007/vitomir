@@ -160,6 +160,21 @@ internal sealed class ModernSettings
 
     /// <summary>Sun shafts: the sun's in-scatter ray-marched through the haze against the shadow maps.</summary>
     public bool Volumetric = true;
+    /// <summary>
+    /// The heat haze over burning fires and torches (Vitomir's own; ModernHaze.hlsl), and how far the air bends what is seen
+    /// through a plume's middle (engine units of displacement: a centimetre's).
+    /// </summary>
+    public bool HeatHaze = true;
+    /// <summary>
+    /// How often the sun's cascades past the second are drawn (Vitomir's own): at 2 (the default) or more each in its turn, one
+    /// frame in that many, and in between kept as drawn while the view's slice still lies inside it (a far person's shadow a frame
+    /// or so late; a second atlas while there are more than two cascades); at 1 every cascade every frame.
+    /// <c>VITOMIR_FAR_CASCADES_EVERY</c> sets it for a run, for measuring.
+    /// </summary>
+    public int FarCascadeEvery = Environment.GetEnvironmentVariable("VITOMIR_FAR_CASCADES_EVERY") is { Length: > 0 } every
+                                 && int.TryParse(every, out int n) ? Math.Clamp(n, 1, 8) : 2;
+    /// <inheritdoc cref="HeatHaze"/>
+    public float HeatHazeBend = 0.01f * ModernMath.UnitsPerMetre;
     public int VolumetricSteps = 24;
     public bool Bloom = true;
     /// <summary>The share of the picture scattered into the bloom (a lens's veiling glare), 0..1.</summary>

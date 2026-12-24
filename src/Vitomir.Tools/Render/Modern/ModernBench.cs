@@ -38,6 +38,7 @@ internal static class ModernBench
             ("specular anti-aliasing", () => s.SpecularAntiAliasing, v => s.SpecularAntiAliasing = v),   // (ours)
             ("physical sky and air", () => s.Atmosphere, v => s.Atmosphere = v),
             ("large-scale variation", () => s.MacroVariation, v => s.MacroVariation = v),
+            ("heat haze", () => s.HeatHaze, v => s.HeatHaze = v),
             ("hex tiling", () => s.HexTiling, v => s.HexTiling = v),   // (ours)
             ("detail maps", () => s.DetailMaps, v => s.DetailMaps = v),   // (ours)
             ("contact shadows", () => s.ContactShadowSteps > 0, v => s.ContactShadowSteps = v ? contact : 0),   // (ours)

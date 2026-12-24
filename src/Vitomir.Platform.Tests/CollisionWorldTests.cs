@@ -141,4 +141,47 @@ public sealed class CollisionWorldTests
         Assert.NotNull(into);
         Assert.InRange(into!.Value.Distance, 0.40f, 0.41f);
     }
+
+    /// <summary>The slab test one axis at a time, as it was before its axes were taken together (the reference the vector one must match).</summary>
+    static bool SlabOneAxisAtATime(Vector3 o, Vector3 d, Vector3 min, Vector3 max, float length)
+    {
+        float tmin = 0f, tmax = length;
+        for (int axis = 0; axis < 3; axis++)
+        {
+            float oa = axis == 0 ? o.X : axis == 1 ? o.Y : o.Z, da = axis == 0 ? d.X : axis == 1 ? d.Y : d.Z;
+            float lo = axis == 0 ? min.X : axis == 1 ? min.Y : min.Z, hi = axis == 0 ? max.X : axis == 1 ? max.Y : max.Z;
+            if (MathF.Abs(da) < 1e-12f) { if (oa < lo || oa > hi) return false; continue; }
+            float t1 = (lo - oa) / da, t2 = (hi - oa) / da;
+            if (t1 > t2) (t1, t2) = (t2, t1);
+            tmin = MathF.Max(tmin, t1); tmax = MathF.Min(tmax, t2);
+            if (tmin > tmax) return false;
+        }
+        return true;
+    }
+
+    [Fact]
+    public void The_sweeps_slab_test_answers_as_one_axis_at_a_time_did_for_boxes_flat_axes_and_corners()
+    {
+        var rng = new Random(7);
+        float R() => (float)(rng.NextDouble() * 20 - 10);
+        int hits = 0;
+        for (int i = 0; i < 200_000; i++)
+        {
+            var o = new Vector3(R(), R(), R());
+            var d = new Vector3(R(), R(), R());
+            int k = rng.Next(8);
+            if ((k & 1) != 0) d.X = 0;
+            if ((k & 2) != 0 && k > 4) d.Y = 0;
+            if (k == 7) d.Z = 0;
+            if (d.LengthSquared() > 0) d = Vector3.Normalize(d);
+            var min = new Vector3(R(), R(), R());
+            var max = rng.Next(10) == 0 ? min : min + new Vector3(Math.Abs(R()), Math.Abs(R()), Math.Abs(R())) * 0.5f;   // flat boxes too
+            if (rng.Next(20) == 0) o = min;                                                                            // from a corner
+            float length = Math.Abs(R()) * 2;
+            bool hit = SweepMath.SlabHit(o, d, min, max, length);
+            Assert.True(hit == SlabOneAxisAtATime(o, d, min, max, length), $"{o} along {d} for {length} against {min}–{max}");
+            if (hit) hits++;
+        }
+        Assert.InRange(hits, 5_000, 195_000);   // both answers are asked
+    }
 }

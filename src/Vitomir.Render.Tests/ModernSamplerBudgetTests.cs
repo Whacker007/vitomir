@@ -161,13 +161,25 @@ public class ModernSamplerBudgetTests(Headless h)
             renderer.RenderToImage(scene, camera, 160, 90);
             Assert.Equal(2 * 2 + 2 * 16, renderer.LastSamplerDescriptors);
         }
-        // With the sun's shadows every cascade that sees a caster adds its own, two descriptors a material.
+        // With the sun's shadows: its solid casters bind no sampler (ModernShadowOpaque.hlsl), so the frame counts the same.
         var shadowed = new ModernSettings { SunAzimuth = 180, SunElevation = 60, AmbientOcclusion = false };
         using (var renderer = new ModernRenderer(h.Gpu!, shadowed, h.Gpu!.ColorFormat) { CountSamplers = true })
         {
             renderer.RenderToImage(scene, camera, 160, 90);
-            Assert.InRange(renderer.LastSamplerDescriptors, 36 + 2, 36 + 4 * 2 * 2);
+            Assert.Equal(36, renderer.LastSamplerDescriptors);
             Assert.True(D3D12SamplerBudget.Fits("direct3d12", renderer.LastSamplerDescriptors));
+        }
+        // The blocks cut out: every cascade that sees them binds their base colour, two descriptors for their one material.
+        s.Materials[1].AlphaMode = GltfAlphaMode.Mask;
+        using var cut = new ModernScene(h.Gpu!, s);
+        using (var renderer = new ModernRenderer(h.Gpu!, shadowed, h.Gpu!.ColorFormat) { CountSamplers = true })
+        {
+            renderer.RenderToImage(cut, camera, 160, 90);
+            Assert.InRange(renderer.LastSamplerDescriptors, 36 + 2, 36 + 4 * 2);
+            Assert.Equal(0, (renderer.LastSamplerDescriptors - 36) % 2);
+            // Each slab two triangles: the ground's solid, the blocks' cut out.
+            Assert.All(renderer.LastCasters, c => Assert.True(c.CutTriangles is 0 or 2 or 4 && c.Triangles - c.CutTriangles is 0 or 2, $"{c}"));
+            Assert.Contains(renderer.LastCasters, c => c.CutTriangles > 0);
         }
         Assert.Null(D3D12SamplerBudget.Stopped);
     }

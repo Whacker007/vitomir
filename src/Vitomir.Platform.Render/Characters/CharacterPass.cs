@@ -107,6 +107,28 @@ internal sealed class CharacterPass : ICharacterTextures, IDisposable
     public CharacterCost LastCost { get; private set; }
 
     /// <summary>
+    /// The last frame's characters in a line, for a developer's measure: the people skinned, drawn again and out of view, the vertices and
+    /// their bytes, the skinning's and the upload's milliseconds, and the threads the skinning runs on (the helpers' trial).
+    /// </summary>
+    internal string Line() => Line(LastCost, batch.Trial, batch.HelpersFaster, System.Runtime.CompilerServices.Unsafe.SizeOf<ModernVertex>());
+
+    internal static string Line(CharacterCost c, (int Helpers, double? WithNs, double? AloneNs) trial, bool? helpersFaster, int vertexBytes)
+    {
+        var ci = System.Globalization.CultureInfo.InvariantCulture;
+        string threads = trial.Helpers == 0 ? "on the frame's thread (no helpers on this machine, or no person large enough yet)"
+            : helpersFaster switch
+            {
+                true => $"on the frame's thread and {trial.Helpers} helpers",
+                false => $"on the frame's thread alone (its {trial.Helpers} helpers judged the slower)",
+                null => $"on the frame's thread and {trial.Helpers} helpers in turn (the trial still running)",
+            };
+        string per = trial is { WithNs: { } w, AloneNs: { } a } ? string.Create(ci, $"; the trial: {w:0.0} ns a vertex with the helpers, {a:0.0} alone") : "";
+        return string.Create(ci, $"frame characters: {c.Skinned} people skinned, {c.Reused} drawn again, {c.Culled} out of view; {c.Vertices:N0} vertices "
+                               + $"({c.Vertices * (double)vertexBytes / 1048576.0:0.0} MB); skinned in {c.SkinMilliseconds:0.00} ms {threads}, uploaded in "
+                               + $"{c.UploadMilliseconds:0.00} ms{per}");
+    }
+
+    /// <summary>
     /// Returns whether the triangle <paramref name="a"/>, <paramref name="b"/>, <paramref name="c"/> of <paramref name="v"/> is
     /// wound counter-clockwise seen from the side its vertices' normals point to (the renderer's front face): its winding's
     /// normal and their sum agree. A model's own winding is not relied on (1.1's parts are drawn two-sided).

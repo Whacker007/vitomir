@@ -2,6 +2,7 @@
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 // Adapted from the earlier build's modern renderer (its ModernLights.cs), reworked for the platform; the only copy since 2.0 (the tools draw with it too).
 using System.Numerics;
+using System.Runtime.CompilerServices;
 
 namespace Vitomir.Platform.Render.Modern;
 
@@ -12,6 +13,12 @@ namespace Vitomir.Platform.Render.Modern;
 /// shadowed lights (a level's candle says not), the clearance round it within which nothing casts its shadow, and its own
 /// size (engine units, the radius that softens its shadow's edge; 0: the preset's, <see cref="ModernSettings.LightRadiusMetres"/>).
 /// </summary>
+/// <summary>
+/// A plume of hot air over a flame, for the heat haze (Vitomir's own; ModernHaze.hlsl): where the flame is (engine units), the
+/// plume's radius and height (engine units), and how strongly it bends what is seen through it (0 to 1).
+/// </summary>
+internal readonly record struct ModernHazeSource(Vector3 Position, float Radius, float Height, float Strength);
+
 internal readonly record struct ModernPointLight(Vector3 Position, Vector3 Colour, float Range,
                                                Vector3 Direction = default, float CosInner = 1f, float CosOuter = -2f,
                                                bool CastsShadows = true, float Clear = 0f, float Size = 0f)
@@ -227,6 +234,25 @@ internal static class ModernLights
         uint[] data = [];                       // an (offset, count) pair per cluster, then the light indices
         int[] cursor = [];                      // per cluster: its lights counted, then where its next index goes
         int[] hitCluster = [], hitLight = [];   // each (cluster, light) pair, in the order found
+        // The picture's tiles' edges on the screen (-1 to 1) and the slices' depths, worked out once a frame, and for the light and
+        // slice in hand each tile column's and row's nearest point of its box to the light (the test of a cluster was the
+        // whole box worked out again from its eight corners, about 8 ms a frame at 2560 × 1440 with a passage's 26 lights about the eye).
+        float[] uEdge = [], vEdge = [], nearX = [], nearY = [];
+        readonly float[] sliceStart = new float[Slices], sliceEnd = new float[Slices];
+
+        /// <summary>
+        /// The point of a cluster's box nearest <paramref name="at"/> along one axis: the box's side runs between the corner rays'
+        /// coordinates (<paramref name="a"/> and <paramref name="b"/>, the tile's edges over the projection's scale) at the depths
+        /// <paramref name="z0"/> and <paramref name="z1"/>, each corner's coordinate the edge times the depth, as the whole box's eight
+        /// corners were worked out before (so the clusters are, number for number, those of the code before).
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static float Near(float at, float a, float b, float z0, float z1)
+        {
+            float p00 = a * z0, p01 = a * z1, p10 = b * z0, p11 = b * z1;
+            float lo = MathF.Min(MathF.Min(p00, p01), MathF.Min(p10, p11)), hi = MathF.Max(MathF.Max(p00, p01), MathF.Max(p10, p11));
+            return MathF.Min(MathF.Max(at, lo), hi);
+        }
 
         /// <summary>
         /// The clusters' buffer for a view, as <see cref="ModernLights.Assign"/> describes it. The span is
@@ -238,6 +264,11 @@ internal static class ModernLights
             int clusters = gx * gy * gz;
             if (cursor.Length < clusters) cursor = new int[clusters];
             else Array.Clear(cursor, 0, clusters);
+            if (uEdge.Length < gx + 1) { uEdge = new float[gx + 1]; nearX = new float[gx]; }
+            if (vEdge.Length < gy + 1) { vEdge = new float[gy + 1]; nearY = new float[gy]; }
+            for (int x = 0; x <= gx; x++) uEdge[x] = (float)(x * TileSize) / width * 2f - 1f;
+            for (int y = 0; y <= gy; y++) vEdge[y] = 1f - (float)(y * TileSize) / height * 2f;
+            for (int s = 0; s < Slices; s++) (sliceStart[s], sliceEnd[s]) = (SliceStart(s), SliceEnd(s));
             int hits = 0;
             int n = Math.Min(lights.Count, MaxLights);
             for (int i = 0; i < n; i++)
@@ -263,10 +294,21 @@ internal static class ModernLights
                     y1 = Math.Clamp((int)MathF.Floor((0.5f - sy0 * 0.5f) * height / TileSize), 0, gy - 1);
                 }
                 for (int s = s0; s <= s1; s++)
+                {
+                    // The slice cut to the sphere's depths (a metre's play each way); empty, and no tile of it is touched.
+                    float z0 = sliceStart[s], z1 = MathF.Min(sliceEnd[s], -c.Z + r + 1f);
+                    z0 = MathF.Max(z0, -c.Z - r - 1f);
+                    if (z1 < z0) continue;
+                    // The box of a cluster is its tile's corner rays cut at z0 and z1: along each axis it is the least and the most
+                    // of the corners' coordinates, so each column's x, each row's y and the slice's z can be clamped apart.
+                    float nearZ = MathF.Min(MathF.Max(c.Z, MathF.Min(-z0, -z1)), MathF.Max(-z0, -z1));
+                    for (int x = x0; x <= x1; x++) nearX[x] = Near(c.X, uEdge[x] / xScale, uEdge[x + 1] / xScale, z0, z1);
+                    for (int y = y0; y <= y1; y++) nearY[y] = Near(c.Y, vEdge[y + 1] / yScale, vEdge[y] / yScale, z0, z1);
+                    float rr = r * r;
                     for (int y = y0; y <= y1; y++)
                         for (int x = x0; x <= x1; x++)
                         {
-                            if (!Touches(c, r, x, y, s, width, height, xScale, yScale)) continue;
+                            if (Vector3.DistanceSquared(new Vector3(nearX[x], nearY[y], nearZ), c) > rr) continue;
                             int k = (s * gy + y) * gx + x;
                             if (hits == hitCluster.Length)
                             {
@@ -277,6 +319,7 @@ internal static class ModernLights
                             hitCluster[hits] = k; hitLight[hits] = i; hits++;
                             cursor[k]++;
                         }
+                }
             }
             // The clusters' offsets and counts, cluster by cluster: a cluster no light touches is (0, 0);
             // once MaxIndices indices are given out the later clusters get none.
@@ -303,31 +346,6 @@ internal static class ModernLights
             }
             return data.AsSpan(0, head + used);
         }
-    }
-
-    /// <summary>
-    /// Returns whether a sphere (view space, center <paramref name="c"/>, radius <paramref name="r"/>) touches a
-    /// cluster: the distance from the center to the cluster's box, the box being the tile's four corner
-    /// rays cut at the slice's two depths.
-    /// </summary>
-    static bool Touches(Vector3 c, float r, int tx, int ty, int s, int width, int height, float xScale, float yScale)
-    {
-        float z0 = SliceStart(s), z1 = MathF.Min(SliceEnd(s), -c.Z + r + 1f);
-        z0 = MathF.Max(z0, -c.Z - r - 1f);
-        if (z1 < z0) return false;
-        float u0 = (float)(tx * TileSize) / width * 2f - 1f, u1 = (float)((tx + 1) * TileSize) / width * 2f - 1f;
-        float v1 = 1f - (float)(ty * TileSize) / height * 2f, v0 = 1f - (float)((ty + 1) * TileSize) / height * 2f;
-        var min = new Vector3(float.MaxValue);
-        var max = new Vector3(float.MinValue);
-        foreach (float z in (ReadOnlySpan<float>)[z0, z1])
-            foreach (float u in (ReadOnlySpan<float>)[u0, u1])
-                foreach (float v in (ReadOnlySpan<float>)[v0, v1])
-                {
-                    var p = new Vector3(u / xScale * z, v / yScale * z, -z);
-                    min = Vector3.Min(min, p); max = Vector3.Max(max, p);
-                }
-        var q = Vector3.Clamp(c, min, max);
-        return Vector3.DistanceSquared(q, c) <= r * r;
     }
 }
 

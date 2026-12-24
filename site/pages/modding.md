@@ -6,7 +6,7 @@ SDK, which is ready to build on as of 2.0: the original game now runs on the sam
 
 ## The Vitomir SDK
 
-**[Download the Vitomir SDK](https://github.com/Whacker007/vitomir/releases/latest/download/Vitomir-SDK-2.0.1.zip)**
+**[Download the Vitomir SDK](https://github.com/Whacker007/vitomir/releases/latest/download/Vitomir-SDK-2.1.0.zip)**
 Its `README.md` explains which part is for what. To build a module with code, you need the .NET 10 SDK. The download has
 two parts:
 

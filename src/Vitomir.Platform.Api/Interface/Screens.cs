@@ -120,4 +120,18 @@ public interface IScreensOver : IScreens
 
     /// <summary>Delivers the actions the screens fired since the last call to their modules (once a frame, after the input).</summary>
     void Dispatch();
+
+    /// <summary>
+    /// Whether a text field of the screen the keys go to is being typed in (Vitomir's own): the host turns its typed text on while it
+    /// holds, so the field receives letters as typed (with the keyboard's layout and its accents), and off again after. False unless a
+    /// screen says.
+    /// </summary>
+    bool Typing => false;
+
+    /// <summary>
+    /// Whether an open screen takes every event, the pointer's too (a modal screen: the program's menus, or the developer window,
+    /// which leaves the game running; Vitomir's own). A game that holds the pointer to steer its view gives it back while this holds, so
+    /// the screen can be pointed at. By default the same as <see cref="Pauses"/>.
+    /// </summary>
+    bool Modal => Pauses;
 }

@@ -120,7 +120,7 @@ public sealed class BladeTrails
     public void Unhang(Weapon weapon)
     {
         if (!weapon.Attacks[0].Is(WeaponFlag.BladeTrail) || weapon.TrailGuid == 0) return;
-        if (location.Thing(weapon.TrailGuid) is { AttachedTo: { } parent } trail)
+        if (location.Live(weapon.TrailGuid) is { AttachedTo: { } parent } trail)
             Attachments.Detach(parent, trail);
         weapon.TrailGuid = 0;                                           // gone; the next setting makes a new one
     }

@@ -47,6 +47,7 @@ cbuffer Frame : register(b0, space3)
     float4 ProbeDims;       // xyz: probes along x, y, z; w: how many rooms follow
     float4 ProbeRoomA[16];   // the rooms in the probes (ours; ModernProbeRoom.cs): xyz the box's lowest corner (world); w the cosine of its turn
     float4 ProbeRoomB[16];   // xyz its sizes along its own sides; w the sine of its turn
+    float4 ProbeRoomC[16];   // its roof's slopes (ours; L2AreaRoof): x the eaves over its floor (units), y z the pitch's sine and cosine, w 0 none, 1 a hip, 2 a ridge along x, 3 along y
     float4 Weather;          // ours (ModernPbr.hlsl): x how wet the town is, y how full the surfaces' hollows stand, 0..1 each
     float4 LightSoft;        // ours (ModernPbr.hlsl): x the lights' soft shadows' comparisons (0: the hard 2 × 2); y a light's radius (units)
 };

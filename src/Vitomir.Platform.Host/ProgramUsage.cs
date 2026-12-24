@@ -70,6 +70,8 @@ static class ProgramUsage
           --multisample <1|2|4|8> multisampling
           --draw-distance <100-400>  the Classic game's world drawn that much further (the far clip and the distance fog
                                   moved out together; the setting drawDistance, absent: 1.1's own)
+          --near-distance <m>     the modern look's near cells drawn within that many meters of the eye and the blocks'
+                                  far versions beyond, over the quality's own (a developer's: for stills of the far versions)
           --headless-screen pause|controls|graphics <png>
                                   the program's menus drawn over a game played with them (the reimagined campaign) to a picture
                                   (--picture, default 2560x1440): the game played headless for --seconds (1) a tick a frame,

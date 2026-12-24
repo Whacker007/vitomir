@@ -91,6 +91,41 @@ internal sealed class ModernFixtures
         }
     }
 
+    /// <summary>
+    /// The plumes of hot air over the fixtures burning now (the heat haze; <see cref="ModernHazeSource"/>) into <paramref name="into"/>
+    /// (cleared first): one at each light of a <c>fire</c> or a <c>torch</c>, by its kind (<see cref="HazeOf"/>) and the share of its
+    /// light it gives now as drawn (so a fire's haze dies down with its light). Lamps, lanterns and candles give none: their
+    /// flames are small or behind glass.
+    /// </summary>
+    public void Haze(List<ModernHazeSource> into)
+    {
+        into.Clear();
+        for (int f = 0; f < fixtures.Count; f++)
+        {
+            if (HazeOf(fixtures[f].Kind) is not { } plume) continue;
+            for (int k = 0; k < own[f].Length; k++)
+            {
+                var (_, b) = own[f][k];
+                float full = Max(b.Colour);
+                float share = full > 0f ? Math.Clamp(Max(drawn[f][k]) / full, 0f, 1f) : 0f;
+                if (share <= 0.02f) continue;
+                into.Add(new ModernHazeSource(b.Position, plume.Radius * ModernMath.UnitsPerMetre, plume.Height * ModernMath.UnitsPerMetre,
+                                              plume.Strength * share));
+            }
+        }
+    }
+
+    /// <summary>
+    /// A kind's plume (meters, and its strength at full burn): a fire's (a cresset, a brazier, a hearth) wide and tall, a torch's
+    /// narrower and half as strong; null for a kind that gives none.
+    /// </summary>
+    public static (float Radius, float Height, float Strength)? HazeOf(string kind) => kind switch
+    {
+        "fire" => (0.45f, 1.8f, 1f),
+        "torch" => (0.16f, 0.9f, 0.5f),
+        _ => null,
+    };
+
     static float Max(Vector3 v) => MathF.Max(v.X, MathF.Max(v.Y, v.Z));
 
     /// <summary>A step of at most <paramref name="step"/> from <paramref name="from"/> toward <paramref name="to"/>, in each channel.</summary>

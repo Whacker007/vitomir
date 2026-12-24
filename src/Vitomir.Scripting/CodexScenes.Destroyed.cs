@@ -75,6 +75,7 @@ public sealed partial class CodexScenes
         // Every hold on it released.
         thing.Captures.Clear();
         // Its own script freed — its timers, its holds on other things, the script.
+        location?.Forget(thing);                       // and its GUID let go (LocationDoomed.cs)
         if (location is null) return;
         foreach (var l in own)
         {

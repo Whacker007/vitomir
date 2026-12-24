@@ -86,6 +86,12 @@ internal sealed class GltfMaterial
     public float HeightScale;
     /// <summary>Leaves, grass and ivy (Vitomir's own: <c>extras.foliage</c>): lit through, swayed by the wind.</summary>
     public bool Foliage;
+    /// <summary>
+    /// Whether it casts the sun's shadow (Vitomir's own: <c>extras.sunShadow</c>, a material's or a node's, the node's winning; a request
+    /// of the levels' for things in rooms the sun can't reach): false leaves it out of every sun cascade, drawn as ever, and casting into
+    /// the lights' cubes.
+    /// </summary>
+    public bool SunShadow = true;
     /// <summary>How much of the sun's light comes through the leaf, 0..1.</summary>
     public float Translucency;
     /// <summary>How much the wind sways it, 0..1, times each vertex's sway weight (its color's alpha, which then does not cut).</summary>
@@ -94,6 +100,24 @@ internal sealed class GltfMaterial
     public GltfTiling? Tiling;
     /// <summary>The material a decal lies on (Vitomir's own: <c>extras.decal.on</c>), whose tiling it takes for the maps it borrows from it; null for anything else.</summary>
     public string? DecalOn;
+    /// <summary>Vitomir's own: the stuffs blended over this surface (<c>extras.layers</c>, <see cref="GltfLayers"/>); null for none.</summary>
+    public List<GltfLayerKey>? Layers;
+    /// <summary>
+    /// Vitomir's own: a far tree's pictures (<see cref="ModernImpostorBake"/>): the frames per side of its atlases, its base colour
+    /// the colour and coverage, its normal map the normal in each frame's own view, its metal-roughness map the roughness and metal
+    /// (and the depth in red). 0 for any other material.
+    /// </summary>
+    public int ImpostorFrames;
+    /// <summary>
+    /// Vitomir's own, for a layer's own material made by <see cref="GltfLayers.Expand"/>: where its weight is read (1 its vertices'
+    /// colour's alpha, 2 the mask in the transmission slot; 0 not a layer), and how hard its edge is along the height map in the
+    /// height slot (0: the weight as it is).
+    /// </summary>
+    public int LayerSource;
+    public float LayerSharpness;
+
+    /// <summary>A copy, to be changed apart from this one.</summary>
+    public GltfMaterial Clone() => (GltfMaterial)MemberwiseClone();
     /// <summary>Its detail map (Vitomir's own: <c>extras.detail</c>, <see cref="GltfDetails"/>); null for none.</summary>
     public GltfDetail? Detail;
     /// <summary>What the vertex colour is multiplied by before it tints (Vitomir's own: <c>extras.tint.range</c>); 1 as glTF has it.</summary>
@@ -188,7 +212,37 @@ internal sealed class GltfPrimitive
     public uint[] Indices = [];
     public int Material = -1;
     public Vector3 Min, Max;
+    /// <summary>Vitomir's own: the file's second vertex colour (<c>COLOR_1</c>, RGBA8 like <see cref="ModernVertex.Color"/>), a layer's painted weights; null without one.</summary>
+    public uint[]? Colour1;
+    /// <summary>Vitomir's own: a stuff blended over another's surface (<see cref="GltfLayers"/>): drawn, never stood on or collided with.</summary>
+    public bool Layer;
+    /// <summary>Vitomir's own: the kind of far tree whose mesh it is (<see cref="GltfScene.ImpostorKinds"/>), drawn as its picture far off; −1 for none.</summary>
+    public int Impostor = -1;
 }
+
+/// <summary>
+/// Vitomir's own (a request of the levels'): a kind of tree drawn far off as its picture, a glTF mesh whose <c>extras</c> carry
+/// <c>impostor</c>. Its triangles in its own frame (the engine's axes and units, as if its node placed it at the origin), the
+/// sphere they fit in, and the frames per side its pictures are baked at (<see cref="ModernImpostorBake"/>).
+/// </summary>
+internal sealed class GltfImpostorKind
+{
+    public string Name = "";
+    public List<GltfPrimitive> Primitives { get; } = [];
+    public Vector3 Centre;
+    public float Radius;
+    public int Frames = ModernImpostorBake.DefaultFrames;
+    /// <summary>The metres nearer than which the levels would have it drawn as its mesh (<c>impostor.from</c>; kept, not read: the level's far versions decide).</summary>
+    public float From;
+    /// <summary>Its pictures' material in the scene, once baked (−1 before).</summary>
+    public int Material = -1;
+}
+
+/// <summary>
+/// Vitomir's own: one tree of a kind (<see cref="GltfScene.ImpostorKinds"/>) where a node places it: its sphere's middle
+/// (engine space), its turn about the up axis (cosine and sine) and its sphere's radius (the kind's times the node's scale).
+/// </summary>
+internal readonly record struct GltfImpostor(int Kind, Vector3 Centre, float Cos, float Sin, float Radius);
 
 /// <summary>The kinds of <c>KHR_lights_punctual</c> light.</summary>
 internal enum GltfLightType { Directional, Point, Spot }
@@ -217,6 +271,9 @@ internal sealed class GltfScene
     public List<GltfLight> Lights { get; } = [];
     /// <summary>Its detail maps, one layer each, all the same size (Vitomir's own); a material's <see cref="GltfDetail.Layer"/> indexes them.</summary>
     public List<GltfDetailLayer> DetailLayers { get; } = [];
+    /// <summary>Vitomir's own: the kinds of far tree its meshes mark (<c>extras.impostor</c>), and every node placing one.</summary>
+    public List<GltfImpostorKind> ImpostorKinds { get; } = [];
+    public List<GltfImpostor> Impostors { get; } = [];
     public Vector3 Min = new(float.MaxValue), Max = new(float.MinValue);
     public int TriangleCount => Primitives.Sum(p => p.Indices.Length / 3);
     public bool Empty => Primitives.Count == 0;

@@ -55,6 +55,7 @@ public sealed class ProgramMenusTests
         Assert.True(menus.Hear(Down(LoopScancode.Escape), pointerFree: false));
         Assert.True(menus.Menus.Open);
         Assert.True(menus.Pauses);                                                    // the game holds its world's time
+        Assert.True(menus.Modal);                                                     // and gives the pointer back
         Assert.Single(menus.Draw(new UiMetrics(1280, 720)));                          // no screen of the game's open: the menu alone
         Assert.True(menus.Hear(Down(LoopScancode.W), pointerFree: false));           // the menu's while it is open
         Assert.False(menus.Hear(new LoopInput(LoopInputKind.FocusLost), pointerFree: false));   // the window's own go to the game
@@ -63,6 +64,7 @@ public sealed class ProgramMenusTests
         menus.Dispatch();
         Assert.False(menus.Menus.Open);
         Assert.False(menus.Pauses);
+        Assert.False(menus.Modal);
         Assert.Empty(menus.Draw(new UiMetrics(1280, 720)));
         Assert.Empty(quits);
     }

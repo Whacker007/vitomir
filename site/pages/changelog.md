@@ -1,5 +1,41 @@
 # Changes
 
+## 2.1.0
+
+A fix for Age of Redemption's guns, a few additions to the developer window, and more for modules to use. The Classic
+game's own code is unchanged apart from the fix.
+
+### Playing
+
+- **Age of Redemption's automatic weapons fire their bursts again**
+  ([issue #19](https://github.com/Whacker007/vitomir/issues/19)). Its soldiers with guns fired once and then stood frozen
+  in the aim. A gun's script reads the bullet it has just fired to find the gun's rate of fire. The original game keeps a
+  destroyed object readable until it is deleted at its next turn, but Vitomir forgot it at once, so the gun fell back to one
+  round a second and its burst stalled. Scripts can now read what they have just destroyed until then, as in the
+  original, in every module.
+
+### The developer window (`--developer`)
+
+- **The Program page says where a frame goes:** how long it waits for the GPU, the draws in view, the frame's parts on the
+  processor, and, with **Measure** (or `--measure-frame` from the command line), each stage of the modern look's next frame
+  timed on its own. It also shows how often the light probes were lit again.
+- **A row can take a line of typed text**, a row can have a key of its own, and a page can be opened with its typing
+  begun.
+
+### For modules (the SDK)
+
+All additions; nothing was removed or changed, so modules built for 2.0 keep working.
+
+- **The light a level gives at a point**, for a game's own rules (how well a character is seen, say): `ISpace.Sky`, a
+  `SpaceSky` with the open sky above, the sky seen sideways through openings, and the sun's bounce, from the level's light
+  probes; and each fixture's lights (`SpaceFixture.Lights`, `SpaceLight`) and how much of its light each of its states
+  gives (`SpaceFixture.ShareOf`).
+- **Screens:** `IScreensOver.Typing` (a line of text is being typed) and `IScreensOver.Modal` (a screen over the game takes
+  every event).
+- **The developer window:** text rows (`DeveloperText`), rows with their own keys (`DeveloperKey`), and
+  `IDeveloperPages.Type` to open a page with a row's typing begun.
+- **`IPictureLook.MeasureFrame`**, a picture look's own frame measured for the Program page.
+
 ## 2.0.1
 
 Fixes for what players reported after 2.0.0, most of them in the Storyteller's seat, and a list for keeping things off the

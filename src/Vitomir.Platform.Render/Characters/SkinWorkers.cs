@@ -16,8 +16,11 @@ internal sealed class SkinWorkers : IDisposable
     /// <summary>The vertices a thread takes at once.</summary>
     public const int Chunk = 4096;
 
-    /// <summary>The helpers a machine gets: its cores less the frame's own, at most three.</summary>
-    public static int Helpers => Math.Clamp(Environment.ProcessorCount - 1, 0, 3);
+    /// <summary>
+    /// The helpers a machine gets: its cores less the frame's own, at most seven (three until a machine of sixteen showed the people
+    /// costing 7 to 8 ms a frame with the processor barely busy; a machine of four still gets three).
+    /// </summary>
+    public static int Helpers => Math.Clamp(Environment.ProcessorCount - 1, 0, 7);
 
     readonly Thread[] threads;
     readonly ManualResetEventSlim[] go;

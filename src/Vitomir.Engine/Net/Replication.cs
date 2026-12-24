@@ -232,7 +232,7 @@ public sealed class WorldMirror
     {
         this.place = place;
         for (int guid = place.SceneGuids.First; guid < place.SceneGuids.End; guid++)
-            if (place.Thing(guid) is { } t) byHost[guid] = t;
+            if (place.Live(guid) is { } t) byHost[guid] = t;
     }
 
     public Location Place => place;

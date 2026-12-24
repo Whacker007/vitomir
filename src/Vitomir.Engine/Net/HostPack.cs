@@ -62,7 +62,7 @@ public static class HostPack
             case PackKind.Use:
             {
                 // The use's checks: an item, and the user's own.
-                if (place.Thing(g.Item) is not { Item: { } item } thing || !ReferenceEquals(thing.Owner ?? thing.Holder, me))
+                if (place.Live(g.Item) is not { Item: { } item } thing || !ReferenceEquals(thing.Owner ?? thing.Holder, me))
                     return "not theirs";
                 return $"{item.Name}: {Items.Use(me, item, nowMs, (place.Effects ?? new EffectDefinitions(files)).File)}";
             }

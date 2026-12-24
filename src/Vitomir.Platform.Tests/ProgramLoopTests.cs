@@ -114,6 +114,35 @@ public sealed class ProgramLoopTests
         Assert.Throws<InvalidOperationException>(() => new WorldBuilder(1).FrameSystem(0, "a", _ => { }).FrameSystem(0, "a", _ => { }));
     }
 
+    /// <summary>
+    /// With the parts given (a developer's measure, Vitomir's own), a frame's ticks and its frame systems are timed apart, and once a
+    /// whole second has passed each part's mean a frame is kept: a world whose tick waits 30 ms and whose picture waits 10 ms says so.
+    /// </summary>
+    [Fact]
+    public void Given_the_parts_a_frames_ticks_and_picture_are_timed_apart_as_the_last_seconds_means()
+    {
+        var door = Door();
+        var builder = new WorldBuilder(1).System(Phase.Input, 0, "tick", _ => Thread.Sleep(30));
+        builder.FrameSystem(0, "picture", _ => Thread.Sleep(10));
+        var world = builder.Build();
+        var parts = new FrameParts(ProgramLoop.PartNames);
+        Assert.Equal(["ticks", "picture"], parts.Names);
+        long tick = 1_000_000_000L / World.TicksPerSecond;
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        int frames = 0;
+        while (parts.Frames == 0 && clock.Elapsed.TotalSeconds < 5)
+        {
+            ProgramLoop.Frame(world, door, ++frames, 0, tick, [], parts: parts);
+            Assert.True(frames < 60, "a second of frames of 40 ms is about 25");
+        }
+        Assert.Equal(frames, parts.Frames);
+        // At least what they wait; above it as far as a busy machine's sleeps overrun (Windows' sleeps end on its timer's 15.6 ms ticks,
+        // and the runner's suites run side by side: 61.4 ms a tick there once).
+        Assert.InRange(parts.LastSecond[ProgramLoop.TicksPart], 29, 250);
+        Assert.InRange(parts.LastSecond[ProgramLoop.PicturePart], 9, 200);
+        Assert.True(parts.LastSecond[ProgramLoop.TicksPart] > parts.LastSecond[ProgramLoop.PicturePart]);
+    }
+
     [Fact]
     public void A_step_end_system_runs_once_the_step_has_ended_its_doomed_gone_and_its_tick_counted()
     {

@@ -20,7 +20,7 @@ namespace Vitomir.Platform.Render.Modern;
 /// this is its model and its test. Every interior of a level is a room: a church has two dozen, and with only the
 /// first four carried the rest were lit through their outer walls by the street's probes.
 /// </summary>
-internal readonly record struct ModernProbeRoom(Vector3 Origin, float RotZ, Vector3 Size, string Name = "")
+internal readonly record struct ModernProbeRoom(Vector3 Origin, float RotZ, Vector3 Size, string Name = "", L2AreaRoof? Roof = null)
 {
     /// <summary>The most rooms a frame carries (Vitomir's own): those nearest the eye (<see cref="Nearest"/>).</summary>
     public const int Most = 16;
@@ -31,7 +31,8 @@ internal readonly record struct ModernProbeRoom(Vector3 Origin, float RotZ, Vect
     public static List<ModernProbeRoom> From(IReadOnlyList<L2Area>? areas) =>
         [.. (areas ?? []).Where(a => a.Kind == L2Area.Interior && a.Box.Sound)
             .Select(a => new ModernProbeRoom(new Vector3(a.Box.Origin[0], a.Box.Origin[1], a.Box.Origin[2]), a.Box.RotZ,
-                                             new Vector3(a.Box.Size[0], a.Box.Size[1], a.Box.Size[2]), a.Name))];
+                                             new Vector3(a.Box.Size[0], a.Box.Size[1], a.Box.Size[2]), a.Name,
+                                             a.Roof is { Sound: true } roof ? roof : null))];
 
     /// <summary>
     /// The rooms a frame carries: the <paramref name="most"/> nearest <paramref name="eye"/> (a room holding it is 0 away),
@@ -41,12 +42,20 @@ internal readonly record struct ModernProbeRoom(Vector3 Origin, float RotZ, Vect
         [.. rooms.Select((r, i) => (Room: r, At: i, Away: r.Distance(eye))).OrderBy(x => x.Away).ThenBy(x => x.At)
             .Take(most).Select(x => x.Room)];
 
-    /// <summary>Returns how far <paramref name="p"/> is outside the box, meters; 0 inside it.</summary>
+    /// <summary>Returns how far <paramref name="p"/> is outside the box (and above its roof's slopes), meters; 0 inside it.</summary>
     public float Distance(Vector3 p)
     {
         var q = ToRoom(p);
         var outside = Vector3.Max(Vector3.Max(-q, q - Size), Vector3.Zero);
-        return outside.Length();
+        return MathF.Max(outside.Length(), Roof is { } roof ? -roof.Depth(q, Size) : 0f);
+    }
+
+    /// <summary>How deep <paramref name="q"/> (the room's own frame) is inside the box and under its roof's slopes; negative outside.</summary>
+    float Inside(Vector3 q)
+    {
+        var inside = Vector3.Min(q, Size - q);
+        float depth = MathF.Min(inside.X, MathF.Min(inside.Y, inside.Z));
+        return Roof is { } roof ? MathF.Min(depth, roof.Depth(q, Size)) : depth;
     }
 
     /// <summary>
@@ -63,12 +72,7 @@ internal readonly record struct ModernProbeRoom(Vector3 Origin, float RotZ, Vect
     }
 
     /// <summary>Returns whether the box, with its <see cref="Rise"/> round it, holds <paramref name="surface"/>.</summary>
-    public bool Holds(Vector3 surface)
-    {
-        var q = ToRoom(surface);
-        var inside = Vector3.Min(q, Size - q);
-        return MathF.Min(inside.X, MathF.Min(inside.Y, inside.Z)) / Rise + 1f > 0f;
-    }
+    public bool Holds(Vector3 surface) => Inside(ToRoom(surface)) / Rise + 1f > 0f;
 
     /// <summary>
     /// Whether a surface beyond one of the box's faces faces out through it (<paramref name="normal"/> any length): a floor or a
@@ -85,7 +89,8 @@ internal readonly record struct ModernProbeRoom(Vector3 Origin, float RotZ, Vect
         const float along = 1e-4f;
         for (int axis = 0; axis < 3; axis++)
             if ((q[axis] < 0f && n[axis] < -along) || (q[axis] > Size[axis] && n[axis] > along)) return true;
-        return false;
+        // Above a roof's slope and facing out through it (the roof's own outer face, inside the box): the outside's too.
+        return Roof is { } roof && roof.Depth(q, Size) < 0f && Vector3.Dot(n, roof.Outward(q, Size)) > along;
     }
 
     Vector3 ToRoom(Vector3 p)
@@ -103,15 +108,19 @@ internal readonly record struct ModernProbeRoom(Vector3 Origin, float RotZ, Vect
     public Vector3 Read(Vector3 surface, Vector3 lifted, float spacing)
     {
         if (FacesOut(surface, lifted - surface)) return lifted;
-        var q = ToRoom(surface);
-        var inside = Vector3.Min(q, Size - q);
-        float depth = MathF.Min(inside.X, MathF.Min(inside.Y, inside.Z));
-        float t = Math.Clamp(depth / Rise + 1f, 0f, 1f);
+        float t = Math.Clamp(Inside(ToRoom(surface)) / Rise + 1f, 0f, 1f);
         if (t <= 0) return lifted;
         float c = MathF.Cos(RotZ), s = MathF.Sin(RotZ);
         float k = spacing * (MathF.Abs(c) + MathF.Abs(s));       // a turned room: a spacing along each of the grid's axes
         var shrink = Vector3.Min(new Vector3(k, k, spacing), Size * 0.5f);
         var r = Vector3.Clamp(ToRoom(lifted), shrink, Size - shrink);
+        // Under a roof, held a spacing under its slopes too, straight down (never below the floor's own hold).
+        if (Roof is { } roof)
+        {
+            float cos = MathF.Cos(roof.Pitch * MathF.PI / 180f);
+            float under = roof.Depth(r, Size) - spacing;
+            if (under < 0f) r.Z = MathF.Max(r.Z + under / cos, shrink.Z);
+        }
         var held = Origin + new Vector3(c * r.X - s * r.Y, s * r.X + c * r.Y, r.Z);
         return Vector3.Lerp(lifted, held, t);
     }

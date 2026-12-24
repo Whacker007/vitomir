@@ -129,6 +129,36 @@ public class ModernProbeRoomTests
     }
 
     [Fact]
+    public void A_roofs_outer_face_in_its_rooms_box_is_the_outsides_and_its_underside_reads_under_the_slope()
+    {
+        // A gallery 6 m square and 11.2 m high under a hip from 5 m up at 45° (a request of the levels': the slopes inside the box).
+        var gallery = new ModernProbeRoom(new Vector3(100, 200, 23), 0f, new Vector3(6, 6, 11.2f), "gallery",
+                                          new L2AreaRoof { Eaves = 5, Pitch = 45 });
+        // The roof's outer face 0.5 m in from the north side, 0.1 m over the slope (5.5 m up there): it faces up and out north.
+        var face = new Vector3(103, 205.5f, 23 + 5.6f);
+        var outward = Vector3.Normalize(new Vector3(0, 1, 1));
+        Assert.True(gallery.Holds(face));
+        Assert.True(gallery.FacesOut(face, outward));
+        var lifted = face + outward * 0.75f;
+        Assert.Equal(lifted, gallery.Read(face, lifted, Spacing));
+        // The same roof's underside, 0.1 m under the slope, faces down into the room: the room's, its read point held a spacing
+        // under the slope (straight down, by a spacing over the cosine) and inside the sides.
+        var under = new Vector3(103, 205.5f, 23 + 5.4f);
+        Assert.False(gallery.FacesOut(under, -outward));
+        var held = gallery.Read(under, under - outward * 0.75f, Spacing);
+        var q = held - gallery.Origin;
+        Assert.True(gallery.Roof!.Depth(q, gallery.Size) >= Spacing - 1e-3f, $"held {held}: {gallery.Roof.Depth(q, gallery.Size)} under the slope");
+        Assert.InRange(q.Y, Spacing, 6 - Spacing);
+        // Without the roof the same point is held only inside the box, under a spacing from the slope: the filter reaches the
+        // sky's probes over it.
+        var boxed = gallery with { Roof = null };
+        Assert.True(gallery.Roof.Depth(boxed.Read(under, under - outward * 0.75f, Spacing) - gallery.Origin, gallery.Size) < Spacing - 0.2f);
+        // A point a metre over the slope is a metre outside the room.
+        Assert.Equal(1f, gallery.Distance(new Vector3(103, 205.5f, 23 + 5.5f) + outward), 3);
+        Assert.False(gallery.Holds(new Vector3(103, 205.5f, 23 + 5.5f) + outward));
+    }
+
+    [Fact]
     public void A_doorways_reveal_slides_from_the_streets_point_to_the_rooms()
     {
         // The threshold half way through the wall (0.2 m outside the box, half the rise): half way between.

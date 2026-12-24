@@ -167,10 +167,11 @@ public sealed partial class CodexScenes
     /// </summary>
     int Step(object? self, int step)
     {
-        if (Of(self) is not { } t)
+        if (Of(self) is not { Removed: false } t)
         {
             // A thing the script removed as it walked: 1.1's stays linked until the frame's end, so the walk goes on from where it
-            // was. (The things after it moved down one, so the older one is where it was.)
+            // was. (The things after it moved down one, so the older one is where it was.) It is still found by its GUID until
+            // its deletion, but it is out of the world's list.
             if (walkAt is { } gone && gone.Thing.Guid == runtime.GuidOf(self) && gone.Thing.Removed)
                 return Answer(gone.Place, step < 0 ? gone.Index - 1 : gone.Index);
             return 0;

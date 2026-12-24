@@ -28,28 +28,54 @@ float4 ProbeSlab(float3 c, float k)
 // box reads the probes at a point held a whole spacing inside the box's faces, so the trilinear filter stays in
 // the room's own air and never reaches the street's probes through a wall. Over the rise outside the box
 // (the doorway's reveals) the point slides from the street's to the room's. The frame carries the rooms nearest
-// the eye, nearest first; the first that holds the surface takes it.
+// the eye, nearest first; the first that holds the surface takes it. A room may have a roof's slopes under its top
+// (L2AreaRoof): they are faces too.
+
+// How far q (the room's own frame) is under the nearest slope of roof c (ProbeRoomC), at a right angle; huge with none.
+float ProbeRoofDepth(float3 q, float3 size, float4 c)
+{
+    if (c.w < 0.5) return 1e30;
+    float hx = min(q.x, size.x - q.x), hy = min(q.y, size.y - q.y);
+    float across = c.w > 2.5 ? hx : (c.w > 1.5 ? hy : min(hx, hy));
+    return across * c.y - (q.z - c.x) * c.z;
+}
+
+// The nearest slope's outward normal over q.
+float3 ProbeRoofOutward(float3 q, float3 size, float4 c)
+{
+    float hx = min(q.x, size.x - q.x), hy = min(q.y, size.y - q.y);
+    bool facesX = c.w > 2.5 || (c.w < 1.5 && hx <= hy);
+    float2 side = facesX ? float2(q.x < size.x * 0.5 ? -1.0 : 1.0, 0.0) : float2(0.0, q.y < size.y * 0.5 ? -1.0 : 1.0);
+    return float3(side * c.y, c.z);
+}
+
 float3 ProbeRoomPoint(float3 world, float3 p)
 {
     int n = (int)ProbeDims.w;
     for (int i = 0; i < n; i++)
     {
-        float4 a = ProbeRoomA[i], b = ProbeRoomB[i];
+        float4 a = ProbeRoomA[i], b = ProbeRoomB[i], roof = ProbeRoomC[i];
         float3 d = world - a.xyz;
         float3 q = float3(a.w * d.x + b.w * d.y, -b.w * d.x + a.w * d.y, d.z);
         float3 inside = min(q, b.xyz - q);
-        float t = saturate(min(inside.x, min(inside.y, inside.z)) / ProbeGrid.z + 1.0);
+        float under = ProbeRoofDepth(q, b.xyz, roof);
+        float t = saturate(min(min(inside.x, min(inside.y, inside.z)), under) / ProbeGrid.z + 1.0);
         if (t <= 0.0) continue;
         // Beyond a face and facing out through it (a floor or a roof over the room, a house's outer wall): the outside's.
         float3 o = p - world;
         float3 nq = float3(a.w * o.x + b.w * o.y, -b.w * o.x + a.w * o.y, o.z);
         float3 outward = (float3)(q < 0.0) * (float3)(nq < -1e-4) + (float3)(q > b.xyz) * (float3)(nq > 1e-4);
         if (dot(outward, 1.0) > 0.0) continue;
+        // Above a roof's slope and facing out through it (the roof's own outer face): the outside's too.
+        if (under < 0.0 && dot(nq, ProbeRoofOutward(q, b.xyz, roof)) > 1e-4) continue;
         float3 e = p - a.xyz;
         float3 r = float3(a.w * e.x + b.w * e.y, -b.w * e.x + a.w * e.y, e.z);
         float k = ProbeGrid.w * (abs(a.w) + abs(b.w));
         float3 shrink = min(float3(k, k, ProbeGrid.w), b.xyz * 0.5);
         r = clamp(r, shrink, b.xyz - shrink);
+        // Under a roof, held a spacing under its slopes too, straight down (never below the floor's own hold).
+        float held = ProbeRoofDepth(r, b.xyz, roof) - ProbeGrid.w;
+        if (held < 0.0) r.z = max(r.z + held / roof.z, shrink.z);
         return lerp(p, a.xyz + float3(a.w * r.x - b.w * r.y, b.w * r.x + a.w * r.y, r.z), t);
     }
     return p;

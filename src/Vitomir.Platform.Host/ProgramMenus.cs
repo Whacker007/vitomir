@@ -115,6 +115,12 @@ public sealed class ProgramMenus : IScreensOver
         return actions.Contains("menu") || (actions.Count == 0 && e.Kind == LoopInputKind.KeyDown && e.Code == LoopScancode.Escape);
     }
 
+    /// <inheritdoc/>
+    public bool Typing => !Menus.Open && screens.Typing;
+
+    /// <inheritdoc/>
+    public bool Modal => Menus.Open || screens.Modal;
+
     public void Dispatch()
     {
         screens.Dispatch();

@@ -72,6 +72,42 @@ public class L2AreaTests
         Assert.Equal(-MathF.Sqrt(2f), a.Depth(new Vector3(-2.92f, 17.7078f, 1.7f)), 3);   // off a corner
     }
 
+    /// <summary>
+    /// A tower's gallery whose box runs from its floor up into its hipped roof (a request of the levels'): 6 m square, 11.2 m high,
+    /// the slopes from 5 m up at 45°, so they meet at an apex 8 m up, under the box's own top.
+    /// </summary>
+    const string Gallery = """
+        { "name": "gallery_n", "kind": "interior", "box": { "origin": [100, 200, 23], "rotZ": 0, "size": [6, 6, 11.2] },
+          "roof": { "eaves": 5, "pitch": 45 } }
+        """;
+
+    [Fact]
+    public void A_rooms_roof_slopes_are_faces_of_it_a_point_above_them_outside()
+    {
+        var layout = L2Area.FromLayout(JsonNode.Parse($$"""{ "areas": [ {{Gallery}} ] }"""))!;
+        var g = layout.Single();
+        Assert.Equal((5f, 45f, null, 1), (g.Roof!.Eaves, g.Roof.Pitch, g.Roof.Ridge, g.Roof.Mode));
+        Assert.Equal("gallery_n (interior, 6 × 6 × 11.2 m, a hip from 5 m at 45°)", g.ToString());
+        // The middle at 3 m up is 3 m over the floor (the nearest face); at 7 m it is under the apex, 1 m below it straight up.
+        Assert.Equal(3f, g.Depth(new Vector3(103, 203, 26)), 3);
+        Assert.Equal(MathF.Sqrt(0.5f), g.Depth(new Vector3(103, 203, 30)), 3);
+        // Near the eaves, 0.5 m in from the north side and 6 m up: above the slope (5.5 m there), outside by its distance from it.
+        Assert.Equal(-0.5f * MathF.Sqrt(0.5f), g.Depth(new Vector3(103, 205.5f, 29)), 3);
+        // A gable along x: only the sides along x slope, so near the x ends there is no slope.
+        var gable = new L2Area { Name = "barn", Box = g.Box, Roof = new L2AreaRoof { Eaves = 5, Pitch = 45, Ridge = "x" } };
+        Assert.Equal(0.5f, gable.Depth(new Vector3(100.5f, 203, 26)), 3);      // half a metre in from the west end wall, which stands
+        Assert.True(gable.Depth(new Vector3(100.5f, 203, 30)) > 0f);            // and under the ridge at 8 m
+        // Written into the manifest and read back.
+        var back = L2Manifest.Read(new L2Manifest { Version = L2Manifest.Version2, Name = "eastgate", Areas = layout }.Write()).Areas!.Single();
+        Assert.Equal((5f, 45f), (back.Roof!.Eaves, back.Roof.Pitch));
+        // A roof that can't be read is left out and said; the box still stands.
+        var odd = L2Area.FromLayout(JsonNode.Parse("""{ "areas": [ { "name": "loft", "box": { "origin": [0,0,0], "rotZ": 0, "size": [4,4,4] }, "roof": { "eaves": 2, "pitch": 90 } } ] }"""))!.Single();
+        Assert.Null(odd.Roof);
+        Assert.Contains("its roof not read", odd.ToString());
+        Assert.Equal(1f, odd.Depth(new Vector3(2, 2, 3)), 3);
+        Assert.DoesNotContain("\"roof\"", new L2Manifest { Version = L2Manifest.Version2, Name = "x", Areas = [odd] }.Write());
+    }
+
     [Fact]
     public void An_interiors_exposure_rises_over_its_doorway_and_is_nothing_in_the_street()
     {

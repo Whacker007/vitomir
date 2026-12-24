@@ -79,8 +79,31 @@ public static class CookL2Command
         var scene = GltfReader.Load(source, new GltfReadOptions(DeferImages: true));
         Console.WriteLine($"cook: read {source}: {scene.Primitives.Count} primitives, {scene.TriangleCount:N0} triangles, " +
                           $"{scene.Materials.Count} materials ({watch.Elapsed.TotalSeconds:0.0}s)");
+        // What the reader left out of the stuffs blended over surfaces (Vitomir's own), said as the viewer says it.
+        foreach (var w in scene.Warnings.Where(w => w.StartsWith(GltfLayers.Said, StringComparison.Ordinal)).Distinct().Take(20))
+            Console.WriteLine($"cook: {w}");
         // The skyline (Vitomir's own): its materials join the level's; the level's meshes it stands for go.
         var skyline = Opt("--skyline") is { } skylinePath ? SkylineSource.Read(skylinePath, scene) : null;
+        // Far trees (Vitomir's own; a request of the levels'): each mesh marked extras.impostor baked into its pictures, a material
+        // of the level's; its trees are drawn as they are in the cells and as their pictures in the far versions.
+        if (scene.ImpostorKinds.Count > 0)
+        {
+            var bakeWatch = System.Diagnostics.Stopwatch.StartNew();
+            foreach (var kind in scene.ImpostorKinds)
+            {
+                var atlases = ModernImpostorBake.Bake(scene, kind);
+                ModernImpostorBake.AddMaterial(scene, kind, atlases, (rgba, w, h) =>
+                {
+                    var png = Vitomir.Engine.Levels.Export.PngEncoder.Encode(w, h, rgba);
+                    return () => png;
+                });
+            }
+            Console.WriteLine($"cook: far trees: {scene.ImpostorKinds.Count} kind(s) baked into their pictures " +
+                              $"({string.Join(", ", scene.ImpostorKinds.Select(k => $"{k.Name} {k.Radius * 2f / L2Manifest.EngineUnitsPerMetre:0.#} m across {k.Frames}x{k.Frames}"))}), " +
+                              $"{scene.Impostors.Count} placed ({bakeWatch.Elapsed.TotalSeconds:0.0}s)");
+        }
+        foreach (var w in scene.Warnings.Where(w => w.StartsWith(ModernImpostorBake.Said, StringComparison.Ordinal)).Distinct().Take(20))
+            Console.WriteLine($"cook: {w}");
 
         // Every primitive's triangles into one list, with its material's name.
         var materialNames = scene.Materials.Select((m, i) => string.IsNullOrEmpty(m.Name) ? $"material{i}" : m.Name).ToList();
@@ -163,6 +186,7 @@ public static class CookL2Command
         foreach (var p in scene.Primitives)
         {
             bool fixturePart = partOfPrimitive[primitiveAt++] != 0;
+            if (p.Layer) continue;   // a stuff blended over a surface (GltfLayers): drawn only, never stood on, collided with or lit by a torch
             int m = p.Material;
             if (m < 0) { if (defaultMaterial < 0) { defaultMaterial = materialNames.Count; materialNames.Add("(default)"); } m = defaultMaterial; }
             int baseVertex = vertices.Count;
@@ -264,7 +288,7 @@ public static class CookL2Command
             var vs = System.Runtime.InteropServices.MemoryMarshal.Cast<ModernVertex, L2Vertex>(p.Vertices).ToArray();
             for (int i = 0; i < vs.Length; i++) vs[i].Position /= Scale;
             int m = p.Material < 0 ? defaultMaterial : p.Material;
-            meshes.Add(new CookMesh(p.Name, m, vs, p.Indices, part));
+            meshes.Add(new CookMesh(p.Name, m, vs, p.Indices, part, p.Impostor));
         }
         float cellSize = Opt("--cell-size") is { } cs ? float.Parse(cs, CultureInfo.InvariantCulture) : CellCook.DefaultCellSize;
         int block = Opt("--block") is { } bs ? int.Parse(bs, CultureInfo.InvariantCulture) : 2;
@@ -276,6 +300,8 @@ public static class CookL2Command
             Name = name, Vertices = [.. vertices], Indices = [.. indices], TriangleMaterials = [.. triMaterials],
             Materials = [.. materialNames], Ground = m => Named(m, ground), Passable = m => Named(m, passable),
             Foliage = [.. materialNames.Select((_, i) => i < scene.Materials.Count && scene.Materials[i].Foliage)],
+            LayerMaterials = scene.Materials.Any(m => m.LayerSource > 0) ? [.. materialNames.Select((_, i) => i < scene.Materials.Count && scene.Materials[i].LayerSource > 0)] : null,
+            LayeredMaterials = scene.Materials.Any(m => m.Layers is not null) ? [.. materialNames.Select((_, i) => i < scene.Materials.Count && scene.Materials[i].Layers is not null)] : null,
             TriangleWalkable = walkNodes is null ? null : [.. triWalkable],
             TrianglePassable = passMeshes.Length == 0 ? null : [.. triPassable],
             TriangleNoClimb = noClimb.Length == 0 ? null : [.. triNoClimb],
@@ -290,6 +316,11 @@ public static class CookL2Command
             Traversal = traversal,
             Nav = nav,
             Fixtures = [.. fixtures.Select(f => f.Fixture)], FixtureParts = fixtureParts,
+            Impostors = scene.Impostors.Count == 0 ? null : [.. scene.Impostors.Select(t =>
+            {
+                var k = scene.ImpostorKinds[t.Kind];
+                return new CookImpostor(k.Material, t.Centre / Scale, t.Cos, t.Sin, t.Radius / Scale, k.Frames);
+            })],
         }, output);
         Console.WriteLine($"cook: {result.Package}: {result.Triangles:N0} collision triangles ({result.Walkable:N0} walkable), " +
                           $"navigation mesh {result.NavWalkPolygons:N0} walkable polygons of {result.NavPolygons:N0} ({result.NavTime.TotalSeconds:0.0}s), " +

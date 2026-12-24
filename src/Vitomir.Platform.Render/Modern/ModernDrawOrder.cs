@@ -130,8 +130,9 @@ internal sealed class ModernDrawOrder
     }
 
     /// <summary>
-    /// The casters a cascade's frustum meets, into <see cref="Cascade"/>; returns the sidedness to draw first
-    /// (0 single, 1 double: that of the first caster met), or −1 when the cascade meets none.
+    /// The casters a cascade's frustum meets, into <see cref="Cascade"/>, less those whose material casts no sun shadow
+    /// (<see cref="GltfMaterial.SunShadow"/>, ours); returns the sidedness to draw first (0 single, 1 double: that of the first
+    /// caster met), or −1 when the cascade meets none.
     /// </summary>
     public int Within(IReadOnlyList<ModernScene.Draw> from, GltfScene materials, ReadOnlySpan<Vector4> planes)
     {
@@ -141,8 +142,9 @@ internal sealed class ModernDrawOrder
         for (int i = 0; i < casters.Count; i++)
         {
             var d = casters[i];
-            if (!ModernMath.BoxVisible(planes, d.Min, d.Max)) continue;
-            int side = Material(materials, d.Material).DoubleSided ? 1 : 0;
+            var m = Material(materials, d.Material);
+            if (!m.SunShadow || !ModernMath.BoxVisible(planes, d.Min, d.Max)) continue;
+            int side = m.DoubleSided ? 1 : 0;
             if (first < 0) first = side;
             Cascade[side].Add(d);
         }

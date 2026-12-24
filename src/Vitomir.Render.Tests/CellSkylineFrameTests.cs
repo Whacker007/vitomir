@@ -155,12 +155,12 @@ public unsafe class CellSkylineFrameTests(Headless h)
 
     /// <summary>
     /// A cell bigger than a frame's copy is drawn (the levels' St Thomas' east end, 71 MB in 48 m cells against the 64 MB a
-    /// frame): it is copied in alone, the transfer buffer grown to it, where it was marked too big and never drawn, its block's far
-    /// version standing near the camera. Here a floor of 0.25 m squares, 47 m across, in one cell (some 3 MB) under a frame's copy
-    /// of 1 MB.
+    /// frame; the East Gate's 119 MB): it is copied in over several frames, a frame's share at a time, and drawn once all of it is
+    /// in. Here a floor of 0.25 m squares, 47 m across, in one cell (some 3 MB) under a frame's copy of 1 MB: not drawn after its
+    /// first frame's share, drawn by the load's end, and the picture of it the same as when it comes in at once.
     /// </summary>
     [Fact]
-    public void A_cell_bigger_than_a_frame_s_copy_is_copied_in_alone_and_drawn()
+    public void A_cell_bigger_than_a_frame_s_copy_is_copied_in_over_several_frames_and_drawn()
     {
         Assert.SkipWhen(h.Skip is not null, h.Skip ?? "");
         var root = Path.Combine(Path.GetTempPath(), "vitomir-bigcell-" + Guid.NewGuid().ToString("N"));
@@ -175,17 +175,86 @@ public unsafe class CellSkylineFrameTests(Headless h)
                 Ground = m => m == "ground", Passable = _ => false, Meshes = [floor], CellSize = 100,
             }, package);
             var settings = new ModernSettings { SunAzimuth = 180, SunElevation = 30, HazeVisibilityMetres = 0 };
-            using var stream = new CellStreamScene(h.Gpu!, Vitomir.Platform.Render.Level.RenderLevel.Load(package), 1f,
-                                                   new ModernStreamSettings { Skyline = false, UploadMBPerFrame = 1 });
             var camera = new FreeCamera { Position = new Vector3(24, 24, 1.7f) * M, Yaw = 0, Pitch = -30 };
             var viewProj = ModernRenderer.ViewProjection(camera, (float)W / H);
-            stream.LoadNow(camera.Position, viewProj);
-            var cmd = SDL_AcquireGPUCommandBuffer(h.Gpu!.Device);
-            stream.Update(cmd, camera.Position, viewProj);
-            var fence = SDL_SubmitGPUCommandBufferAndAcquireFence(cmd);
-            SDL_WaitForGPUFences(h.Gpu!.Device, true, &fence, 1);
-            SDL_ReleaseGPUFence(h.Gpu!.Device, fence);
-            Assert.Equal(1, stream.ResidentCells);
+            void Frame(CellStreamScene stream)
+            {
+                var cmd = SDL_AcquireGPUCommandBuffer(h.Gpu!.Device);
+                stream.Update(cmd, camera.Position, viewProj);
+                var fence = SDL_SubmitGPUCommandBufferAndAcquireFence(cmd);
+                SDL_WaitForGPUFences(h.Gpu!.Device, true, &fence, 1);
+                SDL_ReleaseGPUFence(h.Gpu!.Device, fence);
+            }
+            byte[] Picture(int megabytes, bool watchItCome)
+            {
+                using var stream = new CellStreamScene(h.Gpu!, Vitomir.Platform.Render.Level.RenderLevel.Load(package), 1f,
+                                                       new ModernStreamSettings { Skyline = false, UploadMBPerFrame = megabytes });
+                if (watchItCome)
+                {
+                    // Frame by frame, the reader given time: not drawn while only some of it is in, drawn within a few frames more.
+                    int frames = 0, partial = 0;
+                    while (stream.ResidentCells == 0 && frames < 200)
+                    {
+                        Frame(stream);
+                        frames++;
+                        if (stream.ResidentCells == 0 && stream.UploadedBytes > 0) partial++;
+                        Thread.Sleep(5);
+                    }
+                    Assert.Equal(1, stream.ResidentCells);
+                    Assert.True(partial >= 2, $"some frames with part of it in and nothing drawn: {partial} of {frames}");
+                }
+                stream.LoadNow(camera.Position, viewProj);
+                Frame(stream);
+                Assert.Equal(1, stream.ResidentCells);
+                using var renderer = new ModernRenderer(h.Gpu!, settings, h.Gpu!.ColorFormat);
+                return renderer.RenderToImage(stream.Scene, camera, W, H);
+            }
+            var sliced = Picture(1, watchItCome: true);
+            Assert.Equal(Picture(64, watchItCome: false), sliced);   // the same as when it comes in at once
+        }
+        finally { if (Directory.Exists(root)) Directory.Delete(root, recursive: true); }
+    }
+
+    /// <summary>
+    /// Several readers bring a level's cells in as one does (the stream's readers, a quarter of the processor's): a floor of 0.25 m
+    /// squares 47 m across in 12 m cells, read by one thread and by three, every cell drawn and the pictures the same.
+    /// </summary>
+    [Fact]
+    public void Several_readers_bring_the_cells_in_as_one_does()
+    {
+        Assert.SkipWhen(h.Skip is not null, h.Skip ?? "");
+        var root = Path.Combine(Path.GetTempPath(), "vitomir-readers-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var package = L2Package.PathFor(root, "readers");
+            var floor = Floor("floor", 0, 0.5f, 47.5f, 0.25f);
+            CellCook.Cook(new CellCookInput
+            {
+                Name = "readers", Vertices = [.. floor.Vertices.Select(v => v.Position * M)], Indices = [.. floor.Indices.Select(i => (int)i)],
+                TriangleMaterials = new int[floor.Indices.Length / 3], Materials = ["ground"],
+                Ground = m => m == "ground", Passable = _ => false, Meshes = [floor], CellSize = 12,
+            }, package);
+            var settings = new ModernSettings { SunAzimuth = 180, SunElevation = 30, HazeVisibilityMetres = 0 };
+            var camera = new FreeCamera { Position = new Vector3(24, -6, 12f) * M, Yaw = 90, Pitch = -40 };
+            var viewProj = ModernRenderer.ViewProjection(camera, (float)W / H);
+            (int Cells, byte[] Picture) Look(int readers)
+            {
+                using var stream = new CellStreamScene(h.Gpu!, Vitomir.Platform.Render.Level.RenderLevel.Load(package), 1f,
+                                                       new ModernStreamSettings { Skyline = false, Readers = readers });
+                stream.LoadNow(camera.Position, viewProj);
+                var cmd = SDL_AcquireGPUCommandBuffer(h.Gpu!.Device);
+                stream.Update(cmd, camera.Position, viewProj);
+                var fence = SDL_SubmitGPUCommandBufferAndAcquireFence(cmd);
+                SDL_WaitForGPUFences(h.Gpu!.Device, true, &fence, 1);
+                SDL_ReleaseGPUFence(h.Gpu!.Device, fence);
+                using var renderer = new ModernRenderer(h.Gpu!, settings, h.Gpu!.ColorFormat);
+                return (stream.ResidentCells, renderer.RenderToImage(stream.Scene, camera, W, H));
+            }
+            var one = Look(1);
+            var three = Look(3);
+            Assert.True(one.Cells >= 9, $"the floor in many cells: {one.Cells}");
+            Assert.Equal(one.Cells, three.Cells);
+            Assert.Equal(one.Picture, three.Picture);
         }
         finally { if (Directory.Exists(root)) Directory.Delete(root, recursive: true); }
     }

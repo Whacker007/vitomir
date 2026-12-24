@@ -138,6 +138,14 @@ public sealed class Screen
                 Focus = moved;
         }
         if (OpenList is not null && !worked.Contains(OpenList)) CloseList();
+        if (Typing is not null && !worked.Contains(Typing)) { Typing = null; typedWas = ""; }
+        // A field whose data asks for its typing to begin (TextField.TypeOn), once.
+        foreach (var p in worked)
+            if (p is TextField { TypeOn.Length: > 0 } t && t.Scope.Flag(t.TypeOn))
+            {
+                t.Scope.Set(t.TypeOn, false);
+                BeginTyping(t);
+            }
         if (Focus is not null && !worked.Contains(Focus)) Focus = null;
         if (Hover is not null && !pointed.Contains(Hover)) Hover = null;
         if (PressedPiece is not null && !pointed.Contains(PressedPiece)) { PressedPiece = null; Drag = null; pressRow = null; }
@@ -217,6 +225,45 @@ public sealed class Screen
         for (int i = p.Children.Count - 1; i >= 0; i--)
             if (FindIn(p.Children[i], x, y) is { } s) return s;
         return p is Scroll s2 && s2.Rect.Contains(x, y) ? s2 : null;
+    }
+
+    // ---- a text field typed in ----
+
+    /// <summary>The text field being typed in (<see cref="TextField"/>), or null. While there is one it has the keys and the typed text.</summary>
+    public TextField? Typing { get; private set; }
+
+    string typedWas = "";
+
+    /// <summary>Begins typing in <paramref name="field"/> (its activation): it takes the focus and the keys, what it held kept for Escape.</summary>
+    public void BeginTyping(TextField field)
+    {
+        if (Typing == field) return;
+        if (Typing is not null) EndTyping();
+        Typing = field;
+        Focus = field;
+        typedWas = field.Text;
+        Touches++;
+    }
+
+    /// <summary>Adds <paramref name="text"/> (typed text, as the host's text events give it) to the field being typed in; nothing without one.</summary>
+    public void Type(string text)
+    {
+        if (Typing is not { } field || text.Length == 0) return;
+        field.Scope.Set(field.Field, TextField.Add(field.Text, text, field.MaxLength));
+        Touches++;
+    }
+
+    /// <summary>
+    /// Ends the typing: <paramref name="commit"/> fires the field's action (Enter), <paramref name="putBack"/> puts back what it held when
+    /// the typing began (Escape); with neither, what was typed is kept and nothing is fired (Tab, a click elsewhere).
+    /// </summary>
+    public void EndTyping(bool commit = false, bool putBack = false)
+    {
+        if (Typing is not { } field) return;
+        Typing = null;
+        if (putBack) field.Scope.Set(field.Field, typedWas);
+        typedWas = "";
+        if (commit && !string.IsNullOrEmpty(field.Action)) Fire(new UiAction(field.Action, field.Scope.Fill(field.Argument), field.Scope, field));
     }
 
     // ---- a drop-down list's open list ----
@@ -337,6 +384,7 @@ public sealed class Screen
         Touches++;
         pointerDown = true;
         FocusShown = false;
+        if (Typing is not null && Hover != Typing) EndTyping();   // a click elsewhere: what was typed is kept
         if (OpenList is not null)
         {
             // A press with the list open: on a row, kept for the release; on the drop-down's box, closes it on the release; anywhere
@@ -462,6 +510,20 @@ public sealed class Screen
                     open.Pick(this, lit);
                     return;
                 case UiKey.Escape or UiKey.Tab or UiKey.BackTab: CloseList(); return;
+                default: return;
+            }
+        }
+        if (Typing is { } field)
+        {
+            // While a text field is typed in it has the keys: Backspace takes off a letter, Enter ends it and fires its action, Escape ends it
+            // as it was, and Tab or an arrow up or down ends it and moves the focus on as ever; the rest (Space and the letters come as
+            // typed text) do nothing.
+            switch (key)
+            {
+                case UiKey.Backspace: field.Scope.Set(field.Field, TextField.LessOne(field.Text)); return;
+                case UiKey.Enter: EndTyping(commit: true); return;
+                case UiKey.Escape: EndTyping(putBack: true); return;
+                case UiKey.Tab or UiKey.BackTab or UiKey.Up or UiKey.Down: EndTyping(); break;
                 default: return;
             }
         }

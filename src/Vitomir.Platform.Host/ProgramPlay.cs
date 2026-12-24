@@ -24,6 +24,7 @@ internal sealed unsafe class ProgramPlay
     readonly InputCollector input;
     readonly ActionInput actions;
     Interface.IScreensOver? over;
+    bool textOn;   // the window's typed text turned on for a text field
     ProgramMenus? menus;
     bool paused;
     readonly int headlessFrames;   // a headless run's frames (--frames), then its end; 0 with a window
@@ -159,9 +160,13 @@ internal sealed unsafe class ProgramPlay
             actions.Take(e, looking, ww, wh);
         }
         over?.Dispatch();      // the actions the screens fired, to the modules, before the world's ticks
+        // A text field typed in (Vitomir's own): the window's typed text on while it is, off after.
+        bool typing = over?.Typing == true && host.HasWindow;
+        if (typing != textOn) { host.TextInput(typing); textOn = typing; }
         if (actions.QuitAsked && !door.Quitting) door.Quit(0, "the window's close");
-        // A menu opened or closed: release everything.
-        bool pausedNow = over is { Pauses: true };
+        // A menu opened or closed, or a screen that takes every event (the developer window): release everything, so a key held as it
+        // opened does not stay held (its release went to the screen).
+        bool pausedNow = over is { Pauses: true } || over is { Modal: true };
         if (pausedNow != paused) actions.ReleaseAll();
         paused = pausedNow;
         if (headlessFrames > 0 && frames > headlessFrames && !door.Quitting) door.Quit(0, $"headless: its {headlessFrames} frames run");

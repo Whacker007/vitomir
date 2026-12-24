@@ -270,15 +270,21 @@ public sealed unsafe class PlatformRenderer : IModernLook, IDisposable
     /// </summary>
     public void Draw(FrameView frame, Interface.DrawList? screen = null)
     {
+        long begun = System.Diagnostics.Stopwatch.GetTimestamp();
+        long charactersTicks = 0, skinTicks = 0, streamTicks = 0, levelTicks = 0;
         var cmd = SDL_AcquireGPUCommandBuffer(gpu.Device);
         if (cmd == null) throw new SdlException("SDL_AcquireGPUCommandBuffer");
         SDL_GPUTexture* target;
         int tw, th;
+        long waited = 0;
         if (window != null)
         {
             SDL_GPUTexture* swap;
             uint sw, sh;
-            if (!SDL_WaitAndAcquireGPUSwapchainTexture(cmd, window, &swap, &sw, &sh) || swap == null || sw == 0 || sh == 0)
+            long asked = System.Diagnostics.Stopwatch.GetTimestamp();
+            bool got = SDL_WaitAndAcquireGPUSwapchainTexture(cmd, window, &swap, &sw, &sh);
+            waited = System.Diagnostics.Stopwatch.GetTimestamp() - asked;
+            if (!got || swap == null || sw == 0 || sh == 0)
             {
                 SDL_SubmitGPUCommandBuffer(cmd);   // minimised, or the swapchain is being made again
                 return;
@@ -304,10 +310,15 @@ public sealed unsafe class PlatformRenderer : IModernLook, IDisposable
             // of the picture's size and filtered up or down into it; the overlay after it at the picture's own size.
             var (ww, wh) = Scaled(pw, ph);
             var world = (ww, wh) == (pw, ph) ? picture : WorldTarget(ww, wh);
+            long c0 = System.Diagnostics.Stopwatch.GetTimestamp();
             characters.Prepare(cmd, frame.Characters, new SkinView(frame.View, ph > 0 ? pw / (float)ph : 16f / 9f));   // the people in view
+            long c1 = System.Diagnostics.Stopwatch.GetTimestamp();
             level.TimeOfDay(frame.TimeOfDay);
             level.Fixtures(frame.FixtureStates, frame.Seconds);   // the lights a player can put out and light, in the world's states
             level.Draw(cmd, world, ww, wh, FreeCamera.From(frame.View), frame.Seconds, characters.Extra);
+            long c2 = System.Diagnostics.Stopwatch.GetTimestamp();
+            (charactersTicks, streamTicks, levelTicks) = (c1 - c0, level.LastStreamTicks, c2 - c1 - level.LastStreamTicks);
+            skinTicks = Math.Min(charactersTicks, (long)(characters.LastCost.SkinMilliseconds * System.Diagnostics.Stopwatch.Frequency / 1000.0));
             // The reach highlight: in the world, against the scene's depth, under the overlay.
             reach.Draw(cmd, world, level.Depth, ww, wh, frame);
             awareness.Draw(cmd, world, level.Depth, ww, wh, frame);
@@ -335,6 +346,83 @@ public sealed unsafe class PlatformRenderer : IModernLook, IDisposable
         if (window == null) headlessFrame = SDL_SubmitGPUCommandBufferAndAcquireFence(cmd);
         else SDL_SubmitGPUCommandBuffer(cmd);
         drawn = true;
+        long ended = System.Diagnostics.Stopwatch.GetTimestamp();
+        split.Add(waited, ended - begun - waited);
+        parts.Add(SkinningPart, skinTicks);
+        parts.Add(UploadPart, charactersTicks - skinTicks);
+        parts.Add(StreamingPart, streamTicks);
+        parts.Add(LevelPart, levelTicks);
+        parts.Add(RestPart, ended - begun - waited - charactersTicks - streamTicks - levelTicks);
+        parts.Add(WaitPart, waited);
+        parts.Frame();
+    }
+
+    /// <summary>
+    /// Vitomir's own (a request of the levels'): each frame's drawing in parts, the last second's means (ms a frame): the characters
+    /// skinned, and their vertices uploaded (each its own part), the streaming of the level's cells and maps, the level's own drawing (the renderer's recording of its
+    /// stages), the rest (the highlights, the overlay and the interface, the picture shown), and the wait for the GPU to give back a picture.
+    /// </summary>
+    public Modules.FrameParts DrawParts => parts;
+
+    /// <summary>The parts of <see cref="DrawParts"/>, in order.</summary>
+    public const int SkinningPart = 0, UploadPart = 1, StreamingPart = 2, LevelPart = 3, RestPart = 4, WaitPart = 5;
+
+    readonly Modules.FrameParts parts = new("characters skinned", "characters uploaded", "streaming", "level", "the rest", "waiting for the GPU");
+
+    /// <summary>
+    /// Vitomir's own (a request of the levels'): how each frame's drawing splits, over the last whole second: the milliseconds a frame
+    /// waited for the GPU to give back a picture to draw into (the GPU still busy with the frames before: a frame the GPU holds back),
+    /// and those it spent drawing (the processor's own work for the picture). Both 0 before a second has passed.
+    /// </summary>
+    public (double WaitMs, double WorkMs) FrameSplit => split.LastSecond;
+
+    readonly FrameSplitClock split = new();
+
+    sealed class FrameSplitClock
+    {
+        long ticks, waited, worked;
+        int frames;
+        public (double WaitMs, double WorkMs) LastSecond { get; private set; }
+
+        public void Add(long wait, long work)
+        {
+            waited += wait; worked += work; ticks += wait + work; frames++;
+            if (ticks < System.Diagnostics.Stopwatch.Frequency) return;
+            double ms = 1000.0 / System.Diagnostics.Stopwatch.Frequency / frames;
+            LastSecond = (waited * ms, worked * ms);
+            (ticks, waited, worked, frames) = (0, 0, 0, 0);
+        }
+    }
+
+    /// <summary>
+    /// Why the world cannot be drawn on this device, said once, or null (Vitomir's own): a level that needs more sampler descriptors in a
+    /// frame than SDL's Direct3D 12 driver has (<c>D3D12SamplerBudget</c>). The program's loop ends the run with it.
+    /// </summary>
+    public static string? CannotDraw => Modern.D3D12SamplerBudget.Stopped;
+
+    /// <summary>The exit code of a run ended by <see cref="CannotDraw"/>.</summary>
+    public const int CannotDrawExitCode = Modern.D3D12SamplerBudget.ExitCode;
+
+    /// <summary>The GPU the look draws with, as SDL names it: the driver, the adapter, and the graphics driver's name and version (<see cref="Gpu.Describe"/>).</summary>
+    public string GpuDescription => gpuDescription ??= gpu.Describe();
+    string? gpuDescription;
+
+    /// <summary>The level's last frame: its draws in view, the scene's draws, its lights; none before a level is drawn.</summary>
+    public (int Drawn, int Draws, int Lights)? LastCounts => level?.LastCounts;
+
+    /// <summary>The level's light probes: how often they were lit again and the last one's milliseconds, or null without a level or probes.</summary>
+    public (int Count, double LastMs)? ProbeRelights => level?.ProbeRelights;
+
+    /// <summary>
+    /// The next frame of the level measured stage by stage, the GPU's and the processor's milliseconds for each, said in one line to
+    /// <paramref name="report"/> (Vitomir's own; <see cref="ModernRenderer.MeasureNext"/>: a developer's measure, the frame drawn once more
+    /// for it).
+    /// </summary>
+    public void MeasureFrame(Action<string> report)
+    {
+        if (level is null) { report("frame stages: no level drawn, nothing to measure"); return; }
+        report(characters.Line());   // the last frame's people: what the processor spent on them, and on how many threads
+        level.MeasureNext(report);
     }
 
     void WaitHeadlessFrame()

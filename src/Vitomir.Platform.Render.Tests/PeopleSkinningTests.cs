@@ -25,6 +25,23 @@ public sealed class PeopleSkinningTests
         public DrawnCharacter At(Vector3 feet, ulong entity = 1) => new() { Model = Model, World = Matrix4x4.CreateTranslation(feet), Skin = [Matrix4x4.Identity], Entity = entity };
     }
 
+    /// <summary>
+    /// A developer's measure says the last frame's people in a line: how many were skinned, drawn again and left out, their vertices
+    /// and bytes, the skinning's and the upload's milliseconds apart, and the threads the skinning ran on.
+    /// </summary>
+    [Fact]
+    public void The_measure_says_the_peoples_skinning_and_upload_apart_and_on_how_many_threads()
+    {
+        var cost = new CharacterCost(5.125, 2.75, 450_743, 3, 1, 3);
+        Assert.Equal("frame characters: 3 people skinned, 1 drawn again, 3 out of view; 450,743 vertices (25.8 MB); skinned in 5.13 ms on the frame's thread "
+                   + "and 7 helpers, uploaded in 2.75 ms; the trial: 4.5 ns a vertex with the helpers, 21.0 alone",
+                     CharacterPass.Line(cost, (7, 4.5, 21.0), true, 60));
+        Assert.Contains("on the frame's thread alone (its 3 helpers judged the slower)", CharacterPass.Line(cost, (3, 30.0, 21.0), false, 60));
+        Assert.Contains("the trial still running", CharacterPass.Line(cost, (3, 4.0, null), null, 60));
+        Assert.DoesNotContain("the trial:", CharacterPass.Line(cost, (3, 4.0, null), null, 60));
+        Assert.Contains("on the frame's thread (no helpers", CharacterPass.Line(cost, (0, null, null), null, 60));
+    }
+
     [Fact]
     public void The_view_s_cone_sees_ahead_and_beside_within_the_picture_s_corners_and_not_behind()
     {

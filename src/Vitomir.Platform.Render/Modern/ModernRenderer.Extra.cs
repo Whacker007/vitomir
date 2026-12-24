@@ -39,27 +39,35 @@ internal sealed unsafe partial class ModernRenderer
         int res = Settings.ShadowResolution;
         for (int c = 0; c < count; c++)
         {
+            if (!cascadeDraw[c]) continue;   // a cascade kept as drawn a frame before keeps its people's shadows too
             var port = new SDL_GPUViewport { x = (c & 1) * res, y = (c >> 1) * res, w = res, h = res, min_depth = 0, max_depth = 1 };
             SDL_SetGPUViewport(pass, &port);
             var box = new SDL_Rect { x = (c & 1) * res, y = (c >> 1) * res, w = res, h = res };
             SDL_SetGPUScissor(pass, &box);
             var lvp = cascades[c];
             var planes = ModernMath.FrustumPlanes(lvp);
-            bool? bound = null;
+            int bound = -1;   // the pipeline bound: cut-out * 2 + double-sided
             foreach (var d in extra.Draws)
             {
                 if (!d.InShadows || !ModernMath.BoxVisible(planes, d.Min, d.Max)) continue;
-                if (bound != d.DoubleSided)
+                bool masked = d.AlphaCutoff >= 0;   // a part that cuts nothing out casts with no fragment work (ModernShadowOpaque.hlsl)
+                int kind = (masked ? 2 : 0) + (d.DoubleSided ? 1 : 0);
+                if (bound != kind)
                 {
-                    SDL_BindGPUGraphicsPipeline(pass, d.DoubleSided ? shadowPipeline : shadowPipelineCulled);
+                    SDL_BindGPUGraphicsPipeline(pass, masked ? (d.DoubleSided ? shadowPipeline : shadowPipelineCulled)
+                                                             : (d.DoubleSided ? shadowSolid : shadowSolidCulled));
                     PushVertex(cmd, lvp, Vector4.Zero);
-                    bound = d.DoubleSided;
+                    bound = kind;
                 }
-                var b = extra.BaseColour(d.Texture);
-                Gpu.BindFragmentSampler(pass, b);
-                var p = new Vector4(d.AlphaCutoff, d.BaseColorFactor.W, 0, 0);   // the factor's alpha (1 for 1.1's parts)
-                SDL_PushGPUFragmentUniformData(cmd, 0, (nint)(&p), (uint)sizeof(Vector4));
+                if (masked)
+                {
+                    var b = extra.BaseColour(d.Texture);
+                    Gpu.BindFragmentSampler(pass, b);
+                    var p = new Vector4(d.AlphaCutoff, d.BaseColorFactor.W, 0, 0);   // the factor's alpha (1 for 1.1's parts)
+                    SDL_PushGPUFragmentUniformData(cmd, 0, (nint)(&p), (uint)sizeof(Vector4));
+                }
                 SDL_DrawGPUIndexedPrimitives(pass, d.IndexCount, 1, d.FirstIndex, 0, 0);
+                CountCaster(c, d.IndexCount, masked);
             }
         }
     }
@@ -78,7 +86,7 @@ internal sealed unsafe partial class ModernRenderer
             if (bound != d.DoubleSided)
             {
                 SDL_BindGPUGraphicsPipeline(pass, prepass[d.DoubleSided ? 1 : 0]);
-                PushVertex(cmd, viewProj, Vector4.Zero);
+                PushSurfaceVertex(cmd, viewProj, Vector4.Zero);
                 bound = d.DoubleSided;
             }
             bindings[0] = bindings[1] = extra.BaseColour(d.Texture);

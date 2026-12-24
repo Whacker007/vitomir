@@ -22,6 +22,19 @@ namespace Vitomir.Platform.Host;
 /// </summary>
 public static class LoopCommand
 {
+    /// <summary>A developer's measure (Vitomir's own): <c>--measure-frame [frames]</c>, the frame's stages measured once after so many frames.</summary>
+    public const string MeasureFrameFlag = "--measure-frame";
+
+    /// <summary>What the developer window's Program page reads of the modern look's frames, or null with none (the 1.1 look).</summary>
+    static DeveloperProgramPages.LookMeasures? LookMeasures(Render.Windowing.SdlHost host)
+    {
+        if (host.ModernLook is not Render.PlatformRenderer look) return null;
+        return new(() => look.FrameSplit,
+                   () => look.LastCounts is { } c ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{c.Drawn} of {c.Draws}, {c.Lights} lights") : "no level drawn",
+                   look.MeasureFrame,
+                   () => look.ProbeRelights is { } r ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{r.Count}, the last {r.LastMs:0.0} ms") : "no probes");
+    }
+
     /// <summary>How many frames a headless run plays when <c>--frames</c> isn't given.</summary>
     public const int DefaultFrames = 60;
 
@@ -37,7 +50,7 @@ public static class LoopCommand
     /// <summary>The program's own switches, which 1.1's command line never sees: the game, the modules folder, the install, the log file, the screens opened at the start, and the advanced graphics rows.</summary>
     static readonly string[] Ours = ["--game", "--modules", "--oneone", "--log-file", "--open-screen",
                                      "--anisotropy", "--ambient-occlusion", "--anti-aliasing", "--bloom", "--sharpen", "--render-scale", "--multisample", "--draw-distance",
-                                     "--developer-page"];
+                                     "--developer-page", Program.NearDistanceSwitch];
 
     /// <summary>The program's own switches with no value: the developer switch (which allows a module's undeclared switches and changes nothing in the game), the program's log window, the graphics test, and the developer window.</summary>
     static readonly string[] OursBare = [DeveloperSwitch.Flag, "--log-window", GraphicsTest.Flag, "--developer-window"];
@@ -354,12 +367,15 @@ public static class LoopCommand
                 Program.OpenScreens(cli, screens, log);
             }
             var frameClock = new DeveloperProgramPages.FrameClock();
+            var frameParts = new FramePartsLine(() => (host.ModernLook as Render.PlatformRenderer)?.DrawParts);   // where a frame goes (ours)
             if (developer is not null && loaded.Services.Find<Interface.IScreens>() is { } developerScreens)
             {
                 developer.Attach(developerScreens);
                 var drawing = host;
-                DeveloperProgramPages.Add(developer, game.Id, frameClock, () => drawing.Graphics, g => drawing.Graphics = g, () => drawing.GpuDriver,
-                                          () => drawing.LookDefaults, () => drawing.ModernLook is not null);
+                DeveloperProgramPages.Add(developer, game.Id, frameClock, () => drawing.Graphics, g => drawing.Graphics = g,
+                                          () => (drawing.ModernLook as Render.PlatformRenderer)?.GpuDescription ?? drawing.GpuDriver,
+                                          () => drawing.LookDefaults, () => drawing.ModernLook is not null, () => LookMeasures(drawing), log.Say,
+                                          frameParts);
                 log.Say($"developer window: F10 opens it; {developer.Pages.Count} pages");
             }
             // --developer-window [--developer-page <name>]: the window is open from the start, on a page (so every view can be captured as a still from a switch).
@@ -396,9 +412,17 @@ public static class LoopCommand
             }
             // Each of the host's frames: the door is told the frame, the world is stepped as its policy says, and the game answers (with its
             // next frame's earliest time, or the end).
+            // --measure-frame [frames] (a developer's measure): after that many frames (300 unless told), the next frame's stages measured and logged.
+            long measureAt = cli.Flag(MeasureFrameFlag) ? Math.Max(1, cli.Int(MeasureFrameFlag, 300)) : 0;
             host.Frames(tick =>
             {
                 hostFrames++;
+                if (hostFrames == measureAt)
+                {
+                    log.Say(frameParts.Line());   // the last second's frames in parts, before the measured frame
+                    if (host.ModernLook is Render.PlatformRenderer measured) measured.MeasureFrame(log.Say);
+                    else log.Say($"{MeasureFrameFlag}: the game draws with no modern look, so there is no frame to measure");
+                }
                 var input = tick.Input;
                 if (developer is not null)
                 {
@@ -412,7 +436,12 @@ public static class LoopCommand
                     EndGraphicsTest(graphicsTest, host, playerRows, game.Id, cli, settings, door, log);
                 }
                 play?.Hear(host, door, input);    // the frame's input, before its ticks
-                ProgramLoop.Frame(world, door, tick.Index, tick.TimeNs, play?.StepNs(tick.ElapsedNs) ?? tick.ElapsedNs, input, held: screensOver is { Pauses: true });
+                ProgramLoop.Frame(world, door, tick.Index, tick.TimeNs, play?.StepNs(tick.ElapsedNs) ?? tick.ElapsedNs, input, held: screensOver is { Pauses: true },
+                                  parts: frameParts.Loop);
+                frameParts.Frame();
+                // A level the device cannot draw (SDL's Direct3D 12 sampler heap): the run ends with the reason, as the docs promise
+                // (it went on with no world drawn).
+                if (Render.PlatformRenderer.CannotDraw is { } cannot && !door.Quitting) door.Quit(Render.PlatformRenderer.CannotDrawExitCode, cannot);
                 play?.Drawn(host, door, tick.TimeNs);     // the frame cap and the screenshot
                 return door.Quitting ? -1 : door.NextFrameNs;
             });

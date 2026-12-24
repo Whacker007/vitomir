@@ -31,7 +31,7 @@ public class ModernQualityTests
             ("ambient occlusion", p => (int)p.AmbientOcclusion), ("shafts", p => p.ShaftSteps), ("TAA", p => p.Taa ? 1 : 0),
             ("anisotropy", p => p.Anisotropy), ("textures", p => p.TextureBudgetMB), ("geometry", p => p.GeometryBudgetMB),
             ("view distance", View), ("near cells", p => p.NearMetres), ("second detail", p => p.Lod1Metres),
-            ("skyline detail", p => p.SkylineDetail),
+            ("skyline detail", p => p.SkylineDetail), ("heat haze", p => p.HeatHaze ? 1 : 0),
         };
         foreach (var (name, of) in rising)
             for (int i = 1; i < All.Length; i++)
@@ -53,7 +53,7 @@ public class ModernQualityTests
                      (medium.Clouds.Steps, medium.ShadowResolution, medium.Cascades, medium.LightShadows, medium.LightShadowResolution));
         Assert.Equal((plain.AmbientOcclusion, plain.SkyOcclusion, plain.AoFullResolution, plain.Volumetric, plain.VolumetricSteps),
                      (medium.AmbientOcclusion, medium.SkyOcclusion, medium.AoFullResolution, medium.Volumetric, medium.VolumetricSteps));
-        Assert.Equal((plain.Fxaa, plain.Taa, plain.Anisotropy), (medium.Fxaa, medium.Taa, medium.Anisotropy));
+        Assert.Equal((plain.Fxaa, plain.Taa, plain.Anisotropy, plain.HeatHaze), (medium.Fxaa, medium.Taa, medium.Anisotropy, medium.HeatHaze));
         // The renderer's 0 means "the scene, up to 250 m": medium's reach is that cap.
         Assert.Equal(250f * ModernMath.UnitsPerMetre, medium.ShadowDistance);
         var stream = new ModernStreamSettings();

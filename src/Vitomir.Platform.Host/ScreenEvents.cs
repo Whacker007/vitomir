@@ -44,6 +44,9 @@ public static class ScreenEvents
                 if (turn != 0f) screen.Wheel(turn);
                 break;
             }
+            case SDL_EventType.SDL_EVENT_TEXT_INPUT:
+                screen.Type(Typed(e));   // to a text field being typed in (ours)
+                break;
             case SDL_EventType.SDL_EVENT_KEY_DOWN:
                 if (Key(e.key.scancode, (e.key.mod & SDL_Keymod.SDL_KMOD_SHIFT) != 0) is { } key)
                 {
@@ -102,6 +105,9 @@ public static class ScreenEvents
         _ => false,
     };
 
+    /// <summary>The text an SDL text event carries.</summary>
+    static unsafe string Typed(in SDL_Event e) => SDL3.PtrToStringUTF8(e.text.text, false) ?? "";
+
     /// <summary>Returns the screen key an SDL key maps to, if any.</summary>
     public static UiKey? Key(SDL_Scancode code, bool shift) => code switch
     {
@@ -112,6 +118,7 @@ public static class ScreenEvents
         SDL_Scancode.SDL_SCANCODE_TAB => shift ? UiKey.BackTab : UiKey.Tab,
         SDL_Scancode.SDL_SCANCODE_RETURN or SDL_Scancode.SDL_SCANCODE_KP_ENTER => UiKey.Enter,
         SDL_Scancode.SDL_SCANCODE_ESCAPE => UiKey.Escape,
+        SDL_Scancode.SDL_SCANCODE_BACKSPACE => UiKey.Backspace,
         _ => null,
     };
 }

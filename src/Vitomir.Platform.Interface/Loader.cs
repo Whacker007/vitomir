@@ -298,6 +298,13 @@ public static class PieceTypes
             Field = r.String("bind", ""), Options = r.Strings("options"), Action = r.String("action"), Argument = r.String("arg", ""),
             Style = r.Style("style", "value"), EnabledWhen = r.String("enabled"), Why = r.Words("why"), OptionsFrom = r.String("optionsFrom"),
         });
+        // A line of text typed in (Vitomir's own): the data's field, Enter firing its action with the field holding what was typed.
+        Register("textfield", (r, s) => new TextField
+        {
+            Field = r.String("bind", ""), Placeholder = r.Words("placeholder", ""), Action = r.String("action"), Argument = r.String("arg", ""),
+            Style = r.Style("style", "value"), MaxLength = Math.Max(1, (int)r.Number("max", TextField.DefaultMaxLength)),
+            EnabledWhen = r.String("enabled"), Why = r.Words("why"), TypeOn = r.String("typeOn", ""),
+        });
         Register("toggle", (r, s) =>
         {
             var options = r.Strings("options");

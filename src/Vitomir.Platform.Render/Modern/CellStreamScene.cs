@@ -32,9 +32,14 @@ internal sealed class ModernStreamSettings
     /// <summary>The geometry arena's size (MB): every loaded cell's and far version's vertices and indices.</summary>
     public int GeometryBudgetMB { get; set; } = 512;
     /// <summary>The textures' budget (MB): the streamed maps' mips on the GPU (<see cref="TextureStreamer"/>).</summary>
-    public int TextureBudgetMB { get; set; } = 256;
+    public int TextureBudgetMB { get; set; } = 512;
     /// <summary>How much geometry (MB) is copied to the GPU in one frame at most, so a load does not stall a frame.</summary>
     public int UploadMBPerFrame { get; set; } = 64;
+    /// <summary>
+    /// How many threads read and decode the cells wanted (Vitomir's own): a quarter of the processor's, one to four. Each takes the
+    /// nearest cell waiting, so a level comes in that many times sooner where its reading, not the disc, is what it waits for.
+    /// </summary>
+    public int Readers { get; set; } = Math.Clamp(Environment.ProcessorCount / 4, 1, 4);
     /// <summary>Whether a level's skyline is drawn (Vitomir's own, <see cref="CellSkylineDraws"/>); off for measuring what it costs.</summary>
     public bool Skyline { get; set; } = true;
     /// <summary>How near the camera (meters) a skyline draw's box must come for it to cast the sun's shadow (Vitomir's own; 0: never).</summary>
@@ -47,10 +52,20 @@ internal sealed class ModernStreamSettings
     public float SkylineDetail { get; set; } = 1f;
     /// <summary>How far off (meters) a skyline part's far version is drawn; null: the level's own (Vitomir's own; 0: never).</summary>
     public float? SkylineFarMetres { get; set; }
+    /// <summary>
+    /// Whether the cells' draws are put in clusters as they are read and the sun's shadow pass leaves out those the sun can't reach
+    /// (Vitomir's own, <see cref="CellClusters"/>, <see cref="Modern.SunOcclusion"/>; <c>VITOMIR_SUN_OCCLUSION=0</c> for the earlier build's).
+    /// </summary>
+    public bool SunOcclusion { get; set; } = true;
+    /// <summary>How far (meters) either side of the eye the sun's occlusion picture reaches.</summary>
+    public float SunOcclusionMetres { get; set; } = 128f;
+    /// <summary>The sun's occlusion picture's texel (meters).</summary>
+    public float SunOcclusionTexelMetres { get; set; } = 0.2f;
 
     /// <summary>
     /// The settings from the environment, for harnesses: <c>VITOMIR_VIEW_DISTANCE</c> (meters or
-    /// <c>whole</c>), <c>VITOMIR_STREAM_NEAR</c>, <c>VITOMIR_LOD1</c>, <c>VITOMIR_GEOMETRY_MB</c>, <c>VITOMIR_SKYLINE=0</c>.
+    /// <c>whole</c>), <c>VITOMIR_STREAM_NEAR</c>, <c>VITOMIR_LOD1</c>, <c>VITOMIR_GEOMETRY_MB</c>, <c>VITOMIR_SKYLINE=0</c>, <c>VITOMIR_STREAM_READERS</c>,
+    /// <c>VITOMIR_SUN_OCCLUSION=0</c>.
     /// </summary>
     public static ModernStreamSettings FromEnvironment() => FromEnvironment(null);
 
@@ -68,8 +83,10 @@ internal sealed class ModernStreamSettings
         s.GeometryBudgetMB = (int)(F("VITOMIR_GEOMETRY_MB") ?? s.GeometryBudgetMB);
         s.TextureBudgetMB = (int)(F("VITOMIR_TEXTURE_MB") ?? s.TextureBudgetMB);
         s.Skyline = Environment.GetEnvironmentVariable("VITOMIR_SKYLINE") != "0";
+        s.Readers = Math.Clamp((int)(F("VITOMIR_STREAM_READERS") ?? s.Readers), 1, 16);
         s.SkylineShadowMetres = F("VITOMIR_SKYLINE_SHADOW") ?? s.SkylineShadowMetres;
         s.SkylineFarMetres = F("VITOMIR_SKYLINE_FAR");
+        if (Environment.GetEnvironmentVariable("VITOMIR_SUN_OCCLUSION") == "0") s.SunOcclusion = false;
         return s;
     }
 }
@@ -93,7 +110,7 @@ internal sealed unsafe class CellStreamScene : IDisposable
     readonly SDL_GPUBuffer* vertexBuffer, indexBuffer;
     readonly ArenaAllocator vertexArena, indexArena;
     SDL_GPUTransferBuffer* transfer;
-    /// <summary>The transfer buffer's size: <see cref="ModernStreamSettings.UploadMBPerFrame"/>, grown to the level's largest cell when one needs more.</summary>
+    /// <summary>The transfer buffer's size: <see cref="ModernStreamSettings.UploadMBPerFrame"/>. A cell bigger is copied in over several frames (<see cref="slicing"/>).</summary>
     uint transferBytes;
 
     public ModernStreamSettings Settings { get; }
@@ -107,19 +124,84 @@ internal sealed unsafe class CellStreamScene : IDisposable
         public required Vector2 Min2, Max2;
         public Vector3 Min, Max;
         public bool IsFar;
+        /// <summary>A cell (or the resident cell), whose draws are put in clusters as it is read (<see cref="CellClusters"/>).</summary>
+        public bool Boxed;
+        /// <summary>Its draws' clusters by level of detail (<see cref="CellClusters"/>; null for a draw drawn whole), when the sun's occlusion is on.</summary>
+        public CellClusters?[][]? Clusters;
+        /// <summary>Its full detail's solid draws as occluders from the sun (<see cref="Modern.SunOcclusion"/>), when that is on.</summary>
+        public SunOcclusion.Source? Occluders;
         public int Block = -1;
         // Loaded state.
         public L2MeshBuffers? Mesh;            // decoded, waiting to be copied
         public (long Vertex, long VertexCount, long Index, long IndexCount)[] Ranges = [];
         public bool Resident;
         public bool Wanted;
-        public bool TooBig;
         public int Lod = -1;
         /// <summary>What the last frame drew it as: 0 or 1 its own level of detail, 2 its block's far version, −1 nothing.</summary>
         public int DrawnAs = -1;
         public long Bytes;
         public long WaitingBytes;
         public double LoadMilliseconds;
+    }
+
+    readonly SunOcclusion? sunOcclusion;
+    long occluderSignature;
+    Vector3 occlusionCentre, occlusionSun;
+    bool occlusionWanted = true, occlusionWait, loadingNow, occlusionSaid;
+
+    /// <summary>A cell's full detail's solid draws as occluders from the sun: positions in engine units, the runs of its draws that are
+    /// solid (opaque, not seen through, not cut out, not swayed by the wind, not a fixture's part, casting the sun's shadow).</summary>
+    SunOcclusion.Source OccludersOf(L2MeshLod lod)
+    {
+        var ranges = new List<(int, int)>();
+        foreach (var d in lod.Draws)
+        {
+            var m = Scene.Material(d.Material);
+            if (d.Part != 0 || m.SeenThrough || m.AlphaMode != GltfAlphaMode.Opaque || m.Foliage || !m.SunShadow) continue;
+            ranges.Add((d.FirstIndex, d.IndexCount));
+        }
+        var v = lod.Vertices;
+        var positions = new Vector3[v.Length];
+        for (int i = 0; i < v.Length; i++) positions[i] = v[i].Position;
+        return new SunOcclusion.Source(positions, lod.Indices, [.. ranges]);
+    }
+
+    /// <summary>
+    /// The sun's occlusion kept current (<see cref="Modern.SunOcclusion"/>): its marks put out of use when the occluders change (a
+    /// cell drawn at its full detail comes or goes), and made again then, when the sun has moved a quarter of a degree, or when the
+    /// eye has gone a quarter of the picture's reach.
+    /// </summary>
+    void Occlude(Vector3 camera, Vector3 toSun)
+    {
+        if (sunOcclusion is not { } occ) return;
+        // The occluders by what is resident and drawn at its full detail, without a list made a frame.
+        long signature = 17;
+        int count = 0;
+        if (resident is { Resident: true, DrawnAs: 0, Occluders: not null }) { signature = signature * 31 + resident.Key.GetHashCode(); count++; }
+        foreach (var c in cells)
+            if (c is { Resident: true, DrawnAs: 0, Occluders: not null }) { signature = signature * 31 + c.Key.GetHashCode(); count++; }
+        signature = signature * 31 + count;
+        if (signature != occluderSignature) { occ.Invalidate(); occluderSignature = signature; occlusionWanted = true; }
+        if (Vector3.Dot(Vector3.Normalize(toSun), occlusionSun) < MathF.Cos(0.25f * MathF.PI / 180f)) occlusionWanted = true;
+        float half = Settings.SunOcclusionMetres * scale;
+        if (Vector2.Distance(new(camera.X, camera.Y), new(occlusionCentre.X, occlusionCentre.Y)) > half * 0.25f) occlusionWanted = true;
+        if (occlusionWait) occ.WaitIdle();
+        if (!occlusionWanted || occ.Busy || count == 0) return;
+        var sources = new List<SunOcclusion.Source>(count);
+        var clusters = new List<CellClusters>();
+        void Take(Item item)
+        {
+            if (!item.Resident) return;
+            if (item.DrawnAs == 0 && item.Occluders is { } o) sources.Add(o);
+            if (item.Clusters is { } byLod) foreach (var lod in byLod) foreach (var c in lod) if (c is not null) clusters.Add(c);
+        }
+        if (resident is not null) Take(resident);
+        foreach (var c in cells) Take(c);
+        occlusionWanted = false;
+        occlusionCentre = camera;
+        occlusionSun = Vector3.Normalize(toSun);
+        occ.Start(sources, clusters, occlusionSun, camera, half, Settings.SunOcclusionTexelMetres * scale, 0.05f * scale, wait: occlusionWait);
+        occlusionWait = false;
     }
 
     readonly List<Item> cells = [];
@@ -139,7 +221,7 @@ internal sealed unsafe class CellStreamScene : IDisposable
     readonly Queue<Item> toLoad = new();
     readonly Queue<Item> loaded = new();
     readonly HashSet<Item> queued = [];
-    Thread? worker;
+    Thread[]? workers;
     bool stopping;
 
     /// <summary>What the last frames did, for the streaming table.</summary>
@@ -232,6 +314,7 @@ internal sealed unsafe class CellStreamScene : IDisposable
         Scene.Lights.AddRange(level.Lights.Select(l => new ModernPointLight(l.Position * scale, l.Colour * l.Intensity, l.Range * scale, CastsShadows: l.Shadows, Clear: l.Clear * scale, Size: l.Size * scale)));
         // The lights a player can put out and light (Vitomir's own; ModernFixtures): their lights eased to their states, their parts shown in them.
         if (level.Manifest.Fixtures is { Count: > 0 }) Fixtures = new ModernFixtures(level.Manifest, level.Lights, Scene.Lights, firstLight);
+        if (Settings.SunOcclusion) Scene.SunOcclusion = sunOcclusion = new SunOcclusion();
 
         var grid = level.Manifest.Grid;
         int bc = grid?.BlockCells ?? 1;
@@ -242,6 +325,7 @@ internal sealed unsafe class CellStreamScene : IDisposable
                 Key = e.Id, File = e.File, Min2 = new(e.Bounds.Min[0], e.Bounds.Min[1]), Max2 = new(e.Bounds.Max[0], e.Bounds.Max[1]),
                 Min = new Vector3(e.Bounds.Min[0], e.Bounds.Min[1], e.Bounds.Min[2]) * scale,
                 Max = new Vector3(e.Bounds.Max[0], e.Bounds.Max[1], e.Bounds.Max[2]) * scale,
+                Boxed = true,
             };
             if (e.Resident == true) { resident = item; continue; }
             if (e.At is { Length: 2 } at && grid is not null)
@@ -290,16 +374,21 @@ internal sealed unsafe class CellStreamScene : IDisposable
     public void LoadNow(Vector3 camera, Matrix4x4 viewProj, int timeoutMs = 120_000)
     {
         var watch = Stopwatch.StartNew();
-        while (watch.ElapsedMilliseconds < timeoutMs)
+        loadingNow = true;
+        try
         {
-            var cmd = SDL_AcquireGPUCommandBuffer(gpu.Device);
-            Update(cmd, camera, viewProj);
-            var fence = SDL_SubmitGPUCommandBufferAndAcquireFence(cmd);
-            SDL_WaitForGPUFences(gpu.Device, true, &fence, 1);
-            SDL_ReleaseGPUFence(gpu.Device, fence);
-            if (Settled) return;
-            Thread.Sleep(2);
+            while (watch.ElapsedMilliseconds < timeoutMs)
+            {
+                var cmd = SDL_AcquireGPUCommandBuffer(gpu.Device);
+                Update(cmd, camera, viewProj);
+                var fence = SDL_SubmitGPUCommandBufferAndAcquireFence(cmd);
+                SDL_WaitForGPUFences(gpu.Device, true, &fence, 1);
+                SDL_ReleaseGPUFence(gpu.Device, fence);
+                if (Settled) { occlusionWait = true; return; }   // the first marks made before the first picture (a still's)
+                Thread.Sleep(2);
+            }
         }
+        finally { loadingNow = false; }
     }
 
     /// <summary>Whether a frame has been streamed yet (<see cref="LoadNow"/> is for before the first).</summary>
@@ -321,7 +410,7 @@ internal sealed unsafe class CellStreamScene : IDisposable
                 if (ArenaFull && loaded.Count > 0 && (toLoad.Count == 0 || waitingBytes > ReadAheadBytes)) return Textures is null || Textures.Wanting == 0;
                 if (toLoad.Count > 0 || loaded.Count > 0 || queued.Count > 0) return false;
             }
-            return cells.Concat(fars).Concat(skyline).All(i => i.Wanted == i.Resident || i.TooBig) && (resident is null || resident.Resident)
+            return cells.Concat(fars).Concat(skyline).All(i => i.Wanted == i.Resident) && (resident is null || resident.Resident)
                    && (Textures is null || Textures.Wanting == 0);
         }
     }
@@ -331,7 +420,7 @@ internal sealed unsafe class CellStreamScene : IDisposable
     /// copies in what the loader has finished (a few megabytes at most), gives back what is no longer
     /// wanted, and sets <see cref="Scene"/>'s draws for the camera at <paramref name="camera"/> (engine units).
     /// </summary>
-    public void Update(SDL_GPUCommandBuffer* cmd, Vector3 camera, Matrix4x4 viewProj, float pixelsPerRadian = 800f)
+    public void Update(SDL_GPUCommandBuffer* cmd, Vector3 camera, Matrix4x4 viewProj, float pixelsPerRadian = 800f, Vector3? toSun = null)
     {
         frame++;
         var focus = new Vector2(camera.X, camera.Y) / scale;
@@ -359,7 +448,7 @@ internal sealed unsafe class CellStreamScene : IDisposable
         foreach (var s in skyline) s.Wanted = true;
         var all = Everything();
         toQueue.Clear();
-        foreach (var item in all) if (item.Wanted && !item.Resident && !item.TooBig) toQueue.Add(item);
+        foreach (var item in all) if (item.Wanted && !item.Resident && item != slicing?.Item) toQueue.Add(item);
         if (toQueue.Count > 1)
         {
             // Nearest first, those as near as each other in their own order (a frame with something to load may allocate).
@@ -403,7 +492,8 @@ internal sealed unsafe class CellStreamScene : IDisposable
                 var d = meshDraws[k];
                 if (d.Part != 0 && Fixtures is { } fixtures && !fixtures.Shown(d.Part)) continue;   // a fixture's flame in a state without it
                 var min = d.Min * scale; var max = d.Max * scale;
-                var draw = new ModernScene.Draw((uint)(r.Index + d.FirstIndex), (uint)d.IndexCount, d.Material, min, max, (int)r.Vertex);
+                var draw = new ModernScene.Draw((uint)(r.Index + d.FirstIndex), (uint)d.IndexCount, d.Material, min, max, (int)r.Vertex,
+                                                item.Clusters is { } byLod && lod < byLod.Length && k < byLod[lod].Length ? byLod[lod][k] : null);
                 casters.Add(draw);
                 if (!seen) continue;
                 draws.Add(draw);
@@ -468,6 +558,8 @@ internal sealed unsafe class CellStreamScene : IDisposable
         // The sun's casters: every draw of the level's cells and far versions drawn this frame, in view or
         // not, and the skyline's near the camera; set only once the level's cells are in.
         Scene.Casters = casters;
+        if (toSun is { } sun && sun.Z > 0.01f && !loadingNow) Occlude(camera, sun);   // the sun's occlusion, while there is a sun to cast (ours)
+        if (sunOcclusion is { Builds: > 0 } said && !occlusionSaid) { occlusionSaid = true; Console.Error.WriteLine("stream: " + said.Report()); }
         Textures?.Update(cmd);
         // What the texture streamer holds against its budget, every ten seconds while a level is drawn (Vitomir's own; the
         // levels' request): resident memory, the budget, and how many maps the budget keeps below the mip they ask for.
@@ -533,21 +625,58 @@ internal sealed unsafe class CellStreamScene : IDisposable
     }
 
     /// <summary>
-    /// The transfer buffer made big enough for <paramref name="need"/> bytes (a whole MB more), for a cell more than a frame's copy;
-    /// false, the cell left out, when the GPU gives no buffer that big. Asked only before anything of the frame is in it.
+    /// A cell bigger than a frame's copy, being copied in a frame's share at a time (Vitomir's own): its place in the arena, the part
+    /// it is on (each level of detail's vertices, then its indices) and how far into it. It is drawn once all of it is in. Such a
+    /// cell was once copied in alone, the transfer buffer grown to it and kept so (119 MB for the gate's largest cell), and its
+    /// frame stalled on the copy.
     /// </summary>
-    bool Grow(long need, string file)
+    sealed class Slicing
     {
-        long size = (need + (1L << 20) - 1) & ~((1L << 20) - 1);
-        if (size > uint.MaxValue) { Console.Error.WriteLine($"stream: {file}: {need / 1048576.0:0.0} MB is more than a transfer buffer can hold; it is not drawn"); return false; }
-        var tinfo = new SDL_GPUTransferBufferCreateInfo { usage = SDL_GPUTransferBufferUsage.SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, size = (uint)size };
-        var bigger = SDL_CreateGPUTransferBuffer(gpu.Device, &tinfo);
-        if (bigger == null) { Console.Error.WriteLine($"stream: {file}: no transfer buffer of {size >> 20} MB for it ({SDL_GetError()}); it is not drawn"); return false; }
-        SDL_ReleaseGPUTransferBuffer(gpu.Device, transfer);
-        Console.Error.WriteLine($"stream: {file}: {need / 1048576.0:0.0} MB, more than a frame's {transferBytes >> 20} MB: copied in alone, the transfer buffer {size >> 20} MB from now");
-        transfer = bigger;
-        transferBytes = (uint)size;
+        public required Item Item;
+        public required (long Vertex, long VertexCount, long Index, long IndexCount)[] Ranges;
+        public required long Bytes;
+        public int Part;
+        public long Offset;
+    }
+
+    Slicing? slicing;
+
+    /// <summary>
+    /// Copies the next of <paramref name="s"/>'s parts into the transfer buffer at <paramref name="used"/>, as much as the frame has
+    /// room for; returns whether all of it is in.
+    /// </summary>
+    bool CopySlice(Slicing s, byte* map, ref long used)
+    {
+        var lods = s.Item.Mesh!.Lods;
+        while (s.Part < lods.Count * 2)
+        {
+            int l = s.Part / 2;
+            bool vertex = (s.Part & 1) == 0;
+            var bytes = vertex ? MemoryMarshal.AsBytes(lods[l].Vertices.AsSpan()) : MemoryMarshal.AsBytes(lods[l].Indices.AsSpan());
+            long left = bytes.Length - s.Offset;
+            if (left <= 0) { s.Part++; s.Offset = 0; continue; }
+            long room = (transferBytes - used) & ~15L;
+            if (room <= 0) return false;
+            int take = (int)Math.Min(left, room);
+            bytes.Slice((int)s.Offset, take).CopyTo(new Span<byte>(map + used, take));
+            long dst = vertex ? s.Ranges[l].Vertex * L2Vertex.Size : s.Ranges[l].Index * 4;
+            pendingCopies.Add((used, (uint)take, vertex, dst + s.Offset));
+            used += Align(take);
+            s.Offset += take;
+        }
         return true;
+    }
+
+    /// <summary>A cell all in: drawn from the next frame, its decoded vertices let go.</summary>
+    void Arrived(Item item, (long, long, long, long)[] ranges, long bytes)
+    {
+        item.Ranges = ranges;
+        item.Resident = true;
+        item.Bytes = bytes;
+        // The decoded vertices are not kept: only the draws are needed from now on.
+        item.Mesh = new L2MeshBuffers { Lods = [.. item.Mesh!.Lods.Select(l => new L2MeshLod { Error = l.Error, Draws = l.Draws })] };
+        Loads++;
+        LoadMilliseconds += item.LoadMilliseconds;
     }
 
     void Upload(SDL_GPUCommandBuffer* cmd)
@@ -556,7 +685,22 @@ internal sealed unsafe class CellStreamScene : IDisposable
         ArenaFull = false;
         long used = 0;
         byte* map = null;
-        while (true)
+        // A cell bigger than a frame's copy, on its way in: the frame's share of it first, and nothing else until it is all in.
+        if (slicing is { } going)
+        {
+            if (!going.Item.Wanted)
+            {
+                foreach (var r in going.Ranges) { vertexArena.Free(r.Vertex, r.VertexCount); indexArena.Free(r.Index, r.IndexCount); }
+                going.Item.Mesh = null;
+                slicing = null;
+            }
+            else
+            {
+                map = (byte*)SDL_MapGPUTransferBuffer(gpu.Device, transfer, true);
+                if (CopySlice(going, map, ref used)) { Arrived(going.Item, going.Ranges, going.Bytes); slicing = null; }
+            }
+        }
+        while (slicing is null)
         {
             Item? item;
             lock (gate) item = loaded.Count > 0 ? loaded.Peek() : null;
@@ -567,9 +711,8 @@ internal sealed unsafe class CellStreamScene : IDisposable
             // What it takes in the transfer buffer, each part on its 16-byte boundary.
             long need = mesh.Lods.Sum(l => Align((long)l.Vertices.Length * L2Vertex.Size) + Align(l.Indices.Length * 4L));
             if (used > 0 && used + need > transferBytes) break;
-            // A cell bigger than a frame's copy (St Thomas' east end, 71 MB in 48 m cells) is copied in alone, the transfer buffer
-            // grown to it once and kept so (it was never drawn before: its block's far version stood near the camera); one line says so.
-            if (need > transferBytes && !Grow(need, item.File)) { lock (gate) { loaded.Dequeue(); queued.Remove(item); waitingBytes -= item.WaitingBytes; Monitor.PulseAll(gate); } item.TooBig = true; continue; }
+            // A cell bigger than a frame's copy (St Thomas' east end, 71 MB in 48 m cells; the gate's 119 MB) is copied in over
+            // several frames, a frame's share at a time (Slicing), from the start of a frame.
             // Room in the arena, letting go of far-off things this frame does not draw if need be.
             var ranges = new (long, long, long, long)[mesh.Lods.Count];
             bool fits = true;
@@ -587,6 +730,13 @@ internal sealed unsafe class CellStreamScene : IDisposable
             if (!fits) { ArenaFull = true; break; }   // the arena is full; what is wanted waits for what is let go
             lock (gate) { loaded.Dequeue(); queued.Remove(item); waitingBytes -= item.WaitingBytes; Monitor.PulseAll(gate); }
             if (map == null) map = (byte*)SDL_MapGPUTransferBuffer(gpu.Device, transfer, true);
+            if (need > transferBytes)
+            {
+                slicing = new Slicing { Item = item, Ranges = ranges, Bytes = bytes };
+                Console.Error.WriteLine($"stream: {item.File}: {need / 1048576.0:0.0} MB, more than a frame's {transferBytes >> 20} MB: copied in over {(need + transferBytes - 1) / transferBytes} frames");
+                if (CopySlice(slicing, map, ref used)) { Arrived(item, ranges, bytes); slicing = null; }
+                break;
+            }
             for (int l = 0; l < mesh.Lods.Count; l++)
             {
                 var vb = MemoryMarshal.AsBytes(mesh.Lods[l].Vertices.AsSpan());
@@ -599,13 +749,7 @@ internal sealed unsafe class CellStreamScene : IDisposable
                 pendingCopies.Add((used, (uint)ib.Length, false, ranges[l].Item3 * 4));
                 used += Align(ib.Length);
             }
-            item.Ranges = ranges;
-            item.Resident = true;
-            item.Bytes = bytes;
-            // The decoded vertices are not kept: only the draws are needed from now on.
-            item.Mesh = new L2MeshBuffers { Lods = [.. mesh.Lods.Select(l => new L2MeshLod { Error = l.Error, Draws = l.Draws })] };
-            Loads++;
-            LoadMilliseconds += item.LoadMilliseconds;
+            Arrived(item, ranges, bytes);
         }
         if (map != null)
         {
@@ -634,9 +778,13 @@ internal sealed unsafe class CellStreamScene : IDisposable
 
     void EnsureWorker()
     {
-        if (worker is not null) return;
-        worker = new Thread(Work) { IsBackground = true, Name = "cell stream (drawing)", Priority = ThreadPriority.BelowNormal };
-        worker.Start();
+        if (workers is not null) return;
+        workers = new Thread[Math.Max(1, Settings.Readers)];
+        for (int k = 0; k < workers.Length; k++)
+        {
+            workers[k] = new Thread(Work) { IsBackground = true, Name = $"cell stream (drawing) {k + 1}", Priority = ThreadPriority.BelowNormal };
+            workers[k].Start();
+        }
     }
 
     void Work()
@@ -656,11 +804,18 @@ internal sealed unsafe class CellStreamScene : IDisposable
             {
                 var cell = L2Cell.ReadFile(Path.Combine(level.Package, item.File), t => t == L2Mesh.Tag);
                 var mesh = cell.Find(L2Mesh.Tag) is { } m && L2MeshBuffers.IsBuffers(m.Version) ? L2MeshBuffers.Decode(m) : new L2MeshBuffers();
+                if (item.Boxed && sunOcclusion is not null)   // the clusters, in the file's meters, their boxes in engine units
+                    item.Clusters = [.. mesh.Lods.Select(lod => CellClusters.Build(lod, scale, d => !Scene.Material(d.Material).SeenThrough))];
                 foreach (var lod in mesh.Lods)
                 {
                     var v = lod.Vertices;
-                    for (int i = 0; i < v.Length; i++) v[i].Position *= scale;
+                    for (int i = 0; i < v.Length; i++)
+                    {
+                        v[i].Position *= scale;
+                        if (v[i].Tangent.W > 1.5f) v[i].Tangent.X *= scale;   // a far tree's square: its radius (ours; ModernImpostor.hlsli)
+                    }
                 }
+                if (item.Boxed && sunOcclusion is not null && mesh.Lods.Count > 0) item.Occluders = OccludersOf(mesh.Lods[0]);
                 if (mesh.Lods.Count == 0) mesh.Lods.Add(new L2MeshLod());
                 item.Mesh = mesh;
             }
@@ -683,8 +838,9 @@ internal sealed unsafe class CellStreamScene : IDisposable
     public void Dispose()
     {
         if (Textures is { } streamer) Console.Error.WriteLine("stream: " + streamer.Report());   // once more at the end: a still's one line
+        if (sunOcclusion is { Builds: > 1 } occlusion) Console.Error.WriteLine("stream: " + occlusion.Report());
         lock (gate) { stopping = true; Monitor.PulseAll(gate); }
-        worker?.Join(2000);
+        foreach (var w in workers ?? []) w.Join(2000);
         Scene.Dispose();
         Probes?.Dispose();
         Textures?.Dispose();

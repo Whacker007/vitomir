@@ -235,4 +235,16 @@ internal static partial class ModernMath
         }
         return true;
     }
+
+    /// <summary>Returns whether a box lies wholly inside <paramref name="planes"/> (Vitomir's own).</summary>
+    public static bool BoxInside(ReadOnlySpan<Vector4> planes, Vector3 min, Vector3 max)
+    {
+        foreach (var p in planes)
+        {
+            // The box's corner nearest along the plane's normal.
+            var v = new Vector3(p.X >= 0 ? min.X : max.X, p.Y >= 0 ? min.Y : max.Y, p.Z >= 0 ? min.Z : max.Z);
+            if (p.X * v.X + p.Y * v.Y + p.Z * v.Z + p.W < 0) return false;
+        }
+        return true;
+    }
 }

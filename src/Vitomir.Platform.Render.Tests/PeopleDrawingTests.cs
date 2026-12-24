@@ -445,10 +445,14 @@ public sealed class PeopleBatchTests
         var one = Cost(parallel: false);
         var many = Cost(parallel: true);
         Assert.NotNull(batch.HelpersFaster);     // timed both ways and kept the faster
+        var trial = batch.Trial;                 // by the time a vertex took each way
+        Assert.Equal(SkinWorkers.Helpers, trial.Helpers);
+        Assert.True(trial.WithNs > 0 && trial.AloneNs > 0, $"{trial}");
+        Assert.Equal((bool?)(trial.WithNs < trial.AloneNs), batch.HelpersFaster);
         double ms = many.Fastest;
         var line = $"a person of {count:N0} vertices: allowed {1 + SkinWorkers.Helpers} threads {many.Fastest:0.00} ms a frame at best ({many.Middle:0.00} the middle; "
                    + $"the helpers {(batch.HelpersFaster == true ? "kept" : "dropped")}), on one {one.Fastest:0.00} ms ({one.Middle:0.00})";
-        TestContext.Current.TestOutputHelper?.WriteLine(line);
+        TestContext.Current.TestOutputHelper?.WriteLine(line + $"; the trial's medians {batch.Trial.WithNs:0.0} ns a vertex with the helpers, {batch.Trial.AloneNs:0.0} alone");
         Assert.True(ms < 40, $"{ms:0.00} ms a frame");
     }
 }

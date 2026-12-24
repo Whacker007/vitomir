@@ -29,6 +29,19 @@ public static class PngEncoder
     public static void Write(string path, int width, int height, ReadOnlySpan<byte> rgba)
     {
         using var fs = File.Create(path);
+        Write(fs, width, height, rgba);
+    }
+
+    /// <summary>The same PNG's bytes, held in memory (the cook's far tree pictures, decoded again when their maps are cooked).</summary>
+    public static byte[] Encode(int width, int height, ReadOnlySpan<byte> rgba)
+    {
+        using var ms = new MemoryStream();
+        Write(ms, width, height, rgba);
+        return ms.ToArray();
+    }
+
+    static void Write(Stream fs, int width, int height, ReadOnlySpan<byte> rgba)
+    {
         fs.Write([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
         var ihdr = new byte[13];
         BigEndian(ihdr, 0, (uint)width); BigEndian(ihdr, 4, (uint)height);

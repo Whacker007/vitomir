@@ -42,7 +42,7 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
         public Vector4 CloudShape, CloudMotion, CloudLight;   // the cumulus (ModernClouds)
         public Vector4 Atmo;   // the physically based sky (ModernAtmosphere; ours)
         public Vector4 ProbeOrigin, ProbeGrid, ProbeDims;   // the light probes (ModernProbes; ours)
-        public fixed float ProbeRooms[8 * ModernProbeRoom.Most];   // the rooms in them (ModernProbeRoom; ours): origin and cosine each, then size and sine each
+        public fixed float ProbeRooms[12 * ModernProbeRoom.Most];  // the rooms in them (ModernProbeRoom; ours): origin and cosine each, then size and sine each, then the roof each
         public Vector4 Weather;        // ours: x how wet the town is, y how full the hollows stand (ModernSettings.Wetness, Puddles)
         public Vector4 LightSoft;      // ours: x the lights' soft shadows' comparisons (0: hard), y a light's radius (units)
     }
@@ -57,9 +57,10 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
         public Vector4 Through;        // wax and thin cloth (KHR_materials_diffuse_transmission; ModernPbr.hlsl): rgb its colour, w its factor
         public Vector4 Detail;         // ours: the detail map's layer (−1: none), tiles per tile, strength, coordinate set
         public Vector4 DetailFade;     // ours: where it fades, engine units from the eye: x whole nearer, y gone past
-        public Vector4 Tint;           // ours: x what the vertex colour is multiplied by before it tints (1 as glTF; 0 read as 1)
+        public Vector4 Tint;           // ours: x what the vertex colour is multiplied by before it tints (1 as glTF; 0 read as 1); y z w a blended stuff's (GltfLayers)
         public Vector4 Wet;            // ours: x the porosity (−1: from the roughness and metal), y how damp always, z 1 = holds water, w 1 = takes the weather
         public Vector4 Joints0, Joints1, Joints2, Joints3;   // ours: a coursed stuff's own joints (ModernCourses.hlsli; 2 past the last)
+        public Vector4 Impostor;       // ours: x a far tree's frames per side (ModernImpostor.hlsli; 0: not one)
     }
 
     /// <summary>The surfaces' and shadows' vertex constants: the view-projection and, Vitomir's own, the foliage's sway (ModernFoliage.hlsli).</summary>
@@ -68,7 +69,8 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
     {
         public Matrix4x4 ViewProj;
         public Vector4 Sway;
-        public Vector4 Clear;          // ours: the shadow cube's light (xyz) and the room round it nothing casts in (w, units; 0 none)
+        public Vector4 Clear;          // ours: the shadow cube's light (xyz) and the room round it nothing casts in (w, units; 0 none);
+                                       // for the surfaces' stage, the eye a far tree's square turns to (ModernImpostor.hlsli)
     }
 
     /// <summary>The prepass's constants: the cut-out and, Vitomir's own, the roughness that marks surfaces for screen-space reflections.</summary>
@@ -79,6 +81,7 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
         public Vector4 Tiling;   // ours: the roughness read through hex tiling's cells
         public Vector4 Wet;      // ours: how wet the surface may be, and whether water may stand on it (the screen's reflections' mark)
         public Vector4 Joints0, Joints1, Joints2, Joints3;   // ours: as the surfaces'
+        public Vector4 Impostor;   // ours: as the surfaces'
     }
 
     /// <summary>The surface shader's sampler slots (ModernPbr.hlsl): the material's five maps, the shadows, occlusion, shafts, the lights' cubes, glass's transmission map, the height map, the atmosphere's three tables, the light probes and the screen's reflections.</summary>
@@ -102,6 +105,12 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
     /// <summary>The surface shader's mode (ModernMaterial.hlsli's <c>Flags.z</c>): opaque, blended by its alpha, or glass's own light.</summary>
     enum SurfaceMode { Opaque = 0, Blended = 1, GlassLight = 2 }
 
+    /// <summary>The eye this frame's surfaces are drawn from (ours): a far tree's square turns to it (ModernImpostor.hlsli).</summary>
+    Vector4 surfaceEye;
+
+    /// <summary>The surfaces' vertex constants: the eye where the shadows' stage has its cube's light.</summary>
+    void PushSurfaceVertex(SDL_GPUCommandBuffer* cmd, Matrix4x4 viewProj, Vector4 sway) => PushVertex(cmd, viewProj, sway, surfaceEye);
+
     void PushVertex(SDL_GPUCommandBuffer* cmd, Matrix4x4 viewProj, Vector4 sway, Vector4 clear = default)
     {
         var u = new VertexUniforms { ViewProj = viewProj, Sway = sway, Clear = clear };
@@ -114,10 +123,14 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
     readonly SDL_GPUGraphicsPipeline*[] glassFilter = new SDL_GPUGraphicsPipeline*[2], glassLight = new SDL_GPUGraphicsPipeline*[2];   // [doubleSided]
     readonly SDL_GPUGraphicsPipeline*[] prepass = new SDL_GPUGraphicsPipeline*[2];   // [doubleSided]
     readonly SDL_GPUGraphicsPipeline* shadowPipeline, shadowPipelineCulled, skyPipeline, tonemapPipeline, fxaaPipeline;
+    // The sun's solid casters (ModernShadowOpaque.hlsl): depth with no fragment work, so the GPU writes it at its depth-only rate.
+    readonly SDL_GPUGraphicsPipeline* shadowSolid, shadowSolidCulled;
+    readonly SDL_GPUGraphicsPipeline* depthRestore;   // a viewport of a depth target copied from another's (ours; ModernDepthRestore.hlsl)
     readonly SDL_GPUSampler* shadowSampler, postSampler, pointSampler;
     readonly bool depthSampled;
     SDL_GPUTexture* hdr, depth, ldr, normals, shadowAtlas;
-    int width, height, atlasSize;
+    SDL_GPUTexture* shadowAtlasBefore;   // the frame before's sun atlas, while far cascades are kept (FarCascadeEvery over 1)
+    int width, height, atlasSize, atlasMade;
     float groundZ;   // the haze's base, which the clouds stand over (the flare's look through them)
 
     public ModernSettings Settings { get; }
@@ -172,6 +185,15 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
         fs = ModernDevice.LoadShader(gpu, "ModernShadow", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, 2, 1);
         shadowPipeline = ShadowPipeline(vs, fs, cull: false);
         shadowPipelineCulled = ShadowPipeline(vs, fs, cull: true);
+        SDL_ReleaseGPUShader(gpu.Device, vs); SDL_ReleaseGPUShader(gpu.Device, fs);
+        vs = ModernDevice.LoadShader(gpu, "ModernShadowOpaque", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_VERTEX, 0, 1);
+        fs = ModernDevice.LoadShader(gpu, "ModernShadowOpaque", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, 0, 0);
+        shadowSolid = ShadowPipeline(vs, fs, cull: false);
+        shadowSolidCulled = ShadowPipeline(vs, fs, cull: true);
+        SDL_ReleaseGPUShader(gpu.Device, vs); SDL_ReleaseGPUShader(gpu.Device, fs);
+        vs = ModernDevice.LoadShader(gpu, "ModernDepthRestore", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_VERTEX, 0, 0);
+        fs = ModernDevice.LoadShader(gpu, "ModernDepthRestore", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, Gpu.FragmentSamplers, 0);
+        depthRestore = DepthRestorePipeline(vs, fs);
         SDL_ReleaseGPUShader(gpu.Device, vs); SDL_ReleaseGPUShader(gpu.Device, fs);
 
         vs = ModernDevice.LoadShader(gpu, "ModernSky", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_VERTEX, 0, 1);
@@ -285,6 +307,29 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
         return p;
     }
 
+    /// <summary>A viewport of the shadow atlas written with the depths of another atlas at the same pixels, whatever was there (ours; ModernDepthRestore.hlsl).</summary>
+    SDL_GPUGraphicsPipeline* DepthRestorePipeline(SDL_GPUShader* vs, SDL_GPUShader* fs)
+    {
+        var info = new SDL_GPUGraphicsPipelineCreateInfo
+        {
+            vertex_shader = vs, fragment_shader = fs,
+            primitive_type = SDL_GPUPrimitiveType.SDL_GPU_PRIMITIVETYPE_TRIANGLELIST,
+            rasterizer_state = new SDL_GPURasterizerState
+            {
+                fill_mode = SDL_GPUFillMode.SDL_GPU_FILLMODE_FILL, cull_mode = SDL_GPUCullMode.SDL_GPU_CULLMODE_NONE,
+                front_face = SDL_GPUFrontFace.SDL_GPU_FRONTFACE_COUNTER_CLOCKWISE,
+            },
+            depth_stencil_state = new SDL_GPUDepthStencilState
+            {
+                compare_op = SDL_GPUCompareOp.SDL_GPU_COMPAREOP_ALWAYS, enable_depth_test = true, enable_depth_write = true,
+            },
+            target_info = new SDL_GPUGraphicsPipelineTargetInfo { num_color_targets = 0, depth_stencil_format = shadowFormat, has_depth_stencil_target = true },
+        };
+        var p = SDL_CreateGPUGraphicsPipeline(gpu.Device, &info);
+        if (p == null) throw new SdlException("SDL_CreateGPUGraphicsPipeline(ModernDepthRestore)");
+        return p;
+    }
+
     SDL_GPUGraphicsPipeline* ShadowPipeline(SDL_GPUShader* vs, SDL_GPUShader* fs, bool cull)
     {
         var desc = stackalloc SDL_GPUVertexBufferDescription[1];
@@ -365,13 +410,18 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
             PostTargets(w, h);
         }
         int atlas = Settings.ShadowResolution * 2;   // four cascades' quarters, whether or not all are used
+        var atlasUse = SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET | SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_SAMPLER;
         if (shadowAtlas == null || atlas != atlasSize)
         {
-            Release(ref shadowAtlas);
-            shadowAtlas = gpu.CreateTarget(atlas, atlas, shadowFormat,
-                SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET | SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_SAMPLER);
+            Release(ref shadowAtlas); Release(ref shadowAtlasBefore);
+            shadowAtlas = gpu.CreateTarget(atlas, atlas, shadowFormat, atlasUse);
             atlasSize = atlas;
+            atlasMade++;
         }
+        // A second atlas only while far cascades are kept: the frame before's maps are copied from it (ours; FarCascadeEvery).
+        bool keeping = Settings.FarCascadeEvery > 1 && Settings.Cascades > 2;
+        if (keeping && shadowAtlasBefore == null) { shadowAtlasBefore = gpu.CreateTarget(atlas, atlas, shadowFormat, atlasUse); atlasMade++; }
+        else if (!keeping && shadowAtlasBefore != null) { Release(ref shadowAtlasBefore); atlasMade++; }
     }
 
     void Release(ref SDL_GPUTexture* t)
@@ -405,6 +455,21 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
     /// (<paramref name="w"/> × <paramref name="h"/>, in the output format) on <paramref name="cmd"/>.</summary>
     public void Render(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, int w, int h, ModernScene scene, FreeCamera camera)
     {
+        if (measureNext is { } report)
+        {
+            measureNext = null;
+            MeasureStages(w, h, scene, camera, report);
+        }
+        RenderFrame(cmd, target, w, h, scene, camera, null);
+    }
+
+    /// <summary>
+    /// The frame, its stages in order; with <paramref name="clock"/> each stage submitted alone and waited for (<see cref="MeasureStages"/>),
+    /// so the command buffer the frame ends on is answered.
+    /// </summary>
+    SDL_GPUCommandBuffer* RenderFrame(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, int w, int h, ModernScene scene, FreeCamera camera,
+                                      StageClock? clock)
+    {
         Targets(w, h);
         float aspect = (float)w / h;
         var light = ModernLight.From(Settings);
@@ -417,6 +482,7 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
             viewProj = Jittered(camera, aspect, j.X * 2f / w, j.Y * 2f / h);
         }
         var planes = ModernMath.FrustumPlanes(unjittered);
+        surfaceEye = new Vector4(camera.Position, 1f);
         // What the camera sees, sorted for the passes, in lists that are kept from frame to frame (Vitomir's own; ModernDrawOrder).
         order.See(scene.Draws, scene.Source, planes, camera.Position);
         var seen = order.Seen;
@@ -425,20 +491,35 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
         // 1. The lights, sorted into clusters and uploaded.
         LastLights = Settings.Lights ? UploadLights(cmd, scene, camera, aspect, w, h) : 0;
         var frame = FrameFor(scene, camera, aspect, light, viewProj, w, h, out var cascades, out int count);
+        cmd = StageClock.Next(clock, "lights", cmd);
 
         // SDL's Direct3D 12 driver has one heap of 2,048 sampler descriptors for the frame and writes past its
         // end: a frame that would is not drawn, and the run stops with the reason (Vitomir's own;
         // ModernRenderer.Budget.cs). Never so on Vulkan.
         bool sun = Settings.Shadows && count > 0 && light.ToSun.Z > 0.01f && light.SunIntensity > 0f;
-        if (!SamplersFit(scene, camera, seen, planes, cascades, sun ? count : 0)) return;
+        if (!SamplersFit(scene, camera, seen, planes, cascades, sun ? count : 0))
+        {
+            // The picture is cleared, not left as it was: the overlay drawn over the frames before smeared there (Whacker007's
+            // Direct3D 12 run of the East Gate, its status line written over itself frame after frame).
+            var clear = new SDL_GPUColorTargetInfo
+            {
+                texture = target, load_op = SDL_GPULoadOp.SDL_GPU_LOADOP_CLEAR, store_op = SDL_GPUStoreOp.SDL_GPU_STOREOP_STORE,
+                clear_color = new SDL_FColor { r = 0, g = 0, b = 0, a = 1 },
+            };
+            SDL_EndGPURenderPass(SDL_BeginGPURenderPass(cmd, &clear, 1, null));
+            return cmd;
+        }
 
         // 2. The sun's shadow maps.
+        if (!sun) CountCasters(0);
         if (sun)
             ShadowPass(cmd, scene, cascades, count);
         else frame.ShadowParams.W = 0;
+        cmd = StageClock.Next(clock, "sun shadows", cmd);
 
         // The shadowed lights' cubes, drawn again only when the lights that cast shadows change (the scene is static).
         if (shadowed.Count > 0 && !PointShadowsCurrent(scene)) PointShadowPass(cmd, scene);
+        cmd = StageClock.Next(clock, "light shadows", cmd);
 
         // The scene's detail maps, the first frame they are drawn (Vitomir's own; ModernScene.PrepareDetail).
         scene.PrepareDetail(Settings.DetailMaps);
@@ -446,10 +527,13 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
         UpdateAtmosphere(cmd, light, camera, frame.Fog.Z);
         // The light probes' light, when the sky has changed (Vitomir's own; ModernRenderer.Probes.cs).
         UpdateProbes(cmd, scene, light, ref frame);
+        cmd = StageClock.Next(clock, "detail, air and probes", cmd);
 
         // 3. Depth and normals.
         Prepass(cmd, scene, seen, viewProj, planes);
+        cmd = StageClock.Next(clock, "depth and normals", cmd);
         CloudPass(cmd, ref frame);   // the clouds at half resolution (ours, ModernRenderer.Clouds.cs)
+        cmd = StageClock.Next(clock, "clouds", cmd);
 
         // 4. Ambient occlusion and the sun's shafts, at half resolution.
         bool ao = Settings.AmbientOcclusion && depthSampled;
@@ -457,21 +541,30 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
         frame.Options.X = ao ? 1 : 0;
         frame.CameraPos.W = shafts ? 1 : 0;
         if (ao) AmbientOcclusionPass(cmd, frame, scene, camera);
+        cmd = StageClock.Next(clock, "ambient occlusion", cmd);
         if (shafts) VolumePass(cmd, frame);
+        cmd = StageClock.Next(clock, "sun shafts", cmd);
 
         // 5. The screen's reflections on smooth surfaces, traced into the previous frame's picture (Vitomir's own;
         // ModernRenderer.Ssr.cs); then the surfaces, which read them, the sky, the blended surfaces.
         if (SsrOn) SsrPass(cmd, ref frame); else ssrDrawn = false;
+        cmd = StageClock.Next(clock, "reflections", cmd);
         MainPass(cmd, scene, camera, aspect, seen, viewProj, frame, planes);
+        cmd = StageClock.Next(clock, "surfaces, sky and the seen-through", cmd);
+
+        // The heat haze over what burns in view (Vitomir's own; ModernHaze.hlsl), bent into its own picture before the blend.
+        var picture = HazePass(cmd, frame, scene, camera.Position, planes, hdr);
+        cmd = StageClock.Next(clock, "heat haze", cmd);
 
         // 6. Temporal anti-aliasing: the frame blended into its history.
-        var picture = hdr;
-        if (Settings.Taa) picture = TemporalPass(cmd, frame, unjittered);
+        if (Settings.Taa) picture = TemporalPass(cmd, frame, unjittered, picture);
         else taaHistoryValid = false;
         SsrKeep(picture, unjittered);
+        cmd = StageClock.Next(clock, "temporal anti-aliasing", cmd);
 
         // 7–9. Bloom and the sun's visibility, tone mapping, FXAA.
         PostPasses(cmd, target, w, h, camera, aspect, light, picture);
+        return cmd;
     }
 
     void BindScene(SDL_GPURenderPass* pass, ModernScene scene)
@@ -504,10 +597,17 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
                 var group = order.Opaque[side];
                 if (group.Count == 0) continue;
                 SDL_BindGPUGraphicsPipeline(pass, prepass[side]);
+                int had = -1;   // the material the draw before set up (ours): the next of the same draws at once
                 foreach (var d in group)
                 {
+                    if (d.Material == had)
+                    {
+                        SDL_DrawGPUIndexedPrimitives(pass, d.IndexCount, 1, d.FirstIndex, d.BaseVertex, 0);
+                        continue;
+                    }
+                    had = d.Material;
                     var m = scene.Material(d.Material);
-                    PushVertex(cmd, viewProj, SwayFor(m));
+                    PushSurfaceVertex(cmd, viewProj, SwayFor(m));
                     bindings[0] = scene.Binding(m.BaseColorTexture, srgb: true);
                     bindings[1] = scene.Binding(m.MetallicRoughnessTexture, srgb: false);
                     SDL_BindGPUFragmentSamplers(pass, 0, bindings, 2);
@@ -519,6 +619,7 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
                         Tiling = TilingFor(m),
                         Wet = WetMark(m, Settings),
                         Joints0 = j0, Joints1 = j1, Joints2 = j2, Joints3 = j3,
+                        Impostor = new Vector4(m.ImpostorFrames, 0f, 0f, 0f),
                     };
                     SDL_PushGPUFragmentUniformData(cmd, 0, (nint)(&p), (uint)sizeof(CutUniforms));
                     SDL_DrawGPUIndexedPrimitives(pass, d.IndexCount, 1, d.FirstIndex, d.BaseVertex, 0);
@@ -545,6 +646,7 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
             stencil_load_op = SDL_GPULoadOp.SDL_GPU_LOADOP_DONT_CARE, stencil_store_op = SDL_GPUStoreOp.SDL_GPU_STOREOP_DONT_CARE,
         };
         var pass = SDL_BeginGPURenderPass(cmd, &colour, 1, &ds);
+        surfaceHad = -1;
         var shared = stackalloc SDL_GPUTextureSamplerBinding[8];
         shared[0] = new SDL_GPUTextureSamplerBinding { texture = shadowAtlas, sampler = shadowSampler };
         shared[1] = new SDL_GPUTextureSamplerBinding { texture = aoA, sampler = postSampler };
@@ -566,6 +668,7 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
                 foreach (var d in group) DrawSurface(cmd, pass, scene, d, shared, SurfaceMode.Opaque);
             }
         }
+        surfaceHad = -1;   // the characters set their own
         ExtraSurfaces(cmd, pass, viewProj, frame, storage, shared, planes);   // a cell level's characters (ours)
         // The sky, where nothing was drawn.
         SDL_BindGPUGraphicsPipeline(pass, skyPipeline);
@@ -609,12 +712,22 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
         SDL_EndGPURenderPass(pass);
     }
 
+    /// <summary>
+    /// The material (and its mode, by <see cref="SurfaceHadKey"/>) whose samplers and constants the surfaces' last draw set up, or −1
+    /// (ours): the draws come sorted by material, so a draw of the same material as the one before draws at once. Forgotten
+    /// whenever a pipeline is bound or anything else sets the pass's state.
+    /// </summary>
+    int surfaceHad = -1;
+
+    static int SurfaceHadKey(int material, SurfaceMode mode) => material * 8 + (int)mode;
+
     void BindSurface(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* pass, SDL_GPUGraphicsPipeline* pipeline, Matrix4x4 viewProj,
                      FrameUniforms frame, SDL_GPUBuffer** storage)
     {
+        surfaceHad = -1;
         SDL_BindGPUGraphicsPipeline(pass, pipeline);
         surfaceViewProj = viewProj;
-        PushVertex(cmd, viewProj, Vector4.Zero);
+        PushSurfaceVertex(cmd, viewProj, Vector4.Zero);
         SDL_PushGPUFragmentUniformData(cmd, 0, (nint)(&frame), (uint)sizeof(FrameUniforms));
         SDL_BindGPUFragmentStorageBuffers(pass, 0, storage, 3);
     }
@@ -622,8 +735,15 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
     void DrawSurface(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* pass, ModernScene scene, ModernScene.Draw d,
                      SDL_GPUTextureSamplerBinding* shared, SurfaceMode mode)
     {
+        int key = SurfaceHadKey(d.Material, mode);
+        if (key == surfaceHad)
+        {
+            SDL_DrawGPUIndexedPrimitives(pass, d.IndexCount, 1, d.FirstIndex, d.BaseVertex, 0);
+            return;
+        }
+        surfaceHad = key;
         var m = scene.Material(d.Material);
-        PushVertex(cmd, surfaceViewProj, SwayFor(m));
+        PushSurfaceVertex(cmd, surfaceViewProj, SwayFor(m));
         var bindings = stackalloc SDL_GPUTextureSamplerBinding[SurfaceSamplers];
         bindings[0] = scene.Binding(m.BaseColorTexture, srgb: true);
         bindings[1] = scene.Binding(m.MetallicRoughnessTexture, srgb: false);
@@ -662,8 +782,9 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
         Through = ThroughFor(m),
         Detail = DetailFor(m, Settings),
         DetailFade = DetailFadeFor(m, Settings),
-        Tint = new Vector4(m.TintRange, 0f, 0f, 0f),
+        Tint = new Vector4(m.TintRange, m.LayerSource, m.LayerSharpness, m.TransmissionTexture.TexCoord),   // y, z, w: a blended stuff's (ours)
         Wet = WetFor(m),
+        Impostor = new Vector4(m.ImpostorFrames, 0f, 0f, 0f),   // ours: a far tree's pictures
     };
 
     /// <summary>
@@ -723,7 +844,7 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
         var m = scene.Material(d.Material);
         SDL_BindGPUGraphicsPipeline(pass, pipeline);
         surfaceViewProj = viewProj;
-        PushVertex(cmd, viewProj, SwayFor(m));
+        PushSurfaceVertex(cmd, viewProj, SwayFor(m));
         SDL_PushGPUFragmentUniformData(cmd, 0, (nint)(&frame), (uint)sizeof(FrameUniforms));
         var bindings = stackalloc SDL_GPUTextureSamplerBinding[GlassFilterSamplers];
         bindings[0] = scene.Binding(m.BaseColorTexture, srgb: true);
@@ -735,49 +856,156 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
         SDL_DrawGPUIndexedPrimitives(pass, d.IndexCount, 1, d.FirstIndex, d.BaseVertex, 0);
     }
 
+    /// <summary>The clusters' runs a cascade draws, kept from frame to frame (ours).</summary>
+    readonly List<(int Offset, int Count)> clusterRuns = [];
+
+    /// <summary>How near the sun the sun's occlusion marks were found for must be to the frame's (a quarter of a degree).</summary>
+    static readonly float SunMarksCos = MathF.Cos(0.25f * MathF.PI / 180f);
+
+    /// <summary>A draw's clusters' marks of where the sun can't reach, or null when they are not for <paramref name="version"/> (or there is none).</summary>
+    static byte[]? SunMarks(CellClusters cl, int version) => version >= 0 && cl.SunMarks is { } m && m.Version == version ? m.Hidden : null;
+
     void ShadowPass(SDL_GPUCommandBuffer* cmd, ModernScene scene, Matrix4x4[] cascades, int count)
     {
+        // While far cascades are kept (FarCascadeEvery, ours) the maps go to the two atlases in turn: this frame's is cleared as a
+        // whole, the cascades drawn again are drawn into it, and each kept one is copied in from the frame before's.
+        if (shadowAtlasBefore != null) { var drawnBefore = shadowAtlas; shadowAtlas = shadowAtlasBefore; shadowAtlasBefore = drawnBefore; }
+        LastCascadesKept = 0;
+        for (int c = 0; c < count; c++) if (!cascadeDraw[c]) LastCascadesKept++;
         var ds = new SDL_GPUDepthStencilTargetInfo
         {
             texture = shadowAtlas, clear_depth = 1, load_op = SDL_GPULoadOp.SDL_GPU_LOADOP_CLEAR, store_op = SDL_GPUStoreOp.SDL_GPU_STOREOP_STORE,
             stencil_load_op = SDL_GPULoadOp.SDL_GPU_LOADOP_DONT_CARE, stencil_store_op = SDL_GPUStoreOp.SDL_GPU_STOREOP_DONT_CARE,
         };
         var pass = SDL_BeginGPURenderPass(cmd, null, 0, &ds);
+        cascadeAtlasFrame = cascadeFrame;
+        cascadeFor = (cascadeSun, Settings.ShadowResolution, count, scene.Min, scene.Max, atlasMade);
+        if (LastCascadesKept > 0)
+        {
+            int size = Settings.ShadowResolution;
+            SDL_BindGPUGraphicsPipeline(pass, depthRestore);
+            Gpu.BindFragmentSampler(pass, new SDL_GPUTextureSamplerBinding { texture = shadowAtlasBefore, sampler = pointSampler });
+            for (int c = 0; c < count; c++)
+            {
+                if (cascadeDraw[c]) continue;
+                var port = new SDL_GPUViewport { x = (c & 1) * size, y = (c >> 1) * size, w = size, h = size, min_depth = 0, max_depth = 1 };
+                SDL_SetGPUViewport(pass, &port);
+                var box = new SDL_Rect { x = (c & 1) * size, y = (c >> 1) * size, w = size, h = size };
+                SDL_SetGPUScissor(pass, &box);
+                SDL_DrawGPUPrimitives(pass, 6, 1, 0, 0);
+            }
+        }
+        CountCasters(count);
+        // The clusters' marks of where the sun can't reach, when they were found for this sun (ours; SunOcclusion).
+        int occlusionVersion = scene.SunOcclusion is { Version: >= 0 and var ver } occ
+            && Vector3.Dot(occ.ToSun, Vector3.Normalize(Settings.ToSun)) > SunMarksCos ? ver : -1;
         if (scene.Vertices != null)
         {
             BindScene(pass, scene);
             int res = Settings.ShadowResolution;
             for (int c = 0; c < count; c++)
             {
+                if (!cascadeDraw[c]) continue;   // kept as drawn a frame before
                 var port = new SDL_GPUViewport { x = (c & 1) * res, y = (c >> 1) * res, w = res, h = res, min_depth = 0, max_depth = 1 };
                 SDL_SetGPUViewport(pass, &port);
                 var box = new SDL_Rect { x = (c & 1) * res, y = (c >> 1) * res, w = res, h = res };
                 SDL_SetGPUScissor(pass, &box);
                 var lvp = cascades[c];
                 var planes = ModernMath.FrustumPlanes(lvp);
-                // The cascade's casters by sidedness, the sidedness of the first one met first (ModernDrawOrder.Within).
+                // The cascade's casters by sidedness (ModernDrawOrder.Within). The solid ones first, all of them, then the cut-out ones,
+                // which test their alpha and are drawn against the solids' depth (ours): a depth map is the nearest of what was drawn
+                // into it, whatever the order, so the map is the same as when they were drawn in the scene's order.
                 int firstSide = order.Within(scene.Casters ?? scene.Draws, scene.Source, planes);
-                for (int turn = 0; turn < 2 && firstSide >= 0; turn++)
-                {
-                    int side = turn == 0 ? firstSide : 1 - firstSide;
-                    var group = order.Cascade[side];
-                    if (group.Count == 0) continue;
-                    // Single-sided surfaces cast from their front faces only, so a closed mesh's back does not shadow its own front.
-                    SDL_BindGPUGraphicsPipeline(pass, side == 1 ? shadowPipeline : shadowPipelineCulled);
-                    foreach (var d in group)
+                for (int cut = 0; cut < 2 && firstSide >= 0; cut++)
+                    for (int side = 0; side < 2; side++)
                     {
-                        var m = scene.Material(d.Material);
-                        PushVertex(cmd, lvp, SwayFor(m));
-                        Gpu.BindFragmentSampler(pass, scene.Binding(m.BaseColorTexture, srgb: true));
-                        var p = new Vector4(m.AlphaMode == GltfAlphaMode.Mask ? m.AlphaCutoff : -1f, m.BaseColorFactor.W, m.BaseColorTexture.TexCoord, m.Foliage ? 1 : 0);
-                        SDL_PushGPUFragmentUniformData(cmd, 0, (nint)(&p), (uint)sizeof(Vector4));
-                        SDL_DrawGPUIndexedPrimitives(pass, d.IndexCount, 1, d.FirstIndex, d.BaseVertex, 0);
+                        bool bound = false;
+                        // The sway pushed last and the cut-out material bound last (ours): the casters come sorted by material, so the
+                        // next of the same pushes nothing again. Forgotten with each pipeline bound.
+                        var swayHad = new Vector4(float.NaN);
+                        int maskHad = -1;
+                        foreach (var d in order.Cascade[side])
+                        {
+                            var m = scene.Material(d.Material);
+                            bool masked = m.AlphaMode == GltfAlphaMode.Mask;
+                            if (masked != (cut == 1)) continue;
+                            if (!bound)
+                            {
+                                // Single-sided surfaces cast from their front faces only, so a closed mesh's back does not shadow its own front.
+                                SDL_BindGPUGraphicsPipeline(pass, masked ? (side == 1 ? shadowPipeline : shadowPipelineCulled)
+                                                                         : (side == 1 ? shadowSolid : shadowSolidCulled));
+                                bound = true;
+                            }
+                            var sway = SwayFor(m);
+                            // A streamed cell's solid draw in clusters (ours): only those the cascade meets and the sun reaches, as runs.
+                            if (!masked && d.Clusters is { } cl)
+                            {
+                                var runs = cl.Runs(SunMarks(cl, occlusionVersion), planes, d.Min, d.Max, clusterRuns, out int kept);
+                                if (kept == 0) continue;
+                                if (!sway.Equals(swayHad)) { PushVertex(cmd, lvp, sway); swayHad = sway; }
+                                for (int r = 0; r < runs.Count; r++)
+                                    SDL_DrawGPUIndexedPrimitives(pass, (uint)runs[r].Count, 1, d.FirstIndex + (uint)runs[r].Offset, d.BaseVertex, 0);
+                                CountCaster(c, (uint)kept, false);
+                                continue;
+                            }
+                            if (!sway.Equals(swayHad)) { PushVertex(cmd, lvp, sway); swayHad = sway; }
+                            if (masked && d.Material != maskHad)
+                            {
+                                Gpu.BindFragmentSampler(pass, scene.Binding(m.BaseColorTexture, srgb: true));
+                                var p = new Vector4(m.AlphaCutoff, m.BaseColorFactor.W, m.BaseColorTexture.TexCoord, m.Foliage ? 1 : 0);
+                                SDL_PushGPUFragmentUniformData(cmd, 0, (nint)(&p), (uint)sizeof(Vector4));
+                                maskHad = d.Material;
+                            }
+                            SDL_DrawGPUIndexedPrimitives(pass, d.IndexCount, 1, d.FirstIndex, d.BaseVertex, 0);
+                            CountCaster(c, d.IndexCount, masked);
+                        }
                     }
-                }
             }
         }
         ExtraShadows(cmd, pass, cascades, count);   // a cell level's characters cast too (ours)
         SDL_EndGPURenderPass(pass);
+    }
+
+    /// <summary>
+    /// The sun's cascades kept from frame to frame (ours; <see cref="ModernSettings.FarCascadeEvery"/>): each one's matrix as last
+    /// drawn, whether this frame draws it, the frame's number, the last frame the atlas was drawn, and what the kept ones were drawn
+    /// for (the sun, the map's size, the cascades' count, the scene's box and its atlas).
+    /// </summary>
+    readonly Matrix4x4[] cascadeKept = new Matrix4x4[4];
+    readonly bool[] cascadeDraw = [true, true, true, true];
+
+    /// <summary>How many of the last frame's sun cascades were kept as drawn a frame before, not drawn again (<see cref="ModernSettings.FarCascadeEvery"/>).</summary>
+    public int LastCascadesKept { get; private set; }
+    long cascadeFrame, cascadeAtlasFrame = -10;
+    Vector3 cascadeSun;
+    (Vector3 ToSun, int Resolution, int Count, Vector3 Min, Vector3 Max, int Atlases) cascadeFor;
+
+    /// <summary>
+    /// Whether cascade <paramref name="c"/> is kept as drawn a frame before, not drawn again: only with
+    /// <see cref="ModernSettings.FarCascadeEvery"/> over 1, only the cascades past the second, each drawn on its turn (one frame in
+    /// that many, the far ones' turns apart), and only while everything it was drawn for holds and the view's slice
+    /// (<paramref name="from"/> to <paramref name="to"/>) lies wholly inside it, a twentieth of its width in from its edges.
+    /// </summary>
+    bool KeepCascade(int c, int count, FreeCamera camera, float aspect, float from, float to, Vector3 toSun, ModernScene scene)
+    {
+        int every = Settings.FarCascadeEvery;
+        if (every <= 1 || c < 2 || (cascadeFrame + c) % every == 0 || cascadeAtlasFrame != cascadeFrame - 1) return false;
+        if (shadowAtlasBefore == null || cascadeFor != (toSun, Settings.ShadowResolution, count, scene.Min, scene.Max, atlasMade)) return false;
+        var m = cascadeKept[c];
+        var forward = Vector3.Normalize(camera.Forward);
+        var right = Vector3.Normalize(Vector3.Cross(forward, camera.Up));
+        var up = Vector3.Cross(right, forward);
+        float ty = MathF.Tan(camera.VerticalFov / 2f), tx = ty * aspect;
+        const float Inside = 0.95f;
+        foreach (float d in (ReadOnlySpan<float>)[from, to])
+            for (int sy = -1; sy <= 1; sy += 2)
+                for (int sx = -1; sx <= 1; sx += 2)
+                {
+                    var corner = camera.Position + forward * d + right * (sx * tx * d) + up * (sy * ty * d);
+                    var q = Vector4.Transform(new Vector4(corner, 1f), m);
+                    if (MathF.Abs(q.X) > Inside || MathF.Abs(q.Y) > Inside || q.Z < 0f || q.Z > 1f) return false;
+                }
+        return true;
     }
 
     FrameUniforms FrameFor(ModernScene scene, FreeCamera camera, float aspect, ModernLight light, Matrix4x4 viewProj, int w, int h,
@@ -798,10 +1026,16 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
         var splits = ModernMath.CascadeSplits(CascadeNear, far, Math.Max(count, 1));
         cascades = new Matrix4x4[4];
         var texel = new float[4];
+        cascadeFrame++;
+        cascadeSun = light.ToSun;
         for (int c = 0; c < count; c++)
         {
             cascades[c] = ModernMath.FitCascade(camera.Position, forward, camera.Up, camera.VerticalFov, aspect, splits[c], splits[c + 1],
                                                 light.ToSun, s.ShadowResolution, scene.Min, scene.Max);
+            // A far cascade drawn a frame before, kept while the view's slice still lies inside it (ours; FarCascadeEvery).
+            cascadeDraw[c] = !KeepCascade(c, count, camera, aspect, splits[c], splits[c + 1], light.ToSun, scene);
+            if (cascadeDraw[c]) cascadeKept[c] = cascades[c];
+            else cascades[c] = cascadeKept[c];
             // One texel's world size: the projection's x scale is 2 / width.
             texel[c] = 2f / new Vector3(cascades[c].M11, cascades[c].M21, cascades[c].M31).Length() / s.ShadowResolution;
         }
@@ -909,7 +1143,7 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
 
     public void Dispose()
     {
-        Release(ref hdr); Release(ref depth); Release(ref ldr); Release(ref normals); Release(ref shadowAtlas);
+        Release(ref hdr); Release(ref depth); Release(ref ldr); Release(ref normals); Release(ref shadowAtlas); Release(ref shadowAtlasBefore);
         DisposePost();
         foreach (var p in surface) SDL_ReleaseGPUGraphicsPipeline(gpu.Device, p);
         foreach (var p in glassFilter) SDL_ReleaseGPUGraphicsPipeline(gpu.Device, p);
@@ -917,6 +1151,9 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
         foreach (var p in prepass) SDL_ReleaseGPUGraphicsPipeline(gpu.Device, p);
         SDL_ReleaseGPUGraphicsPipeline(gpu.Device, shadowPipeline);
         SDL_ReleaseGPUGraphicsPipeline(gpu.Device, shadowPipelineCulled);
+        SDL_ReleaseGPUGraphicsPipeline(gpu.Device, shadowSolid);
+        SDL_ReleaseGPUGraphicsPipeline(gpu.Device, shadowSolidCulled);
+        SDL_ReleaseGPUGraphicsPipeline(gpu.Device, depthRestore);
         SDL_ReleaseGPUGraphicsPipeline(gpu.Device, skyPipeline);
         SDL_ReleaseGPUGraphicsPipeline(gpu.Device, tonemapPipeline);
         SDL_ReleaseGPUGraphicsPipeline(gpu.Device, fxaaPipeline);

@@ -229,6 +229,9 @@ public sealed class ScreenService : IScreensOver
     /// The actions every screen open has fired since the last call, handed to <see cref="Acted"/> bottom screen first and each
     /// screen's in the order fired. The program calls it once a frame, after the input and before the world's ticks.
     /// </summary>
+    /// <inheritdoc/>
+    public bool Typing => Input?.Typing is not null;
+
     public bool Hear(in LoopInput e, bool pointerFree)
     {
         if (LoopScreenEvents.Target(this, pointerFree, e) is not { } screen) return false;

@@ -187,7 +187,7 @@ public static class SaveCapture
             });
         foreach (var store in session.Shops.All)
         {
-            var owner = here.Thing(store.OwnerGuid);
+            var owner = here.Live(store.OwnerGuid);
             var s = new StoreSave
             {
                 Owner = owner is null ? null : party.GetValueOrDefault(owner) ?? ThingIds.Of(here, owner),
@@ -255,7 +255,7 @@ public static class SaveCapture
         if (scripts is not null)
         {
             live = scripts.Save(place,
-                guid => place.Thing(guid) is { } t ? IdOf(place, t, ids) : null,
+                guid => place.Live(guid) is { } t ? IdOf(place, t, ids) : null,
                 obj => looseKeys.GetValueOrDefault(obj));
             save.ScriptClockMs = live.ClockMs;
             save.Timers.AddRange(live.Timers);

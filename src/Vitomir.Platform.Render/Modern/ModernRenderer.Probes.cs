@@ -42,9 +42,11 @@ internal sealed unsafe partial class ModernRenderer
             for (int i = 0; i < count; i++)
             {
                 var (o, size) = (rooms[i].Origin * units, rooms[i].Size * units);
-                float* a = packed + 4 * i, b = packed + 4 * (ModernProbeRoom.Most + i);
+                float* a = packed + 4 * i, b = packed + 4 * (ModernProbeRoom.Most + i), r = packed + 4 * (2 * ModernProbeRoom.Most + i);
                 (a[0], a[1], a[2], a[3]) = (o.X, o.Y, o.Z, MathF.Cos(rooms[i].RotZ));
                 (b[0], b[1], b[2], b[3]) = (size.X, size.Y, size.Z, MathF.Sin(rooms[i].RotZ));
+                float pitch = (rooms[i].Roof?.Pitch ?? 0f) * MathF.PI / 180f;
+                (r[0], r[1], r[2], r[3]) = rooms[i].Roof is { } roof ? (roof.Eaves * units, MathF.Sin(pitch), MathF.Cos(pitch), roof.Mode) : (0f, 0f, 1f, 0f);
             }
         frame.ProbeDims = new Vector4(g.Nx, g.Ny, g.Nz, count);
     }

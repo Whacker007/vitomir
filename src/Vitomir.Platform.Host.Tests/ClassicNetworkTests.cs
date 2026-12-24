@@ -34,6 +34,25 @@ public sealed class ClassicNetworkTests
     }
 
     /// <summary>
+    /// A host started on a free port (<see cref="FreePort"/>) and waited for until it says <paramref name="ready"/>; started again on
+    /// another, up to three times, when the port was taken between the probe letting it go and the host's own bind (the system's
+    /// race: another program took it first, as once on the runner's machine). Fails with the host's last lines otherwise.
+    /// </summary>
+    static Game Started(Func<int, Game> start, string ready, out int port)
+    {
+        for (int attempt = 1; ; attempt++)
+        {
+            port = FreePort();
+            var host = start(port);
+            if (host.WaitFor(ready, 240)) return host;
+            string tail = Tail(host);
+            bool taken = host.Said($"UDP port {port} is already held by another program");
+            host.Dispose();
+            if (!taken || attempt == 3) Assert.Fail(tail);
+        }
+    }
+
+    /// <summary>
     /// One game process: the platform's program (<c>vitomir-platform --game classic --developer</c>, the 1.1 install given), its own
     /// temporary user folder, its lines kept as they come, its console written to.
     /// </summary>
@@ -134,10 +153,8 @@ public sealed class ClassicNetworkTests
         var folder = Folder("platform");
         try
         {
-            int port = FreePort();
-            using var host = new Game(Platform, folder, "host", install!,
-                ["--headless-server", "--mp-chronicle", "MP_CurseDarkness", "--no-upnp", "--port", $"{port}", "--settle", "600"]);
-            Assert.True(host.WaitFor("net: listening on UDP", 240), Tail(host));
+            using var host = Started(free => new Game(Platform, folder, "host", install!,
+                ["--headless-server", "--mp-chronicle", "MP_CurseDarkness", "--no-upnp", "--port", $"{free}", "--settle", "600"]), "net: listening on UDP", out int port);
             using var anna = new Game(Platform, folder, "anna", install!, Player(port, "Anna", 400));
             Assert.True(host.WaitFor("net: Anna is MP_Erik", 240), Tail(host) + "\n----\n" + Tail(anna));
             host.Type("/jump Anna Temesvar");
@@ -186,13 +203,11 @@ public sealed class ClassicNetworkTests
         var folder = Folder("bindings");
         try
         {
-            int port = FreePort();
             BoundModule(folder, "host", "open-vault");
             BoundModule(folder, "cara", "open-advancement");
             BoundModule(folder, "dana", "open-vault");
-            using var host = new Game(Platform, folder, "host", install!,
-                ["--headless-server", "--no-upnp", "--port", $"{port}", "--settle", "600"]);
-            Assert.True(host.WaitFor("net: listening on UDP", 240), Tail(host));
+            using var host = Started(free => new Game(Platform, folder, "host", install!,
+                ["--headless-server", "--no-upnp", "--port", $"{free}", "--settle", "600"]), "net: listening on UDP", out int port);
             using (var cara = new Game(Platform, folder, "cara", install!, Player(port, "Cara", 300)))
             {
                 // The knock carries no name (protocol 23): the host's line is the join's, refused for its bindings. Matched without the
@@ -228,10 +243,8 @@ public sealed class ClassicNetworkTests
         var folder = Folder("keys");
         try
         {
-            int port = FreePort();
-            using var host = new Game(Platform, folder, "host", install!,
-                ["--headless-server", "--no-upnp", "--port", $"{port}", "--settle", "600"]);
-            Assert.True(host.WaitFor("net: listening on UDP", 240), Tail(host));
+            using var host = Started(free => new Game(Platform, folder, "host", install!,
+                ["--headless-server", "--no-upnp", "--port", $"{free}", "--settle", "600"]), "net: listening on UDP", out int port);
             // And W held a second and a half once he is in the inn — his keyboard walk, predicted on his machine.
             using var bob = new Game(Platform, folder, "bob", install!,
                 [.. Player(port, "Bob", 400), "--ui-click", "wait:250;down:W;wait:45;up:W"]);
@@ -266,15 +279,13 @@ public sealed class ClassicNetworkTests
         var folder = Folder("storyteller");
         try
         {
-            int port = FreePort();
             string still = Path.Combine(folder, "storyteller.png");
             // The intro's OK at its place in a 640x360 window, then the chat line opened, typed and sent, twice; a still of the view.
             string steps = "wait:900;468,232;wait:60;key:Enter;wait:5;text:/jump Bot Temesvar;key:Enter;wait:30;"
                          + $"key:Enter;wait:5;text:/carry civ07drunk Temesvar;key:Enter;wait:120;shot:{still}";
-            using var host = new Game(Platform, folder, "host", install!,
-                ["--host", $"{port}", "--moderated", "--mp-chronicle", "MP_CurseDarkness", "--name", "Hosta", "--player-template", "MP_Christof_DA",
-                 "--no-upnp", "--size", "640x360", "--frames", "1400", "--ui-click", steps]);
-            Assert.True(host.WaitFor("P1_INN4: ", 240), Tail(host));
+            using var host = Started(free => new Game(Platform, folder, "host", install!,
+                ["--host", $"{free}", "--moderated", "--mp-chronicle", "MP_CurseDarkness", "--name", "Hosta", "--player-template", "MP_Christof_DA",
+                 "--no-upnp", "--size", "640x360", "--frames", "1400", "--ui-click", steps]), "P1_INN4: ", out int port);
             using var bot = new Game(Platform, folder, "bot", install!, ["--net-bot", "--join", $"127.0.0.1:{port}", "--name", "Bot", "--settle", "600"]);
             Assert.Equal(0, host.End(600));
             Assert.Equal(0, bot.End(60));
@@ -367,11 +378,9 @@ public sealed class ClassicNetworkTests
         const string secret = "Qx7ZebraLantern";
         try
         {
-            int port = FreePort();
-            using var host = new Game(Platform, folder, "host", install!,
-                ["--headless-server", "--port", $"{port}", "--no-upnp", "--mp-chronicle", "MP_CurseDarkness", "--moderated", "--no-auto-st",
-                 "--game-name", "Lantern", "--password", secret, "--max-players", "3"], developer: false, logs: true);
-            Assert.True(host.WaitFor("net: listening on UDP", 240), Tail(host));
+            using var host = Started(free => new Game(Platform, folder, "host", install!,
+                ["--headless-server", "--port", $"{free}", "--no-upnp", "--mp-chronicle", "MP_CurseDarkness", "--moderated", "--no-auto-st",
+                 "--game-name", "Lantern", "--password", secret, "--max-players", "3"], developer: false, logs: true), "net: listening on UDP", out int port);
             string tapes = Directory.CreateDirectory(Path.Combine(folder, "tapes")).FullName;
             string annaSaid;
             using (var anna = new Game(Platform, folder, "anna", install!,

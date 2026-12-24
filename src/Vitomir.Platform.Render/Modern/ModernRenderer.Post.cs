@@ -27,7 +27,8 @@ internal sealed unsafe partial class ModernRenderer
         public Vector4 A, B, C, D, Contact;
     }
 
-    SDL_GPUGraphicsPipeline* aoPipeline, blurPipeline, aoBlurPipeline, volumePipeline, bloomDownPipeline, bloomUpPipeline, taaPipeline;
+    SDL_GPUGraphicsPipeline* aoPipeline, blurPipeline, aoBlurPipeline, volumePipeline, bloomDownPipeline, bloomUpPipeline, taaPipeline, hazePipeline;
+    SDL_GPUTexture* hazed;   // the picture with the heat haze's bends (ours; ModernHaze.hlsl), full resolution
     readonly SDL_GPUTexture*[] taaHistory = new SDL_GPUTexture*[2];
     int taaFrame, taaCurrent;
     bool taaHistoryValid;
@@ -69,6 +70,7 @@ internal sealed unsafe partial class ModernRenderer
         bloomDownPipeline = Make("ModernBloom", 2, 1, HdrFormat);
         bloomUpPipeline = Make("ModernBloom", 2, 1, HdrFormat, additive: true);
         taaPipeline = Make("ModernTaa", 4, 2, HdrFormat);
+        hazePipeline = Make("ModernHaze", 2, 2, HdrFormat);   // the heat haze (ours)
         CreateCloudPipeline();   // the half-resolution clouds (ours, ModernRenderer.Clouds.cs)
         CreateSsrPipelines();    // screen-space reflections (ours, ModernRenderer.Ssr.cs)
         lightBuffer = ModernDevice.CreateStorageBuffer(gpu, ModernLights.MaxLights * 64);
@@ -81,7 +83,7 @@ internal sealed unsafe partial class ModernRenderer
     {
         Release(ref aoA); Release(ref aoB); Release(ref volA); Release(ref volB);
         for (int k = 0; k < BloomLevels; k++) Release(ref bloom[k]);
-        Release(ref taaHistory[0]); Release(ref taaHistory[1]);
+        Release(ref taaHistory[0]); Release(ref taaHistory[1]); Release(ref hazed);
         taaHistoryValid = false;
         var use = SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_SAMPLER;
         halfW = Math.Max(1, (w + 1) / 2); halfH = Math.Max(1, (h + 1) / 2);
@@ -91,6 +93,7 @@ internal sealed unsafe partial class ModernRenderer
         aoA = gpu.CreateTarget(aoW, aoH, AoFormat, use); aoB = gpu.CreateTarget(aoW, aoH, AoFormat, use);
         CloudTargets();
         taaHistory[0] = gpu.CreateTarget(w, h, HdrFormat, use); taaHistory[1] = gpu.CreateTarget(w, h, HdrFormat, use);
+        hazed = gpu.CreateTarget(w, h, HdrFormat, use);
         volA = gpu.CreateTarget(halfW, halfH, HalfFormat, use); volB = gpu.CreateTarget(halfW, halfH, HalfFormat, use);
         for (int k = 0; k < BloomLevels; k++)
         {
@@ -137,6 +140,7 @@ internal sealed unsafe partial class ModernRenderer
         }
         pointShadowMatrices = matrices;
         pointShadowClears = clears;
+        GatherPointCasters(scene, lights);
         int lightBytes = packed.Length * 16, clusterBytes = Math.Min(clusters.Length, clusterCapacity) * 4, matrixBytes = matrices.Length * 64;
         int total = lightBytes + clusterBytes + matrixBytes;
         if (total > transferCapacity)
@@ -173,15 +177,59 @@ internal sealed unsafe partial class ModernRenderer
     Vector4[] pointShadowClears = [], pointShadowClearsDrawn = [];   // each cube's light and the room round it nothing casts in (ours)
     ModernScene? pointShadowScene;
     Matrix4x4[] pointShadowDrawn = [];
+    // Each shadowed light's casters, light after light (pointCasterStart[k] to [k + 1]), this frame's and as last drawn (ours).
+    readonly List<ModernScene.Draw> pointCasters = [];
+    int[] pointCasterStart = [0];
+    ModernScene.Draw[] pointCastersDrawn = [];
+    int[] pointCasterStartDrawn = [];
 
-    /// <summary>Returns whether the atlas already holds this frame's cubes: the same scene and the same faces as when last drawn.</summary>
+    /// <summary>
+    /// Finds each shadowed light's casters (Vitomir's own): the scene's casters (<see cref="ModernScene.Casters"/>, in view or not; else its
+    /// draws) whose boxes meet the light's sphere, less what is seen through or glows. A streamed level's draws are only the cells in view:
+    /// the cubes drawn from them once left out what lay out of view or was not yet streamed in, for good, as the cubes are drawn again only
+    /// when they change (a report of the levels': a torch's light up a parapet's corner over a walk's boards).
+    /// </summary>
+    void GatherPointCasters(ModernScene scene, IReadOnlyList<ModernPointLight> lights)
+    {
+        pointCasters.Clear();
+        if (pointCasterStart.Length != shadowed.Count + 1) pointCasterStart = new int[shadowed.Count + 1];
+        var from = scene.Casters ?? scene.Draws;
+        for (int k = 0; k < shadowed.Count; k++)
+        {
+            pointCasterStart[k] = pointCasters.Count;
+            var sl = lights[shadowed[k]];
+            float r2 = sl.Range * sl.Range;
+            for (int i = 0; i < from.Count; i++)
+            {
+                var d = from[i];
+                if (Vector3.DistanceSquared(Vector3.Clamp(sl.Position, d.Min, d.Max), sl.Position) > r2) continue;
+                var mat = scene.Material(d.Material);
+                // What glows (a torch's flame round its own light, a lit window) is light, not an occluder.
+                if (mat.SeenThrough || Glows(mat)) continue;
+                pointCasters.Add(d);
+            }
+        }
+        pointCasterStart[shadowed.Count] = pointCasters.Count;
+    }
+
+    /// <summary>
+    /// Returns whether the atlas already holds this frame's cubes: the same scene, the same faces and the same casters about each light as when
+    /// last drawn (<see cref="GatherPointCasters"/>).
+    /// </summary>
+    bool PointShadowsAsDrawn(ModernScene scene) =>
+        ReferenceEquals(scene, pointShadowScene) && pointShadowMatrices.AsSpan().SequenceEqual(pointShadowDrawn)
+        && pointShadowClears.AsSpan().SequenceEqual(pointShadowClearsDrawn)
+        && pointCasterStart.AsSpan().SequenceEqual(pointCasterStartDrawn) && CollectionsMarshal.AsSpan(pointCasters).SequenceEqual(pointCastersDrawn);
+
+    /// <summary>As <see cref="PointShadowsAsDrawn"/>; when not, what is to be drawn is kept as drawn.</summary>
     bool PointShadowsCurrent(ModernScene scene)
     {
-        if (ReferenceEquals(scene, pointShadowScene) && pointShadowMatrices.AsSpan().SequenceEqual(pointShadowDrawn)
-            && pointShadowClears.AsSpan().SequenceEqual(pointShadowClearsDrawn)) return true;
+        if (PointShadowsAsDrawn(scene)) return true;
         pointShadowScene = scene;
         pointShadowDrawn = pointShadowMatrices;
         pointShadowClearsDrawn = pointShadowClears;
+        pointCasterStartDrawn = [.. pointCasterStart];
+        pointCastersDrawn = [.. pointCasters];
         return false;
     }
 
@@ -226,11 +274,11 @@ internal sealed unsafe partial class ModernRenderer
                     // Foliage at rest: the cubes are drawn once for a static scene (Vitomir's own). Nothing within the
                     // light's clearance casts into its cube: its own fixture's pan, ring or chains round the flame (ours).
                     PushVertex(cmd, m, Vector4.Zero, k < pointShadowClears.Length ? pointShadowClears[k] : default);
-                    foreach (var d in scene.Draws)
+                    for (int i = pointCasterStart[k]; i < pointCasterStart[k + 1]; i++)
                     {
+                        var d = pointCasters[i];
                         var mat = scene.Material(d.Material);
-                        // What glows (a torch's flame round its own light, a lit window) is light, not an occluder.
-                        if (mat.SeenThrough || Glows(mat) || !ModernMath.BoxVisible(planes, d.Min, d.Max)) continue;
+                        if (!ModernMath.BoxVisible(planes, d.Min, d.Max)) continue;
                         Gpu.BindFragmentSampler(pass, scene.Binding(mat.BaseColorTexture, srgb: true));
                         var p = new Vector4(mat.AlphaMode == GltfAlphaMode.Mask ? mat.AlphaCutoff : -1f, mat.BaseColorFactor.W, mat.BaseColorTexture.TexCoord, mat.Foliage ? 1 : 0);
                         SDL_PushGPUFragmentUniformData(cmd, 0, (nint)(&p), (uint)sizeof(Vector4));
@@ -376,6 +424,69 @@ internal sealed unsafe partial class ModernRenderer
         heightSize = res;
     }
 
+    /// <summary>The heat haze's constants (ModernHaze.hlsl's <c>Haze</c>): the count, the clock and the bend; each plume's flame and radius, and its height and strength.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    struct HazeUniforms
+    {
+        public Vector4 Count;
+        public fixed float At[HazeMost * 4];
+        public fixed float Shape[HazeMost * 4];
+    }
+
+    /// <summary>The most plumes a frame bends the picture by: the nearest in view.</summary>
+    internal const int HazeMost = 16;
+
+    /// <summary>How far off a plume is still drawn (meters): beyond it the bend is under a pixel.</summary>
+    internal const float HazeReachMetres = 60f;
+
+    readonly List<(float Distance, int Index)> hazeNear = [];
+
+    /// <summary>The plumes the heat haze draws this frame: those within <see cref="HazeReachMetres"/> whose box meets the view, the nearest <see cref="HazeMost"/>.</summary>
+    internal static int HazeChosen(IReadOnlyList<ModernHazeSource> sources, Vector3 eye, ReadOnlySpan<Vector4> planes, List<(float Distance, int Index)> into)
+    {
+        into.Clear();
+        float reach = HazeReachMetres * ModernMath.UnitsPerMetre;
+        for (int i = 0; i < sources.Count; i++)
+        {
+            var h = sources[i];
+            if (h.Strength <= 0f) continue;
+            float d = Vector3.Distance(eye, h.Position);
+            if (d > reach) continue;
+            var min = h.Position - new Vector3(h.Radius, h.Radius, 0f);
+            var max = h.Position + new Vector3(h.Radius, h.Radius, h.Height);
+            if (!ModernMath.BoxVisible(planes, min, max)) continue;
+            into.Add((d, i));
+        }
+        into.Sort((a, b) => a.Distance != b.Distance ? a.Distance.CompareTo(b.Distance) : a.Index.CompareTo(b.Index));
+        if (into.Count > HazeMost) into.RemoveRange(HazeMost, into.Count - HazeMost);
+        return into.Count;
+    }
+
+    /// <summary>
+    /// The heat haze over the burning fires and torches in view (ours; ModernHaze.hlsl): the picture drawn again with each plume's
+    /// bend into <see cref="hazed"/>, which is returned; <paramref name="picture"/> itself when nothing in view burns.
+    /// </summary>
+    SDL_GPUTexture* HazePass(SDL_GPUCommandBuffer* cmd, FrameUniforms frame, ModernScene scene, Vector3 eye, ReadOnlySpan<Vector4> planes, SDL_GPUTexture* picture)
+    {
+        LastHaze = 0;
+        if (!Settings.HeatHaze || hazed == null || !depthSampled || scene.Haze.Count == 0) return picture;
+        int n = HazeChosen(scene.Haze, eye, planes, hazeNear);
+        if (n == 0) return picture;
+        var u = new HazeUniforms { Count = new Vector4(n, (float)(scene.HazeSeconds % 3600.0), Settings.HeatHazeBend, 0f) };
+        for (int k = 0; k < n; k++)
+        {
+            var h = scene.Haze[hazeNear[k].Index];
+            u.At[k * 4] = h.Position.X; u.At[k * 4 + 1] = h.Position.Y; u.At[k * 4 + 2] = h.Position.Z; u.At[k * 4 + 3] = h.Radius;
+            u.Shape[k * 4] = h.Height; u.Shape[k * 4 + 1] = h.Strength;
+        }
+        Screen(cmd, hazePipeline, hazed, false, Bind(picture, postSampler), Bind(depth, pointSampler), &frame, sizeof(FrameUniforms), &u, sizeof(HazeUniforms));
+        LastHaze = n;
+        return hazed;
+    }
+
+    /// <summary>How many plumes the last frame's heat haze drew.</summary>
+    public int LastHaze { get; private set; }
+
     void VolumePass(SDL_GPUCommandBuffer* cmd, FrameUniforms frame)
     {
         var p = new Four { A = new Vector4(Math.Clamp(Settings.VolumetricSteps, 4, 128), 0, 0, 0) };
@@ -387,7 +498,7 @@ internal sealed unsafe partial class ModernRenderer
     struct TaaUniforms { public Matrix4x4 PrevViewProj, InvUnjittered; public Vector4 Params; }
 
     /// <summary>Blends this frame's picture into the history (ModernTaa.hlsl); returns the blended picture, the next frame's history.</summary>
-    SDL_GPUTexture* TemporalPass(SDL_GPUCommandBuffer* cmd, FrameUniforms frame, Matrix4x4 unjittered)
+    SDL_GPUTexture* TemporalPass(SDL_GPUCommandBuffer* cmd, FrameUniforms frame, Matrix4x4 unjittered, SDL_GPUTexture* current)
     {
         int next = 1 - taaCurrent;
         Matrix4x4.Invert(unjittered, out var inverse);
@@ -396,10 +507,10 @@ internal sealed unsafe partial class ModernRenderer
         var pass = SDL_BeginGPURenderPass(cmd, &colour, 1, null);
         SDL_BindGPUGraphicsPipeline(pass, taaPipeline);
         var bindings = stackalloc SDL_GPUTextureSamplerBinding[4];
-        bindings[0] = Bind(hdr, pointSampler);
+        bindings[0] = Bind(current, pointSampler);
         bindings[1] = Bind(taaHistory[taaCurrent], postSampler);
         bindings[2] = Bind(depth, pointSampler);
-        bindings[3] = Bind(hdr, pointSampler);
+        bindings[3] = Bind(current, pointSampler);
         SDL_BindGPUFragmentSamplers(pass, 0, bindings, 4);
         SDL_PushGPUFragmentUniformData(cmd, 0, (nint)(&frame), (uint)sizeof(FrameUniforms));
         SDL_PushGPUFragmentUniformData(cmd, 1, (nint)(&u), (uint)sizeof(TaaUniforms));
@@ -491,10 +602,10 @@ internal sealed unsafe partial class ModernRenderer
     {
         Release(ref aoA); Release(ref aoB); Release(ref volA); Release(ref volB); Release(ref sunVis); Release(ref heightMap);
         for (int k = 0; k < BloomLevels; k++) Release(ref bloom[k]);
-        Release(ref taaHistory[0]); Release(ref taaHistory[1]);
+        Release(ref taaHistory[0]); Release(ref taaHistory[1]); Release(ref hazed);
         DisposeClouds();
         DisposeSsr(); DisposeAtmosphere();   // ours
-        foreach (var p in new[] { (nint)aoPipeline, (nint)blurPipeline, (nint)aoBlurPipeline, (nint)volumePipeline, (nint)bloomDownPipeline, (nint)bloomUpPipeline, (nint)taaPipeline })
+        foreach (var p in new[] { (nint)aoPipeline, (nint)blurPipeline, (nint)aoBlurPipeline, (nint)volumePipeline, (nint)bloomDownPipeline, (nint)bloomUpPipeline, (nint)taaPipeline, (nint)hazePipeline })
             if (p != 0) SDL_ReleaseGPUGraphicsPipeline(gpu.Device, (SDL_GPUGraphicsPipeline*)p);
         if (lightBuffer != null) SDL_ReleaseGPUBuffer(gpu.Device, lightBuffer);
         if (shadowMatrixBuffer != null) SDL_ReleaseGPUBuffer(gpu.Device, shadowMatrixBuffer);

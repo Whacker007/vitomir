@@ -9,11 +9,13 @@
 #define MODERN_SURFACE_HLSLI
 
 #include "ModernFoliage.hlsli"
+#include "ModernImpostor.hlsli"
 
 cbuffer Vertex : register(b0, space1)
 {
     float4x4 VertexViewProj;
     float4 VertexSway;      // foliage (ModernFoliage.hlsli): x its sway (0: none), y the clock (s), zw the wind's direction
+    float4 VertexEye;       // ours: the eye, a far tree's square turned to it (ModernImpostor.hlsli)
 };
 
 struct VSIn
@@ -39,6 +41,20 @@ struct VSOut
 VSOut VSMain(VSIn i)
 {
     VSOut o;
+    // A far tree's square (ours; ModernImpostor.hlsli): its corner spread across the view from the tree's middle. The pixel
+    // stages read the middle from the colour, the turn and the radius from the tangent, the corner from the first set.
+    if (i.Tangent.w > 1.5)
+    {
+        float3 world, toEye;
+        ImpostorCorner(i.Pos, i.Tangent.x, i.Uv0, VertexEye.xyz, world, toEye);
+        o.Pos = mul(VertexViewProj, float4(world, 1.0));
+        o.World = world;
+        o.Normal = toEye;
+        o.Tangent = float4(i.Normal.xy, i.Tangent.x, 2.0);
+        o.Uv = float4(i.Uv0, 0.0, 0.0);
+        o.Color = float4(i.Pos, 1.0);
+        return o;
+    }
     float3 p = i.Pos + SwayOffset(i.Pos, i.Color.a, VertexSway);
     o.Pos = mul(VertexViewProj, float4(p, 1.0));
     o.World = p;

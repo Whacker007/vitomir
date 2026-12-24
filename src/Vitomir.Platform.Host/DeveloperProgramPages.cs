@@ -38,12 +38,21 @@ public static class DeveloperProgramPages
         }
     }
 
+    /// <summary>
+    /// What the modern look can say of its frames (Vitomir's own; a request of the levels'): how a frame splits between waiting for the GPU
+    /// and drawing, the draws and lights of the last frame, and a measure of the next frame's stages (said to the given action).
+    /// </summary>
+    public sealed record LookMeasures(Func<(double WaitMs, double WorkMs)> Split, Func<string> Draws, Action<Action<string>> Measure,
+                                      Func<string>? Relights = null);
+
     /// <summary>Adds the program's pages to <paramref name="pages"/>, reading and setting the rows <paramref name="host"/> draws.</summary>
     public static void Add(IDeveloperPages pages, string game, FrameClock clock, Func<GraphicsChoice?> rows, Action<GraphicsChoice> draw, Func<string> gpu,
-                           Func<GraphicsChoice>? defaults = null, Func<bool>? modernLook = null)
+                           Func<GraphicsChoice>? defaults = null, Func<bool>? modernLook = null, Func<LookMeasures?>? measures = null,
+                           Action<string>? say = null, FramePartsLine? parts = null)
     {
         GraphicsChoice Own() => defaults?.Invoke() ?? GraphicsChoice.OneOneLook;
         var ci = CultureInfo.InvariantCulture;
+        string lastStages = "-";   // the last measured frame's totals and costliest stages
         pages.Add(new DeveloperPage("Program",
         [
             new DeveloperValue("Frames Per Second", () => clock.LastSecond.Frames.ToString(ci)),
@@ -51,6 +60,28 @@ public static class DeveloperProgramPages
             new DeveloperValue("Game", () => game),
             new DeveloperValue("GPU", gpu),
             new DeveloperValue("Draw Distance", () => rows()?.DrawDistancePercent is { } dd ? string.Create(ci, $"{dd} %") : "100% (Default)"),
+            new DeveloperValue("Waiting for the GPU", () => measures?.Invoke() is { } m && m.Split() is var (wait, work) && wait + work > 0
+                ? string.Create(ci, $"{wait:0.0} ms of {wait + work:0.0} ms") : "-",
+                "A frame's wait for the GPU to give back a picture, against the whole of its drawing (the last second's mean): the rest is the processor's."),
+            new DeveloperValue("Costliest Parts", () => parts?.Costliest() ?? "-",
+                "Of each frame (the last second's mean): the three parts that took longest, of the game's ticks, its own work for the picture, the characters, the level's streaming, the level's drawing, the rest and the wait for the GPU. Frame Parts writes them all to the log."),
+            new DeveloperValue("Processor", () => parts?.Processor() ?? "-", "How busy the program's threads kept the processor over the last second, and how long the runtime's collections stopped it."),
+            new DeveloperButton("Frame Parts", "Write to Log", () => { if (parts is not null) say?.Invoke(parts.Line()); }, "Every part of the last second's frames, written to the log."),
+            new DeveloperValue("Draws", () => measures?.Invoke()?.Draws() ?? "-", "The world's draws in view, of the scene's, and its lights."),
+            new DeveloperValue("Probe Relights", () => measures?.Invoke()?.Relights?.Invoke() ?? "-",
+                "How often the level's light probes were lit again (each time the sky moved on), and how long the last took: once a level, or when the time of day or the clouds change, not every frame."),
+            new DeveloperButton("Frame Stages", "Measure", () =>
+                {
+                    if (measures?.Invoke() is not { } m) { lastStages = "no modern look to measure"; return; }
+                    lastStages = "measuring...";
+                    m.Measure(line =>
+                    {
+                        // The characters' line comes first (the last frame's), the stages' with the measured frame: the page shows the stages.
+                        if (!line.StartsWith("frame characters:", StringComparison.Ordinal)) lastStages = Summary(line);
+                        say?.Invoke(line);
+                    });
+                }, "The next frame drawn once more stage by stage, each waited for: the GPU's milliseconds for each, the costliest here and all in the log."),
+            new DeveloperValue("Costliest Stages", () => lastStages),
         ]));
         GraphicsChoice Now() => rows() ?? new GraphicsChoice();
         // Each row as the Advanced Graphical Settings page lists it, with the look's own value marked "(Default)" (GraphicsPage.Labelled).
@@ -72,6 +103,19 @@ public static class DeveloperProgramPages
             Row("Render Scale", GraphicsPage.RenderScales, g => g.RenderScalePercent, (g, v) => g with { RenderScalePercent = v }),
             Row("Sharpening", GraphicsPage.Sharpenings, g => g.SharpenPercent, (g, v) => g with { SharpenPercent = v }),
         ], listName: "Graphics"));
+    }
+
+    /// <summary>The measured frame's line (ModernRenderer.StagesLine) cut to its totals and costliest stages, for the page.</summary>
+    internal static string Summary(string line)
+    {
+        int at = line.IndexOf("; in all ", StringComparison.Ordinal);
+        if (at < 0) return line;
+        int end = line.IndexOf("; ", at + 2, StringComparison.Ordinal);
+        int costliest = line.IndexOf("the costliest: ", at, StringComparison.Ordinal);
+        string totals = line[(at + 2)..(end > 0 ? end : line.Length)];
+        if (costliest < 0) return totals;
+        int stop = line.IndexOf("; ", costliest, StringComparison.Ordinal);
+        return totals + "; " + line[(costliest + 15)..(stop > 0 ? stop : line.Length)];
     }
 
     static T Pick<T>((string Shown, T Value)[] steps, string words)

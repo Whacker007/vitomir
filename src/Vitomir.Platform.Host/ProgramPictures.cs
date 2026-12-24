@@ -50,6 +50,7 @@ internal sealed class ProgramPictures(Cli cli, PlatformSettings settings) : IPic
         public void SaveScreenshot(string pngPath) => renderer.SaveScreenshot(pngPath);
         public long CharacterTextureBytes => renderer.CharacterTextureBytes;
         public int CharacterTextureLimit => renderer.CharacterTextureLimit;
+        public void MeasureFrame(Action<string> report) => renderer.MeasureFrame(report);
         public void Dispose() => renderer.Dispose();
     }
 

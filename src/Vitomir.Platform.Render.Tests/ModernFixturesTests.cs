@@ -77,4 +77,29 @@ public class ModernFixturesTests
         // Out lights cast no shadow.
         Assert.DoesNotContain(2, ModernLights.PickShadowed(lights, Vector3.Zero, 8, new Vector4[6]));
     }
+
+    [Fact]
+    public void A_burning_fire_gives_a_plume_of_hot_air_by_the_share_of_its_light_and_a_candle_none()
+    {
+        var (fx, _) = Make();
+        var haze = new List<ModernHazeSource>();
+        fx.Follow([], night: false, seconds: 0);                                          // the forge lit, the wheel out by day
+        fx.Haze(haze);
+        var plume = Assert.Single(haze);
+        Assert.Equal(Vector3.Zero, plume.Position);
+        Assert.Equal(0.45f * ModernMath.UnitsPerMetre, plume.Radius);
+        Assert.Equal(1.8f * ModernMath.UnitsPerMetre, plume.Height);
+        Assert.Equal(1f, plume.Strength);
+        fx.Follow([0, 0], night: true, seconds: 1);                                       // the wheel lit too: a candle gives none
+        fx.Haze(haze);
+        Assert.Single(haze);
+        for (int t = 2; t <= 6; t++) fx.Follow([0, 1], night: true, seconds: t);         // smouldering: half its light (eased down), half its haze
+        fx.Haze(haze);
+        Assert.Equal(0.5f, Assert.Single(haze).Strength, 3);
+        for (int t = 7; t <= 11; t++) fx.Follow([0, 2], night: true, seconds: t);        // out: none
+        fx.Haze(haze);
+        Assert.Empty(haze);
+        Assert.Null(ModernFixtures.HazeOf("lantern"));
+        Assert.Equal(0.5f, ModernFixtures.HazeOf("torch")!.Value.Strength);
+    }
 }

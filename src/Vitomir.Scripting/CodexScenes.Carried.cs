@@ -71,7 +71,7 @@ public sealed partial class CodexScenes
     void ForgetCarriedBodies()
     {
         if (location is not { } here) return;
-        var gone = live.Where(l => here.Thing(l.Thing) is { Item: { } item } body && !ReferenceEquals(item.Thing, body)).ToArray();
+        var gone = live.Where(l => here.Live(l.Thing) is { Item: { } item } body && !ReferenceEquals(item.Thing, body)).ToArray();
         foreach (var l in gone)
         {
             live.Remove(l);

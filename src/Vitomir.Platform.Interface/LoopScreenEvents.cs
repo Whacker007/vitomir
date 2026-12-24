@@ -50,6 +50,9 @@ public static class LoopScreenEvents
             case LoopInputKind.Wheel:
                 if (e.DY != 0f) screen.Wheel(e.DY);
                 break;
+            case LoopInputKind.Text:
+                screen.Type(e.Text);   // to the text field being typed in, if any (Vitomir's own)
+                break;
             case LoopInputKind.KeyDown:
                 if (Key(e) is { } key)
                 {
@@ -84,6 +87,7 @@ public static class LoopScreenEvents
         LoopScancode.Tab => (e.Mods & (LoopMods.LeftShift | LoopMods.RightShift)) != 0 ? UiKey.BackTab : UiKey.Tab,
         LoopScancode.Return or LoopScancode.KeypadEnter => UiKey.Enter,
         LoopScancode.Escape => UiKey.Escape,
+        LoopScancode.Backspace => UiKey.Backspace,
         _ => null,
     };
 }

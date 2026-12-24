@@ -29,6 +29,20 @@ public sealed class CellCookInput
     /// of detail and far versions (<see cref="CellFoliage"/>), never simplified. Null: none is.
     /// </summary>
     public bool[]? Foliage { get; init; }
+    /// <summary>
+    /// Vitomir's own: the materials (by index) that are stuffs blended over a surface (the platform's <c>GltfLayers</c>); null for
+    /// none. A layer must keep its surface's depth to the last bit, so at the second level of detail its draw and its surface's
+    /// (<see cref="LayeredMaterials"/>) are kept whole rather than reduced apart, and the far versions leave the layer out.
+    /// </summary>
+    public bool[]? LayerMaterials { get; init; }
+    /// <summary>Vitomir's own: the materials (by index) that have stuffs blended over them (<see cref="LayerMaterials"/>); null for none.</summary>
+    public bool[]? LayeredMaterials { get; init; }
+    /// <summary>
+    /// Vitomir's own (a request of the levels'): the trees drawn far off as their pictures, one each (<see cref="CookImpostor"/>).
+    /// Their meshes (<see cref="CookMesh.Impostor"/>) are drawn as they are in the cells and left out of the far versions, where
+    /// each tree is instead a square at its middle with its kind's pictures; null for none.
+    /// </summary>
+    public IReadOnlyList<CookImpostor>? Impostors { get; init; }
     /// <summary>Which materials are ground: a triangle of one that faces up can be stood on.</summary>
     public required Func<string, bool> Ground { get; init; }
     /// <summary>Which materials stop nothing (leaves, flames): left out of the collision entirely.</summary>
@@ -109,9 +123,16 @@ public sealed class CellCookInput
 
 /// <summary>
 /// One material's triangles for drawing: vertices in meters, Z up (the renderer's layout), and a material index into the cook's list;
-/// <see cref="Part"/> is its fixture part (1 and up, <see cref="CellCookInput.FixtureParts"/>), drawn only in its fixture's states, or 0.
+/// <see cref="Part"/> is its fixture part (1 and up, <see cref="CellCookInput.FixtureParts"/>), drawn only in its fixture's states, or 0;
+/// <see cref="Impostor"/> the kind of far tree it is (0 and up: left out of the far versions, <see cref="CellCookInput.Impostors"/>), or −1.
 /// </summary>
-public sealed record CookMesh(string Name, int Material, L2Vertex[] Vertices, uint[] Indices, int Part = 0);
+public sealed record CookMesh(string Name, int Material, L2Vertex[] Vertices, uint[] Indices, int Part = 0, int Impostor = -1);
+
+/// <summary>
+/// Vitomir's own: one tree drawn far off as its picture: its kind's pictures' material, its sphere's middle (meters, Z up), its
+/// turn about Z (cosine and sine), its sphere's radius (meters) and its kind's frames per side.
+/// </summary>
+public sealed record CookImpostor(int Material, Vector3 Centre, float Cos, float Sin, float Radius, int Frames);
 
 /// <summary>
 /// The whole scene laid down <see cref="Columns"/> × <see cref="Rows"/> times, <see cref="StepX"/> and

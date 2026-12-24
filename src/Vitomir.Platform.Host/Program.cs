@@ -108,6 +108,22 @@ internal static unsafe class Program
     /// <summary>Returns why this program's user folder can't be used for a run with a command line, or null (<see cref="BareStart.CommandLineRefusal"/>).</summary>
     static string? UserFolderRefusal() => BareStart.CommandLineRefusal(UserData.Choice, FolderPlaces.ThisMachine());
 
+    /// <summary>The switch that sets the near cells' distance for a run (meters; <see cref="NearDistance"/>).</summary>
+    internal const string NearDistanceSwitch = "--near-distance";
+
+    /// <summary>
+    /// Sets the modern look's near cells' distance for this run to <paramref name="value"/> meters (0 to 4,000) by the stream's own
+    /// <c>VITOMIR_STREAM_NEAR</c>, over the quality preset's; returns the line saying so, or why it was not taken.
+    /// </summary>
+    internal static string NearDistance(string value)
+    {
+        if (!float.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float m)
+            || !float.IsFinite(m) || m < 0f || m > 4000f)
+            return $"{NearDistanceSwitch}: is 0 to 4000 (meters), not '{value}'; the quality's own kept";
+        Environment.SetEnvironmentVariable("VITOMIR_STREAM_NEAR", m.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        return $"{NearDistanceSwitch}: the near cells drawn within {m:0.#} m of the eye, the far versions beyond (over the quality's own)";
+    }
+
     static int RunLogged(Cli cli, string[] args, TextWriter stdout)
     {
         using var log = new HostLog(cli.Arg("--log-file"));
@@ -132,6 +148,9 @@ internal static unsafe class Program
         }
         // A viewer of its own: the log window, for developers (the program's own switch, never the module's), showing this run's lines so
         // far, then live.
+        // The near cells' distance for a run (a developer's harness switch, the stream's VITOMIR_STREAM_NEAR): every block nearer
+        // than this has its cells drawn, every one beyond its far version, so a still can show the far versions from anywhere.
+        if (cli.Arg(NearDistanceSwitch) is { } near) log.Say(NearDistance(near));
         if (cli.Flag("--log-window")) log.Say(TextConsole.OpenLogWindow($"Vitomir log: {ModulesCommand.GameChoice(cli) ?? ModuleLoader.DefaultGame}"));
         int code = RunGame(cli, args, stdout, log);
         // A game in a window that ended with an error has no terminal to show it, so a message box names the logs.

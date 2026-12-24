@@ -69,6 +69,33 @@ public sealed class L2Tiling
 }
 
 /// <summary>
+/// Vitomir's own (a request of the levels'): a material made by the cook for a stuff blended over a surface (the surface's glTF
+/// material's <c>extras.layers</c>): the layer's material, blended, drawn over the surface's own triangles, its coverage the
+/// painted weight (<see cref="Source"/>: <c>vertex</c>, the vertices' colour's alpha; <c>mask</c>, the picture in the
+/// transmission map's place) sharpened along the height map in the height map's place (the surface's, or the layer's own) by
+/// <see cref="Sharpness"/> (0: the weight as it is).
+/// </summary>
+public sealed class L2Layer
+{
+    [JsonPropertyName("source")] public string Source { get; set; } = "vertex";
+    [JsonPropertyName("sharpness")] public float Sharpness { get; set; }
+    [JsonExtensionData] public Dictionary<string, JsonElement>? Unknown { get; set; }
+}
+
+/// <summary>
+/// Vitomir's own (a request of the levels'): a material made by the cook for a kind of far tree drawn as its picture (a glTF
+/// mesh whose <c>extras</c> carry <c>impostor</c>): its base colour, normal and metal-roughness maps are atlases of
+/// <see cref="Frames"/> × <see cref="Frames"/> pictures of the tree seen from over the upper half of a sphere (the base colour's
+/// alpha its coverage; the normal in each picture's own view; the depth in the metal-roughness map's red), drawn in the far
+/// versions as one square a tree, turned to the eye.
+/// </summary>
+public sealed class L2Impostor
+{
+    [JsonPropertyName("frames")] public int Frames { get; set; } = 8;
+    [JsonExtensionData] public Dictionary<string, JsonElement>? Unknown { get; set; }
+}
+
+/// <summary>
 /// Vitomir's own (a request of the levels'): a tint that can lighten — the glTF material's <c>extras.tint</c>. The vertex
 /// colour (glTF's <c>COLOR_0</c>, which multiplies the base colour) is taken times <see cref="Range"/>: with 2, a mid grey
 /// (0.5) changes nothing, white doubles the colour and black darkens it to nothing, so a stone or a house can be made
@@ -182,6 +209,15 @@ public sealed class L2Material
     [JsonPropertyName("tint")] public L2Tint? Tint { get; set; }
     /// <summary>How it takes the weather (Vitomir's own, <see cref="L2Wet"/>); null for every default, as every older package's.</summary>
     [JsonPropertyName("wet")] public L2Wet? Wet { get; set; }
+    /// <summary>A stuff blended over a surface (Vitomir's own, <see cref="L2Layer"/>): this material is one; null for an ordinary one.</summary>
+    [JsonPropertyName("layer")] public L2Layer? Layer { get; set; }
+    /// <summary>A far tree's pictures (Vitomir's own, <see cref="L2Impostor"/>): this material is a kind's; null for an ordinary one.</summary>
+    [JsonPropertyName("impostor")] public L2Impostor? Impostor { get; set; }
+    /// <summary>
+    /// Whether what is drawn with it casts the sun's shadow (Vitomir's own, the glTF's <c>extras.sunShadow</c>): false for things in rooms
+    /// the sun can't reach, still drawn and casting into the lights' cubes; null (written only when false) for true, as every older package's.
+    /// </summary>
+    [JsonPropertyName("sunShadow"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public bool? SunShadow { get; set; }
     /// <summary>Whether the cook took the surface for ground (walkable when it faces up) and for passable (no collision).</summary>
     [JsonPropertyName("ground")] public bool Ground { get; set; }
     [JsonPropertyName("passable")] public bool Passable { get; set; }

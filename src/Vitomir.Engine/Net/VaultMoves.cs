@@ -88,11 +88,11 @@ public static class VaultMoves
     /// </summary>
     public static bool Host(Location place, VaultMove m)
     {
-        if (place.Thing(m.Mover) is not { Actor: { } actor } mover
+        if (place.Live(m.Mover) is not { Actor: { } actor } mover
             || mover.Type is not (ThingType.Actor or ThingType.Player)) return false;
-        var outThing = m.Out != 0 ? place.Thing(m.Out) : null;
+        var outThing = m.Out != 0 ? place.Live(m.Out) : null;
         if (m.Out != 0 && outThing?.Item is null) return false;                                   // Types 1, 5, 6
-        var inThing = m.In != 0 ? place.Thing(m.In) : null;
+        var inThing = m.In != 0 ? place.Live(m.In) : null;
         if (inThing?.Item is { } carried && !Carries(mover, actor, inThing, carried)) return false;   // ours
         if (outThing?.Item is { } owned && !Carries(mover, actor, outThing, owned)) return false;     // ours
         if (outThing?.Item is { } taken) Release(mover, outThing, taken);

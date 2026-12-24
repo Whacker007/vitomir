@@ -125,6 +125,8 @@ internal static class GltfReader
         readonly GltfScene scene = new();
         readonly Dictionary<int, byte[]> buffers = [];
         readonly Dictionary<int, byte[]> diskViews = [];
+        /// <summary>Vitomir's own: the far tree kind each marked mesh is (<see cref="GltfImpostorKind"/>), by the mesh's index; −1 for a mesh read and not marked.</summary>
+        readonly Dictionary<int, int> impostorKinds = [];
         bool vertexColours;
         /// <summary>A <c>.glb</c>'s binary chunk left in its file (<see cref="GltfReadOptions.DeferImages"/>): its views are read one at a time.</summary>
         public DiskChunk? Disk { get; init; }
@@ -135,12 +137,14 @@ internal static class GltfReader
             vertexColours = options.VertexColours ?? !generator.StartsWith("Vitomir level exporter", StringComparison.Ordinal);
             if (root.TryGetProperty("extensionsRequired", out var req))
                 foreach (var e in req.EnumerateArray())
-                    if (e.GetString() is { } name && name is not ("KHR_materials_emissive_strength" or "KHR_materials_transmission" or "KHR_materials_diffuse_transmission"))
+                    if (e.GetString() is { } name && name is not ("KHR_materials_emissive_strength" or "KHR_materials_transmission" or "KHR_materials_diffuse_transmission"
+                                                                   or "EXT_mesh_gpu_instancing"))
                         scene.Warnings.Add($"required extension {name} is not supported; drawn without it");
             ReadImages();
             ReadTextures();
             ReadMaterials();
-            foreach (int node in RootNodes()) Walk(node, Matrix4x4.Identity, 0);
+            foreach (int node in RootNodes()) Walk(node, Matrix4x4.Identity, 0, null);
+            GltfLayers.Expand(scene);   // ours: the stuffs blended over a surface, each its own material and triangles
             return scene;
         }
 
@@ -160,16 +164,81 @@ internal static class GltfReader
             return Enumerable.Range(0, all.GetArrayLength()).Where(i => !children.Contains(i)).ToArray();
         }
 
-        void Walk(int index, Matrix4x4 parent, int depth)
+        /// <summary>
+        /// A node and its children. <paramref name="sunShadow"/>: a node's <c>extras.sunShadow</c> above it (ours), null for none; the node's
+        /// own, or else that, decides for its meshes over their materials' own (<see cref="SunShadowed"/>).
+        /// </summary>
+        void Walk(int index, Matrix4x4 parent, int depth, bool? sunShadow)
         {
             if (depth > 256) { scene.Warnings.Add("node tree deeper than 256; cut off"); return; }
             var node = root.GetProperty("nodes")[index];
             var world = LocalMatrix(node) * parent;
-            if (node.TryGetProperty("mesh", out var mesh)) AddMesh(mesh.GetInt32(), world, node.TryGetProperty("name", out var nm) ? nm.GetString() ?? "" : "");
+            if (node.TryGetProperty("extras", out var nx) && nx.ValueKind == JsonValueKind.Object && nx.TryGetProperty("sunShadow", out var ss)
+                && ss.ValueKind is JsonValueKind.True or JsonValueKind.False) sunShadow = ss.GetBoolean();
+            if (node.TryGetProperty("mesh", out var mesh))
+            {
+                string name = node.TryGetProperty("name", out var nm) ? nm.GetString() ?? "" : "";
+                if (Instances(node) is { } instances) foreach (var local in instances) AddMesh(mesh.GetInt32(), local * world, name, sunShadow);
+                else AddMesh(mesh.GetInt32(), world, name, sunShadow);
+            }
             if (node.TryGetProperty("extensions", out var ext) && ext.TryGetProperty("KHR_lights_punctual", out var lp) && lp.TryGetProperty("light", out var li))
                 AddLight(li.GetInt32(), world);
             if (node.TryGetProperty("children", out var children))
-                foreach (var c in children.EnumerateArray()) Walk(c.GetInt32(), world, depth + 1);
+                foreach (var c in children.EnumerateArray()) Walk(c.GetInt32(), world, depth + 1, sunShadow);
+        }
+
+        /// <summary>Ours: each material's twin that casts the sun's shadow the other way, made the first time a node asks for it.</summary>
+        readonly Dictionary<int, int> sunTwins = [];
+
+        /// <summary>
+        /// Ours: the material a primitive of <paramref name="material"/> takes under a node that says whether it casts the sun's shadow:
+        /// the material itself when it already does as the node says, else its twin that does (the same in every other way, its name too,
+        /// so what goes by a material's name, the cook's ground and passable and the game's surfaces, takes it as the material).
+        /// </summary>
+        int SunShadowed(int material, bool? sunShadow)
+        {
+            if (sunShadow is not { } cast) return material;
+            var own = material >= 0 && material < scene.Materials.Count ? scene.Materials[material] : null;
+            if ((own?.SunShadow ?? true) == cast) return material;
+            if (sunTwins.TryGetValue(material, out int twin)) return twin;
+            var copy = own?.Clone() ?? GltfMaterial.Default();
+            copy.SunShadow = cast;
+            scene.Materials.Add(copy);
+            return sunTwins[material] = scene.Materials.Count - 1;
+        }
+
+        /// <summary>
+        /// Vitomir's own reading of <c>EXT_mesh_gpu_instancing</c> (a request of the levels': a wood placed by the thousand): a
+        /// node's mesh placed once for each of its instances, each instance's translation, rotation and scale taken in the
+        /// node's own frame (any of the three may be left out); null for a node without it, or whose instances can't be read.
+        /// </summary>
+        List<Matrix4x4>? Instances(JsonElement node)
+        {
+            if (!node.TryGetProperty("extensions", out var ext) || !ext.TryGetProperty("EXT_mesh_gpu_instancing", out var inst)
+                || !inst.TryGetProperty("attributes", out var attrs)) return null;
+            float[]? Read(string attribute, int width, out int count)
+            {
+                count = -1;
+                if (!attrs.TryGetProperty(attribute, out var a)) return null;
+                var values = Floats(a.GetInt32(), out count);
+                return values.Length == count * width ? values : null;
+            }
+            var t = Read("TRANSLATION", 3, out int nt); var r = Read("ROTATION", 4, out int nr); var s = Read("SCALE", 3, out int ns);
+            int[] counts = [.. new[] { (t, nt), (r, nr), (s, ns) }.Where(x => x.Item1 is not null).Select(x => x.Item2)];
+            if (counts.Length == 0 || counts.Any(c => c != counts[0]))
+            {
+                scene.Warnings.Add("a node's EXT_mesh_gpu_instancing has no attributes it can read, or their counts differ; its mesh placed once");
+                return null;
+            }
+            var list = new List<Matrix4x4>(counts[0]);
+            for (int i = 0; i < counts[0]; i++)
+            {
+                var scale = s is null ? Vector3.One : new Vector3(s[i * 3], s[i * 3 + 1], s[i * 3 + 2]);
+                var turn = r is null ? Quaternion.Identity : Quaternion.Normalize(new Quaternion(r[i * 4], r[i * 4 + 1], r[i * 4 + 2], r[i * 4 + 3]));
+                var at = t is null ? Vector3.Zero : new Vector3(t[i * 3], t[i * 3 + 1], t[i * 3 + 2]);
+                list.Add(Matrix4x4.CreateScale(scale) * Matrix4x4.CreateFromQuaternion(turn) * Matrix4x4.CreateTranslation(at));
+            }
+            return list;
         }
 
         /// <summary>
@@ -222,22 +291,86 @@ internal static class GltfReader
             return Matrix4x4.CreateScale(s) * Matrix4x4.CreateFromQuaternion(r) * Matrix4x4.CreateTranslation(t);
         }
 
-        void AddMesh(int meshIndex, Matrix4x4 world, string nodeName)
+        void AddMesh(int meshIndex, Matrix4x4 world, string nodeName, bool? sunShadow = null)
         {
             var mesh = root.GetProperty("meshes")[meshIndex];
             string name = mesh.TryGetProperty("name", out var n) ? n.GetString() ?? nodeName : nodeName;
             Matrix4x4.Invert(world, out var inverse);
             var normalMatrix = Matrix4x4.Transpose(inverse);
             float det = world.GetDeterminant();
+            // Ours (a request of the levels'): a far tree's mesh, placed by this node as one tree of its kind.
+            int kind = ImpostorKind(meshIndex, mesh, name);
+            if (kind >= 0) AddImpostor(kind, world, name);
             int p = 0;
             foreach (var prim in mesh.GetProperty("primitives").EnumerateArray())
             {
                 var built = Primitive(prim, world, normalMatrix, det < 0, $"{name}#{p++}");
                 if (built is null) continue;
+                built.Impostor = kind;
+                built.Material = SunShadowed(built.Material, sunShadow);
                 scene.Primitives.Add(built);
                 scene.Min = Vector3.Min(scene.Min, built.Min);
                 scene.Max = Vector3.Max(scene.Max, built.Max);
             }
+        }
+
+        /// <summary>
+        /// Vitomir's own: the far tree kind a mesh is, when its <c>extras</c> carry <c>impostor</c> (<c>{ "from": m, "frames": n }</c>,
+        /// both optional): made the first time the mesh is met, its triangles read again in its own frame; −1 for any other mesh.
+        /// </summary>
+        int ImpostorKind(int meshIndex, JsonElement mesh, string name)
+        {
+            if (impostorKinds.TryGetValue(meshIndex, out int known)) return known;
+            impostorKinds[meshIndex] = -1;
+            if (!mesh.TryGetProperty("extras", out var ex) || ex.ValueKind != JsonValueKind.Object
+                || !ex.TryGetProperty("impostor", out var imp) || imp.ValueKind is not (JsonValueKind.Object or JsonValueKind.True)) return -1;
+            var kind = new GltfImpostorKind { Name = name };
+            if (imp.ValueKind == JsonValueKind.Object)
+            {
+                if (imp.TryGetProperty("from", out var f) && f.ValueKind == JsonValueKind.Number) kind.From = f.GetSingle();
+                if (imp.TryGetProperty("frames", out var fr) && fr.ValueKind == JsonValueKind.Number)
+                {
+                    int frames = fr.GetInt32();
+                    if (frames is >= ModernImpostorBake.FewestFrames and <= ModernImpostorBake.MostFrames) kind.Frames = frames;
+                    else scene.Warnings.Add($"{ModernImpostorBake.Said}mesh {name}: frames {frames} is outside {ModernImpostorBake.FewestFrames} to {ModernImpostorBake.MostFrames}; {kind.Frames} kept");
+                }
+            }
+            int p = 0;
+            foreach (var prim in mesh.GetProperty("primitives").EnumerateArray())
+                if (Primitive(prim, Matrix4x4.Identity, Matrix4x4.Identity, false, $"{name}#{p++}") is { } own) kind.Primitives.Add(own);
+            var min = new Vector3(float.MaxValue); var max = new Vector3(float.MinValue);
+            foreach (var own in kind.Primitives) foreach (var v in own.Vertices) { min = Vector3.Min(min, v.Position); max = Vector3.Max(max, v.Position); }
+            if (kind.Primitives.Count == 0 || !(max.X > min.X || max.Y > min.Y || max.Z > min.Z))
+            {
+                scene.Warnings.Add($"{ModernImpostorBake.Said}mesh {name} has no triangles; drawn as it is");
+                return -1;
+            }
+            kind.Centre = (min + max) * 0.5f;
+            foreach (var own in kind.Primitives) foreach (var v in own.Vertices) kind.Radius = MathF.Max(kind.Radius, Vector3.Distance(v.Position, kind.Centre));
+            impostorKinds[meshIndex] = scene.ImpostorKinds.Count;
+            scene.ImpostorKinds.Add(kind);
+            return impostorKinds[meshIndex];
+        }
+
+        /// <summary>
+        /// One tree of a kind where its node places it (ours): the node's change from the kind's frame to the world, taken as a
+        /// turn about the up axis and one scale; a node that tilts or stretches it is said, and its picture stands upright.
+        /// </summary>
+        void AddImpostor(int kind, Matrix4x4 world, string name)
+        {
+            var k = scene.ImpostorKinds[kind];
+            Matrix4x4.Invert(ToEngineBaked, out var fromEngine);
+            var placed = fromEngine * world * ToEngineBaked;
+            var centre = Vector3.Transform(k.Centre, placed);
+            Matrix4x4.Decompose(placed, out var size, out var turn, out _);
+            var x = Vector3.Transform(Vector3.UnitX, turn);
+            var up = Vector3.Transform(Vector3.UnitZ, turn);
+            float yaw = MathF.Atan2(x.Y, x.X);
+            float most = MathF.Max(MathF.Abs(size.X), MathF.Max(MathF.Abs(size.Y), MathF.Abs(size.Z)));
+            float least = MathF.Min(MathF.Abs(size.X), MathF.Min(MathF.Abs(size.Y), MathF.Abs(size.Z)));
+            if (up.Z < 0.995f || least < most * 0.95f || world.GetDeterminant() < 0)
+                scene.Warnings.Add($"{ModernImpostorBake.Said}a node placing {name} tilts, stretches or mirrors it; its far picture stands upright at its largest scale");
+            scene.Impostors.Add(new GltfImpostor(kind, centre, MathF.Cos(yaw), MathF.Sin(yaw), k.Radius * most));
         }
 
         GltfPrimitive? Primitive(JsonElement prim, Matrix4x4 world, Matrix4x4 normalMatrix, bool mirrored, string name)
@@ -257,6 +390,13 @@ internal static class GltfReader
                 col = Floats(ca.GetInt32(), out _);
                 colWidth = Width(root.GetProperty("accessors")[ca.GetInt32()].GetProperty("type").GetString()!);
             }
+            // Ours: a second vertex colour, a layer's painted weights (GltfLayers); read whatever the first's rule.
+            float[]? col1 = null; int col1Width = 4;
+            if (attrs.TryGetProperty("COLOR_1", out var c1a))
+            {
+                col1 = Floats(c1a.GetInt32(), out _);
+                col1Width = Width(root.GetProperty("accessors")[c1a.GetInt32()].GetProperty("type").GetString()!);
+            }
 
             var v = new ModernVertex[count];
             for (int i = 0; i < count; i++)
@@ -268,6 +408,7 @@ internal static class GltfReader
                 if (uv1 is not null) v[i].Uv1 = new Vector2(uv1[i * 2], uv1[i * 2 + 1]);
                 v[i].Color = col is null ? 0xffffffffu : Pack(col, i, colWidth);
             }
+            uint[]? colour1 = col1 is null ? null : [.. Enumerable.Range(0, count).Select(i => Pack(col1, i, col1Width))];
 
             uint[] indices;
             if (prim.TryGetProperty("indices", out var ia))
@@ -285,6 +426,7 @@ internal static class GltfReader
             if (nrm is null)
             {
                 var flat = new ModernVertex[indices.Length];
+                if (colour1 is not null) colour1 = [.. indices.Select(k => colour1[k])];   // the second colour follows its corners
                 for (int t = 0; t < indices.Length; t += 3)
                 {
                     var a = v[indices[t]]; var b = v[indices[t + 1]]; var c = v[indices[t + 2]];
@@ -317,7 +459,7 @@ internal static class GltfReader
             // A mirroring transform turns triangles over: swap two corners to keep them facing out.
             if (mirrored)
                 for (int t = 0; t < indices.Length; t += 3) (indices[t + 1], indices[t + 2]) = (indices[t + 2], indices[t + 1]);
-            return new GltfPrimitive { Name = name, Vertices = v, Indices = indices, Material = material, Min = min, Max = max };
+            return new GltfPrimitive { Name = name, Vertices = v, Indices = indices, Material = material, Min = min, Max = max, Colour1 = colour1 };
         }
 
         // The engine change is applied after the node's world matrix; `world` here is already in glTF's world,
@@ -457,6 +599,7 @@ internal static class GltfReader
                         if (fx.TryGetProperty("wind", out var wd)) mat.Wind = wd.GetSingle();
                     }
                     mat.Tiling = GltfTilings.Read(ex);   // ours
+                    if (ex.TryGetProperty("sunShadow", out var sx) && sx.ValueKind == JsonValueKind.False) mat.SunShadow = false;   // ours
                     if (ex.TryGetProperty("wet", out var wt) && wt.ValueKind == JsonValueKind.Object)         // ours: how it takes the weather
                     {
                         if (wt.TryGetProperty("porosity", out var po) && po.ValueKind == JsonValueKind.Number) mat.Porosity = Math.Clamp(po.GetSingle(), 0f, 1f);
@@ -467,6 +610,8 @@ internal static class GltfReader
                         mat.TintRange = Math.Clamp(tn.TryGetProperty("range", out var rg) && rg.ValueKind == JsonValueKind.Number ? rg.GetSingle() : 2f, 1f, 4f);
                     if (ex.TryGetProperty("detail", out var dt) && dt.ValueKind == JsonValueKind.Object)   // ours
                         mat.Detail = GltfDetails.Read(dt, name => Slot(dt, name), mat.NormalTexture.Present ? mat.NormalTexture.TexCoord : mat.BaseColorTexture.TexCoord);
+                    if (ex.TryGetProperty("layers", out var lx))   // ours: stuffs blended over this one (GltfLayers)
+                        mat.Layers = GltfLayers.Read(lx, mat.Name, Slot, scene.Warnings);
                     if (ex.TryGetProperty("decal", out var dx) && dx.ValueKind == JsonValueKind.Object
                         && dx.TryGetProperty("on", out var on) && on.ValueKind == JsonValueKind.String) mat.DecalOn = on.GetString();
                 }

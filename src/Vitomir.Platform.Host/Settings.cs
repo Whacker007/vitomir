@@ -215,6 +215,8 @@ public sealed class PlatformSettings
         // The fly view (with --sandbox or --developer) and the key that writes its position (walking, the player's) to the log, both
         // unbound until given a key on the Controls page.
         ["fly"] = [], ["flyPlace"] = [],
+        // A developer's capture of the place with a note (Vitomir's own; a request of the levels'): in developer mode, on F11.
+        ["developerCapture"] = ["F11"],
     };
 
     /// <summary>Stealth's toggle action, and the key an older file is given when it is free there (C; unbound in one set of defaults).</summary>
