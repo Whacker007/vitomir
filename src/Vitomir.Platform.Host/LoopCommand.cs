@@ -32,7 +32,11 @@ public static class LoopCommand
         return new(() => look.FrameSplit,
                    () => look.LastCounts is { } c ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{c.Drawn} of {c.Draws}, {c.Lights} lights") : "no level drawn",
                    look.MeasureFrame,
-                   () => look.ProbeRelights is { } r ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{r.Count}, the last {r.LastMs:0.0} ms") : "no probes");
+                   () => look.ProbeRelights is { } r ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{r.Count}, the last {r.LastMs:0.0} ms") : "no probes")
+        {
+            GpuSkinning = () => look.GpuSkinning, SetGpuSkinning = on => look.GpuSkinning = on,
+            CameraClusters = () => look.Switches.CameraClusters, SetCameraClusters = on => look.Switches = look.Switches with { CameraClusters = on },
+        };
     }
 
     /// <summary>How many frames a headless run plays when <c>--frames</c> isn't given.</summary>
@@ -44,6 +48,9 @@ public static class LoopCommand
     /// <summary>Returns the module's own user folder under the program's.</summary>
     public static string UserFolderOf(string moduleId) => Path.Combine(UserData.Folder, "Modules", moduleId);
 
+    /// <summary>Where the people's textures are kept block-compressed between runs: <c>Cache\PeopleTextures</c> under the user folder.</summary>
+    public static string PeopleTexturesOf(string userFolder) => Path.Combine(userFolder, "Cache", "PeopleTextures");
+
     /// <summary>Returns the game's window settings file under the program's user folder: <c>Games\&lt;id&gt;\window.json</c>.</summary>
     public static string WindowSettingsOf(string gameId) => Vitomir.Platform.Windowing.GameWindowSettings.PathFor(UserData.Folder, gameId);
 
@@ -53,7 +60,7 @@ public static class LoopCommand
                                      "--developer-page", Program.NearDistanceSwitch];
 
     /// <summary>The program's own switches with no value: the developer switch (which allows a module's undeclared switches and changes nothing in the game), the program's log window, the graphics test, and the developer window.</summary>
-    static readonly string[] OursBare = [DeveloperSwitch.Flag, "--log-window", GraphicsTest.Flag, "--developer-window"];
+    static readonly string[] OursBare = [DeveloperSwitch.Flag, "--log-window", GraphicsTest.Flag, GraphicsTest.SwitchFlag, "--developer-window"];
 
     /// <summary>Returns whether <paramref name="name"/> is a switch the program takes itself (its own, with or without a value, or, for a game played with the program's menus, one of <see cref="ProgramPlay.Switches"/>).</summary>
     public static bool IsProgramSwitch(string name, bool programMenus) =>
@@ -66,19 +73,23 @@ public static class LoopCommand
     static bool Touched(IReadOnlyList<Modules.LoopInput> input) =>
         input.Any(e => e.Kind is Modules.LoopInputKind.KeyDown or Modules.LoopInputKind.ButtonDown);
 
-    /// <summary>Ends the graphics test: restores the player's rows, writes the report into the game's logs folder and logs it, and ends the program.</summary>
+    /// <summary>
+    /// Ends the graphics test (or the switch test): restores the player's rows (and the switches as they were), writes the report into the
+    /// game's logs folder and logs it, and ends the program.
+    /// </summary>
     static void EndGraphicsTest(GraphicsTest test, ClassicHost host, Render.GraphicsChoice? playerRows, string gameId, Cli cli, PlatformSettings settings,
-                                ProgramDoor door, HostLog log)
+                                ProgramDoor door, HostLog log, bool switches = false, Action? restore = null)
     {
-        host.Graphics = playerRows;
+        if (switches) restore?.Invoke();
+        else host.Graphics = playerRows;
         string folder = Path.Combine(UserFolderOf(gameId), "Logs");
         Directory.CreateDirectory(folder);
-        string file = Path.Combine(folder, $"graphics-test-{DateTime.Now:yyyyMMdd-HHmmss}.txt");
+        string file = Path.Combine(folder, $"{(switches ? "switch" : "graphics")}-test-{DateTime.Now:yyyyMMdd-HHmmss}.txt");
         string machine = $"{System.Runtime.InteropServices.RuntimeInformation.OSDescription}; {Environment.ProcessorCount} logical processors; "
                        + $"the GPU through {host.GpuDriver}; vsync {(ProgramPlay.VSyncOn(cli, new Vitomir.Platform.Windowing.GameWindowSettings(WindowSettingsOf(gameId)).Read()) ? "on" : "off")}. A row a look does not "
                        + "draw (multisampling and the draw distance on the modern look) measures as the look's own.";
         File.WriteAllText(file, test.Report(gameId, machine));
-        log.Say($"graphics test: done; the report is {file}");
+        log.Say($"{(switches ? "switch" : "graphics")} test: done; the report is {file}");
         if (!door.Quitting) door.Quit(0, "the graphics test done");
     }
 
@@ -144,6 +155,23 @@ public static class LoopCommand
         }
     }
 
+    /// <summary>
+    /// The loading phase's line for the log (Vitomir's own): when the window and the first loading picture came, counted from the program's
+    /// start, the look's own words for its opening and its level, the build's account, and the loading pictures with the longest wait between
+    /// two (what the window answered least often).
+    /// </summary>
+    internal static string LoadingLine<T>(LoadingPhase.Outcome<T> phase, LoadingProgress progress, string opening, double sinceStartMs)
+    {
+        var ci = System.Globalization.CultureInfo.InvariantCulture;
+        double phaseStart = sinceStartMs - phase.PhaseMs;
+        string first = phase.FirstPictureMs >= 0 ? string.Create(ci, $", the first loading picture at {(phaseStart + phase.FirstPictureMs) / 1000:0.0} s") : ", no loading pictures (a game started again keeps its last)";
+        return string.Create(ci, $"loading: the window open {(phaseStart + phase.WindowMs) / 1000:0.0} s after the program started, the look {(phaseStart + phase.LookMs) / 1000:0.0} s{first}; ")
+             + (opening.Length > 0 ? opening + "; " : "")
+             + progress.BuildWords()
+             + (phase.SpeakersMs > 0.5 ? string.Create(ci, $"; the speakers opened ahead in {phase.SpeakersMs:N0} ms") : "")
+             + string.Create(ci, $"; {phase.Pictures} loading pictures, the longest wait between two {phase.LongestWaitMs:N0} ms; the frames begin at {sinceStartMs / 1000:0.0} s");
+    }
+
     static int? RunOnce(Cli cli, PlatformSettings settings, HostLog log, ref ClassicHost? keptHost, out IReadOnlyList<string>? restart)
     {
         restart = null;
@@ -205,6 +233,8 @@ public static class LoopCommand
         using var install = GameInstall.TryOpen(dataFolder);
         // The improved movies the player made and chose on the launcher's Movies page (Vitomir's own), from this user folder, played instead of 1.1's.
         Vitomir.Platform.Films.FilmVersions.Active = new Vitomir.Platform.Films.FilmVersions(UserData.Folder);
+        // The people's textures kept block-compressed between runs (Vitomir's own), under the user folder: VITOMIR_PEOPLE_TEXTURES=rgba keeps RGBA8.
+        Render.PlatformRenderer.PeopleTextureFolder = PeopleTexturesOf(UserData.Folder);
         // The player's modules: the game's list is resolved and checked before anything runs. Errors refuse the start (exit code 7), and so
         // do warnings not accepted for this combination (8), with every problem reported; the enabled modules are handed to the game as layers.
         var (playerModules, modulesRefused, modulesWords) = SetupCommand.StartModules(game.Id, install, log.Say);
@@ -220,6 +250,7 @@ public static class LoopCommand
         bool windowless = cli.Flag("--headless") && !still || menuStill is not null;
         var oneOne = OneOneArgs(cli.Args, ownStart ? null : install?.Root);   // a game with its own start reads the install from the door
         if (windowless) oneOne = HeadlessArgs(oneOne);
+        else Render.PlatformRenderer.PrepareEarly();   // a window: what every look needs, made on a worker while the game loads (ours)
         oneOne = [.. oneOne, .. playerModules.SelectMany(folder => new[] { "--player-module", folder })];
         // The program's door (IProgram: the game's command line, its folders, the frame, its end) and the program's host are made before the
         // modules are loaded, so both are offered at the services door along with the window, clock, keyboard, pointer and clipboard
@@ -254,7 +285,19 @@ public static class LoopCommand
             return 2;
         }
         var load = start?.Ask ?? asked;
-        var loaded = ModuleLoader.Load(new ModuleLoadOptions
+        // The loading screen (Vitomir's own; GameStart.Loading): a game that asks for it, played in a window with the program's menus, has
+        // its window and look opened at once and its world built on a worker meanwhile (LoadingPhase). The host is made first for that, its
+        // graphics rows set before the build begins; the build only adds the game's sound to it.
+        var playSetup = play?.Setup(windowless, game.Id, window);
+        var loadingAsk = start?.Loading is { } askedLoading && !windowless && !still && playSetup is not null && LoadingPhase.Enabled ? askedLoading : null;
+        var progress = loadingAsk is not null ? new LoadingProgress() : null;
+        ClassicHost? loadingHost = null;
+        if (loadingAsk is not null)
+        {
+            host = loadingHost = reuse ?? new ClassicHost(log.Say, window, windowless: false);
+            loadingHost.Graphics = settings.GraphicsFor(cli);
+        }
+        var loadOptions = new ModuleLoadOptions
         {
             ModuleFolders = ModulesCommand.ModuleFolders(load.ModulesFolder),
             Game = game,
@@ -297,35 +340,63 @@ public static class LoopCommand
                 {
                     Muted = programMenus && (cli.Flag("--mute") || windowless),   // a game the program mixes (the Classic game's is its own)
                 };
-                host = reuse ?? new ClassicHost(log.Say, window, windowless: windowless, sound: sound);
+                host = loadingHost ?? reuse ?? new ClassicHost(log.Say, window, windowless: windowless, sound: sound);
                 host.UseSound(sound);
-                host.Graphics = settings.GraphicsFor(cli);   // the advanced graphics page's rows, for whichever look the game opens
+                if (loadingHost is null) host.Graphics = settings.GraphicsFor(cli);   // the advanced graphics page's rows, for whichever look the game opens
                 log.Say($"graphics: {host.Graphics!.Line()}");
                 services.Add<Hosting.IProgram>(door).Add<Hosting.IWindow>(host).Add<Hosting.IHostClock>(host)
                         .Add<Hosting.IKeyboard>(host).Add<Hosting.IPointer>(host).Add<Hosting.IClipboard>(host)
                         .Add<Hosting.IClassicLooks>(host).Add<Hosting.IModernLooks>(host)   // the 1.1 look's opening, the modern look's
                         .Add<Hosting.IGraphicsRows>(host)                                   // the rows a game applies itself (the draw distance)
                         .Add<Hosting.ISpeakers>(host)                                       // the sound device
+                        .Add<Hosting.IControllers>(host)                                    // the controllers plugged in
+                        .Add<Hosting.IKeyboards>(host)                                      // and the keyboards
                         .AddPlatform(Vitomir.Platform.Films.FilmVersions.Active)   // the network, the films, streamer mode, the setup, the release
                         .Add<Hosting.IGameLoader>(ProgramGameLoader.Instance);      // a game's own modules loaded on its ask (its tools' worlds, a save's game)
                 if (cli.Flag(DeveloperSwitch.Flag)) services.Add<Hosting.IDeveloperHost>(host);
                 if (developer is not null) services.Add<Hosting.IDeveloperPages>(developer);
                 if (debugDraw is not null) services.Add<Hosting.IDebugDraw>(debugDraw);
-                play?.Offer(services, windowless, game.Id, window);
+                if (playSetup is not null) play?.Offer(services, playSetup);
+                if (progress is not null) services.Add<Hosting.ILoadingSteps>(progress);   // how far the game's loading has come, while it is built
             },
-        });
-        door.Game = ProgramGameLoader.View(loaded);   // the game's modules as loaded, read by the game through the door
+        };
+        // The game's modules loaded, then its world built (every module registered in the game's order): on this thread, or on a worker
+        // behind the loading screen. The program's one loop then steps it as its time policy says, on this program's host. A world that keeps
+        // the frame's time (the Classic game's) is played a frame at a time; a world of fixed ticks that draws a frame at a time (its frame
+        // systems) is stepped as its ticks fall due and drawn each frame; a world of fixed ticks that doesn't draw that way isn't handled by
+        // this command yet (the program carries on as before).
+        (LoadedGame Loaded, World World) LoadAndBuild()
+        {
+            var made = ModuleLoader.Load(loadOptions);
+            door.Game = ProgramGameLoader.View(made);   // the game's modules as loaded, read by the game through the door
+            moduleFolders = made.Modules.ToDictionary(m => m.Manifest.Id, m => m.Manifest.Folder, StringComparer.Ordinal);
+            progress?.ModulesLoaded();
+            return (made, ProgramLoop.Build(made, start?.Seed ?? 0));
+        }
+        LoadedGame loaded;
+        World world;
+        bool closedWhileLoading = false;
+        if (loadingAsk is not null && loadingHost is not null && playSetup is not null && progress is not null)
+        {
+            var screen = new HostLoadingWindow(loadingHost, playSetup, loadingAsk, again: reuse is not null, speakers: !cli.Flag("--mute"));
+            LoadingPhase.Outcome<(LoadedGame, World)> phase;
+            try { phase = LoadingPhase.Run(screen, progress, LoadAndBuild, pictures: reuse is null); }
+            catch
+            {
+                loadingHost.Close();   // the window opened for the loading screen, closed before the failure is said
+                throw;
+            }
+            (loaded, world) = phase.Built;
+            closedWhileLoading = phase.CloseAsked;
+            log.Say(LoadingLine(phase, progress, screen.OpeningWords(), StartupFrames.SinceProcessStart()));
+        }
+        else (loaded, world) = LoadAndBuild();
         keptHost = host;
-        moduleFolders = loaded.Modules.ToDictionary(m => m.Manifest.Id, m => m.Manifest.Folder, StringComparer.Ordinal);
-        // The program's one loop: the game's world is built (every module registered in the game's order) and stepped as its time policy
-        // says, on this program's host. A world that keeps the frame's time (the Classic game's) is played a frame at a time; a world of
-        // fixed ticks that draws a frame at a time (its frame systems) is stepped as its ticks fall due and drawn each frame; a world of
-        // fixed ticks that doesn't draw that way isn't handled by this command yet (the program carries on as before).
-        var world = ProgramLoop.Build(loaded, start?.Seed ?? 0);
         built = world;
         if (!ProgramLoop.OnTheLoop(world) || host is null)
         {
             log.Say($"game {game.Id}: its world keeps fixed ticks and draws nothing a frame at a time; it is played in the platform's world");
+            if (loadingHost is not null) loadingHost.Close();
             return null;
         }
         // While the game's screens pause it (the program's pause menu, or a pausing screen), a world of fixed ticks is held.
@@ -338,9 +409,16 @@ public static class LoopCommand
         {
             string refusal = DeveloperSwitch.Refusal(game.Id, undeclared);
             log.Say(refusal);
+            loadingHost?.Close();   // the loading screen's window, before the refusal is shown
             Program.ShowError("Vitomir Platform", refusal, cli);
             door.End();
             return 2;
+        }
+        // The window closed while the game was built: it ends before its first frame, as a close in play would.
+        if (closedWhileLoading)
+        {
+            log.Say($"game {game.Id}: the window was closed while the game was built; it ends before its first frame");
+            door.Quit(0, "the window closed while loading");
         }
         if (cli.Flag(DeveloperSwitch.Flag))
             log.Say($"game {game.Id}: {DeveloperSwitch.Flag}: the module's every switch is taken, its manifest's and the developer's"
@@ -388,32 +466,57 @@ public static class LoopCommand
             }
             // --graphics-test (for developers): tries the window's graphics rows in turn where the game stands, records the frame times, restores
             // the player's rows and ends the program with the report.
+            // --switch-test (for developers, ours): the same over the modern look's switches (Render.RenderSwitches), the frame's parts said under
+            // each step, the switches as they were back at the end.
             GraphicsTest? graphicsTest = null;
             Interface.IScreen? graphicsNotice = null;
             var playerRows = host.Graphics;
-            if (cli.Flag(GraphicsTest.Flag))
+            bool switchTest = cli.Flag(GraphicsTest.SwitchFlag) && !cli.Flag(GraphicsTest.Flag);
+            Render.RenderSwitches? switchesBefore = null;
+            string testFlag = switchTest ? GraphicsTest.SwitchFlag : GraphicsTest.Flag;
+            if (cli.Flag(GraphicsTest.Flag) && cli.Flag(GraphicsTest.SwitchFlag)) log.Say($"{GraphicsTest.SwitchFlag}: not with {GraphicsTest.Flag}; the graphics test is run");
+            if (cli.Flag(GraphicsTest.Flag) || switchTest)
             {
-                if (!cli.Flag(DeveloperSwitch.Flag)) log.Say($"{GraphicsTest.Flag}: a developer's switch; with {DeveloperSwitch.Flag} only, so not run");
-                else if (windowless) log.Say($"{GraphicsTest.Flag}: needs a window; not run headless");
+                if (!cli.Flag(DeveloperSwitch.Flag)) log.Say($"{testFlag}: a developer's switch; with {DeveloperSwitch.Flag} only, so not run");
+                else if (windowless) log.Say($"{testFlag}: needs a window; not run headless");
                 else
                 {
                     var testHost = host;
-                    graphicsTest = new GraphicsTest(g => { testHost.Graphics = g; log.Say($"graphics test: {g.Line()}"); });
+                    if (!switchTest) graphicsTest = new GraphicsTest(g => { testHost.Graphics = g; log.Say($"graphics test: {g.Line()}"); });
+                    else
+                    {
+                        // The switches as the run has them are read as the test begins (the modern look is opened by the game), and each
+                        // step's change is made over them; a step that would draw as the run already does is passed over.
+                        Render.RenderSwitches Start() => switchesBefore ??= (testHost.ModernLook as Render.PlatformRenderer)?.Switches ?? Render.RenderSwitches.FromEnvironment();
+                        graphicsTest = new GraphicsTest(GraphicsTest.SwitchSteps, s =>
+                        {
+                            var now = (s.Switches ?? default).Over(Start());
+                            if (testHost.ModernLook is Render.PlatformRenderer look) look.Switches = now;
+                            else log.Say("switch test: the game draws with no modern look, so its switches change nothing");
+                            log.Say($"switch test: {now.Line()}");
+                        }, frameParts.Line, "switch test", taken: s => GraphicsTest.ChangesSomething(s, Start()));
+                    }
                     // On screen, at the top: what it is doing, and to leave the game alone (each step measures the same view).
+                    string title = switchTest ? "Switch test" : "Graphics test";
                     if (loaded.Services.Find<Interface.IScreens>() is { } noticeOn && noticeOn.Has(NoticeId))
                     {
                         graphicsNotice = noticeOn.Open(NoticeId);
-                        graphicsNotice.Data.Set("notice", "Graphics test: waiting for the game to settle. Leave the game alone until it closes, about 2½ minutes.");
+                        graphicsNotice.Data.Set("notice", $"{title}: waiting for the game to settle. Leave the game alone until it closes, about {(switchTest ? "1½" : "2½")} minutes.");
+                        var test = graphicsTest;
                         graphicsTest.StepBegun += (i, s) => graphicsNotice?.Data.Set("notice",
-                            $"Graphics test, step {i + 1} of {GraphicsTest.Steps.Length}: {s.Name}. Leave the game alone until it closes.");
+                            $"{title}, step {i + 1} of {test.StepList.Count}: {s.Name}. Leave the game alone until it closes.");
                     }
-                    log.Say($"graphics test: {GraphicsTest.Steps.Length} steps of 8 seconds where the game stands, once it is steady; the player's rows ({playerRows?.Line()}) back at the end");
+                    log.Say(switchTest
+                        ? $"switch test: up to {GraphicsTest.SwitchSteps.Length} steps of 8 seconds where the game stands, once it is steady; the switches as they are back at the end"
+                        : $"graphics test: {GraphicsTest.Steps.Length} steps of 8 seconds where the game stands, once it is steady; the player's rows ({playerRows?.Line()}) back at the end");
                 }
             }
             // Each of the host's frames: the door is told the frame, the world is stepped as its policy says, and the game answers (with its
             // next frame's earliest time, or the end).
             // --measure-frame [frames] (a developer's measure): after that many frames (300 unless told), the next frame's stages measured and logged.
             long measureAt = cli.Flag(MeasureFrameFlag) ? Math.Max(1, cli.Int(MeasureFrameFlag, 300)) : 0;
+            var startup = new StartupFrames(StartupFrames.SinceProcessStart());   // the start's first frames, said once (ours)
+            world.SystemTimes = [];   // the first frames' ticks timed by system, said with them, then no more (ours)
             host.Frames(tick =>
             {
                 hostFrames++;
@@ -433,12 +536,20 @@ public static class LoopCommand
                 if (graphicsTest?.Frame(tick.ElapsedNs, Touched(tick.Input)) == true)
                 {
                     graphicsNotice?.Close();
-                    EndGraphicsTest(graphicsTest, host, playerRows, game.Id, cli, settings, door, log);
+                    EndGraphicsTest(graphicsTest, host, playerRows, game.Id, cli, settings, door, log, switchTest,
+                                    () => { if (switchesBefore is { } b && host.ModernLook is Render.PlatformRenderer look) look.Switches = b; });
                 }
                 play?.Hear(host, door, input);    // the frame's input, before its ticks
                 ProgramLoop.Frame(world, door, tick.Index, tick.TimeNs, play?.StepNs(tick.ElapsedNs) ?? tick.ElapsedNs, input, held: screensOver is { Pauses: true },
                                   parts: frameParts.Loop);
                 frameParts.Frame();
+                if (startup.Frame(frameParts, (host.ModernLook as Render.PlatformRenderer)?.DrawParts,
+                                  loadingHost is not null ? null : () => (host.ModernLook as Render.PlatformRenderer)?.OpeningWords() ?? "") is { } started)
+                {
+                    log.Say(started);
+                    if (world.SystemTimes is { } systems) log.Say(StartupFrames.SystemsLine(systems, world.Tick));
+                    world.SystemTimes = null;
+                }
                 // A level the device cannot draw (SDL's Direct3D 12 sampler heap): the run ends with the reason, as the docs promise
                 // (it went on with no world drawn).
                 if (Render.PlatformRenderer.CannotDraw is { } cannot && !door.Quitting) door.Quit(Render.PlatformRenderer.CannotDrawExitCode, cannot);

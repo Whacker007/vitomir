@@ -32,8 +32,13 @@ namespace Vitomir.Platform.Render.Windowing;
 /// and goes on until the game quits. Its services are the API's (the window, the clock, the keyboard, the pointer, the clipboard,
 /// the developer's, the 1.1 look's opening, the speakers), which the program offers at the services door.</para>
 public abstract unsafe class SdlHost : IWindow, IHostClock, IKeyboard, IPointer, IClipboard, IDeveloperHost, IClassicLooks, IModernLooks, IGraphicsRows,
-                                       ISpeakers, IGpuPictures, IServiceProvider
+                                       ISpeakers, IGpuPictures, IServiceProvider, IControllers, IKeyboards
 {
+    /// <summary>The controllers plugged in (platform API 2.17.0), as SDL reports them.</summary>
+    public IReadOnlyList<LoopController> Controllers() => Vitomir.Platform.Render.Classic.SdlControllers.Controllers();
+
+    public IReadOnlyList<LoopKeyboard> Keyboards() => sdlUp ? Vitomir.Platform.Render.Classic.SdlControllers.Keyboards() : [];
+
     nint keptWindow;
     Gpu? keptGpu;
     ClassicRenderer? keptRenderer;
@@ -127,6 +132,8 @@ public abstract unsafe class SdlHost : IWindow, IHostClock, IKeyboard, IPointer,
             if (ask.Headless || Windowless) SDL_SetHint(SDL_HINT_VIDEO_DRIVER, Environment.GetEnvironmentVariable("SDL_VIDEO_DRIVER") ?? "");
             if (!SDL_Init(SDL_InitFlags.SDL_INIT_VIDEO)) throw new SdlException("SDL_Init");
             sdlUp = true;
+            // The controllers (ours; GitHub #21), for a player's window only: a harness's own steps push theirs.
+            if (!ask.Headless && !Windowless && !ask.Harness) Vitomir.Platform.Render.Classic.SdlControllers.Start();
         }
         var made = (SDL_Window*)keptWindow;
         if (!ask.Headless && !Windowless && made == null)
@@ -218,7 +225,7 @@ public abstract unsafe class SdlHost : IWindow, IHostClock, IKeyboard, IPointer,
         gpu.WorldAnisotropy = g?.Anisotropy ?? 1;
         gpu.PictureFxaa = g?.AntiAliasing is "fxaa" or "temporal";
         gpu.PictureSharpen = (g?.SharpenPercent ?? 0) / 100f;
-        gpu.PictureScale = (g?.RenderScalePercent ?? 100) / 100f;
+        gpu.PictureScale = (g?.RenderScalePercent is { } rs && rs != GraphicsChoice.AutoRenderScale ? rs : 100) / 100f;   // Auto: the modern look's alone
         gpu.WorldSamples = g?.Multisample ?? 1;
         gpu.PictureBloom = (g?.BloomPercent ?? 0) / 100f;
         gpu.WorldOcclusion = g?.AmbientOcclusion switch { "half" => 1, "full" => 2, _ => 0 };

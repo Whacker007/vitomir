@@ -200,6 +200,9 @@ unsafe sealed class ClassicFrontEnd : ClassicRun
         menus.OpenMainMenu();
         if (Flag("--credits")) menus.OpenCredits();
         if (host.MenuNotice is { } notice) { host.MenuNotice = null; menus.Message("Load", notice, ok: true, cancel: false); }
+        // What the player should know of a controller plugged in (ours: another kind than the bindings', something it lacks): a box.
+        KeyInput.Told = said => menus.Message("Your controls", said, ok: true, cancel: false);
+        KeyInput.GameStep = null;                              // a game's replies are gone with it
         Console.WriteLine($"front end: the main menu{(Flag("--credits") ? ", with the credits rolling" : "")}; saves in {SaveFolder()}");
 
         if (headless is not null)
@@ -256,6 +259,7 @@ unsafe sealed class ClassicFrontEnd : ClassicRun
         while (InputTape.Poll(out var e))                                        // a tape's events
         {
             if (e.Kind == LoopInputKind.Quit) { running = false; break; }
+            if (!KeyInput.ForMenus(ref e, menus)) continue;                      // a controller's: Act and Cast click (ours; GitHub #21)
             // Alt+Enter on the menus as in a game (Vitomir's own, "anywhere"; the front end's menus never read it):
             // the same toggle (FullScreenHost.Toggle), the same state written, a replay staying a window.
             if (KeyInput.FullScreenKey(e, menus.Options?.Keys is { Capturing: true })) continue;
@@ -310,6 +314,8 @@ unsafe sealed class ClassicFrontEnd : ClassicRun
             return RunStep.Done(0);
         }
         TextInput(menus, windowed);
+        if (windowed) KeyInput.MovePointer(host.Warp, host.Input.PictureSize(), held: false, menusUp: true);   // a stick's pointer (ours; GitHub #21)
+        if (windowed) KeyInput.Keyboards();                                                                    // and the keyboards plugged in (ours)
         var (request, slot) = menus.TakeRequest();
         // The main sequence hides the main menu when it asks to start the game, from
         // the main loop; here the front-end process simply ends (`running = false`)

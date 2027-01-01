@@ -26,6 +26,76 @@ namespace Vitomir.Classic;
 unsafe sealed partial class ClassicGame
 {
 
+    /// <summary>
+    /// A menu step in the game (ours; <see cref="KeyInput.GameStep"/>): up or down through the replies while a conversation waits
+    /// for one; otherwise, while one of the game's panes is up (the inventory, a vault, the character's sheet, the disciplines,
+    /// the quests, a shop, a document, the advancement bar), to the nearest thing that way that can be clicked, on those panes or on
+    /// the status bar beside them (<see cref="PaneSteps"/>), the pointer put on it. False with nothing up, so the press goes on.
+    /// </summary>
+    unsafe bool StepPanes(int dx, int dy)
+    {
+        if (talkPass.Pane is { Offering: true } pane && talk.Current is { Waiting: true })
+        {
+            if (dy == 0) return true;                                            // the replies are a column: across is nothing
+            if (pane.Step(talkPass.Font, dy) is not { } at) return true;        // at an end: the press is still the list's
+            worldCam.CursorShown = true;
+            KeyInput.PointAt(at.X, at.Y);
+            return true;
+        }
+        bool anyPane = invPass.Enabled || vaultPass.Enabled || charPass.Enabled || discPass.Enabled || questPass.Enabled
+                       || buyPass.Enabled || readPass.Enabled || advancement is not null;
+        if (!anyPane) return false;
+        int pw, ph; host.PictureSize(&pw, &ph);
+        int w = pw, h = ph;
+        if (w <= 0 || h <= 0) return true;
+        var targets = new List<(float X, float Y)>();
+        void Panes(IEnumerable<(float X, float Y)> points) { foreach (var (x, y) in points) targets.Add(StatusBar.PaneToWindow(x, y, w, h)); }
+        void Sheet(IEnumerable<(float X, float Y)> points) { foreach (var (x, y) in points) targets.Add(StatusBar.ToWindow(x, y, w, h)); }
+        bool raising = advancement is not null;
+        if (invPass.Enabled && invPass.Pane is { } inv) Panes(PaneSteps.Targets(inv.Pane));
+        if (vaultPass.Enabled && vaultPass.Pane is { } vault) Panes(PaneSteps.Targets(vault.Pane));
+        // The raise buttons only while points are being spent (the advancement's own).
+        if (charPass.Enabled && charPass.Pane is { } sheet) Panes(PaneSteps.Targets(sheet.Pane, e => raising || !e.Name.StartsWith("adv", StringComparison.OrdinalIgnoreCase)));
+        if (discPass.Enabled && discPass.Pane is { } disc) Panes(PaneSteps.Targets(disc.Pane, e => raising || !e.Name.StartsWith("advdisc", StringComparison.OrdinalIgnoreCase)));
+        if (questPass.Enabled && questPass.Pane is { } quests)
+        {
+            var rows = quests.Rows();
+            float qx = quests.Pane.Pos.Length > 1 ? quests.Pane.Pos[0] : 0, qy = quests.Pane.Pos.Length > 1 ? quests.Pane.Pos[1] : 0;
+            var points = new List<(float X, float Y)>();
+            for (int row = 0; row < rows.Length; row++)
+                if (rows[row].Text.Length > 0 && quests.Element($"questtext{row}") is { Size.Length: > 1, Pos.Length: > 1 } e)
+                    points.Add((qx + e.Pos[0] + Math.Min(40f, e.Size[0] / 2f), qy + e.Pos[1] + e.Size[1] / 2f));
+            Panes(points);
+        }
+        if (buyPass.Enabled && buyPass.Pane is { } shop)
+        {
+            Panes(PaneSteps.Targets(shop.Pane, e => e.Type != "textlistbox"));
+            if (shop.Element(BuySellPane.List) is { Size.Length: > 1, Pos.Length: > 1 } list)
+            {
+                float sx = shop.Pane.Pos.Length > 1 ? shop.Pane.Pos[0] : 0, sy = shop.Pane.Pos.Length > 1 ? shop.Pane.Pos[1] : 0;
+                var shelf = new List<(float X, float Y)>();
+                for (int i = 0; i < shop.Rows.Count; i++)
+                    if (shop.Visible(i))
+                    {
+                        float bottom = Math.Max(0, shop.RowY(i) + shop.Scroll), top = Math.Min(list.Size[1], shop.RowY(i) + shop.Scroll + shop.LineHeight);
+                        shelf.Add((sx + list.Pos[0] + Math.Min(40f, list.Size[0] / 2f), sy + list.Pos[1] + (bottom + top) / 2f));
+                    }
+                Panes(shelf);
+            }
+        }
+        if (readPass.Enabled && readPass.Pane is { } read) Panes(PaneSteps.Targets(read.Pane));
+        if (raising && advBarPass.Enabled) Sheet(PaneSteps.Targets(advBarPass.Pane));
+        if (hud.Enabled)
+        {
+            var hidden = hud.Bar.Controls.Where(c => !c.Shown).Select(c => c.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            Sheet(PaneSteps.Targets(hud.Bar.Pane, e => !hidden.Contains(e.Name)));
+        }
+        InputTape.Buttons(out float px, out float py);
+        // Window pixels count down: the step's up is the window's minus.
+        if (PaneSteps.Next(targets, px, py, dx, -dy) is { } to) KeyInput.PointAtWindow(to.X, to.Y);
+        return true;
+    }
+
     void Pointer(float winX, float winY, int width, int height)
     {
         var (ux, uy) = StatusBar.FromWindow(winX, winY, width, height);

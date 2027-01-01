@@ -82,6 +82,26 @@ public sealed class ProgramLoopTests
     }
 
     /// <summary>
+    /// A long frame (the first pictures' loading, a dragged window) is caught up to a quarter of a second's ticks at most: the game's time
+    /// falls behind rather than the next frame running hundreds of ticks. A world that keeps the frame's time is given it whole.
+    /// </summary>
+    [Fact]
+    public void A_long_frame_is_caught_up_a_quarter_second_at_most()
+    {
+        var door = Door();
+        int steps = 0;
+        var world = new WorldBuilder(1).System(Phase.Input, 0, "count", _ => steps++).Build();
+        ProgramLoop.Frame(world, door, 1, 0, 3_400_000_000, []);                        // a first frame of 3.4 s
+        Assert.InRange(steps, 29, 30);                                                  // a quarter second's ticks (a tick a hair over 1/120 s), not 408
+        steps = 0;
+        ProgramLoop.Frame(world, door, 2, 0, 1_000_000_000 / 60, []);                   // the next, an ordinary one: nothing more owed
+        Assert.InRange(steps, 1, 3);
+        var framed = Framed(door, []);
+        ProgramLoop.Frame(framed, door, 3, 0, 3_400_000_000, []);
+        Assert.Equal(3.4, ((FrameTime)framed.Time).FrameSeconds, 9);
+    }
+
+    /// <summary>
     /// A world of fixed ticks that draws a frame at a time: stepped as its ticks fall due (none, one or
     /// several a frame), then its frame systems once, in their order, seeing how far the time is between ticks; held while its
     /// screens pause it (no step, the time dropped, the frame systems still run, so it is drawn still); a world without frame systems
@@ -215,7 +235,7 @@ public sealed class ProgramLoopTests
     [Fact]
     public void The_API_is_2_x_with_the_one_loop_and_a_module_built_for_1_x_is_refused()
     {
-        Assert.Equal((2, 16), (PlatformApi.Version.Major, PlatformApi.Version.Minor));   // the loop an addition (1.1.0); the audio output (1.2.0); the neutral input (1.3.0); the window's rules and settings, the developer switch (1.4.0); the pushed frame (1.5.0); the API's own assembly and the door, the loop as ILoopModule (1.6.0); lasting names, places and their timers (1.7.0); the time policies (1.8.0); the strings (1.9.0); the sound (1.10.0); the saves (1.11.0); the screens (1.12.0); a lasting name released and the policy's own seconds (1.13.0); timers on a place's clock (1.14.0); the world's words (1.15.0); the story's model (1.16.0); the scenes (1.17.0); the movement slots' interfaces (1.18.0); the story as data (1.19.0); the dialogue (1.20.0); the inventories (1.21.0); an item placed by a game's own rules (1.22.0); the orders (1.23.0); the host's services (1.24.0); the 1.1 look's data (1.25.0); the look as a service (1.26.0); one loop for every module, its own loops retired (2.0.0); the network as a service (2.1.0); the rest of the host through the door (2.2.0); the platform's data the game reads (2.3.0); the platform's own services at the door (2.4.0); the rest of what the Classic game asks (2.5.0); a game's string tables taken away (2.6.0); the manifest begun and a save checked by a game that writes its own file (2.7.0); the level's space through the API (2.8.0); the modern look's data (2.9.0); the actions and the bindings (2.10.0); a game's own options on the Controls page (2.11.0); what the reimagined campaign's library read of the platform's own (2.12.0); the settled parts (2.13.0); the modern look's opening (2.14.0); the actions at the door (2.15.0); a game's part of the program's menus (2.16.0)
+        Assert.Equal((2, 17), (PlatformApi.Version.Major, PlatformApi.Version.Minor));   // the loop an addition (1.1.0); the audio output (1.2.0); the neutral input (1.3.0); the window's rules and settings, the developer switch (1.4.0); the pushed frame (1.5.0); the API's own assembly and the door, the loop as ILoopModule (1.6.0); lasting names, places and their timers (1.7.0); the time policies (1.8.0); the strings (1.9.0); the sound (1.10.0); the saves (1.11.0); the screens (1.12.0); a lasting name released and the policy's own seconds (1.13.0); timers on a place's clock (1.14.0); the world's words (1.15.0); the story's model (1.16.0); the scenes (1.17.0); the movement slots' interfaces (1.18.0); the story as data (1.19.0); the dialogue (1.20.0); the inventories (1.21.0); an item placed by a game's own rules (1.22.0); the orders (1.23.0); the host's services (1.24.0); the 1.1 look's data (1.25.0); the look as a service (1.26.0); one loop for every module, its own loops retired (2.0.0); the network as a service (2.1.0); the rest of the host through the door (2.2.0); the platform's data the game reads (2.3.0); the platform's own services at the door (2.4.0); the rest of what the Classic game asks (2.5.0); a game's string tables taken away (2.6.0); the manifest begun and a save checked by a game that writes its own file (2.7.0); the level's space through the API (2.8.0); the modern look's data (2.9.0); the actions and the bindings (2.10.0); a game's own options on the Controls page (2.11.0); what the reimagined campaign's library read of the platform's own (2.12.0); the settled parts (2.13.0); the modern look's opening (2.14.0); the actions at the door (2.15.0); a game's part of the program's menus (2.16.0)
         Assert.Contains("another major: incompatible", PlatformApi.Refuses(new ModuleVersion(1, 26, 0)));
         Assert.Null(PlatformApi.Refuses(new ModuleVersion(2, 0, 0)));
     }

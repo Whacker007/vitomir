@@ -26,10 +26,10 @@ unsafe sealed partial class ClassicGame
     DeveloperPage InspectorPage() => new("Inspector",
     [
         new DeveloperValue("Inspecting", () => inspectHeld is { InWorld: true } ? "Held"
-                                              : hovering is not null ? "Under the pointer"
+                                              : hovering is not null ? "Under the cursor"
                                               : location.Steered is not null ? "The one steered" : "Nothing"),
         new DeveloperButton("Hold", "Hold / Follow", () => inspectHeld = inspectHeld is { InWorld: true } ? null : Inspected,
-                            "Holds the page on the thing it shows, or lets it follow the pointer again."),
+                            "Holds the page on the thing it shows, or lets it follow the cursor again."),
         .. InspectorRows().Select(r => new DeveloperValue(r.Label, () => Inspected is { } t ? r.Read(t) : "-")),
         new DeveloperButton("Log", "Write to Log", LogInspected, "The page's lines, into the game's log."),
     ]);

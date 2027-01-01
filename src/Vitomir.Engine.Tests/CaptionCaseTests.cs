@@ -87,6 +87,21 @@ public class CaptionCaseTests
         Assert.All(KeysPage.Groups, g => Assert.True(Width(g.Heading) <= KeysPage.BoxW - 4, $"\"{g.Heading}\" is {Width(g.Heading)} wide in a heading of {KeysPage.BoxW - 4}"));
         // The hint box's line at its foot, in one line of its width.
         Assert.True(Width(KeysPage.Prompt) <= KeysPage.BoxW - 8, $"the prompt is {Width(KeysPage.Prompt)} wide in a line of {KeysPage.BoxW - 8}");
+        Assert.True(Width(KeysPage.ControllerPrompt) <= KeysPage.BoxW - 8, $"the controller's prompt is {Width(KeysPage.ControllerPrompt)} wide in a line of {KeysPage.BoxW - 8}");
+        // What a waiting controller's cell adds to the hint is no longer than what a key's adds, which fits after the longest description.
+        Assert.True(Width(KeysPage.ControllerWays) <= Width(KeysPage.LeaveIt), $"the controller's ways are {Width(KeysPage.ControllerWays)} wide, leaving it {Width(KeysPage.LeaveIt)}");
+        // The hint box holds three lines (its 32 rows, the font's lines): every command's description with what a waiting cell
+        // adds, a key's or a controller's, every setting's row and the controller's note wrap into three or fewer, none cut off.
+        int Lines(string s) => TextBoxText.Lines(s, true, KeysPage.BoxW - 8, c => font[c].Advance).Count;
+        foreach (var i in KeyBindings.All)
+        {
+            string what = KeysPage.Described(i.What);
+            foreach (var then in new[] { KeysPage.LeaveIt, KeysPage.ControllerWays })
+                Assert.True(Lines($"{what} {then}") <= 3, $"{i.Name}'s hint is {Lines($"{what} {then}")} lines: \"{what} {then}\"");
+        }
+        foreach (var (key, name, what) in KeysPage.Settings.Concat(KeysPage.KeyboardRows))
+            Assert.True(Lines(what) <= 3, $"the {name} row's hint is {Lines(what)} lines: \"{what}\"");
+        Assert.True(Lines(KeysPage.ControllerNote) <= 3, $"the controller's note is {Lines(KeysPage.ControllerNote)} lines");
     }
 
     /// <summary>
@@ -100,7 +115,7 @@ public class CaptionCaseTests
         string[] words =
         [
             OptionsMenu.FixesCaption, OptionsMenu.KeysCaption, AlwaysRunOption.Caption, QuickLoadConfirm.Caption,
-            FixesPage.Title, KeysPage.Title, KeysPage.Prompt.Length > 0 ? "defaults" : "",
+            FixesPage.Title, KeysPage.Title, KeysPage.ControllerTitle, KeysPage.Prompt.Length > 0 ? "defaults" : "",
             .. MenuLettering.OptionsRows.Select(r => r.Word),
             .. MenuLettering.GameplayRows.Select(r => r.Word),
             .. MenuLettering.ControlRows.Select(r => r.Word),

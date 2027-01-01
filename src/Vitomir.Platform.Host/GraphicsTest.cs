@@ -15,17 +15,26 @@ namespace Vitomir.Platform.Host;
 /// place loaded, its first pictures made). Each step is first allowed to settle (its pipelines and targets made, the frames before it
 /// gone), then measured. A frame's time is the host's, from one frame to the next: with VSync on, no step reads faster than the
 /// screen's refresh rate, which is still the question (does it keep up?); <c>--no-vsync</c> shows what each step costs.</para>
+/// <para>The switch test (<c>--switch-test</c>) is the same test over <see cref="SwitchSteps"/>: the modern look's switches a developer
+/// measures (<see cref="RenderSwitches"/>: the people skinned by the GPU, the camera's clusters, the far sun cascades, the people's own
+/// indices) each tried where the game stands, the frame's parts said under each step, and the switches as they were back at the end.</para>
 /// </summary>
 public sealed class GraphicsTest
 {
     /// <summary>The program's switch.</summary>
     public const string Flag = "--graphics-test";
 
-    /// <summary>One step: its name in the report, and the rows it draws with.</summary>
-    public readonly record struct Step(string Name, GraphicsChoice Rows);
+    /// <summary>The switch test's switch (the modern look's switches, <see cref="SwitchSteps"/>).</summary>
+    public const string SwitchFlag = "--switch-test";
 
-    /// <summary>A step's frames: how many, their mean, the median, the 95th percentile and the worst, in milliseconds.</summary>
-    public readonly record struct Result(Step Step, int Frames, double MeanMs, double MedianMs, double P95Ms, double WorstMs);
+    /// <summary>One step: its name in the report, the rows it draws with, and for the switch test the switches it changes.</summary>
+    public readonly record struct Step(string Name, GraphicsChoice Rows, RenderSwitchChange? Switches = null);
+
+    /// <summary>
+    /// A step's frames: how many, their mean, the median, the 95th percentile and the worst, in milliseconds; and the frame's parts as
+    /// its measuring ended (the program's line, when the test was given one).
+    /// </summary>
+    public readonly record struct Result(Step Step, int Frames, double MeanMs, double MedianMs, double P95Ms, double WorstMs, string? Parts = null);
 
     /// <summary>The steps: the look's own first and last (so that any drift over the run shows), and each row on its own in between.</summary>
     public static readonly Step[] Steps =
@@ -49,10 +58,32 @@ public sealed class GraphicsTest
         new("each look's own, again", new GraphicsChoice()),
     ];
 
+    /// <summary>
+    /// The switch test's steps: the switches as the run has them first and last (so that any drift shows), each switch the other way on
+    /// its own in between, and the two that move the most work together.
+    /// </summary>
+    public static readonly Step[] SwitchSteps =
+    [
+        new("as the run has them", new GraphicsChoice(), new RenderSwitchChange()),
+        new("the people skinned by the GPU", new GraphicsChoice(), new RenderSwitchChange(GpuSkinning: true)),
+        new("the people skinned by the CPU", new GraphicsChoice(), new RenderSwitchChange(GpuSkinning: false)),
+        new("the camera's clustered draws by their clusters", new GraphicsChoice(), new RenderSwitchChange(CameraClusters: true)),
+        new("the camera's clustered draws whole", new GraphicsChoice(), new RenderSwitchChange(CameraClusters: false)),
+        new("every sun cascade every frame", new GraphicsChoice(), new RenderSwitchChange(FarCascadeEvery: 1)),
+        new("the far sun cascades one frame in two", new GraphicsChoice(), new RenderSwitchChange(FarCascadeEvery: 2)),
+        new("the people's indices written each frame", new GraphicsChoice(), new RenderSwitchChange(PeopleOwnIndices: false)),
+        new("the GPU's skinning and the camera's clusters together", new GraphicsChoice(), new RenderSwitchChange(GpuSkinning: true, CameraClusters: true)),
+        new("as the run has them, again", new GraphicsChoice(), new RenderSwitchChange()),
+    ];
+
     /// <summary>The game is steady once this long has passed without a frame over <see cref="SteadyFrameMs"/>.</summary>
     public const double SteadySeconds = 3, SteadyFrameMs = 250;
 
-    readonly Action<GraphicsChoice> draw;
+    IReadOnlyList<Step> steps;
+    readonly Func<Step, bool>? taken;
+    readonly Action<Step> draw;
+    readonly Func<string>? parts;
+    readonly string title;
     long steadyNs;
     readonly long settleNs, measureNs;
     readonly List<double> frames = [];
@@ -64,17 +95,43 @@ public sealed class GraphicsTest
     /// <param name="settleSeconds">How long a step is allowed to settle before it is measured.</param>
     /// <param name="measureSeconds">How long a step is measured.</param>
     public GraphicsTest(Action<GraphicsChoice> draw, double settleSeconds = 2, double measureSeconds = 6)
+        : this(Steps, s => draw(s.Rows), null, "graphics test", settleSeconds, measureSeconds) { }
+
+    /// <param name="steps">The steps, in turn (<see cref="Steps"/>, <see cref="SwitchSteps"/>).</param>
+    /// <param name="draw">Draws with a step's rows and switches (the host's).</param>
+    /// <param name="parts">The program's frame parts as a line (said under each step in the report), or null.</param>
+    /// <param name="title">The test's name in the report's first line.</param>
+    /// <param name="settleSeconds">How long a step is allowed to settle before it is measured.</param>
+    /// <param name="measureSeconds">How long a step is measured.</param>
+    /// <param name="taken">Whether a step is taken, asked of each as the test begins (the switch test passes over a step that would draw
+    /// as the run already does, <see cref="ChangesSomething"/>); null: every one.</param>
+    public GraphicsTest(IReadOnlyList<Step> steps, Action<Step> draw, Func<string>? parts, string title, double settleSeconds = 2, double measureSeconds = 6,
+                        Func<Step, bool>? taken = null)
     {
+        this.steps = steps;
+        this.taken = taken;
         this.draw = draw;
+        this.parts = parts;
+        this.title = title;
         settleNs = (long)(settleSeconds * 1e9);
         measureNs = (long)(measureSeconds * 1e9);
     }
+
+    /// <summary>The steps this test takes in turn (once it has begun, without those it passes over).</summary>
+    public IReadOnlyList<Step> StepList => steps;
+
+    /// <summary>
+    /// Returns whether a switch test's step draws otherwise than <paramref name="start"/> (the switches as the run has them), or is one of
+    /// the steps that changes nothing on purpose (the first and the last): a step that would draw as the run already does is passed over.
+    /// </summary>
+    public static bool ChangesSomething(Step s, RenderSwitches start) =>
+        s.Switches is not { } c || c == default || c.Over(start) != start;
 
     /// <summary>Whether the steps have begun (the game is steady).</summary>
     public bool Begun => step >= 0;
 
     /// <summary>Whether every step has been measured.</summary>
-    public bool Done => step >= Steps.Length;
+    public bool Done => step >= steps.Count;
 
     /// <summary>The steps measured so far.</summary>
     public IReadOnlyList<Result> Results => results;
@@ -97,20 +154,21 @@ public sealed class GraphicsTest
         if (stepNs <= settleNs) return false;
         frames.Add(elapsedNs / 1e6);
         if (stepNs < settleNs + measureNs) return false;
-        results.Add(Measured(Steps[step], frames));
+        results.Add(Measured(steps[step], frames) with { Parts = parts?.Invoke() });
         Next();
         return Done;
     }
 
     void Next()
     {
+        if (step < 0 && taken is not null) steps = [.. steps.Where(taken)];
         step++;
         stepNs = 0;
         frames.Clear();
         if (!Done)
         {
-            draw(Steps[step].Rows);
-            StepBegun?.Invoke(step, Steps[step]);
+            draw(steps[step]);
+            StepBegun?.Invoke(step, steps[step]);
         }
     }
 
@@ -140,13 +198,14 @@ public sealed class GraphicsTest
     {
         var b = new StringBuilder();
         var ci = CultureInfo.InvariantCulture;
-        b.AppendLine(ci, $"Vitomir graphics test, {DateTime.Now:yyyy-MM-dd HH:mm}, the game {game}");
+        b.AppendLine(ci, $"Vitomir {title}, {DateTime.Now:yyyy-MM-dd HH:mm}, the game {game}");
         b.AppendLine(machine);
         b.AppendLine("Each step's frames in milliseconds (mean, middle, 95th in a hundred, worst) and what it means for play:");
         for (int i = 0; i < results.Count; i++)
         {
             var r = results[i];
             b.AppendLine(ci, $"  {r.Step.Name,-60} {r.Frames,5} frames  {r.MeanMs,6:0.0} {r.MedianMs,6:0.0} {r.P95Ms,6:0.0} {r.WorstMs,7:0.0}  {Verdict(r)}{(Touched(i) ? "  (touched)" : "")}");
+            if (r.Parts is { Length: > 0 } p) b.AppendLine(ci, $"      {p}");
         }
         if (touchedSteps.Count > 0)
             b.AppendLine("A step marked touched had a key or a button pressed while it was measured: its view may have changed, so it compares loosely.");

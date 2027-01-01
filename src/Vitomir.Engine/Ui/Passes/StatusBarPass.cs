@@ -72,16 +72,23 @@ public sealed class StatusBarPass : IUiPass
         if (UiLayout.Overlays(width, height))
             ui.Box(0f, 0f, UiAssets.Width, UiAssets.Height - StatusBar.WorldBottom, new Tint(0f, 0f, 0f));   // the sheet's rows count up from its bottom
 
+        // **Vitomir's own, on the network bar**: its head's window is made black first, under the art. Its art is transparent
+        // across the window as the single-player bar's is across its heads, but this window reaches 4 rows higher than the
+        // world stops (`StatusBar.WorldBottom`), so a sliver of the world showed at its top, between the frame and the black
+        // (GitHub #20). Nothing of the world shows behind the head now.
+        if (Bar[NetRollovers.HeadHotspot] is { Width: > 0, Height: > 0 } window)
+            ui.Box(window.X, window.Y, window.Width, window.Height, new Tint(0f, 0f, 0f));
+
         // The bar itself: seven quads that tile the bottom of the 640x480 space.
         foreach (var q in Bar.Pane.Quads)
             ui.Draw(q.Material, q.Pos[0], q.Pos[1], q.Size[0], q.Size[1]);
 
         // Then every control that is up, in the order the pane declares them — which puts a row's
-        // backdrop under the bars the pane parents to it. The **party rows** are held back: see
-        // <see cref="Rows"/>.
+        // backdrop under the bars the pane parents to it. The **party rows** are held back, and so are the
+        // indicators that belong to no row (the network bar's, over its one head): see <see cref="Rows"/>.
         foreach (var control in Bar.Controls)
         {
-            if (!control.Shown || control.Row >= 0 || control.Width <= 0 || control.Height <= 0) continue;
+            if (!control.Shown || Bar.OverHeads(control) || control.Width <= 0 || control.Height <= 0) continue;
             if (control.Type == "progressbar") Fill(control);
             else if (control.Art is { Length: > 0 } art)
                 ui.Draw(art, control.X, control.Y, control.Width, control.Height, control.Greyed ? GreyedTint : null);
@@ -115,7 +122,8 @@ public sealed class StatusBarPass : IUiPass
 
     /// <summary>
     /// The four party rows — each one's backdrop, its health, blood, mana, frenzy and faith bars,
-    /// and its formation pip — drawn as a pass of their own so they can go <b>over</b> the heads.
+    /// and its formation pip — drawn as a pass of their own so they can go <b>over</b> the heads; and the network bar's
+    /// five indicators, which lie over its one head with no row of their own (<see cref="StatusBar.OverHeads"/>).
     ///
     /// <b>This order is matched by eye and disagrees with the one reading of the original.</b>
     /// `uiMenu::Draw` walks the pane's control chain twice
@@ -141,7 +149,7 @@ public sealed class StatusBarPass : IUiPass
             ui.Begin(width, height);
             foreach (var control in bar.Bar.Controls)
             {
-                if (!control.Shown || control.Row < 0 || control.Width <= 0 || control.Height <= 0) continue;
+                if (!control.Shown || !bar.Bar.OverHeads(control) || control.Width <= 0 || control.Height <= 0) continue;
                 if (control.Type == "progressbar") bar.Fill(control);
                 else if (control.Art is { Length: > 0 } art)
                     ui.Draw(art, control.X, control.Y, control.Width, control.Height);

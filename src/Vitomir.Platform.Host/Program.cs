@@ -128,6 +128,8 @@ internal static unsafe class Program
     {
         using var log = new HostLog(cli.Arg("--log-file"));
         log.Say($"{PlatformVersion.Text} ({RuntimeInformationLine()})");
+        // The methods the game's last start compiled, compiled ahead on spare cores (the runtime's multicore JIT; ours).
+        StartupJit.Start(UserData.Folder, ModulesCommand.GameChoice(cli) ?? ModuleLoader.DefaultGame);
         if (TextConsole.Said is { } consoleSaid) log.Say(consoleSaid);
         // Streamer mode is each game's own setting, kept in the running game's user folder (the platform kept one for every game before 2.0,
         // carried over once); --streamer turns it on for this run (a players' switch, declared in each game's manifest).

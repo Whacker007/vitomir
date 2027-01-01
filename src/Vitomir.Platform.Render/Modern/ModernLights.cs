@@ -21,8 +21,18 @@ internal readonly record struct ModernHazeSource(Vector3 Position, float Radius,
 
 internal readonly record struct ModernPointLight(Vector3 Position, Vector3 Colour, float Range,
                                                Vector3 Direction = default, float CosInner = 1f, float CosOuter = -2f,
-                                               bool CastsShadows = true, float Clear = 0f, float Size = 0f)
+                                               bool CastsShadows = true, float Clear = 0f, float Size = 0f, Vector4 ClearPlane = default)
 {
+    /// <summary>
+    /// Its clearance's plane in engine units as the cube's shader reads it (<see cref="Vitomir.Formats.L2.L2Light.ClearPlane"/>: the wall
+    /// its fixture is fixed to; zeros for none): <paramref name="plane"/>, meters in the level's frame, at <paramref name="scale"/> units a
+    /// meter, moved toward the light by the layout's margin (<see cref="Vitomir.Formats.L2.L2LayoutLights.ClearPlaneMargin"/>), so a
+    /// caster is left out only on the light's side by more than it.
+    /// </summary>
+    public static Vector4 PlaneInUnits(Vector4 plane, float scale) =>
+        plane.X == 0f && plane.Y == 0f && plane.Z == 0f ? Vector4.Zero
+            : new Vector4(plane.X, plane.Y, plane.Z, (plane.W - Vitomir.Formats.L2.L2LayoutLights.ClearPlaneMargin) * scale);
+
     public bool Spot => CosOuter > -1.5f;
 }
 

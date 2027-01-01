@@ -41,6 +41,20 @@ public enum LoopInputKind
     DisplayChanged,
     /// <summary>The player asked this window to close (its close box).</summary>
     CloseRequested,
+    /// <summary>A controller's button went down (platform API 2.17.0): <see cref="LoopInput.Code"/> its number (<see cref="LoopControl"/>).</summary>
+    ControlDown,
+    /// <summary>A controller's button came up (platform API 2.17.0).</summary>
+    ControlUp,
+    /// <summary>
+    /// A controller's axis moved (platform API 2.17.0): <see cref="LoopInput.Code"/> the axis (<see cref="LoopControl"/>) and
+    /// <see cref="LoopInput.X"/> where it is now, −1 to 1 (a trigger 0 to 1); for a joystick's hat, the directions it holds now,
+    /// <see cref="LoopControl.HatUp"/> and its fellows' bits.
+    /// </summary>
+    ControlAxis,
+    /// <summary>A controller was plugged in (platform API 2.17.0): <see cref="LoopInput.Code"/> 0 for a gamepad, a joystick's number (from 1) for one SDL has no layout for.</summary>
+    ControlAdded,
+    /// <summary>A controller was taken away (platform API 2.17.0), <see cref="LoopInput.Code"/> as for <see cref="ControlAdded"/>: whatever of it was held is let go.</summary>
+    ControlRemoved,
 }
 
 /// <summary>
@@ -139,6 +153,109 @@ public static class LoopButton
 }
 
 /// <summary>
+/// The controllers' buttons and axes by the platform's numbers (platform API 2.17.0; <see cref="LoopInput.Code"/> of a control event).
+/// A <b>gamepad</b>, one whose layout SDL knows, has its buttons and axes by standard names whichever gamepad it is, by SDL 3's own
+/// numbers (<c>SDL_GamepadButton</c>; an axis <see cref="AxisBase"/> past <c>SDL_GamepadAxis</c>), and every gamepad plugged in is
+/// the same one to a game. A <b>joystick</b> SDL has no layout for is told by its number among those plugged in, from 1, and its
+/// buttons, axes and hats by their numbers on it.
+/// </summary>
+[Preview]
+public static class LoopControl
+{
+    /// <summary>A gamepad's buttons (SDL's: the face buttons by where they are, south the Xbox A and the PlayStation cross).</summary>
+    public const int South = 0, East = 1, West = 2, North = 3, Back = 4, Guide = 5, Start = 6, LeftStick = 7, RightStick = 8,
+                     LeftShoulder = 9, RightShoulder = 10, DpadUp = 11, DpadDown = 12, DpadLeft = 13, DpadRight = 14, Misc1 = 15,
+                     RightPaddle1 = 16, LeftPaddle1 = 17, RightPaddle2 = 18, LeftPaddle2 = 19, Touchpad = 20;
+
+    /// <summary>The first of a gamepad's axes' numbers.</summary>
+    public const int AxisBase = 0x40;
+
+    /// <summary>A gamepad's axes: the two sticks across and down (down positive, as SDL has them), and the two triggers.</summary>
+    public const int LeftX = AxisBase, LeftY = AxisBase + 1, RightX = AxisBase + 2, RightY = AxisBase + 3,
+                     LeftTrigger = AxisBase + 4, RightTrigger = AxisBase + 5;
+
+    /// <summary>How far apart two joysticks' numbers are, and where a joystick's axes and hats begin among its own.</summary>
+    public const int JoystickSpan = 0x1000, JoystickAxes = 0x800, JoystickHats = 0xC00;
+
+    /// <summary>A joystick hat's directions (SDL's bits).</summary>
+    public const int HatUp = 1, HatRight = 2, HatDown = 4, HatLeft = 8;
+
+    /// <summary>A joystick's button (<paramref name="joystick"/> from 1, <paramref name="button"/> from 0).</summary>
+    public static int JoystickButton(int joystick, int button) => joystick * JoystickSpan + button;
+
+    /// <summary>A joystick's axis.</summary>
+    public static int JoystickAxis(int joystick, int axis) => joystick * JoystickSpan + JoystickAxes + axis;
+
+    /// <summary>A joystick's hat.</summary>
+    public static int JoystickHat(int joystick, int hat) => joystick * JoystickSpan + JoystickHats + hat;
+
+    /// <summary>Which joystick a number is on (from 1), or 0 for a gamepad's.</summary>
+    public static int JoystickOf(int code) => code / JoystickSpan;
+}
+
+/// <summary>
+/// A controller plugged in, as the host knows it (platform API 2.17.0; <see cref="Hosting.IControllers"/>): a gamepad's kind and
+/// the standard inputs it reports, or a joystick's number; its name; how many buttons, axes and hats it has; and SDL's identity of
+/// its make and model, so a game can tell the same controller, or one of the same kind, from another.
+/// </summary>
+[Preview]
+public sealed record LoopController
+{
+    /// <summary>A joystick's number among those plugged in (from 1, <see cref="LoopControl.JoystickOf"/>), or 0 for a gamepad.</summary>
+    public int Joystick { get; init; }
+
+    /// <summary>Its name as the system gives it (<c>Xbox Series X Controller</c>).</summary>
+    public string Name { get; init; } = "";
+
+    /// <summary>A gamepad's kind (<see cref="LoopControllerFamily"/>), or <see cref="LoopControllerFamily.Joystick"/>.</summary>
+    public string Family { get; init; } = LoopControllerFamily.Joystick;
+
+    /// <summary>SDL's identity of its make and model, 32 hexadecimal digits: the same for two controllers of one model.</summary>
+    public string Guid { get; init; } = "";
+
+    /// <summary>Its maker's and its model's USB numbers, 0 when unknown.</summary>
+    public int Vendor { get; init; }
+
+    public int Product { get; init; }
+
+    /// <summary>How many buttons, axes and hats the device itself has (a gamepad's as its joystick reports them).</summary>
+    public int Buttons { get; init; }
+
+    public int Axes { get; init; }
+
+    public int Hats { get; init; }
+
+    /// <summary>
+    /// The inputs it has, by <see cref="LoopControl"/>'s numbers: a gamepad's standard buttons and axes that it reports having
+    /// (a pad with no paddles has none of the four); a joystick's every button, axis and hat, under its number.
+    /// </summary>
+    public IReadOnlyList<int> Inputs { get; init; } = [];
+}
+
+/// <summary>
+/// A keyboard plugged in, as the host knows it (platform API 2.17.0; <see cref="Hosting.IKeyboards"/>): its number for this run and
+/// its name as the system gives it. The system says which keyboards there are, not which keys each one has.
+/// </summary>
+[Preview]
+public sealed record LoopKeyboard
+{
+    /// <summary>The system's number for it while the program runs (not kept from one run to the next).</summary>
+    public uint Id { get; init; }
+
+    /// <summary>Its name as the system gives it; two keyboards of one model, or two parts of one keyboard, may share it.</summary>
+    public string Name { get; init; } = "";
+}
+
+/// <summary>A gamepad's kinds as <see cref="LoopController.Family"/> names them (platform API 2.17.0): SDL's gamepad types.</summary>
+[Preview]
+public static class LoopControllerFamily
+{
+    public const string Standard = "standard", Xbox360 = "xbox360", XboxOne = "xboxone", PlayStation3 = "ps3", PlayStation4 = "ps4", PlayStation5 = "ps5",
+                        SwitchPro = "switchpro", JoyConLeft = "joyconleft", JoyConRight = "joyconright", JoyConPair = "joyconpair",
+                        GameCube = "gamecube", Steam = "steam", Joystick = "joystick";
+}
+
+/// <summary>
 /// One input event in the platform's own terms (platform API 1.3.0): a key by its position (<see cref="LoopScancode"/>) and what it
 /// types (<see cref="LoopKey"/>) with the modifiers held (<see cref="LoopMods"/>); a mouse button by the platform's number
 /// (<see cref="LoopButton"/>); the pointer's position on the picture in pixels and its relative movement (the only movement there is
@@ -186,4 +303,8 @@ public readonly record struct LoopInput(LoopInputKind Kind)
 
     /// <summary>A mouse button event (down or up).</summary>
     public bool IsButton => Kind is LoopInputKind.ButtonDown or LoopInputKind.ButtonUp;
+
+    /// <summary>A controller's event: a button, an axis, or one plugged in or taken away (platform API 2.17.0).</summary>
+    public bool IsControl => Kind is LoopInputKind.ControlDown or LoopInputKind.ControlUp or LoopInputKind.ControlAxis
+                                  or LoopInputKind.ControlAdded or LoopInputKind.ControlRemoved;
 }

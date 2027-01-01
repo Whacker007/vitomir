@@ -38,7 +38,9 @@ public class KeyBindingTests
         var listed = KeysPage.Groups.SelectMany(g => g.Commands).ToList();
         Assert.Equal(Enum.GetValues<KeyCommand>().OrderBy(c => c), listed.OrderBy(c => c));
         Assert.Equal(listed, KeysPage.Rows.Where(r => r.Command is not null).Select(r => r.Command!.Value));
-        Assert.Equal(KeysPage.Groups.Length, KeysPage.Rows.Count(r => r.Command is null));
+        Assert.Equal(KeysPage.Groups.Length + 2, KeysPage.Rows.Count(r => r.IsHeading));       // and a keyboard's and a controller's settings' own
+        Assert.Equal(KeysPage.KeyboardRows.Select(s => s.Key).Concat(KeysPage.Settings.Select(s => s.Key)),
+                     KeysPage.Rows.Where(r => r.Setting is not null).Select(r => r.Setting!));
     }
 
     [Fact]
@@ -183,7 +185,7 @@ public class KeyBindingTests
         Click(rig.Menus, controls, OptionsMenu.KeysButton);
         var page = rig.Options.Keys.Pane;
         Assert.True(rig.Menus.IsUp(page));
-        Assert.Equal("The Mouse", page.Texts[KeysPage.Label(0)]);                        // a heading, then the commands
+        Assert.Equal("Clicks at the Cursor", page.Texts[KeysPage.Label(0)]);                        // a heading, then the commands
         Assert.Equal("Act", page.Texts[KeysPage.Label(1)]);
         Assert.Equal("L Click", page.Texts[KeysPage.Cell(1, 0)]);
         Assert.Equal(KeysPage.Empty, page.Texts[KeysPage.Cell(1, 1)]);
@@ -194,7 +196,7 @@ public class KeyBindingTests
     }
 
     [Fact]
-    public void The_key_page_binds_the_next_key_asks_before_taking_one_and_writes_keys_on_ok()
+    public void The_key_page_binds_the_next_key_shares_one_asks_before_taking_a_contradicting_one_and_writes_keys_on_ok()
     {
         using var files = Install.Open();
         var rig = Open(files);
@@ -223,25 +225,120 @@ public class KeyBindingTests
         Assert.False(keys.Capturing);
         Assert.Equal([KeyChord.Mouse(3)], keys.Editing[KeyCommand.Cast]);
 
-        // Cast's first cell: Space, which is hold's and skip line's — asked, and OK moves it.
+        // Cast's first cell: Space, which is hold's, skip line's and stop's — none of them contradicts a cast, so it is shared
+        // without a question (GitHub #22), the cell marked and the hint saying what else is on it.
+        var box = rig.Menus.Pane(FrontEnd.MessageBoxFile);
         Click(rig.Menus, page, KeysPage.Cell(cast, 0));
         keys.Capture(new KeyChord(KeyNames.Space));
-        var box = rig.Menus.Pane(FrontEnd.MessageBoxFile);
+        Assert.False(rig.Menus.IsUp(box));
+        Assert.Equal([new KeyChord(KeyNames.Space)], keys.Editing[KeyCommand.Cast]);
+        Assert.Equal([new KeyChord(KeyNames.Space)], keys.Editing[KeyCommand.Hold]);
+        Assert.Equal([new KeyChord(KeyNames.Space)], keys.Editing[KeyCommand.SkipLine]);
+        Assert.Equal("Space" + KeysPage.SharedMark, page.Texts[KeysPage.Cell(cast, 0)]);
+        Assert.Equal("T", page.Texts[KeysPage.Cell(act, 1)]);                                   // T is nobody else's: no mark
+        Assert.Equal("Cast: Space. Also on Space: Hold, Skip Line, Stop.", page.Texts["kbhint"]);
+
+        // Cast's second cell: the left button, act's — two clicks on one button contradict, so it asks, and OK moves it.
+        Click(rig.Menus, page, KeysPage.Cell(cast, 1));
+        keys.Capture(KeyChord.Mouse(1));
         Assert.True(rig.Menus.IsUp(box));
         rig.Menus.Drawn();
         rig.Menus.Key(MenuKey.Enter);
-        Assert.Equal([new KeyChord(KeyNames.Space)], keys.Editing[KeyCommand.Cast]);
-        Assert.Empty(keys.Editing[KeyCommand.Hold]);
-        Assert.Empty(keys.Editing[KeyCommand.SkipLine]);
+        Assert.Equal([new KeyChord(KeyNames.Space), KeyChord.Mouse(1)], keys.Editing[KeyCommand.Cast]);
+        Assert.Equal([new KeyChord(KeyNames.Letter('T'))], keys.Editing[KeyCommand.Act]);
 
         Click(rig.Menus, page, KeysPage.OkButton);
         Assert.False(rig.Menus.IsUp(page));
-        Assert.Equal([KeyChord.Mouse(1), new KeyChord(KeyNames.Letter('T'))], got![KeyCommand.Act]);
+        Assert.Equal([new KeyChord(KeyNames.Letter('T'))], got![KeyCommand.Act]);
         var ini = IniFile.Read(rig.Ini);
-        Assert.Equal("Left Click, T", ini["keys.act"]);
-        Assert.Equal("none", ini["keys.hold"]);
+        Assert.Equal("T", ini["keys.act"]);
+        Assert.Equal("Space, Left Click", ini["keys.cast"]);
+        Assert.Equal("Space", ini["keys.hold"]);
         Assert.Equal("Shift+R", ini["keys.ungroup"]);
         Assert.True(KeyBindings.Current.AreDefaults);   // the page never installs them; the host does
+        File.Delete(rig.Ini);
+    }
+
+    /// <summary>
+    /// The controller button turns the cells to a controller's two (GitHub #21): a key does not go into one, a
+    /// gamepad's button does, the third cell is blank and takes no click, and turned back the keys are as they were. OK writes both
+    /// in the command's one line.
+    /// </summary>
+    [Fact]
+    public void The_controller_button_shows_a_controllers_two_cells_that_take_only_a_controllers_inputs()
+    {
+        using var files = Install.Open();
+        var rig = Open(files);
+        rig.Options.Open();
+        var keys = rig.Options.Keys;
+        keys.Open();
+        var page = keys.Pane;
+        int stop = KeysPage.RowOf(KeyCommand.Stop);
+        keys.Reveal(KeyCommand.Stop);
+        Assert.Equal(KeysPage.ToController, page.Texts[KeysPage.ControllerButton]);
+        Assert.Equal(KeysPage.Title, page.Texts["kbtitlewords"]);                                // the title says which view it is
+        Click(rig.Menus, page, KeysPage.ControllerButton);
+        Assert.True(keys.Controller);
+        Assert.Equal(KeysPage.ToKeyboard, page.Texts[KeysPage.ControllerButton]);
+        Assert.Equal(KeysPage.ControllerTitle, page.Texts["kbtitlewords"]);
+        Assert.Equal(KeysPage.ControllerNote, page.Texts["kbhint"]);
+        Assert.Equal(KeysPage.Empty, page.Texts[KeysPage.Cell(stop, 0)]);                       // nothing on a controller by default
+        Assert.Equal("", page.Texts[KeysPage.Cell(stop, 2)]);                                    // two cells, not three
+        Click(rig.Menus, page, KeysPage.Cell(stop, 2));
+        Assert.False(keys.Capturing);
+        Click(rig.Menus, page, KeysPage.Cell(stop, 0));
+        Assert.True(keys.Capturing);
+        keys.Capture(new KeyChord(KeyNames.Letter('K')));                                         // a key: still waiting
+        Assert.True(keys.Capturing);
+        keys.Capture(ControlNames.Pad(Vitomir.Platform.Modules.LoopControl.East));
+        Assert.False(keys.Capturing);
+        Assert.Equal("Pad B", page.Texts[KeysPage.Cell(stop, 0)]);
+        Assert.Equal([new KeyChord(KeyNames.Space), ControlNames.Pad(Vitomir.Platform.Modules.LoopControl.East)], keys.Editing[KeyCommand.Stop]);
+        Click(rig.Menus, page, KeysPage.ControllerButton);                                       // back to the keys: Space as it was
+        Assert.Equal("Space" + KeysPage.SharedMark, page.Texts[KeysPage.Cell(stop, 0)]);
+        Assert.Equal(KeysPage.Title, page.Texts["kbtitlewords"]);
+        Click(rig.Menus, page, KeysPage.OkButton);
+        Assert.Equal("Space, Pad B", IniFile.Read(rig.Ini)["keys.stop"]);
+        File.Delete(rig.Ini);
+    }
+
+    /// <summary>
+    /// A controller's settings at the foot of the key list (GitHub #21): the pointer moved by no stick until the player picks one,
+    /// each click on a setting's cell turning it to the next, defaults putting them back, and OK writing <c>[controller]</c>.
+    /// </summary>
+    [Fact]
+    public void A_controllers_settings_turn_on_a_click_and_ok_writes_them()
+    {
+        using var files = Install.Open();
+        var rig = Open(files);
+        ControllerSettings? got = null;
+        rig.Options.Keys.ControlsChanged += c => got = c;
+        rig.Options.Open();
+        var keys = rig.Options.Keys;
+        keys.Open();
+        var page = keys.Pane;
+        int pointer = Array.FindIndex(KeysPage.Rows, r => r.Setting == "pointer");
+        int speed = Array.FindIndex(KeysPage.Rows, r => r.Setting == "pointerspeed");
+        Assert.True(pointer > 0 && KeysPage.Rows[pointer - 1].IsHeading);                         // under a heading of their own
+        keys.ScrollTo(KeysPage.ScrollEnd);                                                        // the foot of the list
+        Assert.DoesNotContain(KeysPage.Cell(pointer, 0), page.Hidden);
+        Assert.Equal("Cursor Stick", page.Texts[KeysPage.Label(pointer)]);
+        Assert.Equal("None", page.Texts[KeysPage.Cell(pointer, 0)]);
+        Assert.Equal("Normal", page.Texts[KeysPage.Cell(speed, 0)]);
+        Click(rig.Menus, page, KeysPage.Cell(pointer, 0));
+        Click(rig.Menus, page, KeysPage.Cell(pointer, 0));
+        Assert.Equal("Right", page.Texts[KeysPage.Cell(pointer, 0)]);
+        Assert.False(keys.Capturing);
+        Click(rig.Menus, page, KeysPage.Cell(speed, 0));
+        Assert.Equal("Fast", page.Texts[KeysPage.Cell(speed, 0)]);
+        Click(rig.Menus, page, KeysPage.OkButton);
+        Assert.Equal(new ControllerSettings(PointerStick: "right", PointerSpeed: 2f), got);
+        var ini = IniFile.Read(rig.Ini);
+        Assert.Equal("right", ini["controller.pointer"]);
+        Assert.Equal("2", ini["controller.pointerspeed"]);
+        Assert.Equal("0.35", ini["controller.deadzone"]);
+        Assert.Equal(got, ControllerSettings.Parse(rig.Ini));
+        Assert.Equal(new ControllerSettings(), ControllerSettings.Current);                        // the page never installs them; the host does
         File.Delete(rig.Ini);
     }
 
@@ -297,7 +394,7 @@ public class KeyBindingTests
     public void A_commands_description_is_shown_without_the_notes_for_the_codes_readers()
     {
         Assert.Equal("Turn the camera left.", KeysPage.Described("Turn the camera left (ours, KeyBindings.KeypadZoom)."));
-        Assert.Equal("Act on what is under the pointer: walk, attack, talk, pick up, use. Held, it keeps swinging.",
+        Assert.Equal("Walks, attacks, talks, picks up or uses what is under the cursor. Held, it keeps swinging.",
                      KeysPage.Described(KeyBindings.Of(KeyCommand.Act).What));
         Assert.All(KeyBindings.All, i =>
         {

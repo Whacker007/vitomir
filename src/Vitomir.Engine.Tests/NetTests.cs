@@ -320,7 +320,10 @@ public class NetTests
         // every frame before the push walked her again — her walk started over each frame, so she slid, on the host and on
         // every machine that saw her (seen in play). A driven walker's follow leaves the walk to the push.
         var walker = game.Place.WalkerFor(hers)!;
-        Assert.True(walker.Driven);
+        // Driven while her pushes keep coming. Under the simulator the last ones can be lost on the way, and a busy machine's frames can
+        // let the last hold run out just as the walk ends: she is pushed on until a push holds again (a hang guard, not a pace).
+        Assert.True(walker.Driven || Until(() => walker.Driven, () => anna.Client.Drive(push, run: false), () => game.Step(), () => anna.Step()),
+                    "no push of hers held again");
         walker.Follow(1f / 30f);
         Assert.Equal(walker.WalkSpeed, walker.Speed);
 

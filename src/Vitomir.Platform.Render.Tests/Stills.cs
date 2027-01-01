@@ -33,7 +33,7 @@ internal static class Stills
     public static PlatformRenderer Headless(int width, int height, RendererOptions options)
     {
         try { return PlatformRenderer.CreateHeadless(width, height, options, GpuTestRun.Device()); }
-        catch (Exception e) when (e is SdlException or DllNotFoundException or InvalidOperationException)
+        catch (Exception e) when ((e is SdlException or DllNotFoundException or InvalidOperationException) && GpuDrivers.TestDriver is null)
         {
             Assert.Skip("no GPU device for headless rendering: " + e.Message);
             throw;
@@ -44,7 +44,7 @@ internal static class Stills
     public static Gpu Device()
     {
         try { return GpuTestRun.Device(); }
-        catch (InvalidOperationException e)
+        catch (InvalidOperationException e) when (GpuDrivers.TestDriver is null)   // a driver asked for and not made fails
         {
             Assert.Skip("no GPU device for headless rendering: " + e.Message);
             throw;
@@ -82,8 +82,34 @@ internal static class Stills
     {
         // VITOMIR_RENDER_SECONDS: the clock the still is drawn at (the clouds drift by it), a harness aid.
         if (double.TryParse(Environment.GetEnvironmentVariable("VITOMIR_RENDER_SECONDS"), CultureInfo.InvariantCulture, out double seconds)) frame.Seconds = seconds;
+        // The streaming settled first (its textures' mips arrive on their own thread after the first picture): on a fast GPU a still's
+        // one frame came before them, and the same view drawn again a moment later differed in most of its pixels (the switches' test).
+        var settling = System.Diagnostics.Stopwatch.StartNew();
+        while (!renderer.Settled && settling.Elapsed < SettleLimit) { renderer.Draw(frame); Thread.Sleep(1); }
         for (int i = 0; i < renderer.StillFrames; i++) renderer.Draw(frame);
     }
+
+    /// <summary>
+    /// The still's pixels once the picture is steady: the still drawn (<see cref="Still"/>) until two in a row are the same, at most
+    /// <paramref name="most"/> times, and the last one's pixels. What a still waits on can finish a frame after the streaming says it is
+    /// settled, so two stills of one view a moment apart compare only once each is steady.
+    /// </summary>
+    public static byte[] SteadyPixels(PlatformRenderer renderer, FrameView frame, int most = 8)
+    {
+        Still(renderer, frame);
+        var last = renderer.Pixels(out _, out _);
+        for (int i = 1; i < most; i++)
+        {
+            Still(renderer, frame);
+            var now = renderer.Pixels(out _, out _);
+            if (Differing(last, now) == 0f) return now;
+            last = now;
+        }
+        return last;
+    }
+
+    /// <summary>How long a still waits for the streaming to settle before it is drawn anyway.</summary>
+    public static readonly TimeSpan SettleLimit = TimeSpan.FromSeconds(20);
 
     /// <summary>The old program's free camera's vertical view: 80° across at 4:3, kept vertical (Hor+).</summary>
     public static readonly float OldProgramFov = 2f * MathF.Atan(MathF.Tan(80f * MathF.PI / 360f) * 3f / 4f) * 180f / MathF.PI;

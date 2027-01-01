@@ -650,6 +650,8 @@ public sealed class MenuPane
     public HashSet<string> Locked { get; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>What each text box says, one item per entry (the message box's body is wrapped when drawn).</summary>
     public Dictionary<string, string> Texts { get; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>A button's caption in a color of its own while it is neither pressed nor under the pointer (Vitomir's own: the key page's missing bindings).</summary>
+    public Dictionary<string, uint> Colours { get; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Controls taken off the pane (the message box's unwanted OK or Cancel).</summary>
     public HashSet<string> Hidden { get; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>

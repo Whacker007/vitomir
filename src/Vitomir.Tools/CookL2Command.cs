@@ -43,7 +43,7 @@ public static class CookL2Command
         {
             if (args[i] == "--layout" || args[i] == "--name" || args[i] == "--ground" || args[i] == "--passable" || args[i] == "--sun" || args[i] == "--north"
                 || args[i] == "--walk-nodes" || args[i] == "--cell-size" || args[i] == "--block" || args[i] == "--repeat" || args[i] == "--skyline" || args[i] == "--scene" || args[i] == "--scene-drop"
-                || args[i] == "--nav-agent" || args[i] == "--half-size" || args[i] == "--opaque-bc1") { i++; continue; }
+                || args[i] == "--nav-agent" || args[i] == "--half-size" || args[i] == "--opaque-bc1" || args[i] == "--assets") { i++; continue; }
             if (args[i].StartsWith("--")) break;
             positional.Add(args[i]);
         }
@@ -51,7 +51,7 @@ public static class CookL2Command
         {
             Console.Error.WriteLine("usage: vitomir --cook-l2 <scene.glb|gltf> [--layout layout.json] <out.l2> " +
                                     "[--name N] [--ground a,b] [--passable a,b] [--walk-nodes a,b] [--sun azimuth,elevation] [--north yaw] " +
-                                    "[--cell-size metres (48; 0 for one cell)] [--block cells (2)] [--repeat CxR[,stepX,stepY]] [--skyline city.glb] [--scene [LEVEL/]CHAPTER] [--scene-drop a,b] [--nav-agent human|radius,height,climb,slope] [--half-size colour,orm,normal,height] [--opaque-bc1 colour,orm] [--no-textures] [--no-probes] [--probes-only]");
+                                    "[--cell-size metres (48; 0 for one cell)] [--block cells (2)] [--repeat CxR[,stepX,stepY]] [--skyline city.glb] [--scene [LEVEL/]CHAPTER] [--scene-drop a,b] [--nav-agent human|radius,height,climb,slope] [--half-size colour,orm,normal,height] [--opaque-bc1 colour,orm] [--assets folder] [--no-textures] [--no-probes] [--probes-only]");
             return 2;
         }
         string source = positional[0], output = positional[1].TrimEnd('/', '\\');
@@ -175,6 +175,26 @@ public static class CookL2Command
         if (noStand.Length > 0) Console.WriteLine($"cook: not to be stood on: {string.Join(", ", noStand)}");
         var triNoStand = new List<bool>();
         var triPassable = new List<bool>();
+        // The parts that move (Vitomir's own; L2Mover, a request of the levels'): the scene's nodes whose extras name a motion, with
+        // the layout's settings for them; their collision at rest kept by their parts, and left out of the level's own collision and
+        // navigation (the game puts each where its pose has it). Read before the fixtures, as a placed prop on a skin splits the
+        // scene's meshes by its joints.
+        var moverProblems = new List<string>(scene.Warnings.Where(w => w.StartsWith("mover ", StringComparison.Ordinal) || w.StartsWith("skin ", StringComparison.Ordinal)));
+        var moverLayout = L2LayoutMovers.FromLayout(layoutEarly, moverProblems);
+        // A placed asset's own clips (Vitomir's own; the levels' parts that move): from its file in the library (--assets), played on
+        // the level's node that is that asset's node, in place of clips made from the node's extras.
+        // A part moved only by its clips (`motion` `clip`: an hourglass, a bell, a balance) takes its asset's own whatever the layout
+        // says, as nothing else moves it.
+        if (Opt("--assets") is { } library)
+        {
+            bool all = L2LayoutMovers.AssetClips(layoutEarly);
+            var clipOnly = new HashSet<string>(scene.Movers.Where(m => m.Motion == "clip").Select(m => m.Name), StringComparer.OrdinalIgnoreCase);
+            var took = PlacedClips(scene, moverLayout, library, moverProblems, all ? null : clipOnly);
+            // A clip part that took them has clips after all: its warning for having none is gone.
+            moverProblems.RemoveAll(w => took.Any(n => w.StartsWith($"mover {n}: no clips", StringComparison.OrdinalIgnoreCase)));
+            if (!all && moverLayout.Keys.Any(k => !clipOnly.Contains(k)))
+                Console.WriteLine("cook: the layout's parts keep the clips made from their extras (its parts' `assetClips` isn't set): the assets' own clips are taken when it is; a `clip` part takes them always");
+        }
         // The lights a player can put out and light (Vitomir's own; L2LayoutFixtures, a request of the levels'): each mesh a fixture names is
         // its part, drawn on its own; a fixture's flames give no torch of the cook's.
         var fixtureProblems = new List<string>();
@@ -182,6 +202,35 @@ public static class CookL2Command
         var (fixtureParts, partOfPrimitive) = L2LayoutFixtures.Parts(fixtures, [.. scene.Primitives.Select(p => p.Name.Split('#')[0])]);
         var triFixture = new List<bool>();
         const float Scale = L2Manifest.EngineUnitsPerMetre;
+        // A part's collision node in the level (the layout's meshes.collision), placed beside its drawn node: moved with it.
+        foreach (var entry in moverLayout.Values)
+        {
+            if (entry.Collision is not { Length: > 0 } col) continue;
+            var gm = scene.Movers.FirstOrDefault(x => string.Equals(x.Name, entry.Node, StringComparison.OrdinalIgnoreCase));
+            if (gm is null || gm.Parts.Count == 0) continue;
+            int joined = 0;
+            foreach (var p in scene.Primitives)
+                if (p.Mover == 0 && string.Equals(p.Name.Split('#')[0], col, StringComparison.OrdinalIgnoreCase)) { p.Mover = gm.Parts[0] + 1; joined++; }
+            if (joined == 0) moverProblems.Add($"mover {entry.Node}: its collision {col} is no mesh of the scene; its drawn meshes are its collision");
+        }
+        var (movers, moverParts) = Movers(scene, moverLayout, collisionOnly, Scale, moverProblems);
+        // A pulled cart's wheels need no clips: the game turns them as they roll. Their warning for want of one is left out.
+        var rolled = movers.Where(m => m.CarriedBy is { } by && movers.Any(c => string.Equals(c.Name, by, StringComparison.OrdinalIgnoreCase) && c.Motion == "pull")
+                                       && m.Clips.Count == 0).Select(m => $"mover {m.Name}: no clips on its nodes").ToList();
+        moverProblems.RemoveAll(p => rolled.Any(r => p.StartsWith(r, StringComparison.Ordinal)));
+        if (movers.Count > 0)
+            Console.WriteLine($"cook: {movers.Count} mover{(movers.Count == 1 ? "" : "s")} ({moverParts.Count} part{(moverParts.Count == 1 ? "" : "s")}): " +
+                              string.Join("; ", movers.Select(m => $"{m.Name} {m.Motion}, {string.Join("/", m.States)}, {m.Clips.Count} clip{(m.Clips.Count == 1 ? "" : "s")}")));
+        foreach (var problem in moverProblems) Console.WriteLine($"cook: the level's {problem}");
+        // The navigation is baked round each part where it is out of the way (a door open, a lid off); the game closes a shut one.
+        var navObstacles = new List<Vector3>();
+        foreach (var part in moverParts)
+        {
+            var mover = movers[part.Mover];
+            var pose = part.PoseIn(mover, mover.Away);
+            for (int i = 0; i + 2 < part.Collision.Length; i += 3)
+                navObstacles.Add(Vector3.Transform(new Vector3(part.Collision[i], part.Collision[i + 1], part.Collision[i + 2]), pose));
+        }
         int primitiveAt = 0;
         foreach (var p in scene.Primitives)
         {
@@ -197,7 +246,8 @@ public static class CookL2Command
             bool passOk = passMeshes.Contains(p.Name.Split('#')[0], StringComparer.OrdinalIgnoreCase);
             bool climbNo = noClimb.Contains(p.Name.Split('#')[0], StringComparer.OrdinalIgnoreCase);
             bool standNo = noStand.Contains(p.Name.Split('#')[0], StringComparer.OrdinalIgnoreCase);
-            for (int t = 0; t < p.Indices.Length / 3; t++) { triMaterials.Add(m); triWalkable.Add(walkOk); triPassable.Add(passOk); triNoClimb.Add(climbNo); triNoStand.Add(standNo); triFixture.Add(fixturePart); }
+            bool moves = p.Mover > 0;   // a moving part's: the part's own collision, where it is (MovingSpace), not the level's
+            for (int t = 0; t < p.Indices.Length / 3; t++) { triMaterials.Add(m); triWalkable.Add(walkOk); triPassable.Add(passOk || moves); triNoClimb.Add(climbNo); triNoStand.Add(standNo); triFixture.Add(fixturePart); }
             if (CellCook.Drawn(p.Name, collisionOnly)) draws.Add(new L2Draw(materialNames[m], p.Indices.Length / 3, p.Min / Scale, p.Max / Scale));
         }
         bool Named(string material, string[] parts) => parts.Any(x => material.Contains(x, StringComparison.OrdinalIgnoreCase));
@@ -288,7 +338,7 @@ public static class CookL2Command
             var vs = System.Runtime.InteropServices.MemoryMarshal.Cast<ModernVertex, L2Vertex>(p.Vertices).ToArray();
             for (int i = 0; i < vs.Length; i++) vs[i].Position /= Scale;
             int m = p.Material < 0 ? defaultMaterial : p.Material;
-            meshes.Add(new CookMesh(p.Name, m, vs, p.Indices, part, p.Impostor));
+            meshes.Add(new CookMesh(p.Name, m, vs, p.Indices, part, p.Impostor, p.Mover));
         }
         float cellSize = Opt("--cell-size") is { } cs ? float.Parse(cs, CultureInfo.InvariantCulture) : CellCook.DefaultCellSize;
         int block = Opt("--block") is { } bs ? int.Parse(bs, CultureInfo.InvariantCulture) : 2;
@@ -303,7 +353,8 @@ public static class CookL2Command
             LayerMaterials = scene.Materials.Any(m => m.LayerSource > 0) ? [.. materialNames.Select((_, i) => i < scene.Materials.Count && scene.Materials[i].LayerSource > 0)] : null,
             LayeredMaterials = scene.Materials.Any(m => m.Layers is not null) ? [.. materialNames.Select((_, i) => i < scene.Materials.Count && scene.Materials[i].Layers is not null)] : null,
             TriangleWalkable = walkNodes is null ? null : [.. triWalkable],
-            TrianglePassable = passMeshes.Length == 0 ? null : [.. triPassable],
+            TrianglePassable = passMeshes.Length == 0 && movers.Count == 0 ? null : [.. triPassable],   // and the moving parts' (MovingSpace)
+            NavObstacles = navObstacles.Count == 0 ? null : navObstacles,
             TriangleNoClimb = noClimb.Length == 0 ? null : [.. triNoClimb],
             TriangleNoStand = noStandTriangles,
             Asset = source, Draws = draws, Lights = lights, Anchors = anchors,
@@ -316,6 +367,7 @@ public static class CookL2Command
             Traversal = traversal,
             Nav = nav,
             Fixtures = [.. fixtures.Select(f => f.Fixture)], FixtureParts = fixtureParts,
+            Movers = movers.Count == 0 ? null : movers, MoverParts = moverParts.Count == 0 ? null : moverParts,
             Impostors = scene.Impostors.Count == 0 ? null : [.. scene.Impostors.Select(t =>
             {
                 var k = scene.ImpostorKinds[t.Kind];
@@ -465,7 +517,7 @@ public static class CookL2Command
         var package = L2Package.Open(output);
         package.Manifest.MaterialFiles = files;
         package.Manifest.DetailMaps = detailFiles.Count > 0 ? detailFiles : null;
-        File.WriteAllText(Path.Combine(output, L2Package.ManifestFile), package.Manifest.Write(), new System.Text.UTF8Encoding(false));
+        L2Package.WriteManifest(output, package.Manifest);   // the movers' parts' data beside it
         if (halfKinds is { Count: > 0 }) Console.WriteLine($"cook: --half-size: {string.Join(", ", halfKinds.Select(KindWord))} maps cooked at half their size");
         if (bc1Kinds is { Count: > 0 }) Console.WriteLine($"cook: --opaque-bc1: {string.Join(", ", bc1Kinds.Select(KindWord))} maps in BC1 but where a material reads their alpha");
         Console.WriteLine($"cook: {files.Count} materials, {jobs.Count} textures to KTX2 (BC7/BC5/BC4{(bc1Kinds is { Count: > 0 } ? "/BC1" : "")}, full mips): {bytes / 1048576.0:0.0} MB " +
@@ -499,6 +551,340 @@ public static class CookL2Command
             lo = Vector3.Min(lo, p.Min / Scale); hi = Vector3.Max(hi, p.Max / Scale);
         }
         return new CookRepeat(c, r, MathF.Ceiling(hi.X - lo.X) + 4f, MathF.Ceiling(hi.Y - lo.Y) + 4f);
+    }
+
+    /// <summary>
+    /// The level's movers for the manifest (Vitomir's own; a request of the levels'): each the scene read it (<see cref="GltfMovers"/>), its
+    /// start from the layout (<paramref name="layout"/>, by its node's name) or else the state it rests in, and its parts with their poses and
+    /// their collision at rest (meters): the part's collision-only meshes when it has any, else its drawn triangles.
+    /// </summary>
+    /// <summary>
+    /// The clips of the parts the layout says are a placed asset's node (an entry's <c>asset</c> and <c>node</c>), from the asset's own
+    /// file in <paramref name="library"/> (the level assets' clone: <c>asset</c> as a path in it, with or without <c>.glb</c>, under
+    /// its <c>assets</c> folder or not, else a file of that name anywhere in it): each clip's poses in the asset counted from the state
+    /// the level places it in (the entry's <c>state</c>, else the asset's rest), and carried into the level by where the level places
+    /// the node; the asset's states and rest, and its links to the other placed nodes of the same asset. A part whose asset or node
+    /// isn't found keeps its own clips, and says so. With <paramref name="only"/>, only the parts of those names take them (the
+    /// others still count as partners for the links). Returns the names of the parts that took them.
+    /// </summary>
+    static HashSet<string> PlacedClips(GltfScene scene, Dictionary<string, L2LayoutMovers.Entry> layout, string library, List<string> problems,
+                                       HashSet<string>? only = null)
+    {
+        var took = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var files = new Dictionary<string, GltfScene?>(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, string>? byName = null;
+        string? Find(string asset)
+        {
+            foreach (var root in new[] { library, Path.Combine(library, "assets") })
+                foreach (var tail in new[] { asset, asset + ".glb", asset + ".gltf" })
+                    if (File.Exists(Path.Combine(root, tail))) return Path.Combine(root, tail);
+            byName ??= Directory.Exists(library)
+                ? Directory.EnumerateFiles(library, "*.gl*", SearchOption.AllDirectories).Where(f => f.EndsWith(".glb", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".gltf", StringComparison.OrdinalIgnoreCase))
+                           .GroupBy(f => Path.GetFileNameWithoutExtension(f), StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.OrderBy(f => f, StringComparer.Ordinal).First(), StringComparer.OrdinalIgnoreCase)
+                : [];
+            return byName.TryGetValue(Path.GetFileNameWithoutExtension(asset), out var hit) ? hit : null;
+        }
+        var e = GltfReader.ToEngine(1f);
+        Matrix4x4.Invert(e, out var eInv);
+        int taken = 0;
+        foreach (var entry in layout.Values)
+        {
+            if (entry.Asset is not { Length: > 0 } asset || entry.AssetNode is not { Length: > 0 } node) continue;
+            if (only is not null && !only.Contains(entry.Node)) continue;
+            var mover = scene.Movers.FirstOrDefault(m => string.Equals(m.Name, entry.Node, StringComparison.OrdinalIgnoreCase));
+            if (mover is null) continue;   // said by the movers' own check
+            if (!files.TryGetValue(asset, out var placed))
+            {
+                var path = Find(asset);
+                placed = path is null ? null : GltfReader.Load(path, new GltfReadOptions(DeferImages: true));
+                files[asset] = placed;
+                if (path is null) problems.Add($"part {entry.Label ?? entry.Node}: its asset {asset} is not in {library}; its own clips kept");
+            }
+            if (placed is null) continue;
+            var own = placed.Movers.FirstOrDefault(m => string.Equals(m.Name, node, StringComparison.OrdinalIgnoreCase)
+                                                        || string.Equals(m.Skin, node, StringComparison.OrdinalIgnoreCase));
+            if (own is null || own.Clips.Count == 0 || own.Parts.Count == 0)
+            {
+                problems.Add($"part {entry.Label ?? entry.Node}: {asset} has no node {node} that moves with clips; its own clips kept");
+                continue;
+            }
+            if (own.Motion == "skin")
+            {
+                if (OnSkin(scene, mover, entry, placed, own, problems)) { taken++; took.Add(mover.Name); }
+                continue;
+            }
+            if (own.Parts.Count > 1 || mover.Parts.Count != 1)
+                problems.Add($"part {entry.Label ?? entry.Node}: {asset}'s {node} has {own.Parts.Count} parts and the level's node {mover.Parts.Count}; all move as the node itself");
+            var asPart = placed.MoverParts[own.Parts[0]];
+            var lp = new L2MoverPart { Poses = [.. asPart.Poses] };
+            var probe = new L2Mover { States = [.. own.States], Clips = [.. own.Clips], Rest = own.Rest };
+            string placedIn = entry.Placed is { } st && probe.StateIndex(st) >= 0 ? probe.States[probe.StateIndex(st)] : own.Rest;
+            var dS = lp.PoseIn(probe, placedIn);
+            Matrix4x4.Invert(dS, out var dSInv);
+            // Where the level places the asset's node: the node's world in the asset at that state, then the level's.
+            var aS = own.RestWorld * (e * dS * eInv);
+            Matrix4x4.Invert(aS, out var aSInv);
+            var m = aSInv * mover.RestWorld;
+            var me = eInv * m * e;
+            Matrix4x4.Invert(me, out var meInv);
+            var levelPart = scene.MoverParts[mover.Parts[0]];
+            levelPart.Poses.Clear();
+            foreach (var poses in asPart.Poses)
+            {
+                var into = new List<float>(poses.Length);
+                for (int i = 0; i + 12 <= poses.Length; i += 12)
+                {
+                    var d = new L2MoverPart { Poses = [poses] }.Pose(0, i / 12);
+                    L2MoverPart.Write(meInv * dSInv * d * me, into);
+                }
+                levelPart.Poses.Add([.. into]);
+            }
+            // The level's other parts of it (nodes under it a clip of the level's own moved) go with the node itself.
+            for (int k = 1; k < mover.Parts.Count; k++)
+            {
+                var under = scene.MoverParts[mover.Parts[k]].Poses;
+                under.Clear();
+                under.AddRange(levelPart.Poses.Select(p => (float[])p.Clone()));
+            }
+            mover.Clips.Clear(); mover.Clips.AddRange(own.Clips.Select(c => new L2MoverClip { Name = c.Name, From = c.From, To = c.To, Seconds = c.Seconds, OneWay = c.OneWay }));
+            mover.States.Clear(); mover.States.AddRange(own.States);
+            mover.Rest = placedIn;
+            mover.Made = false;
+            // Its link in the asset, to the same placing's node of the same asset: of the level's nodes placed so, the nearest to it.
+            if (own.Linked is { } other && mover.Linked is null)
+            {
+                var pivot = Vector3.Transform(Vector3.Zero, mover.RestWorld);
+                var partner = layout.Values
+                    .Where(x => string.Equals(x.Asset, asset, StringComparison.OrdinalIgnoreCase) && string.Equals(x.AssetNode, other, StringComparison.OrdinalIgnoreCase))
+                    .Select(x => scene.Movers.FirstOrDefault(sm => string.Equals(sm.Name, x.Node, StringComparison.OrdinalIgnoreCase)))
+                    .Where(x => x is not null)
+                    .MinBy(x => Vector3.DistanceSquared(Vector3.Transform(Vector3.Zero, x!.RestWorld), pivot));
+                if (partner is not null) mover.Linked = partner.Name;
+            }
+            taken++;
+            took.Add(mover.Name);
+        }
+        if (taken > 0) Console.WriteLine($"cook: {taken} part{(taken == 1 ? "" : "s")} took {(taken == 1 ? "its" : "their")} clips from {files.Count(f => f.Value is not null)} placed asset file{(files.Count == 1 ? "" : "s")}");
+        return took;
+    }
+
+    /// <summary>
+    /// A placed prop on a skin (the levels' parts that move, stage 7: a loom's heddle): the level's node <paramref name="mover"/>, drawn as
+    /// one, split as the asset's own file <paramref name="placed"/> splits it by its joints. Each of the level's triangles is found in the
+    /// asset (its middle where the level places the asset's node, within 2 mm) and takes that triangle's joint, its corners on a joint that
+    /// doesn't move staying where they rest; what no joint moves becomes the level's still ground. The asset's clips are played on each
+    /// joint's part, carried into the level by where it places the node. False, the node left as it was, and said, when fewer than
+    /// nineteen in twenty of its triangles are found.
+    /// </summary>
+    static bool OnSkin(GltfScene scene, GltfMover mover, L2LayoutMovers.Entry entry, GltfScene placed, GltfMover own, List<string> problems)
+    {
+        string label = entry.Label ?? entry.Node;
+        int moverIndex = scene.Movers.IndexOf(mover);
+        if (mover.Parts.Count != 1 || moverIndex < 0)
+        {
+            problems.Add($"part {label}: the level's node has {mover.Parts.Count} parts; a prop on a skin is placed as one node; drawn as it rests");
+            return false;
+        }
+        int levelPart = mover.Parts[0];
+        var units = GltfReader.ToEngine(L2Manifest.EngineUnitsPerMetre);
+        var e = GltfReader.ToEngine(1f);
+        Matrix4x4.Invert(e, out var eInv);
+        Matrix4x4.Invert(mover.RestWorld, out var levelInv);
+        Matrix4x4.Invert(units, out var unitsInv);
+        // Where the level's drawing is in the asset's (engine units), and the asset's frame carried into the level's (meters).
+        var toAsset = unitsInv * levelInv * own.RestWorld * units;
+        Matrix4x4.Invert(own.RestWorld, out var assetInv);
+        var me = eInv * assetInv * mover.RestWorld * e;
+        Matrix4x4.Invert(me, out var meInv);
+        // The asset's triangles by their middles (a 2 mm grid), each with its part (its index in own.Parts, −1 still) and its corners.
+        const float Near = 0.002f * L2Manifest.EngineUnitsPerMetre;
+        var slots = own.Parts.Select((p, k) => (p, k)).ToDictionary(x => x.p + 1, x => x.k);
+        var grid = new Dictionary<(int, int, int), List<(Vector3 Mid, int Slot, Vector3 A, Vector3 B, Vector3 C, bool Sa, bool Sb, bool Sc)>>();
+        (int, int, int) Cell(Vector3 v) => ((int)MathF.Floor(v.X / Near), (int)MathF.Floor(v.Y / Near), (int)MathF.Floor(v.Z / Near));
+        foreach (var ap in placed.Primitives)
+        {
+            int slot = ap.Mover > 0 && slots.TryGetValue(ap.Mover, out int k) ? k : -1;
+            for (int t = 0; t + 2 < ap.Indices.Length; t += 3)
+            {
+                var (va, vb, vc) = (ap.Vertices[ap.Indices[t]], ap.Vertices[ap.Indices[t + 1]], ap.Vertices[ap.Indices[t + 2]]);
+                var mid = (va.Position + vb.Position + vc.Position) / 3f;
+                bool S(ModernVertex v) => slot < 0 || MathF.Abs(v.Tangent.W) > 1.1f;
+                var key = Cell(mid);
+                if (!grid.TryGetValue(key, out var list)) grid[key] = list = [];
+                list.Add((mid, slot, va.Position, vb.Position, vc.Position, S(va), S(vb), S(vc)));
+            }
+        }
+        (int Slot, bool[] Still)? Find(Vector3 a, Vector3 b, Vector3 c)
+        {
+            var mid = (a + b + c) / 3f;
+            var (x, y, z) = Cell(mid);
+            (int, bool[])? best = null; float bestD = Near * Near;
+            for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++)
+                if (grid.TryGetValue((x + dx, y + dy, z + dz), out var list))
+                    foreach (var at in list)
+                    {
+                        float d = Vector3.DistanceSquared(at.Mid, mid);
+                        if (d > bestD) continue;
+                        // Each of the level's corners takes the stillness of the asset's corner nearest it.
+                        bool StillOf(Vector3 p)
+                        {
+                            float da = Vector3.DistanceSquared(p, at.A), db = Vector3.DistanceSquared(p, at.B), dc = Vector3.DistanceSquared(p, at.C);
+                            return da <= db && da <= dc ? at.Sa : db <= dc ? at.Sb : at.Sc;
+                        }
+                        bestD = d;
+                        best = (at.Slot, [StillOf(a), StillOf(b), StillOf(c)]);
+                    }
+            return best;
+        }
+        var mine = scene.Primitives.Where(p => p.Mover == levelPart + 1).ToList();
+        int total = 0, found = 0;
+        var plans = new List<(GltfPrimitive Prim, int[] Slots, bool[] Still)>();
+        foreach (var prim in mine)
+        {
+            var triSlot = new int[prim.Indices.Length / 3];
+            var still = new bool[prim.Vertices.Length];
+            Array.Fill(still, true);
+            for (int t = 0; t + 2 < prim.Indices.Length; t += 3)
+            {
+                total++;
+                Vector3 P(int c) => Vector3.Transform(prim.Vertices[prim.Indices[t + c]].Position, toAsset);
+                var hit = Find(P(0), P(1), P(2));
+                triSlot[t / 3] = hit?.Slot ?? -1;
+                if (hit is not { } h) continue;
+                found++;
+                for (int c = 0; c < 3; c++) if (!h.Still[c]) still[prim.Indices[t + c]] = false;
+            }
+            plans.Add((prim, triSlot, still));
+        }
+        if (total == 0 || found * 20 < total * 19)
+        {
+            problems.Add($"part {label}: {found} of {total} of its triangles found in {entry.Asset}'s {entry.AssetNode} where the level places it; drawn as it rests");
+            return false;
+        }
+        // A part a joint, the first the level's own; the asset's clips on each.
+        var partOf = new int[own.Parts.Count];
+        for (int k = 0; k < own.Parts.Count; k++)
+        {
+            int index = k == 0 ? levelPart : scene.MoverParts.Count;
+            if (k > 0) scene.MoverParts.Add(new GltfMoverPart { Mover = moverIndex });
+            var target = scene.MoverParts[index];
+            var from = placed.MoverParts[own.Parts[k]];
+            target.Node = from.Node;
+            target.Poses.Clear();
+            foreach (var poses in from.Poses)
+            {
+                var into = new List<float>(poses.Length);
+                var one = new L2MoverPart { Poses = [poses] };
+                for (int i = 0; i + 12 <= poses.Length; i += 12) L2MoverPart.Write(meInv * one.Pose(0, i / 12) * me, into);
+                target.Poses.Add([.. into]);
+            }
+            partOf[k] = index + 1;
+        }
+        mover.Parts.Clear();
+        mover.Parts.AddRange(partOf.Select(p => p - 1));
+        foreach (var (prim, triSlot, still) in plans)
+        {
+            int at = scene.Primitives.IndexOf(prim);
+            var pieces = GltfPrimitive.SplitByPart(prim, t => triSlot[t / 3] is int k and >= 0 ? partOf[k] : 0, v => still[v]);
+            scene.Primitives.RemoveAt(at);
+            scene.Primitives.InsertRange(at, pieces);
+        }
+        mover.Motion = "skin";
+        mover.Skin = own.Skin;
+        mover.Clips.Clear(); mover.Clips.AddRange(own.Clips.Select(c => new L2MoverClip { Name = c.Name, From = c.From, To = c.To, Seconds = c.Seconds, OneWay = c.OneWay }));
+        mover.States.Clear(); mover.States.AddRange(own.States);
+        mover.Rest = own.Rest;
+        mover.Made = false;
+        if (found < total) problems.Add($"part {label}: {total - found} of its {total} triangles not found in {entry.Asset}; they stay where they rest");
+        return true;
+    }
+
+    static (List<L2Mover>, List<L2MoverPart>) Movers(GltfScene scene, Dictionary<string, L2LayoutMovers.Entry> layout, string[] collisionOnly, float scale,
+                                                     List<string> problems)
+    {
+        var movers = new List<L2Mover>(); var parts = new List<L2MoverPart>();
+        static float R(float f, int digits) => MathF.Round(f, digits);
+        foreach (var m in scene.Movers)
+        {
+            var mover = new L2Mover
+            {
+                Name = m.Name, Motion = m.Motion, Range = R(m.Range, 4), Rest = m.Rest,
+                Axis = [R(m.Axis.X, 5), R(m.Axis.Y, 5), R(m.Axis.Z, 5)], Pivot = [R(m.Pivot.X, 4), R(m.Pivot.Y, 4), R(m.Pivot.Z, 4)],
+                States = [.. m.States], Clips = [.. m.Clips], WalkOpen = m.WalkOpen, ClosesAfter = m.ClosesAfter,
+                Linked = m.Linked, CarriedBy = m.CarriedBy,
+                Length = m.Length is { } length ? R(length, 4) : null, Period = m.Period is { } period ? R(period, 4) : null,
+                Hold = m.Hold is { } hold ? [R(hold.X, 4), R(hold.Y, 4), R(hold.Z, 4)] : null,
+                HoldFacing = m.HoldFacing is { } facing ? [R(facing.X, 5), R(facing.Y, 5), R(facing.Z, 5)] : null,
+            };
+            if (mover.States.Count < 2)
+            {
+                mover.States = [.. new[] { "rest", m.Rest }.Concat(mover.States).Distinct(StringComparer.OrdinalIgnoreCase).Take(2)];
+                if (mover.States.Count < 2) mover.States.Add("moved");
+            }
+            string Known(string? state, string when)
+            {
+                if (state is null) return mover.Rest;
+                if (mover.StateIndex(state) is int k and >= 0) return mover.States[k];
+                problems.Add($"mover {m.Name}: the start{when} '{state}' is not one of its states ({string.Join(", ", mover.States)}); where it rests");
+                return mover.Rest;
+            }
+            if (layout.TryGetValue(m.Name, out var entry))
+            {
+                mover.Start = new L2MoverStart { Day = Known(entry.Day, " by day"), Night = Known(entry.Night, " by night") };
+                mover.WalkOpen = entry.WalkOpen ?? mover.WalkOpen;
+                mover.ClosesAfter = entry.ClosesAfter ?? mover.ClosesAfter;
+                mover.At = entry.At;
+                mover.Linked = entry.Linked ?? mover.Linked;
+                mover.Label = entry.Label;
+                mover.CarriedBy = entry.CarriedBy ?? mover.CarriedBy;   // the levels' flat nodes: a cart's body and wheels its cart's
+                if (entry.Hold is { } heldAt) { mover.Hold = heldAt; mover.HoldFacing = entry.HoldFacing; }
+            }
+            else mover.Start = new L2MoverStart { Day = mover.Rest, Night = mover.Rest };
+            if (mover.WalkOpen == false) mover.WalkOpen = null;
+            movers.Add(mover);
+        }
+        foreach (var (name, _) in layout)
+            if (!movers.Any(m => string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase)))
+                problems.Add($"layout's part {name}: no node of the scene by that name moves (its extras name no motion); left out");
+        foreach (var mover in movers)
+            if (mover.Linked is { } other && !movers.Any(m => string.Equals(m.Name, other, StringComparison.OrdinalIgnoreCase)))
+            {
+                problems.Add($"mover {mover.Name}: linked to {other}, which is not a mover; not linked");
+                mover.Linked = null;
+            }
+        foreach (var mover in movers)
+            if (mover.CarriedBy is { } carrier && !movers.Any(m => string.Equals(m.Name, carrier, StringComparison.OrdinalIgnoreCase)))
+            {
+                problems.Add($"mover {mover.Name}: carried by {carrier}, which is not a mover; not carried");
+                mover.CarriedBy = null;
+            }
+        // The parts, and each one's collision at rest.
+        var solid = new List<float>[scene.MoverParts.Count];
+        var stuff = new int?[scene.MoverParts.Count];
+        var only = new bool[scene.MoverParts.Count];
+        for (int k = 0; k < solid.Length; k++) solid[k] = [];
+        foreach (var p in scene.Primitives.Where(p => p.Mover > 0 && !CellCook.Drawn(p.Name, collisionOnly))) only[p.Mover - 1] = true;
+        // A prop on a skin's parts are solid only by collision meshes of their own: what a heddle or a board draws stands no one off,
+        // the prop's own still collision does.
+        bool OnSkin(int part) => scene.MoverParts[part].Mover is int k && k < scene.Movers.Count && scene.Movers[k].Motion == "skin";
+        foreach (var p in scene.Primitives)
+        {
+            if (p.Mover <= 0 || p.Layer || (only[p.Mover - 1] && CellCook.Drawn(p.Name, collisionOnly))) continue;
+            if (OnSkin(p.Mover - 1) && CellCook.Drawn(p.Name, collisionOnly)) continue;
+            var into = solid[p.Mover - 1];
+            if (p.Material >= 0) stuff[p.Mover - 1] ??= p.Material;   // the first of its meshes' stuffs
+            foreach (uint i in p.Indices)
+            {
+                var v = p.Vertices[i].Position / scale;
+                into.Add(R(v.X, 4)); into.Add(R(v.Y, 4)); into.Add(R(v.Z, 4));
+            }
+        }
+        for (int k = 0; k < scene.MoverParts.Count; k++)
+        {
+            var gp = scene.MoverParts[k];
+            parts.Add(new L2MoverPart { Mover = gp.Mover, Node = gp.Node, Poses = [.. gp.Poses], Collision = [.. solid[k]], Material = stuff[k] });
+        }
+        return (movers, parts);
     }
 
     /// <summary>

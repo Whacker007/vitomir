@@ -12,6 +12,17 @@ namespace Vitomir.Platform.Render.Modern;
 /// </summary>
 internal static partial class ModernMath
 {
+    /// <summary>
+    /// The matrix a pose's normals go by (Vitomir's own; a moving part's, ModernSurface.hlsli's <c>VertexMoveNormal</c>): the inverse of its
+    /// turn and stretch, transposed, without its move, on row vectors, so a stretched part's slanted faces still face the way they do;
+    /// a pose that can't be inverted keeps its own turn.
+    /// </summary>
+    public static Matrix4x4 NormalMatrix(Matrix4x4 pose)
+    {
+        var turn = pose with { M41 = 0f, M42 = 0f, M43 = 0f };
+        return Matrix4x4.Invert(turn, out var inverse) ? Matrix4x4.Transpose(inverse) : turn;
+    }
+
     public const float UnitsPerMetre = 72f;
 
     // ----- tone mapping -----

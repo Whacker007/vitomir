@@ -58,7 +58,7 @@ internal sealed class SkylineSource
         var centre = new Vector2((b.Min[0] + b.Max[0]) * 0.5f, (b.Min[1] + b.Max[1]) * 0.5f);
         var entry = CellSkyline.Cook(meshes, centre, path, firstMaterial, scene.Materials.Count, replaces, output);
         package.Manifest.Skyline = entry;
-        File.WriteAllText(Path.Combine(output, L2Package.ManifestFile), package.Manifest.Write(), new System.Text.UTF8Encoding(false));
+        L2Package.WriteManifest(output, package.Manifest);   // the moving parts' data kept beside it (movers.cell)
         Console.WriteLine($"cook: skyline: {entry.Parts.Count} parts ({entry.Parts.Count(p => p.Tile == CellSkyline.NearTile)} of {CellSkyline.NearTile:0} m, " +
                           $"{entry.Parts.Count(p => p.Tile == CellSkyline.FarTile)} of {CellSkyline.FarTile:0} m, {entry.Parts.Count(p => p.Tile == CellSkyline.HorizonTile)} of {CellSkyline.HorizonTile:0} m), " +
                           $"{entry.Triangles:N0} triangles near, {entry.FarTriangles:N0} far (from {entry.FarFrom:0} m), " +

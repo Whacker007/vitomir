@@ -29,6 +29,9 @@ internal sealed unsafe class LevelPass : IDisposable
 
     public RenderLevel Level { get; }
     public ModernSettings Settings => renderer.Settings;
+
+    /// <summary>Whether the camera draws a cell's clustered draws by their clusters in view (<see cref="ModernRenderer.CameraClusters"/>).</summary>
+    public bool CameraClusters { get => renderer.CameraClusters; set => renderer.CameraClusters = value; }
     public CellStreamScene? Stream => stream;
 
     /// <summary>The look's own settings for the program's graphics rows (the preset's, before the program's choices).</summary>
@@ -45,6 +48,7 @@ internal sealed unsafe class LevelPass : IDisposable
         levelSettings = SettingsFor(level, looks);
         var settings = SettingsFor(level, looks);
         nightLift = looks.NightLift;
+        long begun = System.Diagnostics.Stopwatch.GetTimestamp();
         if (level.Streamed)
         {
             // A streamed level (the old program's Phase 3): its cells' buffers come and go; the glTF gives only the materials.
@@ -57,8 +61,16 @@ internal sealed unsafe class LevelPass : IDisposable
             scene = new ModernScene(gpu, source, settings.Anisotropy);
         }
         CellLooks.AddLights(scene, level);   // the cook's torches when the glTF brings no lights
+        SceneMilliseconds = System.Diagnostics.Stopwatch.GetElapsedTime(begun).TotalMilliseconds;
         renderer = new ModernRenderer(gpu, settings, gpu.ColorFormat);
+        PassesMilliseconds = System.Diagnostics.Stopwatch.GetElapsedTime(begun).TotalMilliseconds - SceneMilliseconds;
     }
+
+    /// <summary>How long the level's scene took to make (its cells' buffers, materials, textures' streaming and probes), ms.</summary>
+    public double SceneMilliseconds { get; }
+
+    /// <summary>How long the modern renderer's passes took to make (their shaders and pipelines), ms.</summary>
+    public double PassesMilliseconds { get; }
 
     /// <summary>
     /// The program's graphics choices drawn from the next picture (the advanced graphics page's rows): each row back to the look's own
@@ -135,6 +147,12 @@ internal sealed unsafe class LevelPass : IDisposable
         if (stream.Fixtures is { } fixtures) fixtures.Haze(stream.Scene.Haze); else stream.Scene.Haze.Clear();
         stream.Scene.HazeSeconds = seconds;
     }
+
+    /// <summary>
+    /// The level's moving parts where the world has them (Vitomir's own; the frame's <c>MoverPoses</c>, by part, the identity at rest):
+    /// the streamed level draws each by its pose; nothing for a level without them.
+    /// </summary>
+    public void Movers(IReadOnlyList<System.Numerics.Matrix4x4> poses) => stream?.Movers(poses);
 
     /// <summary>The factor the level's areas last put on the exposure, so it can be taken off again.</summary>
     float areaExposure = 1f;

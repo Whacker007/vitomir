@@ -208,6 +208,7 @@ public static partial class CellCook
                     }
                 near.AddRange(collResident);
                 var (nv, ni, ns) = Gather(near, gridded ? tlo : null, gridded ? thi : null);
+                if (input.NavObstacles is { Count: >= 3 } obstacles) (nv, ni, ns) = WithObstacles(nv, ns, obstacles, gridded ? tlo : null, gridded ? thi : null);
                 if (ns.Any(s => (s & L2Surface.Walk) != 0))
                 {
                     var solid = L2CollisionTree.Scaled(L2CollisionTree.Build(nv, ni, ns, new ushort[ns.Length]), scale);
@@ -368,6 +369,8 @@ public static partial class CellCook
             Scene = input.Scene, Lifts = input.Lifts,
             Fixtures = input.Fixtures is { Count: > 0 } ? input.Fixtures : null,
             FixtureParts = input.FixtureParts is { Count: > 0 } ? input.FixtureParts : null,
+            Movers = input.Movers is { Count: > 0 } ? input.Movers : null,
+            MoverParts = input.Movers is { Count: > 0 } && input.MoverParts is { Count: > 0 } ? input.MoverParts : null,
             // How the navigation was baked, where it is not Recast's own (Vitomir's own): absent for every cook before.
             Navigation = input.Nav.StairLedges ? new L2Navigation { Ledges = L2Navigation.StairLedges } : null,
             // The level's ladders (Vitomir's own): absent for every cook whose layout has none.
@@ -392,7 +395,7 @@ public static partial class CellCook
             File.Copy(source, Path.Combine(packageFolder, "assets", Path.GetFileName(source)), overwrite: true);
             manifest.Extras["asset"] = $"assets/{Path.GetFileName(source)}";
         }
-        File.WriteAllText(Path.Combine(packageFolder, L2Package.ManifestFile), manifest.Write(), new System.Text.UTF8Encoding(false));
+        L2Package.WriteManifest(packageFolder, manifest);   // the moving parts' data kept beside it (movers.cell)
         return new CellCookResult(packageFolder, collisionTotal, walkTotal, navPolys, navWalk, lightsIn.Count, anchors.Count,
                                   TimeSpan.FromSeconds(navTicks / (double)System.Diagnostics.Stopwatch.Frequency))
         {
@@ -423,6 +426,23 @@ public static partial class CellCook
             return L2CollisionTree.Build([.. verts], idx, surf, mats);
         }
 
+        // A navigation tile's triangles with the parts that move where they are out of the way (ours): solid, never walked on.
+        static (Vector3[] V, int[] I, L2Surface[] S) WithObstacles(Vector3[] v0, L2Surface[] s0, IReadOnlyList<Vector3> obstacles, Vector3? lo, Vector3? hi)
+        {
+            var v = new List<Vector3>(v0); var s = new List<L2Surface>(s0);
+            for (int t = 0; t + 2 < obstacles.Count; t += 3)
+            {
+                var (a, b, c) = (obstacles[t], obstacles[t + 1], obstacles[t + 2]);
+                if (lo is { } l && hi is { } h)
+                {
+                    var tl = Vector3.Min(a, Vector3.Min(b, c)); var th = Vector3.Max(a, Vector3.Max(b, c));
+                    if (th.X < l.X || tl.X > h.X || th.Y < l.Y || tl.Y > h.Y || th.Z < l.Z - 4f || tl.Z > h.Z + 4f) continue;
+                }
+                v.Add(a); v.Add(b); v.Add(c); s.Add(L2Surface.Solid);
+            }
+            return ([.. v], [.. Enumerable.Range(0, v.Count)], [.. s]);
+        }
+
         // Triangles of some entries whose boxes meet lo..hi (all, when unbounded), unshared, for a navigation tile.
         (Vector3[] V, int[] I, L2Surface[] S) Gather(List<int> list, Vector3? lo, Vector3? hi)
         {
@@ -441,12 +461,13 @@ public static partial class CellCook
             return ([.. v], [.. Enumerable.Range(0, v.Count)], [.. s]);
         }
 
-        // The full level of detail of some drawn entries (g·reps + r): per material and fixture part (a fixture's flame drawn on
-        // its own, so it can be left out when its fixture is in a state that doesn't show it), vertices shared within each.
+        // The full level of detail of some drawn entries (g·reps + r): per material, fixture part (a fixture's flame drawn on
+        // its own, so it can be left out when its fixture is in a state that doesn't show it) and mover part (drawn where that part
+        // is now), vertices shared within each.
         L2MeshLod DrawnMesh(List<int> list, ref Box box)
         {
-            var byMaterial = list.GroupBy(e => (input.Meshes[MeshOf(e / reps)].Material, input.Meshes[MeshOf(e / reps)].Part))
-                                 .OrderBy(g => g.Key.Material).ThenBy(g => g.Key.Part);
+            var byMaterial = list.GroupBy(e => (input.Meshes[MeshOf(e / reps)].Material, input.Meshes[MeshOf(e / reps)].Part, input.Meshes[MeshOf(e / reps)].Mover))
+                                 .OrderBy(g => g.Key.Material).ThenBy(g => g.Key.Part).ThenBy(g => g.Key.Mover);
             var verts = new List<L2Vertex>();
             var idx = new List<uint>();
             var draws = new List<L2MeshDraw>();
@@ -475,7 +496,7 @@ public static partial class CellCook
                     }
                 }
                 box.Add(dmin); box.Add(dmax);
-                draws.Add(new L2MeshDraw(group.Key.Material, first, idx.Count - first, dmin, dmax, 0f, group.Key.Part));
+                draws.Add(new L2MeshDraw(group.Key.Material, first, idx.Count - first, dmin, dmax, 0f, group.Key.Part, group.Key.Mover));
             }
             var vArr = verts.ToArray(); var iArr = idx.ToArray();
             for (int d = 0; d < draws.Count; d++)

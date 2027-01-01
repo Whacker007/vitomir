@@ -48,6 +48,23 @@ public class ModNativeTests(Scripts s)
     }
 
     [Fact]
+    public void The_current_world_object_starts_the_same_walk_and_a_world_not_loaded_has_nothing()
+    {
+        using var m = Place.Enter(s, "P1_MON1");
+        var order = m.Where.ListOrder;
+        // A pack's script makes its world object with 1.1's number for the current world (GitHub #23) and walks from its head.
+        var world = s.Runtime!.NewThingRef("CodexWorld", CodexScenes.WorldCurrent);
+        int head = Place.Int(Place.Call(s, "CodexWorld.GetFirstThing", world));
+        Assert.Equal(order[0].Guid, head);
+        var walked = new List<int>();
+        for (int g = head; g != 0; g = Place.Int(Place.Call(s, "CodexThing.NextInWorld", s.Runtime.NewThingRef("CodexThing", g))))
+            walked.Add(g);
+        Assert.Equal(order.Select(t => t.Guid), walked);
+        // A world by a number that is not a loaded one answers 0.
+        Assert.Equal(0, Place.Int(Place.Call(s, "CodexWorld.GetFirstThing", s.Runtime.NewThingRef("CodexWorld", 999))));
+    }
+
+    [Fact]
     public void A_things_type_and_body_are_read_and_its_body_resized_but_never_below_nothing()
     {
         using var m = Place.Enter(s, "P1_MON1");

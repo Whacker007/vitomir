@@ -39,7 +39,7 @@ public static class KeyReaders
 {
     // The frame controller's classes, a folder (Program.cs's one method until then).
     const string Program = "src/Vitomir.Classic/Controller", Keys = "src/Vitomir.Classic/Input/KeyInput.cs", Fly = "src/Vitomir.Classic/Input/FreeCameraInput.cs",
-                 Story = "src/Vitomir.Classic/Net/StoryView.cs";
+                 Story = "src/Vitomir.Classic/Net/StoryView.cs", Controls = "src/Vitomir.Classic/Input/KeyInputControls.cs";
 
     static KeyReader P(KeyCommand c, string token, string where) => new(c, KeyReading.Pressed, Program, token, where);
     static KeyReader H(KeyCommand c, string token, string where) => new(c, KeyReading.Polled, Program, token, where);
@@ -74,7 +74,14 @@ public static class KeyReaders
         P(KeyCommand.QuickLoad, "KeyCommand.QuickLoad", "ours: acted on by the host"),
         H(KeyCommand.ShowObjects, "KeyInput.Held(KeyCommand.ShowObjects)", "ours: read by the host alone (KeyBindings.HostHeld)"),
         new(KeyCommand.FullScreen, KeyReading.Pressed, "src/Vitomir.Classic/Input/KeyInputFullScreen.cs", "KeyCommand.FullScreen", "ours: taken before anything else hears the event, a menu or a text field included"),
-        P(KeyCommand.SkipLine, "LoopKey.Space", "the conversation's key"),
+        P(KeyCommand.SkipLine, "KeyCommand.SkipLine", "the conversation's key: a press made as Skip Line (KeyInput.Made)"),
+        P(KeyCommand.Stop, "KeyCommand.Stop", "the game camera's stop: a press made as Stop (World/StopKey.cs)"),
+        new(KeyCommand.PointerHold, KeyReading.Polled, Controls, "Held(KeyCommand.PointerHold)", "ours: the camera stick on the pointer"),
+        new(KeyCommand.MenuUp, KeyReading.Pressed, Controls, "KeyCommand.MenuUp", "ours: the menus stepped through"),
+        new(KeyCommand.MenuDown, KeyReading.Pressed, Controls, "KeyCommand.MenuDown", "ours: the menus stepped through"),
+        new(KeyCommand.MenuLeft, KeyReading.Pressed, Controls, "KeyCommand.MenuLeft", "ours: the menus stepped through"),
+        new(KeyCommand.MenuRight, KeyReading.Pressed, Controls, "KeyCommand.MenuRight", "ours: the menus stepped through"),
+        new(KeyCommand.Menu, KeyReading.Pressed, Keys, "KeyCommand.Menu", "ours: handed on as Escape, under a menu too"),
         P(KeyCommand.Regroup, "LoopKey.R", "the game camera's key hook, the regroup"),
         P(KeyCommand.Ungroup, "hud.Bar.Disperse()", "the party bar's disperse"),
         P(KeyCommand.Group, "LoopKey.G", "the game camera's key hook"),

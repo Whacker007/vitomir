@@ -73,24 +73,39 @@ public sealed class SaveService : ISaves
     static string PartOf(string name) => SaveManifest.PartOf(name);
 
     /// <summary>Returns the manifest and every section, as the container's parts: what <see cref="Write"/> writes.</summary>
-    public List<(string Name, string Text)> Parts()
+    public List<(string Name, string Text)> Parts() => Made(Taken(textNow: true));
+
+    /// <summary>
+    /// The manifest and every section's state, taken now: each a function giving its text. With <paramref name="textNow"/> false, the
+    /// world's own section is only copied (<see cref="WorldSection.Taken"/>) and made into text when its function is called, on any
+    /// thread; every other section gives its text at once. Each section's time to give its state is kept (<see cref="LastStateTimes"/>).
+    /// </summary>
+    List<(string Name, Func<string> Text)> Taken(bool textNow)
     {
         var manifest = NewManifest();
-        var parts = new List<(string, string)>();
+        var parts = new List<(string, Func<string>)>();
+        var times = new Dictionary<string, double>(StringComparer.Ordinal);
         foreach (var s in sections)
         {
             manifest.Sections.Add(new SaveSectionInfo(s.Name, Owner(s.Name), s.Version, s.Optional));
-            parts.Add((PartOf(s.Name), s.Save()));
+            long begun = System.Diagnostics.Stopwatch.GetTimestamp();
+            parts.Add((PartOf(s.Name), s is WorldSection w && !textNow ? w.Taken() : Now(s.Save())));
+            times[s.Name] = System.Diagnostics.Stopwatch.GetElapsedTime(begun).TotalMilliseconds;
         }
+        LastStateTimes = times;
         foreach (var (name, (info, text)) in kept.OrderBy(k => k.Key, StringComparer.Ordinal))
         {
             manifest.Sections.Add(info);
-            parts.Add((PartOf(name), text));
+            parts.Add((PartOf(name), Now(text)));
             if (!manifest.Modules.Any(m => m.Id == info.Owner)) manifest.Modules.Add(new SaveModule(info.Owner, "", ""));
         }
-        parts.Insert(0, (ManifestPart, manifest.Write()));
+        parts.Insert(0, (ManifestPart, Now(manifest.Write())));
         return parts;
     }
+
+    static Func<string> Now(string text) => () => text;
+
+    static List<(string Name, string Text)> Made(List<(string Name, Func<string> Text)> taken) => [.. taken.Select(p => (p.Name, p.Text()))];
 
     public SaveManifest NewManifest() => new()
     {
@@ -142,6 +157,22 @@ public sealed class SaveService : ISaves
 
     /// <summary>Writes the save, crash-safe (<see cref="SaveContainer.Write"/>).</summary>
     public void Write(string path) => SaveContainer.Write(path, Parts());
+
+    readonly object writing = new();
+    Task lastWrite = Task.CompletedTask;
+
+    /// <summary>How long each section took to give its state at the last save (<see cref="Parts"/>), ms by section.</summary>
+    public IReadOnlyDictionary<string, double>? LastStateTimes { get; private set; }
+
+    public Task WriteSoon(string path)
+    {
+        // The state, now, between the world's steps: every section's text but the world's, which is copied and made into text on the
+        // worker with the file.
+        var taken = Taken(textNow: false);
+        lock (writing)
+            return lastWrite = lastWrite.ContinueWith(_ => SaveContainer.Write(path, Made(taken)), CancellationToken.None,
+                                                      TaskContinuationOptions.DenyChildAttach, TaskScheduler.Default);
+    }
 
     /// <summary>Reads a save's manifest alone.</summary>
     public static SaveManifest ReadManifest(string path) =>

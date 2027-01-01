@@ -50,6 +50,13 @@ public sealed record GraphicsChoice
     /// <summary>The render scale's bounds, in per cent.</summary>
     public const int MinRenderScale = 50, MaxRenderScale = 200;
 
+    /// <summary>
+    /// The render scale's Auto (Vitomir's own; <see cref="AutoRenderScale"/>): the world drawn at a smaller share of the picture while the
+    /// GPU can't keep within the frame's budget (30 frames a second with the Low preset, 60 with the others), from 100 % down to 50 %. The
+    /// Low preset's own render scale; a picture with no window, and the 1.1 look, draw it at 100 %.
+    /// </summary>
+    public const int AutoRenderScale = 0;
+
     /// <summary>The values a row takes (for the page and the switches).</summary>
     public static readonly string[] AmbientOcclusions = ["off", "half", "full"], AntiAliasings = ["off", "fxaa", "temporal"];
 
@@ -78,7 +85,7 @@ public sealed record GraphicsChoice
         AntiAliasing = Named(AntiAliasing, AntiAliasings),
         BloomPercent = BloomPercent is { } b ? Math.Clamp(b, 0, 100) : null,
         SharpenPercent = SharpenPercent is { } sh ? Math.Clamp(sh, 0, 100) : null,
-        RenderScalePercent = RenderScalePercent is { } rs ? Math.Clamp(rs, MinRenderScale, MaxRenderScale) : null,
+        RenderScalePercent = RenderScalePercent is { } rs ? rs == AutoRenderScale ? AutoRenderScale : Math.Clamp(rs, MinRenderScale, MaxRenderScale) : null,
         Multisample = Multisample is { } ms ? (ms >= 8 ? 8 : ms >= 4 ? 4 : ms >= 2 ? 2 : 1) : null,
         DrawDistancePercent = DrawDistancePercent is { } dd ? Math.Clamp(dd, MinDrawDistance, MaxDrawDistance) : null,
     };
@@ -95,7 +102,7 @@ public sealed record GraphicsChoice
         if (AntiAliasing is { } aa) parts.Add($"anti-aliasing {aa}");
         if (BloomPercent is { } b) parts.Add(string.Create(CultureInfo.InvariantCulture, $"bloom {b} %"));
         if (SharpenPercent is { } sh) parts.Add(string.Create(CultureInfo.InvariantCulture, $"sharpening {sh} %"));
-        if (RenderScalePercent is { } rs) parts.Add(string.Create(CultureInfo.InvariantCulture, $"render scale {rs} %"));
+        if (RenderScalePercent is { } rs) parts.Add(rs == AutoRenderScale ? "render scale auto" : string.Create(CultureInfo.InvariantCulture, $"render scale {rs} %"));
         if (DrawDistancePercent is { } dd) parts.Add(string.Create(CultureInfo.InvariantCulture, $"draw distance {dd} %"));
         if (Multisample is { } ms) parts.Add(ms <= 1 ? "multisampling off" : string.Create(CultureInfo.InvariantCulture, $"multisampling {ms}x"));
         return parts.Count == 0 ? "each look's own" : string.Join(", ", parts);

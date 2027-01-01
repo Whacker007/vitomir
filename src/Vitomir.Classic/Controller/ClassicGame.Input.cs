@@ -36,6 +36,8 @@ unsafe sealed partial class ClassicGame
         // While the swivel lock holds the pointer at the middle, every click is a click there (CentreLook).
         if (e.Kind is LoopInputKind.ButtonDown or LoopInputKind.ButtonUp)
         {
+            // A controller's click with the pointer where the mouse left it: the center aim's, there at once (ClassicGame.PadAim.cs).
+            if (e.Kind == LoopInputKind.ButtonDown && KeyInput.FromPad) PadClick();
             var (cx, cy) = CentreLook.Click(lockAt, e.X, e.Y);
             e = e with { X = cx, Y = cy };
         }
@@ -64,6 +66,7 @@ unsafe sealed partial class ClassicGame
         // Every movement counts towards the frame's, whatever else it does.
         if (e.Kind == LoopInputKind.PointerMove)
         {
+            if (swallowMotion == 0 && !looking) PointerMoved();     // the mouse's or a controller's: the center aim's to know (ours)
             frameMouseX += e.DX;
             frameMouseY += e.DY;
             int pw0, ph0; host.PictureSize(&pw0, &ph0);
@@ -133,11 +136,12 @@ unsafe sealed partial class ClassicGame
                 // In the game camera, a camera path and a cutscene; not in the look or the free
                 // camera (`WorldCamera.SpaceSkipsLine`).
                 // Space in the game camera also stops the character you steer, in a conversation
-                // or not (`World/StopKey.cs`).
-                if (e.Key == LoopKey.Space && !e.Repeat && worldCam.Mode == CameraMode.Game
+                // or not (`World/StopKey.cs`). Each is read as the command whose press made the key (ours, GitHub #22):
+                // 1.1's one Space is two rows, Stop and Skip Line, so either moves alone and both can share a key.
+                if (KeyInput.Made(KeyCommand.Stop, e, LoopKey.Space) && !e.Repeat && worldCam.Mode == CameraMode.Game
                     && !vaultPass.Enabled && !readPass.Enabled && !menus.Up)
                     StopKey.Press(location);
-                if (e.Key == LoopKey.Space && talk.Current is { Running: true } speaking
+                if (KeyInput.Made(KeyCommand.SkipLine, e, LoopKey.Space) && talk.Current is { Running: true } speaking
                     && worldCam.SpaceSkipsLine)
                 { speaking.Skip(frame.Sim.Milliseconds); break; }
                 // T restarts it. A harness key: the original re-enters a conversation through

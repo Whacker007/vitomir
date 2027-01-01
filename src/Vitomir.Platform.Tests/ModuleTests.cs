@@ -219,18 +219,18 @@ public sealed class ModuleTests
     [Fact]
     public void A_module_asking_for_a_newer_minor_or_another_major_is_refused_and_one_asking_for_2_0_0_is_not()
     {
-        // The platform API is 2.16.0 (a game's part of the program's menus; 2.0.0 one loop for every module, the modules' own loops
+        // The platform API is 2.17.0 (controllers in the neutral input; 2.0.0 one loop for every module, the modules' own loops
         // retired: another major). A module built for a newer minor may use what this platform does not have, and one built for 1.x
-        // may use what it no longer has, so both are refused, naming both versions; one built for 2.16.0 or 2.0.0 loads.
-        Assert.Equal(new ModuleVersion(2, 16, 0), PlatformApi.Version);
+        // may use what it no longer has, so both are refused, naming both versions; one built for 2.17.0 or 2.0.0 loads.
+        Assert.Equal(new ModuleVersion(2, 17, 0), PlatformApi.Version);
         using var s = new Scratch();
-        s.Add("Now", Manifest("now", platform: "2.16.0"));
+        s.Add("Now", Manifest("now", platform: "2.17.0"));
         s.Add("Earlier", Manifest("earlier", platform: "2.0.0"));
         s.Add("Older", Manifest("older", platform: "1.26.0"));
-        s.Add("Next", Manifest("next", platform: "2.17.0"));
+        s.Add("Next", Manifest("next", platform: "2.18.0"));
         var check = ModuleChecker.Check([s.Root], Game("now", "earlier", "older", "next"));
-        Assert.Contains("module next is refused: it was built for platform API 2.17.0, a newer minor than this platform's 2.16.0", check.Problems);
-        Assert.Contains("module older is refused: it was built for platform API 1.26.0, and this platform is 2.16.0 (another major: incompatible)", check.Problems);
+        Assert.Contains("module next is refused: it was built for platform API 2.18.0, a newer minor than this platform's 2.17.0", check.Problems);
+        Assert.Contains("module older is refused: it was built for platform API 1.26.0, and this platform is 2.17.0 (another major: incompatible)", check.Problems);
         Assert.DoesNotContain(check.Problems, p => p.Contains("module now ", StringComparison.Ordinal) || p.Contains("module earlier ", StringComparison.Ordinal));
         Assert.False(check.Ok);
         Assert.True(ModuleChecker.Check([s.Root], Game("now", "earlier")).Ok);

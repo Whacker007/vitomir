@@ -230,7 +230,7 @@ public sealed unsafe class Gpu : IDisposable
     /// <summary>A sampled RGBA8 texture, with a full mip chain generated on the GPU when <paramref name="mipmaps"/>.</summary>
     public SDL_GPUTexture* CreateTexture(int width, int height, ReadOnlySpan<byte> rgba, bool mipmaps)
     {
-        uint levels = mipmaps ? (uint)Math.Floor(Math.Log2(Math.Max(width, height))) + 1 : 1;
+        uint levels = mipmaps ? (uint)Modern.ModernDevice.GeneratedMipLevels(width, height) : 1;   // the GPU's chain, to the shorter side's end
         var usage = SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_SAMPLER;
         if (levels > 1) usage |= SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_COLOR_TARGET;   // needed to generate mips
         var info = new SDL_GPUTextureCreateInfo
@@ -264,7 +264,7 @@ public sealed unsafe class Gpu : IDisposable
             var src = new SDL_GPUTextureTransferInfo { transfer_buffer = transfer, offset = 0, pixels_per_row = (uint)width, rows_per_layer = (uint)height };
             var dst = new SDL_GPUTextureRegion { texture = texture, w = (uint)width, h = (uint)height, d = 1 };
             SDL_UploadToGPUTexture(copy, &src, &dst, false);
-        }, cmd => { if (mipmaps && Math.Max(width, height) > 1) SDL_GenerateMipmapsForGPUTexture(cmd, texture); });
+        }, cmd => { if (mipmaps && Modern.ModernDevice.GeneratedMipLevels(width, height) > 1) SDL_GenerateMipmapsForGPUTexture(cmd, texture); });
     }
 
     /// <summary>A render target (color or depth) the size of the frame.</summary>

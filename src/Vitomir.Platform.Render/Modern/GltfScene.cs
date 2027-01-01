@@ -92,6 +92,18 @@ internal sealed class GltfMaterial
     /// the lights' cubes.
     /// </summary>
     public bool SunShadow = true;
+    /// <summary>
+    /// Whether it hides what is behind it from the run's occlusion (Vitomir's own: <c>extras.occluder</c>, a material's or a node's, the
+    /// node's winning; the levels' ask): true counts it however the rules would have it (a thick hedge), false leaves it out (a thing that
+    /// stands to be seen through), null leaves it to the rules (opaque, not seen through, not cut out, not swayed, casting the sun's shadow).
+    /// </summary>
+    public bool? Occluder;
+    /// <summary>
+    /// Ours: the distance in metres past which what is drawn with it isn't drawn at all, nor casts the sun's shadow (0: at any
+    /// distance). The levels' small cut-out deco (weeds, prints, twigs: the glTF's <c>extras.vitomir.drawWithin</c> on a node or a
+    /// material), measured from the eye to the nearest point of each draw's box.
+    /// </summary>
+    public float DrawWithin;
     /// <summary>How much of the sun's light comes through the leaf, 0..1.</summary>
     public float Translucency;
     /// <summary>How much the wind sways it, 0..1, times each vertex's sway weight (its color's alpha, which then does not cut).</summary>
@@ -218,6 +230,71 @@ internal sealed class GltfPrimitive
     public bool Layer;
     /// <summary>Vitomir's own: the kind of far tree whose mesh it is (<see cref="GltfScene.ImpostorKinds"/>), drawn as its picture far off; −1 for none.</summary>
     public int Impostor = -1;
+    /// <summary>Vitomir's own: the mover part it belongs to (1 and up, <see cref="GltfScene.MoverParts"/> entry <c>k − 1</c>), or 0.</summary>
+    public int Mover;
+
+    /// <summary>
+    /// Vitomir's own (a prop on a skin): <paramref name="whole"/> split into one piece a mover part, each triangle into the part
+    /// <paramref name="partOf"/> gives it (by the index of its first corner in <see cref="Indices"/>; 0 for none, still), each piece
+    /// with only its own vertices, named after the whole and its part; the whole itself when every triangle is of one part. In a
+    /// moving piece a corner <paramref name="still"/> says stays where it rests (bound to a joint that doesn't move: the loom's
+    /// thread's end on its beam) is marked so (<see cref="Stays"/>).
+    /// </summary>
+    public static List<GltfPrimitive> SplitByPart(GltfPrimitive whole, Func<int, int> partOf, Func<uint, bool>? still = null)
+    {
+        var byPart = new SortedDictionary<int, List<int>>();
+        for (int t = 0; t + 2 < whole.Indices.Length; t += 3)
+        {
+            int part = partOf(t);
+            if (!byPart.TryGetValue(part, out var list)) byPart[part] = list = [];
+            list.Add(t);
+        }
+        if (byPart.Count <= 1 && still is null)
+        {
+            if (byPart.Count == 1) whole.Mover = byPart.Keys.First();
+            return [whole];
+        }
+        var pieces = new List<GltfPrimitive>(byPart.Count);
+        foreach (var (part, triangles) in byPart)
+        {
+            var remap = new Dictionary<uint, uint>();
+            var vertices = new List<ModernVertex>();
+            var colour1 = whole.Colour1 is null ? null : new List<uint>();
+            var indices = new uint[triangles.Count * 3];
+            var min = new Vector3(float.MaxValue); var max = new Vector3(float.MinValue);
+            for (int k = 0; k < triangles.Count; k++)
+                for (int c = 0; c < 3; c++)
+                {
+                    uint old = whole.Indices[triangles[k] + c];
+                    if (!remap.TryGetValue(old, out uint now))
+                    {
+                        remap[old] = now = (uint)vertices.Count;
+                        var corner = whole.Vertices[old];
+                        if (part != 0 && still?.Invoke(old) == true) corner.Tangent.W = Stays(corner.Tangent.W);
+                        vertices.Add(corner);
+                        colour1?.Add(whole.Colour1![old]);
+                        min = Vector3.Min(min, whole.Vertices[old].Position);
+                        max = Vector3.Max(max, whole.Vertices[old].Position);
+                    }
+                    indices[k * 3 + c] = now;
+                }
+            pieces.Add(new GltfPrimitive
+            {
+                Name = $"{whole.Name}~{part}", Vertices = [.. vertices], Indices = indices, Material = whole.Material, Min = min, Max = max,
+                Colour1 = colour1 is null ? null : [.. colour1], Layer = whole.Layer, Impostor = whole.Impostor, Mover = part,
+            });
+        }
+        return pieces;
+    }
+
+    /// <summary>
+    /// Vitomir's own: the tangent's side (its <c>w</c>, ±1) of a moving part's corner that stays where it rests (a prop on a skin's corner
+    /// bound to a joint that doesn't move), ±1.25: the vertex shaders leave such a corner unmoved, and read the side by its sign alone.
+    /// </summary>
+    public static float Stays(float w) => w < 0f ? -StaysSide : StaysSide;
+
+    /// <summary>How long a staying corner's tangent side is (<see cref="Stays"/>): between 1.1 and 1.5, where the shaders look for it.</summary>
+    public const float StaysSide = 1.25f;
 }
 
 /// <summary>
@@ -274,6 +351,9 @@ internal sealed class GltfScene
     /// <summary>Vitomir's own: the kinds of far tree its meshes mark (<c>extras.impostor</c>), and every node placing one.</summary>
     public List<GltfImpostorKind> ImpostorKinds { get; } = [];
     public List<GltfImpostor> Impostors { get; } = [];
+    /// <summary>Vitomir's own: the parts that move (<see cref="GltfMovers"/>), and their parts.</summary>
+    public List<GltfMover> Movers { get; } = [];
+    public List<GltfMoverPart> MoverParts { get; } = [];
     public Vector3 Min = new(float.MaxValue), Max = new(float.MinValue);
     public int TriangleCount => Primitives.Sum(p => p.Indices.Length / 3);
     public bool Empty => Primitives.Count == 0;

@@ -145,6 +145,18 @@ internal sealed class CellClusters
     {
         if (ModernMath.BoxInside(planes, drawMin, drawMax))
         {
+            // With no marks (the camera's, ours): every cluster, found once and kept apart from the sun's marks' runs.
+            if (hidden is null)
+            {
+                if (allRuns is null)
+                {
+                    var list = new List<(int, int)>();
+                    allKept = Gather(null, default, list, frustum: false);
+                    allRuns = [.. list];
+                }
+                kept = allKept;
+                return allRuns;
+            }
             if (cachedRuns is null || !ReferenceEquals(cachedFor, hidden))
             {
                 var list = new List<(int, int)>();
@@ -159,9 +171,9 @@ internal sealed class CellClusters
         return scratch;
     }
 
-    (int, int)[]? cachedRuns;
+    (int, int)[]? cachedRuns, allRuns;
     byte[]? cachedFor;
-    int cachedKept;
+    int cachedKept, allKept;
 
     int Gather(byte[]? hidden, ReadOnlySpan<Vector4> planes, List<(int Offset, int Count)> runs, bool frustum)
     {

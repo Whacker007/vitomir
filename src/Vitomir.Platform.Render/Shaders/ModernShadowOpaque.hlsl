@@ -11,6 +11,9 @@ cbuffer Vertex : register(b0, space1)
     float4x4 LightViewProj;
     float4 VertexSway;      // foliage (ModernFoliage.hlsli): x its sway (0: none), y the clock (s), zw the wind's direction
     float4 Clear;           // unused here (ModernShadow.hlsl's lights' cubes); kept so the block is the same
+    float4x4 VertexMove;        // ours: a level's moving part's pose now, on where it rests (the identity for all else; ModernRenderer.Mover)
+    float4x4 VertexMoveNormal;  // ours: the same for its normals (the pose's inverse, transposed)
+    float4 VertexMoveUv;        // ours: xy what its first texture coordinates are multiplied by (a stretched rope's tiled along it; 1, 1 else)
 };
 
 // Every attribute declared, as ModernShadow.hlsl's: the compiler numbers the locations in the order they are declared.
@@ -26,7 +29,9 @@ struct VSIn
 
 float4 VSMain(VSIn i) : SV_Position
 {
-    float3 world = i.Pos + SwayOffset(i.Pos, i.Color.a, VertexSway);
+    // A moving part where it is (ours); a prop on a skin's corner bound to a joint that doesn't move stays where it rests.
+    float stays = abs(i.Tangent.w) > 1.1 && abs(i.Tangent.w) < 1.5 ? 1.0 : 0.0;
+    float3 world = lerp(mul(VertexMove, float4(i.Pos, 1.0)).xyz, i.Pos, stays) + SwayOffset(i.Pos, i.Color.a, VertexSway);
     return mul(LightViewProj, float4(world, 1.0));
 }
 

@@ -895,6 +895,7 @@ public sealed class FrontEnd
             keys.Drag(PointerY - active.Y);                                 // a held slider
             keys.Hover(active, on?.Name);
         }
+        if (Options?.Keys is { } owner && active is not null && active.File == LayoutsPage.File) owner.Layouts.Hover(on?.Name);
         if (Map is { Pane: { } map } && ReferenceEquals(map, active)) Map.Hover(on);
         if (loaded.TryGetValue(CreditsPaneFile, out var credits) && IsUp(credits)) CreditsFrame();
         Floating.Prune(nowMs);

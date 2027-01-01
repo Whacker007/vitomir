@@ -107,6 +107,11 @@ static class OptionsHost
             MenuChoices.Session.Chose(keys);
             Console.WriteLine($"keys: {keys}");
         };
+        options.Keys.ControlsChanged += controls =>
+        {
+            ControllerSettings.Current = controls;                     // a controller's own (ours; GitHub #21)
+            Console.WriteLine($"controller: pointer {controls.PointerStick}, speed {controls.PointerSpeed:0.##}, dead zone {controls.DeadZone:0.##}");
+        };
         options.Applied += o => Console.WriteLine($"options: {OptionsMenu.Describe(o)}");
         options.Applied += Vitomir.Engine.Ai.MainFlagsWord.Applied;          // the word between games
         return options;

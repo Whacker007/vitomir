@@ -72,6 +72,14 @@ public class L2CellChunkTests
         Assert.Equal(L2LightChunk.Version4, withSize.Version);
         Assert.Equal(sized, L2LightChunk.Decode(withSize));
         Assert.Equal(clear.Payload.Length + (2 + 9 + 4 + 24 + 8 + 4 + 4) + 4 * 4, withSize.Payload.Length);   // the new light, then each one's size
+        // Version 5: a wall torch's clearance's plane (the wall it is fixed to), written for every light once one has it.
+        List<L2Light> planed = [.. sized, new("walltorch04", L2Light.Point, new(2, 3, 1.8f), new(1, 0.6f, 0.3f), 2f, 8, Clear: 0.84f, Size: 0.05f,
+                                              ClearPlane: new Vector4(0, 1, 0, -3.42f))];
+        var withPlane = L2LightChunk.Encode(planed);
+        Assert.Equal(L2LightChunk.Version5, withPlane.Version);
+        Assert.Equal(planed, L2LightChunk.Decode(withPlane));
+        Assert.Equal(withSize.Payload.Length + (2 + 11 + 4 + 24 + 8 + 4 + 4 + 4) + 5 * 16, withPlane.Payload.Length);
+        Assert.Equal([false, false, false, false, true], L2LightChunk.Decode(withPlane).Select(l => l.HasClearPlane));
         Assert.Throws<NodFormatException>(() => L2LightChunk.Decode(written with { Version = 5 }));
 
         var mesh = new L2Mesh { Asset = "assets/street.glb", Draws = [new("glb_ground", 100, new(-1, -2, -3), new(4, 5, 6))] };

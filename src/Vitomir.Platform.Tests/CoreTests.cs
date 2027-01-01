@@ -110,4 +110,23 @@ public sealed class CoreTests
         Assert.Equal(0x99EC5F36CB75F2B4UL, r.NextULong());
         Assert.Equal(0xBF6E1F784956452AUL, r.NextULong());
     }
+
+    /// <summary>A world times its systems by name while asked (a developer's measure, Vitomir's own), the step's end among them, and changes nothing else.</summary>
+    [Fact]
+    public void A_world_times_its_systems_by_name_while_asked()
+    {
+        int runs = 0;
+        var b = new WorldBuilder(1).System(Phase.Input, 0, "test.a", _ => runs++).System(Phase.Post, 0, "test.b", _ => Thread.Sleep(2));
+        b.StepEndSystem(0, "test.end", _ => runs++);
+        var world = b.Build();
+        world.Step();
+        Assert.Null(world.SystemTimes);
+        world.SystemTimes = [];
+        world.Step();
+        world.Step();
+        Assert.Equal(["test.a", "test.b", "test.end"], world.SystemTimes.Keys.Order(StringComparer.Ordinal));
+        Assert.True(world.SystemTimes["test.b"] >= 3.5, $"{world.SystemTimes["test.b"]} ms for two sleeps of 2");
+        Assert.Equal(6, runs);
+        Assert.Equal(3, world.Tick);
+    }
 }

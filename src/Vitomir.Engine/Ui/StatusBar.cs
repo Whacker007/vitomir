@@ -262,6 +262,25 @@ public sealed class StatusBar
     readonly List<WorldThing> partyThings = [];
     /// <summary>Each row's controls, gathered once — the backdrop, everything parented to it, and the hotspot.</summary>
     readonly List<UiControl>[] rows = new List<UiControl>[Rows];
+    /// <summary>The status indicators that belong to no row (<see cref="OverHeads"/>), gathered once.</summary>
+    readonly HashSet<UiControl> loose = [];
+
+    /// <summary>
+    /// Whether a control is drawn <b>over the heads</b> (<see cref="Passes.StatusBarPass.Rows"/>) rather than with the rest of the
+    /// bar under them: a party row's (its backdrop, its bars and its pip), and a status indicator that belongs to no row.
+    /// `statusBarMP` has one head and its five indicators (`statusHealth0` to `statusFaith0`) lie over that head's lower
+    /// edge with no row backdrop to parent them, so they were drawn with the bar and the head was drawn over them: a
+    /// network game's portrait showed no health, blood or frenzy (GitHub #20). They are still no row's for anything else
+    /// (a click, a rollover, the formation pip's handler): only the order of the drawing changes.
+    /// </summary>
+    public bool OverHeads(UiControl control) => control.Row >= 0 || loose.Contains(control);
+
+    /// <summary>Whether a control's name is a status indicator's (<c>statusHealth</c>, <c>statusBlood</c>, <c>statusMana</c>, <c>statusFrenzy</c> or <c>statusFaith</c> and a row's number).</summary>
+    public static bool IsIndicator(string name) =>
+        name.Length > 6 && char.IsDigit(name[^1])
+        && (name.StartsWith("statusHealth", StringComparison.OrdinalIgnoreCase) || name.StartsWith("statusBlood", StringComparison.OrdinalIgnoreCase)
+            || name.StartsWith("statusMana", StringComparison.OrdinalIgnoreCase) || name.StartsWith("statusFrenzy", StringComparison.OrdinalIgnoreCase)
+            || name.StartsWith("statusFaith", StringComparison.OrdinalIgnoreCase));
 
     public NuiPane Pane { get; }
 
@@ -367,6 +386,8 @@ public sealed class StatusBar
                 || c.Name.Equals($"statusHotspot{row}", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(c.Element.Get("parent"), backdrop, StringComparison.OrdinalIgnoreCase))];
         }
+        foreach (var c in controls)
+            if (IsIndicator(c.Name) && !rows.Any(r => r.Contains(c))) loose.Add(c);
         Update();
     }
 
@@ -413,6 +434,29 @@ public sealed class StatusBar
         var map = UiLayout.On(width, height, mode, seat);
         return ((int)MathF.Floor((px - map.X) / map.ScaleX),
                 (UiAssets.Height - 1) - (int)MathF.Floor((py - map.Y) / map.ScaleY));
+    }
+
+    /// <summary>
+    /// The window pixel at the middle of a point of the sheet (Vitomir's own): <see cref="FromWindow(float, float, int, int)"/> the other
+    /// way, for putting the pointer on a menu's item (<see cref="MenuSteps"/>).
+    /// </summary>
+    public static (float X, float Y) ToWindow(float x, float y, int width, int height)
+    {
+        if (UiLayout.Stretched(width, height, UiLayout.Mode))
+            return ((x + 0.5f) * width / UiAssets.Width, ((UiAssets.Height - 1) - y + 0.5f) * height / UiAssets.Height);
+        var map = UiLayout.On(width, height, UiLayout.Mode, UiLayout.Seat);
+        return (map.X + (x + 0.5f) * map.ScaleX, map.Y + ((UiAssets.Height - 1) - y + 0.5f) * map.ScaleY);
+    }
+
+    /// <summary>
+    /// The window pixel at the middle of a point in the space of the panes above the bar: <see cref="PaneFromWindow(float, float, int, int)"/>
+    /// turned round (Vitomir's own; a d-pad's step through the game's panes puts the pointer there).
+    /// </summary>
+    public static (float X, float Y) PaneToWindow(float x, float y, int width, int height)
+    {
+        var panes = UiLayout.Panes(width, height, UiLayout.Mode, UiLayout.Seat, UiLayout.BarTop);
+        if (panes == UiLayout.On(width, height, UiLayout.Mode, UiLayout.Seat)) return ToWindow(x, y, width, height);
+        return (panes.X + (x + 0.5f) * panes.ScaleX, panes.Y + ((UiAssets.Height - 1) - y + 0.5f) * panes.ScaleY);
     }
 
     /// <summary>

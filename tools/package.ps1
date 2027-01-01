@@ -68,9 +68,65 @@ New-Item -ItemType Directory -Force -Path $bin | Out-Null
 # bin\, each laying the modules out beside it (src\Vitomir.ModuleLayout.targets). A package is the release version alone: built
 # with no development tag (VitomirBatch empty, so its vitomir-batch.txt files are empty), whatever tree it is made from; the
 # tag, where the tree has one, is in bin\build-info.json below and on no screen, in no log and in no file the program writes.
+# Compiled ahead for the runtime (ReadyToRun): a player's first start runs the programs' and the platform's code at once, as a later
+# start does once the runtime's JIT profile is kept, rather than waiting on the JIT (a first start of the reimagined campaign
+# measured 2.1 s longer than its second for that). Tiered compilation still swaps the hottest code for code optimized as it runs.
 foreach ($project in "Vitomir.Platform.Host", "Vitomir.Platform.Cli", "Vitomir.Launcher") {
-    dotnet publish (Join-Path $repo "src\$project\$project.csproj") -c Release -r $Runtime --self-contained true -o $bin "-p:VitomirNotice=$Notice" "-p:VitomirBatch="
+    dotnet publish (Join-Path $repo "src\$project\$project.csproj") -c Release -r $Runtime --self-contained true -o $bin "-p:VitomirNotice=$Notice" "-p:VitomirBatch=" -p:PublishReadyToRun=true
     if ($LASTEXITCODE -ne 0) { throw "the publish of $project failed" }
+}
+
+# The modules' copies of the program's own files left out. The self-contained publish builds the Classic module for the runtime too,
+# into its usual output folder, and the module's folder is laid out whole (it ships libraries of its own), so it also held a second
+# copy of the .NET runtime and the program's libraries (189 files, 81 MB, in every release from 1.0.0 to 2.1.0). They were never
+# loaded: the program's own assemblies are always found first (Vitomir.Platform.Modules.ModuleDependencies), so a module's file with
+# the name and the bytes of one in bin\ goes, and the module's folder is what a developer's build lays out.
+$moduleBins = @(Get-ChildItem (Join-Path $bin "Modules") -Directory | ForEach-Object { Join-Path $_.FullName "bin" } | Where-Object { Test-Path $_ })
+foreach ($moduleBin in $moduleBins) {
+    $dropped = 0; $droppedBytes = 0
+    foreach ($f in @(Get-ChildItem $moduleBin -File)) {
+        $twin = Join-Path $bin $f.Name
+        if ((Test-Path $twin -PathType Leaf) -and (Get-Item $twin).Length -eq $f.Length -and (Get-FileHash $twin -Algorithm SHA256).Hash -eq (Get-FileHash $f.FullName -Algorithm SHA256).Hash) {
+            $droppedBytes += $f.Length; Remove-Item $f.FullName -Force; $dropped++
+        }
+    }
+    Write-Host "$(Split-Path -Leaf (Split-Path -Parent $moduleBin)): $dropped of the program's own files left out of the module's bin ($([math]::Round($droppedBytes / 1MB)) MB)"
+}
+
+# The modules' own libraries compiled ahead too, with the same compiler the publish used (crossgen2, from the runtime pack's version
+# in the program's deps.json), against the program's libraries and the module's own: Vitomir's, the converted ecj and NLayer. IKVM's
+# libraries keep their IL (IKVM.Java alone is 63 MB of it, more than twice that compiled); the JIT compiles what of them is used.
+$deps = Get-Content (Join-Path $bin "vitomir-platform.deps.json") -Raw | ConvertFrom-Json
+$runtimePack = @($deps.libraries.PSObject.Properties.Name | Where-Object { $_ -like "runtimepack.Microsoft.NETCore.App.Runtime.*" })[0]
+if (-not $runtimePack) { throw "no runtime pack in the program's deps.json, so no version for the modules' compiler" }
+$packVersion = $runtimePack.Split('/')[1]
+$onWindows = [Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT
+$hostRid = if ($onWindows) { "win-x64" } else { "linux-x64" }
+$packages = if ($env:NUGET_PACKAGES) { $env:NUGET_PACKAGES } else { Join-Path $HOME ".nuget\packages" }
+$crossgenTools = Join-Path $packages "microsoft.netcore.app.crossgen2.$hostRid\$packVersion\tools"
+$crossgen = @("crossgen2.exe", "crossgen2") | ForEach-Object { Join-Path $crossgenTools $_ } | Where-Object { Test-Path $_ -PathType Leaf } | Select-Object -First 1
+$crossgenDll = Join-Path $crossgenTools "crossgen2.dll"
+if (-not $crossgen -and -not (Test-Path $crossgenDll)) { throw "no crossgen2 $packVersion for $hostRid in $packages (the programs' publish restores it)" }
+$targetOs = if ($Runtime -like "win-*") { "windows" } elseif ($Runtime -like "osx-*") { "osx" } else { "linux" }
+$targetArch = $Runtime.Substring($Runtime.LastIndexOf('-') + 1)
+foreach ($moduleBin in $moduleBins) {
+    $own = @(Get-ChildItem $moduleBin -File | Where-Object { $_.Name -like "Vitomir.*.dll" -or $_.Name -eq "ecj.dll" -or $_.Name -eq "NLayer.dll" })
+    # The references as the runtime will find them: the program's libraries, then the module's that the program doesn't have (a
+    # module's library of a name the program has is never loaded, and the compiler takes each name once).
+    $programDlls = @(Get-ChildItem $bin -File -Filter *.dll)
+    $programNames = @{}; foreach ($f in $programDlls) { $programNames[$f.Name.ToLowerInvariant()] = $true }
+    $references = @($programDlls | ForEach-Object FullName) + @(Get-ChildItem $moduleBin -File -Filter *.dll | Where-Object { -not $programNames.ContainsKey($_.Name.ToLowerInvariant()) } | ForEach-Object FullName)
+    $referenceArgs = @($references | ForEach-Object { "-r"; $_ })
+    foreach ($dll in $own) {
+        $compiled = "$($dll.FullName).r2r"
+        $cgArgs = @($dll.FullName, "-o", $compiled) + $referenceArgs + @("--targetos", $targetOs, "--targetarch", $targetArch, "-O")
+        # Its output kept to be said on a failure; its errors go to the console as they come (Windows PowerShell stops on a native
+        # program's error stream redirected under ErrorActionPreference Stop).
+        $said = if ($crossgen) { & $crossgen @cgArgs } else { & dotnet $crossgenDll @cgArgs }
+        if ($LASTEXITCODE -ne 0 -or -not (Test-Path $compiled)) { throw "crossgen2 could not compile $($dll.Name) of ${moduleBin}: $($said -join ' ')" }
+        Move-Item $compiled $dll.FullName -Force
+    }
+    Write-Host "$(Split-Path -Leaf (Split-Path -Parent $moduleBin)): $($own.Count) of the module's own libraries compiled ahead ($(($own | ForEach-Object Name) -join ', '))"
 }
 
 # The launcher at the top: bin\'s app host with the program it starts changed to bin\vitomir-launcher.dll (above). The name is

@@ -104,9 +104,10 @@ public sealed class PlatformSettings
             g = g with { SharpenPercent = int.TryParse(sharpen, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int sh) && sh is >= 0 and <= 100
                 ? sh : throw new CommandLineException($"--sharpen is 0 to 100 (per cent), not '{sharpen}'") };
         if (cli.Arg("--render-scale") is { } scale)
-            g = g with { RenderScalePercent = int.TryParse(scale, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int rs)
+            g = g with { RenderScalePercent = scale.Trim().Equals("auto", StringComparison.OrdinalIgnoreCase) ? Render.GraphicsChoice.AutoRenderScale
+                : int.TryParse(scale, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int rs)
                 && rs is >= Render.GraphicsChoice.MinRenderScale and <= Render.GraphicsChoice.MaxRenderScale
-                ? rs : throw new CommandLineException($"--render-scale is {Render.GraphicsChoice.MinRenderScale} to {Render.GraphicsChoice.MaxRenderScale} (per cent), not '{scale}'") };
+                ? rs : throw new CommandLineException($"--render-scale is auto or {Render.GraphicsChoice.MinRenderScale} to {Render.GraphicsChoice.MaxRenderScale} (per cent), not '{scale}'") };
         if (cli.Arg("--multisample") is { } multisample)
             g = g with { Multisample = int.TryParse(multisample, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int ms)
                 && ms is 1 or 2 or 4 or 8 ? ms : throw new CommandLineException($"--multisample is 1 (none), 2, 4 or 8, not '{multisample}'") };

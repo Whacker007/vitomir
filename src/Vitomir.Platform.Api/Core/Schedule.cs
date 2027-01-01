@@ -75,4 +75,24 @@ internal sealed class Schedule
         var run = order;                                  // the array itself: no enumerator allocated per tick
         for (int i = 0; i < run.Length; i++) run[i].System.Run(world);
     }
+
+    /// <summary>Runs the systems as <see cref="Run(World)"/> does, each one's time added to its name in <paramref name="times"/> (ms).</summary>
+    public void Run(World world, Dictionary<string, double> times)
+    {
+        _ = Order;
+        var run = order;
+        for (int i = 0; i < run.Length; i++)
+        {
+            long begun = System.Diagnostics.Stopwatch.GetTimestamp();
+            run[i].System.Run(world);
+            Add(times, run[i].Name, begun);
+        }
+    }
+
+    /// <summary>The time since <paramref name="begun"/> added to <paramref name="name"/>'s in <paramref name="times"/> (ms).</summary>
+    internal static void Add(Dictionary<string, double> times, string name, long begun)
+    {
+        double ms = System.Diagnostics.Stopwatch.GetElapsedTime(begun).TotalMilliseconds;
+        times[name] = times.TryGetValue(name, out double had) ? had + ms : ms;
+    }
 }

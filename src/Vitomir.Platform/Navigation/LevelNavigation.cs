@@ -31,6 +31,27 @@ public sealed class LevelNavigation : INavigation
     public static readonly Vector2 DefaultReach = new(1.0f, 2.0f);
 
     readonly IDtQueryFilter filter = new DtQueryDefaultFilter();
+    readonly ShutFilter shutFilter = new();
+
+    /// <summary>
+    /// The filter a route that keeps off shut ways is found with (Vitomir's own): the default's polygons and costs, a step through a
+    /// shut way costing as much as a long way round (<see cref="ShutPenalty"/>), so the search takes another way where there is one.
+    /// </summary>
+    sealed class ShutFilter : IDtQueryFilter
+    {
+        readonly DtQueryDefaultFilter inner = new();
+        public ShutWays? Ways;
+        public bool PassFilter(long refs, DtMeshTile tile, DtPoly poly) => inner.PassFilter(refs, tile, poly);
+        public float GetCost(RcVec3f pa, RcVec3f pb, long prevRef, DtMeshTile prevTile, DtPoly prevPoly, long curRef, DtMeshTile curTile, DtPoly curPoly,
+                             long nextRef, DtMeshTile nextTile, DtPoly nextPoly)
+        {
+            float cost = inner.GetCost(pa, pb, prevRef, prevTile, prevPoly, curRef, curTile, curPoly, nextRef, nextTile, nextPoly);
+            return Ways is { } w && w.Crosses(FromRecast(pa), FromRecast(pb)) ? cost + ShutPenalty : cost;
+        }
+    }
+
+    /// <summary>What a step through a shut way adds to a route's cost (meters' worth): more than any way round a level.</summary>
+    public const float ShutPenalty = 100_000f;
     readonly long[] polys = new long[MaxPolygons];
     readonly DtStraightPath[] straight = new DtStraightPath[MaxCorners];
     readonly RngForDetour random = new();
@@ -144,8 +165,17 @@ public sealed class LevelNavigation : INavigation
     /// Returns how many there are (at most the span's length; a longer route is cut there, to be asked again from its last corner), or −1 when
     /// there is no full route (either end is off the mesh, or the goal isn't reachable: a partial path counts as none).
     /// </summary>
-    public int Route(Vector3 from, Vector3 to, Span<Vector3> corners)
+    public int Route(Vector3 from, Vector3 to, Span<Vector3> corners) => Route(from, to, corners, null);
+
+    /// <summary>
+    /// As <see cref="Route(Vector3, Vector3, Span{Vector3})"/>, keeping off <paramref name="shut"/>'s ways (Vitomir's own; the level's
+    /// parts that move): the search pays a long way round for a step through one, so it takes another way where there is one, and a
+    /// route whose path still goes through one is no route (−1).
+    /// </summary>
+    public int Route(Vector3 from, Vector3 to, Span<Vector3> corners, ShutWays? shut)
     {
+        var filter = this.filter;
+        if (shut is not null) { shutFilter.Ways = shut; filter = shutFilter; }
         long start = Nearest(from, out var a), goal = Nearest(to, out var b);
         if (start == 0 || goal == 0) return -1;
         var ra = ToRecast(a); var rb = ToRecast(b);
@@ -158,6 +188,9 @@ public sealed class LevelNavigation : INavigation
         }
         var s = Query.FindStraightPath(ra, rb, polys, count, straight, out int n, MaxCorners, 0);
         if (s.Failed() || n < 1) return -1;
+        if (shut is not null)
+            for (int i = 1; i < n; i++)
+                if (shut.Crosses(FromRecast(straight[i - 1].pos), FromRecast(straight[i].pos))) return -1;   // only through a shut way
         int written = 0;
         for (int i = 1; i < n && written < corners.Length; i++) corners[written++] = FromRecast(straight[i].pos);
         if (written == 0 && corners.Length > 0) corners[written++] = b;

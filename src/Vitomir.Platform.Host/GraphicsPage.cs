@@ -37,7 +37,7 @@ public sealed class GraphicsPage
     public static readonly (string Shown, int? Value)[] DrawDistances =
         [("100%", 100), ("125%", 125), ("150%", 150), ("200%", 200), ("250%", 250), ("300%", 300), ("400%", 400)];
     public static readonly (string Shown, int? Value)[] Blooms = [("Off", 0), ("25%", 25), ("50%", 50), ("75%", 75), ("100%", 100)];
-    public static readonly (string Shown, int? Value)[] RenderScales = [("50%", 50), ("75%", 75), ("100%", 100), ("125%", 125), ("150%", 150), ("200%", 200)];
+    public static readonly (string Shown, int? Value)[] RenderScales = [("Auto", Render.GraphicsChoice.AutoRenderScale), ("50%", 50), ("75%", 75), ("100%", 100), ("125%", 125), ("150%", 150), ("200%", 200)];
     public static readonly (string Shown, int? Value)[] Sharpenings = [("Off", 0), ("25%", 25), ("50%", 50), ("75%", 75), ("100%", 100)];
 
     /// <summary>What marks the look's own value in a row's list.</summary>

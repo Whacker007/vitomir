@@ -59,6 +59,7 @@ public sealed class GraphicsSettingsTests : IDisposable
         Assert.Throws<CommandLineException>(() => settings.GraphicsFor(new Cli(["--bloom", "101"])));
         Assert.Throws<CommandLineException>(() => settings.GraphicsFor(new Cli(["--sharpen", "-1"])));
         Assert.Throws<CommandLineException>(() => settings.GraphicsFor(new Cli(["--render-scale", "49"])));
+        Assert.Equal(Render.GraphicsChoice.AutoRenderScale, settings.GraphicsFor(new Cli(["--render-scale", "Auto"])).RenderScalePercent);
         Assert.Throws<CommandLineException>(() => settings.GraphicsFor(new Cli(["--multisample", "3"])));
         Assert.Throws<CommandLineException>(() => settings.GraphicsFor(new Cli(["--draw-distance", "99"])));
     }

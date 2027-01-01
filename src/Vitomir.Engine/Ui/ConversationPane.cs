@@ -202,6 +202,29 @@ public sealed class ConversationPane
     }
 
     /// <summary>
+    /// A step through the replies (Vitomir's own; a controller's d-pad, <see cref="KeyCommand.MenuUp"/> and
+    /// <see cref="KeyCommand.MenuDown"/>): the reply above (<paramref name="dy"/> +1) or below (−1) the one hovered, or with none
+    /// hovered the first going down and the last going up; scrolled into the box when it is not all on show, and hovered. Returns
+    /// its middle in `.nui` space (origin bottom left), where the pointer is to go, or null at either end or with nothing offered.
+    /// </summary>
+    public (int X, int Y)? Step(NfdFont font, int dy)
+    {
+        if (dy == 0 || !Offering) return null;
+        var list = Layout(font);
+        int count = list.Rows.Count;
+        int next = Hovered < 0 ? (dy < 0 ? 0 : count - 1) : Hovered - Math.Sign(dy);
+        if (next < 0 || next >= count) return null;
+        var row = list.Rows[next];
+        if (row.Y + list.Scroll < 0) list.ScrollTo(-row.Y);
+        else if (row.Y + list.Scroll + row.Height > list.Height) list.ScrollTo(list.Height - row.Height - row.Y);
+        Hovered = next;
+        int left = Replies.Pos[0] + List.X, bottom = Replies.Pos[1] + List.Y;
+        int top = Math.Min(list.Height, row.Y + list.Scroll + row.Height), low = Math.Max(0, row.Y + list.Scroll);
+        // The box's middle across: clear of the bar's buttons underneath, whose hints would show.
+        return (left + List.Width / 2, bottom + (top + low) / 2);
+    }
+
+    /// <summary>
     /// The transcript as it would be drawn: every line word-wrapped to the box, keeping its own
     /// color, then clipped to the rows that fit with the <b>newest at the bottom</b>.
     /// </summary>

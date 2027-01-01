@@ -55,6 +55,11 @@ public sealed class ClassicHeadlessTests
         Assert.Equal(ModuleKind.Rules, module.Manifest.Kind);
         Assert.Equal(Path.Combine(ModuleLoader.ProgramModules, "Classic"), module.Manifest.Folder);
         Assert.StartsWith(bin, module.Code!.GetType().Assembly.Location, StringComparison.Ordinal);
+        // Its libraries are loaded as its folder is added, before any worker could ask for one: NLayer, which only the sound
+        // reads, is loaded already, and IKVM's two from the bin, so no thread loads them by path while another starts them.
+        foreach (var library in new[] { "NLayer", "IKVM.Runtime", "IKVM.Java", "ecj" })
+            Assert.Contains(System.Runtime.Loader.AssemblyLoadContext.Default.Assemblies,
+                            a => a.GetName().Name == library && a.Location.StartsWith(bin, StringComparison.Ordinal));
         Assert.True(ProgramLoop.ByTheFrame(ProgramLoop.Build(game)));             // played a frame at a time by the program's one loop
         Assert.Contains(bin, ModuleDependencies.Folders);
     }

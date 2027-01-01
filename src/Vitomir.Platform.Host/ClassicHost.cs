@@ -50,8 +50,28 @@ internal sealed class ClassicHost : SdlHost
     /// <summary>The platform's window settings for the game, not the module's <c>vitomir.ini</c>.</summary>
     public override Vitomir.Platform.Windowing.IWindowSettings? WindowSettings => window;
 
-    /// <summary>Returns the Classic game's own mixer, played through the program's sound at its own format (1.1's rate, not resampled).</summary>
-    public override AudioOutput Speakers(AudioFormat format) => sound?.ForGame(format) ?? new(ClassicSpeakers.Open(format, say));
+    /// <summary>
+    /// Returns the Classic game's own mixer, played through the program's sound at its own format (1.1's rate, not resampled); the device
+    /// opened ahead by the loading screen (<see cref="WarmSpeakers"/>) is let go once the game's own is open on it.
+    /// </summary>
+    public override AudioOutput Speakers(AudioFormat format)
+    {
+        var output = sound?.ForGame(format) ?? new(ClassicSpeakers.Open(format, say));
+        ClassicSpeakers.Cool(warm);
+        warm = 0;
+        return output;
+    }
+
+    SDL_AudioDeviceID warm;
+
+    /// <summary>
+    /// Opens the speakers ahead of the game's own output (Vitomir's own; the loading screen, while the game is built): the default
+    /// playback device held open, so the game's first picture, which opens its own output on it, doesn't wait for the device.
+    /// </summary>
+    internal void WarmSpeakers()
+    {
+        if (warm == 0) warm = ClassicSpeakers.Warm();
+    }
 
     /// <summary>Writes what was done with the console into the program's log (and its console, the log's own).</summary>
     protected override void SayConsole(string line) => say(line);
@@ -84,6 +104,19 @@ internal sealed unsafe class ClassicSpeakers : IAudioDevice
         }
         SDL_ResumeAudioStreamDevice(stream);
         return new ClassicSpeakers(stream, format);
+    }
+
+    /// <summary>
+    /// SDL's default playback device opened at its own format with nothing playing on it (0 when there is none): held open, it lets a
+    /// stream opened on it after start at once. What can't be opened is said when the game's own output is opened (<see cref="Open"/>).
+    /// </summary>
+    public static SDL_AudioDeviceID Warm() =>
+        SDL_InitSubSystem(SDL_InitFlags.SDL_INIT_AUDIO) ? SDL_OpenAudioDevice(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, null) : 0;
+
+    /// <summary>Lets go of a device <see cref="Warm"/> opened (none for 0).</summary>
+    public static void Cool(SDL_AudioDeviceID device)
+    {
+        if (device != 0) SDL_CloseAudioDevice(device);
     }
 
     public AudioFormat Format { get; }

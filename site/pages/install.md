@@ -5,7 +5,7 @@
 - **Windows 10 or 11, 64-bit**, with a graphics card that runs Direct3D 12 or Vulkan.
 - ***Vampire: The Masquerade – Redemption*, version 1.1**: the [GOG](https://www.gog.com/en/game/vampire_the_masquerade_redemption)
   or [Steam](https://store.steampowered.com/app/559680) release, installed and unmodified! (A disc install patched to 1.1 can be
-  imported, with a warning, but is not supported nor fully tested.)
+  imported, with a warning, but is neither supported nor fully tested.)
 - A display of 1024x768 or larger, and about 2.5 GB free besides the game itself.
 - Nothing else: Vitomir carries its own runtime. Modest hardware is enough: Vitomir was fully playable on a laptop with a
   dual-core Intel Core i3-7100U, 8 GB of memory and Intel HD Graphics 620.
@@ -51,7 +51,7 @@ Your original saves are only read.
 ## Updating and removing
 
 - **Updating:** unzip the new version into the same folder, letting it replace the files. Your saves and settings stay in
-  your user folder. (1.0.0's zip held a `Vitomir` folder of its own; from 1.0.1 the files are at the zip's top.)
+  your user folder. (The 1.0.0 zip held its files in a `Vitomir` folder; since 1.0.1 they are at the top of the zip.)
 - **Removing:** delete the Vitomir folder, and your user folder too, which holds your saves, settings and other files, if you want
   those gone. Delete the shortcuts
   if you made them; FFmpeg, if Setup installed it, is removed from Windows' installed apps like any other program.

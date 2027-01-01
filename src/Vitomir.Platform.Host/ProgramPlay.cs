@@ -74,13 +74,25 @@ internal sealed unsafe class ProgramPlay
     /// (or else the window's own, with the Graphics page's Render Scale applied); the GPU from <c>--gpu</c>; and the modern look's quality
     /// from <c>--quality</c> (or else the renderer's choice for the GPU).
     /// </summary>
-    public void Offer(ServiceSet services, bool windowless, string gameId, Windowing.GameWindowSettings windowKept)
+    public void Offer(ServiceSet services, bool windowless, string gameId, Windowing.GameWindowSettings windowKept) =>
+        Offer(services, Setup(windowless, gameId, windowKept));
+
+    /// <summary>Offers the game the actions and <paramref name="setup"/> (made by <see cref="Setup"/>), at the services door.</summary>
+    public void Offer(ServiceSet services, Hosting.PlaySetup setup) => services.Add<IActions>(actions).Add(setup);
+
+    /// <summary>
+    /// Returns the window, look and saves folder that the game's window file and the switches give (what <see cref="Offer"/> offers):
+    /// made before the game is loaded when the program opens its window first (its loading screen, <see cref="Hosting.GameLoading"/>).
+    /// </summary>
+    public Hosting.PlaySetup Setup(bool windowless, string gameId, Windowing.GameWindowSettings windowKept)
     {
         this.windowKept = windowKept;
-        var window = WindowAsk(windowless, windowKept) with { Log = log.Say };
+        // The window code prints its lines itself: the log's file takes each once more, unless a game in a window's printed lines go
+        // there already (the log's Say would print it to the terminal a second time).
+        var window = WindowAsk(windowless, windowKept) with { Log = line => { if (TextConsole.Lines is null) log.Printed(line); } };
         var picture = still is not null ? (W: still.Width, H: still.Height) : cli.Size("--picture") ?? (0, 0);
         var look = new Hosting.ModernLookAsk(cli.Arg("--gpu"), cli.Arg("--quality"), VSyncOn(cli, windowKept.Read()), picture.W, picture.H);
-        services.Add<IActions>(actions).Add(new Hosting.PlaySetup(PlatformVersion.Text, window, look, UserData.Saves(gameId)));
+        return new Hosting.PlaySetup(PlatformVersion.Text, window, look, UserData.Saves(gameId));
     }
 
     /// <summary>Returns whether a run waits for the screen: the game's window file's <c>vsync</c> (on unless it says off), overridden by <c>--no-vsync</c>.</summary>

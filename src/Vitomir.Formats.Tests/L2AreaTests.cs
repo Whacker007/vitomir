@@ -171,19 +171,25 @@ public class L2AreaTests
                           { "name": "smithy_lantern_door", "position": [-9.75, 16.2, 1.67], "intensity": 0.9 },
                           { "name": "altar_candle", "position": [-7, 14, 1.1], "intensity": 0.2, "shadows": false },
                           { "name": "hanging_lamp", "position": [-6, 14, 2.4], "intensity": 0.8, "clear": 0.15, "size": 0.1 },
-                          { "name": "wheel", "position": [-6, 12, 3.4], "intensity": 1.5, "clear": 3, "size": 2 },
+                          { "name": "wheel", "position": [-6, 12, 3.4], "intensity": 1.5, "clear": 3, "size": 2,
+                            "clearPlane": [0, 0, 0, 1] },
+                          { "name": "way_torch", "position": [-29.09, -310.6, 1.805], "intensity": 2, "clear": 0.841, "clearPlane": [0, 2, 0, 622.04] },
+                          { "name": "bad_plane", "position": [1, 1, 1], "intensity": 2, "clear": 0.5, "clearPlane": [0, 1, 0] },
                           { "name": "dark", "position": [0, 0, 0], "intensity": 0 },
                           { "position": [0, 0, 0], "intensity": 1 },
                           { "name": "nowhere", "position": [0, 0], "intensity": 1 } ] }
             """);
         var placed = L2LayoutLights.FromLayout(layout);
-        Assert.Equal(["smithy_forge", "smithy_lantern_door", "altar_candle", "hanging_lamp", "wheel"], placed.Select(l => l.Name));
-        Assert.Equal([true, true, false, true, true], placed.Select(l => l.Shadows));              // a candle lights and casts none
+        Assert.Equal(["smithy_forge", "smithy_lantern_door", "altar_candle", "hanging_lamp", "wheel", "way_torch", "bad_plane"], placed.Select(l => l.Name));
+        Assert.Equal([true, true, false, true, true, true, true], placed.Select(l => l.Shadows));              // a candle lights and casts none
         // A lamp's own bowl and chains cast none of its shadow within its clearance, at most a meter.
-        Assert.Equal([0f, 0f, 0f, 0.15f, L2LayoutLights.MaxClear], placed.Select(l => l.Clear));
+        Assert.Equal([0f, 0f, 0f, 0.15f, L2LayoutLights.MaxClear, 0.841f, 0.5f], placed.Select(l => l.Clear));
         // A flame's own size softens its shadow; none given is the renderer's, and at most half a meter.
-        Assert.Equal([0f, 0f, 0f, 0.1f, L2LayoutLights.MaxSize], placed.Select(l => l.Size));
-        placed.RemoveRange(2, 3);
+        Assert.Equal([0f, 0f, 0f, 0.1f, L2LayoutLights.MaxSize, 0f, 0f], placed.Select(l => l.Size));
+        // A wall torch's wall: its plane made a unit one; a normal of nought or a plane of three numbers is none.
+        Assert.Equal(new Vector4(0, 1, 0, 311.02f), placed[5].ClearPlane);
+        Assert.Equal([false, false, false, false, false, true, false], placed.Select(l => l.HasClearPlane));
+        placed.RemoveRange(2, 5);
         Assert.Equal((new Vector3(1f, 0.5f, 0.2f), 3f, 11f), (placed[0].Colour, placed[0].Intensity, placed[0].Range));
         Assert.Equal((Vector3.One, 0.9f, L2LayoutLights.DefaultRange), (placed[1].Colour, placed[1].Intensity, placed[1].Range));
         Assert.Empty(L2LayoutLights.FromLayout(JsonNode.Parse("""{ "level": "P1_OTDY" }""")));

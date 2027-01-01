@@ -315,12 +315,7 @@ unsafe sealed partial class ClassicGame
     // holds, the pointer, the pick and the cursor's point are the middle of the world's view, every frame.
     void CentredLook()
     {
-        var open = (charPass.Enabled ? OpenPanes.Character : 0) | (invPass.Enabled ? OpenPanes.Inventory : 0)
-                 | (questPass.Enabled ? OpenPanes.Quests : 0) | (discPass.Enabled ? OpenPanes.Disciplines : 0)
-                 | (vaultPass.Enabled ? OpenPanes.Vault : 0) | (menus.Map?.Pane is { } mapPane && menus.IsUp(mapPane) ? OpenPanes.Map : 0)
-                 | (buyPass.Enabled ? OpenPanes.Shop : 0) | (readPass.Enabled ? OpenPanes.Document : 0)
-                 | (talkPass.Pane is { Offering: true } ? OpenPanes.Answers : 0) | (advancement is not null ? OpenPanes.Advancement : 0)
-                 | (menus.Up ? OpenPanes.Menu : 0);
+        var open = OpenNow();
         if (centreLook.Opened(open) && swivelHold.Locked)
         {
             Swivel(swivelHold.SetAside());
@@ -343,6 +338,15 @@ unsafe sealed partial class ClassicGame
         Pointer(at.X, at.Y, lw, lh);
         (cursorPass.X, cursorPass.Y) = (at.TipX, at.TipY);
     }
+
+    // What is open over the world now: what ends the swivel lock's centered look, and holds off the center aim (ClassicGame.PadAim.cs).
+    OpenPanes OpenNow() =>
+        (charPass.Enabled ? OpenPanes.Character : 0) | (invPass.Enabled ? OpenPanes.Inventory : 0)
+        | (questPass.Enabled ? OpenPanes.Quests : 0) | (discPass.Enabled ? OpenPanes.Disciplines : 0)
+        | (vaultPass.Enabled ? OpenPanes.Vault : 0) | (menus.Map?.Pane is { } mapPane && menus.IsUp(mapPane) ? OpenPanes.Map : 0)
+        | (buyPass.Enabled ? OpenPanes.Shop : 0) | (readPass.Enabled ? OpenPanes.Document : 0)
+        | (talkPass.Pane is { Offering: true } ? OpenPanes.Answers : 0) | (advancement is not null ? OpenPanes.Advancement : 0)
+        | (menus.Up ? OpenPanes.Menu : 0);
 
     void Swivel(SwivelStep step) { if (step == SwivelStep.Start) StartSwivel(); else if (step == SwivelStep.Stop) StopSwivel(); }
 

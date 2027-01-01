@@ -43,7 +43,16 @@ public static class DeveloperProgramPages
     /// and drawing, the draws and lights of the last frame, and a measure of the next frame's stages (said to the given action).
     /// </summary>
     public sealed record LookMeasures(Func<(double WaitMs, double WorkMs)> Split, Func<string> Draws, Action<Action<string>> Measure,
-                                      Func<string>? Relights = null);
+                                      Func<string>? Relights = null)
+    {
+        /// <summary>Whether the people are skinned by the GPU, and its switch (Vitomir's own; <c>VITOMIR_GPU_SKINNING</c>), or null where the look can't.</summary>
+        public Func<bool>? GpuSkinning { get; init; }
+        public Action<bool>? SetGpuSkinning { get; init; }
+
+        /// <summary>Whether the camera draws a cell's clustered draws by their clusters in view, and its switch (Vitomir's own; <c>VITOMIR_CAMERA_CLUSTERS</c>), or null where the look can't.</summary>
+        public Func<bool>? CameraClusters { get; init; }
+        public Action<bool>? SetCameraClusters { get; init; }
+    }
 
     /// <summary>Adds the program's pages to <paramref name="pages"/>, reading and setting the rows <paramref name="host"/> draws.</summary>
     public static void Add(IDeveloperPages pages, string game, FrameClock clock, Func<GraphicsChoice?> rows, Action<GraphicsChoice> draw, Func<string> gpu,
@@ -70,14 +79,20 @@ public static class DeveloperProgramPages
             new DeveloperValue("Draws", () => measures?.Invoke()?.Draws() ?? "-", "The world's draws in view, of the scene's, and its lights."),
             new DeveloperValue("Probe Relights", () => measures?.Invoke()?.Relights?.Invoke() ?? "-",
                 "How often the level's light probes were lit again (each time the sky moved on), and how long the last took: once a level, or when the time of day or the clouds change, not every frame."),
+            DeveloperChoice.Toggle("People Skinned by the GPU", () => measures?.Invoke()?.GpuSkinning?.Invoke() ?? false,
+                on => measures?.Invoke()?.SetGpuSkinning?.Invoke(on),
+                "The people skinned by a compute pass on the GPU instead of the processor, for this run (on unless VITOMIR_GPU_SKINNING=0): compare Costliest Parts and Frame Parts either way. The viewer's own body in first person stays the processor's."),
+            DeveloperChoice.Toggle("Camera's Clusters", () => measures?.Invoke()?.CameraClusters?.Invoke() ?? false,
+                on => measures?.Invoke()?.SetCameraClusters?.Invoke(on),
+                "The level's draws of one material drawn by the 4 m clusters the view meets, not whole, for this run (VITOMIR_CAMERA_CLUSTERS=1 starts so): more, smaller draws for fewer triangles, the picture the same. The program's --switch-test measures it."),
             new DeveloperButton("Frame Stages", "Measure", () =>
                 {
                     if (measures?.Invoke() is not { } m) { lastStages = "no modern look to measure"; return; }
                     lastStages = "measuring...";
                     m.Measure(line =>
                     {
-                        // The characters' line comes first (the last frame's), the stages' with the measured frame: the page shows the stages.
-                        if (!line.StartsWith("frame characters:", StringComparison.Ordinal)) lastStages = Summary(line);
+                        // The characters' lines come first (the last frame's), the stages' with the measured frame: the page shows the stages.
+                        if (!line.StartsWith("frame characters", StringComparison.Ordinal)) lastStages = Summary(line);
                         say?.Invoke(line);
                     });
                 }, "The next frame drawn once more stage by stage, each waited for: the GPU's milliseconds for each, the costliest here and all in the log."),

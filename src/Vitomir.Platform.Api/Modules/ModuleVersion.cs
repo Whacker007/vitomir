@@ -214,8 +214,20 @@ public static class PlatformApi
     /// world of fixed ticks draws once per shown frame on the one loop); <c>WorldBuilder.AfterBuild</c> (what a module does with the
     /// world once it is built); <c>WorldBuilder.StepEndSystem</c> (what reads a finished step); and <c>IProgram.Restart</c> (a game
     /// started again in the same window, as loading another setup's save requires). Preview.</para>
+    /// <para>2.17.0 (the platform's 2.2.0; everything added since 2.1.0 shipped 2.16.0): controllers in the neutral input
+    /// (<see cref="LoopInputKind.ControlDown"/>, <see cref="LoopInputKind.ControlUp"/>, <see cref="LoopInputKind.ControlAxis"/>,
+    /// <see cref="LoopInputKind.ControlAdded"/>, <see cref="LoopInputKind.ControlRemoved"/>; <see cref="LoopControl"/>,
+    /// <see cref="LoopInput.IsControl"/>): a gamepad's buttons, sticks and triggers by standard names, and a joystick's buttons, axes
+    /// and hats by number; and what is plugged in, <c>Hosting.IControllers</c> and <see cref="LoopController"/> (its kind of pad,
+    /// <see cref="LoopControllerFamily"/>, its name, GUID and make, and the inputs it has), and the keyboards, <c>Hosting.IKeyboards</c>
+    /// and <see cref="LoopKeyboard"/>. A level's moving parts: <c>SpaceMover</c>, <c>SpaceMoverPart</c>, <c>SpaceMoverClip</c>,
+    /// <c>LevelMovers</c> and <c>LevelMoversSystem</c> (the parts moved on the world's ticks, their states kept and saved),
+    /// <c>ISpace.Movers</c> and <c>ISpace.MoverParts</c>, <c>MovingSpace</c> (a part solid where it is) and <c>ShutWays</c> (routes
+    /// kept off a shut way), and <c>FrameView.MoverPoses</c>. A game's loading screen: <c>GameStart.Loading</c>,
+    /// <c>ILoadingSteps</c> and <c>GameLoading</c>. A save written on a worker (<c>ISaves.WriteSoon</c>), and a texture's pixels
+    /// let go and read again (<c>TextureImage.ReleasePixels</c>, <c>Reload</c>, <c>PixelsHeld</c>). Preview.</para>
     /// </remarks>
-    public static readonly ModuleVersion Version = new(2, 16, 0);
+    public static readonly ModuleVersion Version = new(2, 17, 0);
 
     /// <summary>
     /// Returns why a module built for <paramref name="builtFor"/> can't run on this platform, or null when it can. It can when it

@@ -36,6 +36,12 @@ public interface IModernLook
     /// <summary>Loads the level package to draw from now on (its folder).</summary>
     void LoadLevel(string packageFolder);
 
+    /// <summary>
+    /// The level package last loaded to draw (its folder, as a full path; the name of a ground built in code as given), or null before
+    /// one: a game opening a level its loading screen already made ready (<see cref="Hosting.GameLoading.Level"/>) needn't load it again.
+    /// </summary>
+    string? LevelFolder => null;
+
     /// <summary>Draws one picture: <paramref name="frame"/>, then <paramref name="screen"/> (the screens and menus) over it, and shows it.</summary>
     void Draw(FrameView frame, DrawList? screen = null);
 

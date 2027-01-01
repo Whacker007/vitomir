@@ -234,6 +234,38 @@ public class ConversationPaneTests
         Assert.False(pane.Over((left + 10, bottom - 1)));
     }
 
+    /// <summary>
+    /// A step through the replies (Vitomir's own, a controller's d-pad): down from none is the first, the list scrolled back to
+    /// show it; on down to the last, scrolled to it; nothing past either end; and where it lands is where the mouse finds the
+    /// same reply.
+    /// </summary>
+    [Fact]
+    public void A_step_goes_reply_by_reply_scrolling_them_into_the_box_and_stops_at_the_ends()
+    {
+        var font = Font(line: 10);
+        var pane = Pane();
+        pane.Offer(["1", "2", "3", "4", "5", "6", "7"]);                 // scrolled to the end, the first off the top
+        var at = pane.Step(font, -1)!.Value;
+        Assert.Equal(0, pane.Hovered);
+        Assert.Equal(0, pane.Layout(font).Scroll);
+        Assert.Equal(0, pane.RowAt(font, at.X, at.Y));
+        Assert.Null(pane.Step(font, +1));                                // nothing above the first
+        Assert.Equal(0, pane.Hovered);
+        for (int i = 1; i < 7; i++)
+        {
+            at = pane.Step(font, -1)!.Value;
+            Assert.Equal(i, pane.Hovered);
+            Assert.Equal(i, pane.RowAt(font, at.X, at.Y));
+        }
+        Assert.Equal(10, pane.Layout(font).Scroll);                     // the last brought just to the box's bottom
+        Assert.Null(pane.Step(font, -1));
+        pane.Hovered = -1;
+        pane.Step(font, +1);
+        Assert.Equal(6, pane.Hovered);                                   // up from none: the last
+        pane.Offer([]);
+        Assert.Null(pane.Step(font, -1));
+    }
+
     /// <summary>A reply wider than the box is broken between words (`textboxflags` 0x04, read as <c>%i</c>) into one taller row.</summary>
     [Fact]
     public void A_long_reply_wraps_inside_the_box()

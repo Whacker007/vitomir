@@ -85,7 +85,7 @@ public sealed class ProgramDoor(IReadOnlyList<string> args, string? gameFolder, 
 /// <summary>
 /// The program's one loop, the same for every game: the frame's time is handed to the game world's time policy, and the world is
 /// stepped as the policy says (a world that keeps the frame's time, <see cref="FrameTime"/>, once a frame; a world of fixed ticks, 120
-/// a second, as many times as the frame's time holds), with its systems reading the frame through the door (<see cref="ProgramDoor"/>),
+/// a second, as many times as the frame's time holds, at most <see cref="MostCaughtUpSeconds"/>'s), with its systems reading the frame through the door (<see cref="ProgramDoor"/>),
 /// and then its frame systems run once (<see cref="World.Frame"/>: what a fixed-tick world draws between its ticks). No module keeps a
 /// loop of its own.
 /// </summary>
@@ -93,6 +93,14 @@ public static class ProgramLoop
 {
     /// <summary>A headless run's picture size, unless <c>--size</c> gives another.</summary>
     public const int PictureWidth = 640, PictureHeight = 480;
+
+    /// <summary>
+    /// The most of one frame's time a world of fixed ticks is given to catch up (Vitomir's own): a quarter of a second, 30 ticks. A longer
+    /// frame (the first pictures' loading, a dragged window, a debugger's stop) leaves the game's time behind the clock instead of the next
+    /// frame running hundreds of ticks, which would make it as long again (the spiral that "Fix Your Timestep!" caps the same way). A world
+    /// that keeps the frame's time is given it whole, as its own loop caps it.
+    /// </summary>
+    public const double MostCaughtUpSeconds = 0.25;
 
     /// <summary>Returns whether <paramref name="world"/> keeps the frame's time: a game played a frame at a time on the program's host.</summary>
     public static bool ByTheFrame(World world) => world.Time is FrameTime;
@@ -112,7 +120,7 @@ public static class ProgramLoop
     {
         door.Begin(index, timeNs, input);
         if (held && !ByTheFrame(world)) world.Time.Hold();
-        else world.Time.Elapse(elapsedNs / 1e9);
+        else world.Time.Elapse(ByTheFrame(world) ? elapsedNs / 1e9 : Math.Min(elapsedNs / 1e9, MostCaughtUpSeconds));
         long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
         while (!door.Quitting && world.Time.TakeTick()) world.Step();
         long t1 = System.Diagnostics.Stopwatch.GetTimestamp();

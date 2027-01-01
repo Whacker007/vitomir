@@ -202,6 +202,9 @@ unsafe sealed partial class ClassicGame
         CaptureIfDue();   // a developer's capture waiting for the console to close (ClassicGame.Capture.cs)
         // Every event through the key bindings first (`KeyInput`): with 1.1's keys, as it came.
         while (KeyInput.Poll(out var e, menus)) Hear(e);
+        // A stick moving the pointer, if the player chose one (ours; GitHub #21): its move is heard next frame, as the mouse's.
+        if (windowed) KeyInput.MovePointer(host.Warp, host.Input.PictureSize(), pointerHold.Holding, menus.Up);
+        if (windowed) KeyInput.Keyboards();                                     // the keyboards plugged in, now and then (ours)
         moduleScreens?.Dispatch();                     // the actions the modules' screens fired, to the modules, before the world's step
         // Behind an inactive window a single-player game runs no frame at all (WindowActive).
         // The host waits 10 ms before the next (the loop's own SDL_Delay until then).
@@ -212,6 +215,7 @@ unsafe sealed partial class ClassicGame
         float dt = FrameStep.Seconds(now - last);                     // 1 ms to 1 s, 1.1's bounds
         if (harnessStep > 0f) dt = harnessStep;                       // `--frame-ms`: a harness's fixed step
         dt = InputTape.Step(dt);                                      // a tape's step: written, or the recorded one
+        KeyInput.HoldClock(dt);                                       // what a controller's long press is timed by (ours)
         last = now;
 
         // **Changing places**, once a frame and before anything this frame reads the world. The
@@ -287,6 +291,16 @@ unsafe sealed partial class ClassicGame
                 if (Down(LoopScancode.Keypad4) || arrows && Down(LoopScancode.Left)) worldCam.TurnYaw(180f);
                 if (Down(LoopScancode.Keypad8) || arrows && Down(LoopScancode.Up)) worldCam.TurnPitch(-180f);
                 if (Down(LoopScancode.Keypad2) || arrows && Down(LoopScancode.Down)) worldCam.TurnPitch(180f);
+                // A controller's camera stick (ours; GitHub #21): the keys' 180° a second times its speed, pushed right as
+                // Turn Right, up as Tilt Up, unless inverted; at that speed past the dead zone, or with Speed by Push the
+                // further pushed the faster (how far a stick is pushed is a switch of its own, off until ticked).
+                if (!typing && KeyInput.CameraStick() is var look && look != Vector2.Zero)
+                {
+                    var pad = ControllerSettings.Current;
+                    if (!pad.Analog) look = Vector2.Normalize(look);
+                    worldCam.TurnYaw(-look.X * 180f * pad.CameraSpeed * (pad.InvertTurn ? -1f : 1f));
+                    worldCam.TurnPitch(look.Y * 180f * pad.CameraSpeed * (pad.InvertTilt ? -1f : 1f));
+                }
                 // − backs off, = comes in; 1.1's keypad − and + are the quick load's and
                 // save's by default and reach here as − and = when bound to the zoom (KeyBindings.KeypadZoom).
                 if (Down(LoopScancode.Minus)) worldCam.Zoom(zoomDt * 0.5f);
@@ -339,6 +353,10 @@ unsafe sealed partial class ClassicGame
         // stance — and with driving on they side-step instead; the pane keeps its status-bar
         // button.
         int side = !steer ? 0 : (Down(LoopScancode.D) ? 1 : 0) - (Down(LoopScancode.A) ? 1 : 0);
+        // A controller's movement stick (ours; GitHub #21): the way it points from the camera, at any angle, with or without
+        // driving's keys switched on; with Speed by Push on, pushed past its run line he runs, else as the keys say.
+        var stick = !frozen && !typing && player is not null && worldCam.Mode == CameraMode.Game && !buyPass.Enabled ? KeyInput.MoveStick() : Vector2.Zero;
+        bool stickRuns = ControllerSettings.Current.Analog && stick.Length() >= ControllerSettings.Current.RunPush;
         // **The free camera's own keys**, only while it has the picture: with nobody to
         // steer (the harness's fly-through, folded in), or the game camera gone free (Ctrl+P, `FreeCameraInput`).
         FreeCameraInput.Frame(cam, worldCam, up: worldCam.Mode == CameraMode.Free && (gameCamera || player is null),
@@ -355,21 +373,26 @@ unsafe sealed partial class ClassicGame
             if (flat.LengthSquared() > 1e-6f) flat = Vector2.Normalize(flat);
             var right = new Vector2(flat.Y, -flat.X);
             var push = flat * ahead + right * side;
+            // The stick's push, up the stick being ahead; while it alone pushes, its own line says walk or run.
+            bool stickAlone = ahead == 0 && side == 0 && stick != Vector2.Zero;
+            if (stick != Vector2.Zero) push += flat * -stick.Y + right * stick.X;
+            bool runs = stickAlone && ControllerSettings.Current.Analog ? stickRuns || KeyInput.Held(KeyCommand.Run)
+                                                                        : AlwaysRunOption.Runs(KeyInput.Held(KeyCommand.Run), GameOptions.Current);
             // A dead character keeps the camera but takes no orders: nothing in the engine steers
             // one, and without this the body slides about in its death pose.
             // A player's machine sends its push to the host, which walks the character there
             // (`GameClient.Drive`, Vitomir's own: 1.1 has no driving); the world comes back in the snapshots.
-            if (!frozen && net?.View?.Drive(push, AlwaysRunOption.Runs(KeyInput.Held(KeyCommand.Run), GameOptions.Current), dt) == true) { }   // the carried body's (StoryView)
+            if (!frozen && net?.View?.Drive(push, runs, dt) == true) { }   // the carried body's (StoryView)
             // And moves her here at once with the same walk (Engine.Net.OwnWalk.Drive), the host's snapshots correcting her; a
             // menu over the world lets go of the push (her machine stands her; the host's would walk her on until the push went stale).
-            else if (net?.Client is { } driver) driver.Drive(frozen ? Vector2.Zero : push, AlwaysRunOption.Runs(KeyInput.Held(KeyCommand.Run), GameOptions.Current), player, frozen ? 0f : dt);
+            else if (net?.Client is { } driver) driver.Drive(frozen ? Vector2.Zero : push, runs, player, frozen ? 0f : dt);
             else if (player.Thing.Actor?.Dead == true || frozen) { }
             // Driving asks what a click asks: nothing moves while he is busy or held, and
             // pushing off cancels what he was doing — a feed lets go and plays its release first.
             else if (push.LengthSquared() > 1e-6f && !Actions.ReadyToMove(player.Thing)) player.Move(Vector2.Zero, dt);
             else if (push.LengthSquared() > 1e-6f)
             {
-                player.Running = AlwaysRunOption.Runs(KeyInput.Held(KeyCommand.Run), GameOptions.Current);   // run's own keys, not the secondary flag's Shift; always run inverts them
+                player.Running = runs;              // run's own keys, not the secondary flag's Shift; always run inverts them; a stick's own line
                 var stoodAt = player.Thing.Position;
                 player.Move(push, dt);              // the keyboard cancels a route
                 driveSnags.Pushed(location, player.Thing, stoodAt, push, dt);   // where he would not go (ours, the log's)
@@ -390,6 +413,7 @@ unsafe sealed partial class ClassicGame
         if (HeldPick.Wanted(leftHeld || middleHeld, menus.Up, follow && worldCam.Mode == CameraMode.Game))
             Pointer(pointerX, pointerY, winW, winH);
         CentredLook();                                  // the swivel lock's
+        PadAim();                                       // a controller's center aim (ours, ClassicGame.PadAim.cs)
         if (player?.Thing.Actor is { } asking && !menus.Up)
             // 1.1 asks the control alone — the carried body while its view is up. The view's being up, not its being
             // there: a hosting machine always has one, so a host's held button had never swung again (issue 18).

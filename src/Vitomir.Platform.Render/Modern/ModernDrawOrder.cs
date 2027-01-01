@@ -56,13 +56,28 @@ internal sealed class ModernDrawOrder
     public void See(IReadOnlyList<ModernScene.Draw> draws, GltfScene materials, ReadOnlySpan<Vector4> planes, Vector3 eye)
     {
         castersCurrent = false;
+        this.eye = eye;
         Seen.Clear(); Opaque[0].Clear(); Opaque[1].Clear(); Blended.Clear();
         for (int i = 0; i < draws.Count; i++)
         {
             var d = draws[i];
-            if (ModernMath.BoxVisible(planes, d.Min, d.Max)) Seen.Add(d);
+            if (ModernMath.BoxVisible(planes, d.Min, d.Max) && Near(Material(materials, d.Material), d, eye)) Seen.Add(d);
         }
         Sort(materials, eye);
+    }
+
+    /// <summary>The eye of the frame's <see cref="See"/>, for its casters.</summary>
+    Vector3 eye;
+
+    /// <summary>
+    /// Ours: whether a draw is within its material's distance (<see cref="GltfMaterial.DrawWithin"/>, metres; 0 any), from the eye to
+    /// the nearest point of its box: the levels' small deco cards are neither drawn nor cast a shadow past it.
+    /// </summary>
+    internal static bool Near(GltfMaterial m, in ModernScene.Draw d, Vector3 eye)
+    {
+        if (m.DrawWithin <= 0f) return true;
+        float within = m.DrawWithin * ModernMath.UnitsPerMetre;
+        return Vector3.DistanceSquared(Vector3.Clamp(eye, d.Min, d.Max), eye) <= within * within;
     }
 
     /// <summary><see cref="Seen"/> into <see cref="Opaque"/> and <see cref="Blended"/>, in LINQ's orders.</summary>
@@ -101,7 +116,8 @@ internal sealed class ModernDrawOrder
         for (int i = 0; i < from.Count; i++)
         {
             var d = from[i];
-            if (!Material(materials, d.Material).SeenThrough) Casters.Add(d);
+            var m = Material(materials, d.Material);
+            if (!m.SeenThrough && Near(m, d, eye)) Casters.Add(d);
         }
         castersCurrent = true;
         return Casters;

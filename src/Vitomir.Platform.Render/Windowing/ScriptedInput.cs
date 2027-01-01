@@ -99,6 +99,41 @@ public sealed unsafe class ScriptedInput : IScriptedInput
                 input.steps.Enqueue([held.Input > keys.MouseBase ? Button(lastX, lastY, down, (byte)(held.Input - keys.MouseBase)) : Key(keys, held, down)]);
                 continue;
             }
+            // `pad:N`, `paddown:N`, `padup:N` (Vitomir's own; GitHub #21): a gamepad's button N (SDL's number: 0 the bottom face
+            // button) pressed and let go, or held and let go on a later step; `axis:N=V`: its axis N (0 and 1 the left stick
+            // across and down, 2 and 3 the right, 4 and 5 the triggers) moved to V, −1 to 1.
+            if (at.StartsWith("pad", StringComparison.OrdinalIgnoreCase) || at.StartsWith("axis:", StringComparison.OrdinalIgnoreCase))
+            {
+                int colon = at.IndexOf(':');
+                string what = colon > 0 ? at[..colon].ToLowerInvariant() : "";
+                string arg = colon > 0 ? at[(colon + 1)..] : "";
+                if (what == "axis" && arg.Split('=') is [var axis, var value]
+                    && byte.TryParse(axis, NumberStyles.Integer, CultureInfo.InvariantCulture, out byte a)
+                    && float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out float v))
+                {
+                    SDL_Event m = default;
+                    m.gaxis.type = SDL_EventType.SDL_EVENT_GAMEPAD_AXIS_MOTION;
+                    m.gaxis.axis = a;
+                    m.gaxis.value = (short)Math.Clamp(MathF.Round(v * 32767f), -32768f, 32767f);
+                    input.steps.Enqueue([m]);
+                    continue;
+                }
+                if (what is "pad" or "paddown" or "padup" && byte.TryParse(arg, NumberStyles.Integer, CultureInfo.InvariantCulture, out byte b))
+                {
+                    SDL_Event Pad(bool down)
+                    {
+                        SDL_Event p = default;
+                        p.gbutton.type = down ? SDL_EventType.SDL_EVENT_GAMEPAD_BUTTON_DOWN : SDL_EventType.SDL_EVENT_GAMEPAD_BUTTON_UP;
+                        p.gbutton.button = b;
+                        p.gbutton.down = down;
+                        return p;
+                    }
+                    input.steps.Enqueue(what switch { "pad" => [Pad(true), Pad(false)], "paddown" => [Pad(true)], _ => [Pad(false)] });
+                    continue;
+                }
+                Console.WriteLine($"  harness: no gamepad step {at}");
+                continue;
+            }
             // `drag:dx,dy`: the mouse moved by that much — what a held swivel reads.
             if (at.StartsWith("drag:", StringComparison.OrdinalIgnoreCase))
             {

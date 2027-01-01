@@ -19,7 +19,11 @@ namespace Vitomir.Formats.L2;
 /// missing key: none; up to <see cref="MaxClear"/>; a wall nearer the light than it lets the light through within it, so keep
 /// it under the light's distance to any wall); <c>"size": m</c>, the flame's or the glass's own size (a radius, meters), which makes
 /// the edge of its shadow soft as a real flame's is (a candle 0.03, a torch 0.05, a lantern's glass 0.1, a cresset's fire 0.25; a
-/// missing key: the renderer's own, 3 cm; up to <see cref="MaxSize"/>). They go into the cells' <c>LITE</c> chunks beside
+/// missing key: the renderer's own, 3 cm; up to <see cref="MaxSize"/>); <c>"clearPlane": [nx, ny, nz, d]</c>, the wall a fixture
+/// is fixed to (its normal toward the light, any length, and its offset, meters: a point p is on the light's side when
+/// <c>n·p + d</c> is above 0), so that within the clearance only what is on the light's side of that wall, by more than
+/// <see cref="ClearPlaneMargin"/>, is left out and the wall casts as ever (a wall torch's clearance can then reach past its
+/// wall; a missing key, or a normal of nought: all within the clearance left out). They go into the cells' <c>LITE</c> chunks beside
 /// the torches, and a torch nearer than <see cref="Join"/> to a placed light is left out: the placed light is
 /// that flame's.
 /// </summary>
@@ -33,6 +37,8 @@ public static class L2LayoutLights
     public const float MaxClear = 1f;
     /// <summary>The largest size of a light, meters (Vitomir's own: a bonfire's).</summary>
     public const float MaxSize = 0.5f;
+    /// <summary>How far on the light's side of a clearance's plane a caster must be to be left out, meters (the renderer's).</summary>
+    public const float ClearPlaneMargin = 0.005f;
 
     /// <summary>The layout's lights; those without a name, a position of three finite numbers or an intensity above zero are left out.</summary>
     public static List<L2Light> FromLayout(JsonNode? layout)
@@ -48,9 +54,19 @@ public static class L2LayoutLights
             bool shadows = o["shadows"] is not JsonValue sv || !sv.TryGetValue(out bool cast) || cast;
             float clear = Number(o["clear"]) is { } c && c > 0 ? MathF.Min(c, MaxClear) : 0f;
             float size = Number(o["size"]) is { } z && z > 0 ? MathF.Min(z, MaxSize) : 0f;
-            lights.Add(new L2Light(name, L2Light.Point, position, colour, intensity, range, shadows, clear, size));
+            lights.Add(new L2Light(name, L2Light.Point, position, colour, intensity, range, shadows, clear, size, Plane(o["clearPlane"])));
         }
         return lights;
+    }
+
+    /// <summary>A clearance's plane (<c>[nx, ny, nz, d]</c>), its normal made a unit one and its offset with it; zeros for none or a normal of nought.</summary>
+    static Vector4 Plane(JsonNode? node)
+    {
+        if (node is not JsonArray a || a.Count != 4) return Vector4.Zero;
+        var v = new float[4];
+        for (int k = 0; k < 4; k++) if (Number(a[k]) is { } f && float.IsFinite(f)) v[k] = f; else return Vector4.Zero;
+        float length = MathF.Sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+        return length > 1e-6f ? new Vector4(v[0], v[1], v[2], v[3]) / length : Vector4.Zero;
     }
 
     /// <summary>The cook's torches and the layout's lights together: each torch nearer than <see cref="Join"/> to a placed light left out, the placed lights after the rest.</summary>

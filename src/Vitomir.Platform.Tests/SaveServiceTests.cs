@@ -113,6 +113,41 @@ public sealed class SaveServiceTests : IDisposable
         Assert.Equal(["the module beta was 2.1.0 when it was saved, 2.2.0 now"], notes);
     }
 
+    /// <summary>
+    /// A save written on a worker (Vitomir's own: the autosaves in play): its state is taken as it is asked for, so what changes after is not
+    /// in it; its file is the one <see cref="SaveService.Write"/> writes; and saves asked for one after another are written in that order.
+    /// </summary>
+    [Fact]
+    public async Task A_save_written_on_a_worker_holds_the_state_as_it_was_asked_for_and_saves_are_written_in_order()
+    {
+        var path = Path.Combine(root, "soon.vsave");
+        var other = Path.Combine(root, "now.vsave");
+        var saves = Game("test", ("alpha", "1.0.0"));
+        var a = new Section("alpha:state") { State = """{ "gold": 1 }""" };
+        saves.Register(a);
+        var first = saves.WriteSoon(path);
+        Assert.Equal(["alpha:state"], saves.LastStateTimes!.Keys);   // each section's time to give its state, for the save's line
+        a.State = """{ "gold": 2 }""";                     // after the state was taken: not in the first save
+        var second = saves.WriteSoon(path);
+        a.State = """{ "gold": 3 }""";
+        await Task.WhenAll(first, second);
+        Assert.Equal("""{ "gold": 2 }""", SaveContainer.ReadPart(path, "sections/alpha/state.jsonc"));          // the later one last
+        Assert.Equal("""{ "gold": 1 }""", SaveContainer.Read(SaveContainer.PreviousOf(path))["sections/alpha/state.jsonc"]);
+        a.State = """{ "gold": 2 }""";
+        saves.Write(other);
+        Assert.Equal(SaveContainer.Read(other).Where(p => p.Key != "platform.jsonc").OrderBy(p => p.Key),
+                     SaveContainer.Read(path).Where(p => p.Key != "platform.jsonc").OrderBy(p => p.Key));
+
+        // A file that can't be written faults its task, and the next save is written all the same.
+        var blocked = Path.Combine(root, "a-file");
+        File.WriteAllText(blocked, "");
+        var failed = saves.WriteSoon(Path.Combine(blocked, "inside.vsave"));
+        var after = saves.WriteSoon(Path.Combine(root, "after.vsave"));
+        await Assert.ThrowsAnyAsync<Exception>(() => failed);
+        await after;
+        Assert.True(File.Exists(Path.Combine(root, "after.vsave")));
+    }
+
     [Fact]
     public void A_load_is_checked_whole_first_and_refused_with_every_reason_before_any_section_is_read()
     {
@@ -226,6 +261,58 @@ public sealed class SaveServiceTests : IDisposable
         var other = Make();
         again.KeepWorld(other);   // a world built again takes the last's place
         Assert.Equal(["platform:world", "platform:session"], again.Sections.Select(x => x.Name));
+    }
+
+    public struct Plain { public int Count; public float Far; }
+    public struct Named { public string Name; public int Count; }
+    public struct Hidden { int count; public void Bump() => count++; }
+
+    /// <summary>
+    /// A world's save written on a worker: its plain components copied as it is asked for and made into text with the file, so a world that
+    /// goes on stepping and changing them doesn't change what the save holds; its file reads back to the world as it was, the same as one
+    /// written at once. A component that doesn't read back from its public fields faults the writing, naming it, as it refuses a save
+    /// written at once.
+    /// </summary>
+    [Fact]
+    public async Task A_world_s_save_written_on_a_worker_holds_its_components_as_they_were_asked_for()
+    {
+        static Core.World Make() => new WorldBuilder(7).Component<Plain>().Component<Named>(digested: false).Build();
+        var world = Make();
+        var e = new List<Core.EntityId>();
+        for (int i = 0; i < 40; i++)
+        {
+            var id = world.Create();
+            e.Add(id);
+            world.Set(id, new Plain { Count = i, Far = i * 0.25f });
+            if (i % 3 == 0) world.Set(id, new Named { Name = $"n{i}", Count = -i });
+        }
+        for (int i = 0; i < 12; i++) world.Step();
+        var saves = Game();
+        saves.KeepWorld(world);
+        string soon = Path.Combine(root, "world-soon.vsave"), now = Path.Combine(root, "world-now.vsave");
+        saves.Write(now);
+        var (tick, digest) = (world.Tick, world.Digest());
+        var written = saves.WriteSoon(soon);
+        foreach (var id in e) { world.Get<Plain>(id).Count += 1000; if (world.Has<Named>(id)) world.Get<Named>(id).Name = "changed"; }
+        world.Remove<Plain>(e[5]);
+        world.Step();
+        await written;
+        Assert.Equal(SaveContainer.ReadPart(now, "sections/platform/world.jsonc"), SaveContainer.ReadPart(soon, "sections/platform/world.jsonc"));
+        var fresh = Make();
+        var again = Game();
+        again.KeepWorld(fresh);
+        Assert.Empty(again.Read(soon));
+        Assert.Equal((tick, digest), (fresh.Tick, fresh.Digest()));
+
+        var hidden = new WorldBuilder(7).Component<Hidden>().Build();
+        var h = hidden.Create();
+        hidden.Set(h, default(Hidden)).Bump();
+        var kept = Game();
+        kept.KeepWorld(hidden);
+        Assert.Contains(typeof(Hidden).FullName!, Assert.Throws<InvalidOperationException>(() => kept.Write(Path.Combine(root, "hidden-now.vsave"))).Message);
+        var fault = await Assert.ThrowsAsync<InvalidOperationException>(() => kept.WriteSoon(Path.Combine(root, "hidden-soon.vsave")));
+        Assert.Contains(typeof(Hidden).FullName!, fault.Message);
+        Assert.False(File.Exists(Path.Combine(root, "hidden-soon.vsave")));
     }
 
     [System.Runtime.CompilerServices.InlineArray(3)]

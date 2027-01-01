@@ -192,10 +192,10 @@ public static partial class MenuLettering
     /// <summary>
     /// The Fixes page and the key page (Vitomir's own, on the load screen's frame): the load screen's title plate's words
     /// (*load game*) taken off it in place of the console line laid over it, 1.1's Cancel and OK taken off the tiles,
-    /// the title, Cancel and OK — and the key page's defaults — in Vitomir's words. The key page's three are centered under
-    /// its list, evenly apart; the Fixes page's two stay where every sub-screen has them.
+    /// the title, Cancel and OK — and the key page's controller and defaults — in Vitomir's words. The key page's four are
+    /// centered under its list, evenly apart; the Fixes page's two stay where every sub-screen has them.
     /// </summary>
-    static void OurPage(UiAssets assets, NuiPane nui, string title, string titleBox, string? defaults)
+    static void OurPage(UiAssets assets, NuiPane nui, string title, string titleBox, string? defaults, string? controller = null, string? saved = null)
     {
         nui.Quads.RemoveAll(q => q.Material.StartsWith("consoleline", StringComparison.OrdinalIgnoreCase));
         var art = LiftedArt.Of(assets, nui);
@@ -211,7 +211,7 @@ public static partial class MenuLettering
             CancelOkWords(nui, cancel, ok);
             return;
         }
-        foreach (var (name, word, middle) in KeysRow(defaults, cancel, ok))
+        foreach (var (name, word, middle) in KeysRow(defaults, cancel, ok, controller, saved))
         {
             int w = (int)MathF.Ceiling(Measure(word, ButtonEm)) + 16;
             var place = new Dictionary<string, string> { ["pos"] = $"{(int)MathF.Round(middle - w / 2f)},18", ["size"] = $"{w},34" };
@@ -223,17 +223,60 @@ public static partial class MenuLettering
     /// <summary>The space between the key page's three words.</summary>
     public const float KeysGap = 36f;
 
-    /// <summary>The key page's three words, defaults, cancel and ok, centered under the list (its middle, 320), <see cref="KeysGap"/> apart.</summary>
-    public static IEnumerable<(string Button, string Word, float Middle)> KeysRow(string defaults, string cancel, string ok)
+    /// <summary>
+    /// The key page's words: defaults, cancel and ok centered under the list (its middle, 320), <see cref="KeysGap"/> apart, where
+    /// they have always been (a recorded run clicks them there); and the controller's (when given), <see cref="KeysGap"/> to the
+    /// left of defaults, laid out as its longer word (<see cref="KeysPage.ToController"/>).
+    /// </summary>
+    public static IEnumerable<(string Button, string Word, float Middle)> KeysRow(string defaults, string cancel, string ok, string? controller = null,
+                                                                                   string? saved = null)
     {
         (string, string)[] row = [(defaults, "defaults"), (cancel, "cancel"), (ok, "ok")];
         float total = row.Sum(r => Measure(r.Item2, ButtonEm)) + KeysGap * (row.Length - 1);
+        float x = 320f - total / 2f;
+        if (controller is not null) yield return (controller, KeysPage.ToController, x - KeysGap - Measure(KeysPage.ToController, ButtonEm) / 2f);
+        foreach (var (button, word) in row)
+        {
+            float w = Measure(word, ButtonEm);
+            yield return (button, word, x + w / 2f);
+            x += w + KeysGap;
+        }
+        // The saved bindings' word to the right of ok, as the controller's is to the left of defaults.
+        if (saved is not null) yield return (saved, KeysPage.SavedWord, x + Measure(KeysPage.SavedWord, ButtonEm) / 2f);
+    }
+
+    /// <summary>A row of words centered under the list (its middle, 320), <see cref="KeysGap"/> apart.</summary>
+    public static IEnumerable<(string Button, string Word, float Middle)> WordsRow(IReadOnlyList<(string Button, string Word)> row)
+    {
+        float total = row.Sum(r => Measure(r.Word, ButtonEm)) + KeysGap * (row.Count - 1);
         float x = 320f - total / 2f;
         foreach (var (button, word) in row)
         {
             float w = Measure(word, ButtonEm);
             yield return (button, word, x + w / 2f);
             x += w + KeysGap;
+        }
+    }
+
+    /// <summary>
+    /// The saved bindings' page (Vitomir's own, <see cref="LayoutsPage"/>): the key page's backdrop and plate with its title in the
+    /// plate's lettering, and its four words in a row under the list.
+    /// </summary>
+    static void LayoutsPane(UiAssets assets, NuiPane nui)
+    {
+        nui.Quads.RemoveAll(q => q.Material.StartsWith("consoleline", StringComparison.OrdinalIgnoreCase));
+        var art = LiftedArt.Of(assets, nui);
+        art.LabelOff(10, 30, 196, 444);
+        BakedButtons(assets, art, CancelOk);
+        art.Commit("lettered/" + LayoutsPage.File.ToLowerInvariant());
+        if (Find(nui, LayoutsPage.TitleBox) is { } t) nui.Elements.Remove(t);
+        nui.Elements.Add(Boxed(LayoutsPage.TitleBox + "words", LayoutsPage.KeyboardTitle, 320f, PlateCentre, TitleStyle, TitleEm));
+        foreach (var (name, word, middle) in WordsRow(LayoutsPage.Words))
+        {
+            int w = (int)MathF.Ceiling(Measure(word, ButtonEm)) + 16;
+            var place = new Dictionary<string, string> { ["pos"] = $"{(int)MathF.Round(middle - w / 2f)},18", ["size"] = $"{w},34" };
+            if (Find(nui, name) is { } b) Replace(nui, b, Changed(b, Pictures.Append("font").ToArray(), place));
+            nui.Elements.Add(Words(name + "words", word, middle, ButtonBaseline, MenuStyle, ButtonEm, name));
         }
     }
 }

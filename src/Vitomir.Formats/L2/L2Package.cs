@@ -24,7 +24,35 @@ public sealed class L2Package
     public static L2Package Open(string folder)
     {
         var path = Path.Combine(folder, ManifestFile);
-        return new L2Package(folder, L2Manifest.Read(File.ReadAllText(path), path));
+        var manifest = L2Manifest.Read(File.ReadAllText(path), path);
+        // The movers' parts' poses and collision, kept beside the manifest (Vitomir's own): read into the parts the manifest lists.
+        if (manifest.MoverData is { } data && manifest.MoverParts is { Count: > 0 } parts)
+        {
+            var file = Path.Combine(folder, data);
+            L2MoverPartsChunk.Decode(L2Cell.Read(File.ReadAllBytes(file), file).Need(L2MoverPartsChunk.Tag, file), parts, file);
+        }
+        return new L2Package(folder, manifest);
+    }
+
+    /// <summary>
+    /// Writes <paramref name="manifest"/> as <c>level.json</c> into <paramref name="folder"/> (Vitomir's own), its movers' parts' poses
+    /// and collision into <see cref="L2MoverPartsChunk.File"/> beside it when it has any, so the manifest stays small to read. The
+    /// manifest given is left as it was.
+    /// </summary>
+    public static void WriteManifest(string folder, L2Manifest manifest)
+    {
+        var parts = manifest.MoverParts;
+        string? data = manifest.MoverData;
+        if (parts is { Count: > 0 } && parts.Any(p => p.Poses.Count > 0 || p.Collision.Length > 0))
+        {
+            var cell = new L2Cell { Chunks = [L2MoverPartsChunk.Encode(parts)] };
+            File.WriteAllBytes(Path.Combine(folder, L2MoverPartsChunk.File), cell.Write());
+            manifest.MoverParts = [.. parts.Select(p => new L2MoverPart { Mover = p.Mover, Node = p.Node, Material = p.Material })];
+            manifest.MoverData = L2MoverPartsChunk.File;
+        }
+        else if (parts is null or { Count: 0 }) manifest.MoverData = null;
+        try { File.WriteAllText(Path.Combine(folder, ManifestFile), manifest.Write(), new UTF8Encoding(false)); }
+        finally { (manifest.MoverParts, manifest.MoverData) = (parts, data); }
     }
 
     public L2Cell ReadCell(L2CellEntry entry)
@@ -39,7 +67,68 @@ public sealed class L2Package
         Directory.CreateDirectory(Path.Combine(folder, CellsFolder));
         foreach (var entry in manifest.Cells)
             File.WriteAllBytes(Path.Combine(folder, entry.File), cells[entry.Id].Write());
-        File.WriteAllText(Path.Combine(folder, ManifestFile), manifest.Write(), new UTF8Encoding(false));
+        WriteManifest(folder, manifest);
+    }
+}
+
+/// <summary>
+/// The <c>MOVP</c> chunk (Vitomir's own, version 1), the one chunk of <see cref="File"/> beside a level's manifest: each of the
+/// manifest's <c>moverParts</c>, in its order, with its poses and collision (<see cref="L2MoverPart.Poses"/>,
+/// <see cref="L2MoverPart.Collision"/>). An i32 count of parts; per part an i32 count of its clips' poses, each an i32 count of f32
+/// and the f32s; then an i32 count of its collision's f32 and the f32s. A level's moving parts carry tens of thousands of
+/// collision triangles, which as the manifest's text made it seventeen megabytes, read and parsed at every opening.
+/// </summary>
+public static class L2MoverPartsChunk
+{
+    public const string Tag = "MOVP", File = "movers.cell";
+    public const uint Version1 = 1;
+
+    public static L2Chunk Encode(IReadOnlyList<L2MoverPart> parts)
+    {
+        using var ms = new MemoryStream();
+        using (var w = new BinaryWriter(ms, Encoding.UTF8, leaveOpen: true))
+        {
+            w.Write(parts.Count);
+            foreach (var p in parts)
+            {
+                w.Write(p.Poses.Count);
+                foreach (var pose in p.Poses) Floats(w, pose);
+                Floats(w, p.Collision);
+            }
+        }
+        return new L2Chunk(Tag, Version1, ms.ToArray());
+
+        static void Floats(BinaryWriter w, float[] values)
+        {
+            w.Write(values.Length);
+            w.Write(System.Runtime.InteropServices.MemoryMarshal.AsBytes(values.AsSpan()));
+        }
+    }
+
+    /// <summary>Fills <paramref name="parts"/> (the manifest's, in its order) with the chunk's poses and collision.</summary>
+    public static void Decode(L2Chunk chunk, IReadOnlyList<L2MoverPart> parts, string name)
+    {
+        if (chunk.Version != Version1) throw new NodFormatException($"{name}: {Tag} version {chunk.Version}, this build reads {Version1}");
+        var r = new BinaryReader(new MemoryStream(chunk.Payload));
+        int count = r.ReadInt32();
+        if (count != parts.Count) throw new NodFormatException($"{name}: {count} moving parts, the manifest lists {parts.Count}");
+        foreach (var p in parts)
+        {
+            int clips = r.ReadInt32();
+            if (clips < 0 || clips > 1024) throw new NodFormatException($"{name}: {p.Node}: {clips} clips");
+            p.Poses = new List<float[]>(clips);
+            for (int c = 0; c < clips; c++) p.Poses.Add(Floats(r, name));
+            p.Collision = Floats(r, name);
+        }
+
+        static float[] Floats(BinaryReader r, string name)
+        {
+            int n = r.ReadInt32();
+            if (n < 0 || (long)n * 4 > r.BaseStream.Length - r.BaseStream.Position) throw new NodFormatException($"{name}: a run of {n} numbers past its end");
+            var values = new float[n];
+            r.BaseStream.ReadExactly(System.Runtime.InteropServices.MemoryMarshal.AsBytes(values.AsSpan()));
+            return values;
+        }
     }
 }
 

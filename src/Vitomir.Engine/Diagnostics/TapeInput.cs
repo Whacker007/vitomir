@@ -34,7 +34,9 @@ public static class TapeInput
         (LoopInputKind.Resized, "resized"), (LoopInputKind.Quit, "quit"), (LoopInputKind.PointerEnter, "pointer-enter"),
         (LoopInputKind.PointerLeave, "pointer-leave"), (LoopInputKind.Moved, "moved"), (LoopInputKind.Minimized, "minimized"),
         (LoopInputKind.Maximized, "maximized"), (LoopInputKind.Restored, "restored"), (LoopInputKind.DisplayChanged, "display-changed"),
-        (LoopInputKind.CloseRequested, "close-requested"),
+        (LoopInputKind.CloseRequested, "close-requested"), (LoopInputKind.ControlDown, "control-down"),
+        (LoopInputKind.ControlUp, "control-up"), (LoopInputKind.ControlAxis, "control-axis"), (LoopInputKind.ControlAdded, "control-added"),
+        (LoopInputKind.ControlRemoved, "control-removed"),
     ];
 
     /// <summary>The fields of an event's <c>in</c> line: its kind's word, then each field that is not zero (a float by its bits).</summary>

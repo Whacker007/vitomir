@@ -660,6 +660,10 @@ unsafe sealed partial class ClassicGame : ClassicRun
         // quest button's blink, a Storyteller back to the multiplayer bar; here a fresh
         // `Session` starts either the same way.
         session = new Vitomir.Engine.Session { Here = location, Chronicle = owner?.Chronicle };
+        // What the player should know of a controller plugged in during play (ours; ControllerDevices): a line in the messages.
+        KeyInput.Told = said => session.Messages.Add(said);
+        // A menu step bound (a controller's d-pad, ours): through the conversation's replies and the game's panes, the pointer on what it steps to.
+        KeyInput.GameStep = StepPanes;
         location.Session = session;
         // Quests are read from `quests/<name>.nqd` (the extension is set, whatever was asked).
         session.Quests.Read = name =>

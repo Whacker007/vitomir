@@ -9,7 +9,7 @@ original v1.1 game on a modern Windows PC, with bug fixes and quality-of-life im
 Vitomir is a fan-made engine that plays the original *Redemption*, from the monastery outside Prague to the last night in
 New York, on modern Windows. It keeps the original game experience intact: the same story, the same rules, the same
 fights. And it fixes most of what was originally broken: the hard bugs that break the game are fixed for good, and the
-rest are fixes you can switch on. It also fixes what time broke. Now with widescreen support, modern
+rest are fixes you can turn on. It also fixes what time broke. Now with widescreen support, modern
 graphics cards, old saves imported, and a new direct IP based network mode to replace the long defunct WON service.
 
 **It needs your own copy of the game.** Vitomir comes with none of the game's files. It reads the copy you own, from
@@ -18,12 +18,12 @@ graphics cards, old saves imported, and a new direct IP based network mode to re
 
 ## What Vitomir does
 
-- ![](assets/art/icons/feature-faithful.svg){.icon} **The original game, faithfully.** Patch 1.1's rules, numbers and behavior, measured against the game itself.
-  Its own bugs that are part of how it plays stay unless you switch a fix on. Obvious bugs that break the game, such as
+- ![](assets/art/icons/feature-faithful.svg){.icon} **The original game, faithfully.** The rules, numbers and behavior of patch 1.1, measured against the game itself.
+  The original bugs that are part of how it plays stay unless you turn a fix on. Obvious bugs that break the game, such as
   losing items, are fully fixed.
 - ![](assets/art/icons/feature-widescreen.svg){.icon} **A modern screen.** Widescreen at any resolution, with the interface kept in its proportions, or the original 4:3 if
   you want to play it in the original aspect ratio. Tested and working on triple head setups.
-- ![](assets/art/icons/feature-switchable.svg){.icon} **Small comforts, all switchable.** Keyboard steering (driving mode), better camera angles and zoom, quick equip,
+- ![](assets/art/icons/feature-switchable.svg){.icon} **Small comforts, all optional.** Keyboard steering (driving mode), gamepad and joystick support, better camera angles and zoom, quick equip,
   skipping the movies, quick buy and sell in shops, and more. Most are one box on the options page that can be turned off.
 - ![](assets/art/icons/feature-movies.svg){.icon} **The game's pre-rendered cutscenes, upscaled.** Optional: the launcher can make sharper, smoother versions of the game's
   movies on your own PC, and you choose per movie which version plays.

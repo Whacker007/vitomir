@@ -167,6 +167,28 @@ public interface ISaves
     void Write(string path);
 
     /// <summary>
+    /// Writes the whole save to <paramref name="path"/> as <see cref="Write"/> does, its state taken now (call between a world's steps)
+    /// and its file written on a worker (Vitomir's own): returns once the state is taken, with the writing's task, which holds the
+    /// file's fault, if any. Saves written so are written one after another, in the order asked. A world holding state that no save
+    /// covers is refused at once, as by <see cref="Write"/>, but for a component that doesn't read back from its public fields: the world's
+    /// own state may be copied now and made into text on the worker, so that fault can be the task's (an <see cref="InvalidOperationException"/>,
+    /// naming it). Unless a set of saves writes on a worker, the file is written before it returns.
+    /// </summary>
+    [Preview]
+    Task WriteSoon(string path)
+    {
+        Write(path);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// How long each section took to give its state at the last save (Vitomir's own, for the save's line), in milliseconds by section; null
+    /// when the saves keep no such account.
+    /// </summary>
+    [Preview]
+    IReadOnlyDictionary<string, double>? LastStateTimes => null;
+
+    /// <summary>
     /// Reads a save back: the one at <paramref name="path"/> is checked against this game in full (<see cref="Check"/>) and, only if
     /// nothing refuses it (<see cref="SaveRefusedException"/>, with every reason), every section is read back. Returns the notes a
     /// player may want (a module at a different version, an optional section kept for a module this game lacks).

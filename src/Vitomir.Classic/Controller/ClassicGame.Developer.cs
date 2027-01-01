@@ -44,7 +44,7 @@ unsafe sealed partial class ClassicGame
             new DeveloperValue("Position", () => location.Steered is { } s ? string.Create(ci, $"{s.Template} at {s.Position.X:0}, {s.Position.Y:0}, {s.Position.Z:0}") : "None"),
             new DeveloperValue("Camera", () => worldCam.Mode.ToString()),
             new DeveloperButton("Screenshot", "Cheese!", TakeScreenshot, "A screenshot, as F12 takes one, in the player's folder."),
-            new DeveloperButton("Capture", "Capture", () => AskCapture(null), "A picture with a note of where it was taken (the level, the camera, the one steered, what the pointer is on), in the user folder's Modules\\classic\\Notes: as the Developer Capture key (Shift+F12). The console's note command adds a typed line."),
+            new DeveloperButton("Capture", "Capture", () => AskCapture(null), "A picture with a note of where it was taken (the level, the camera, the one steered, what the cursor is on), in the user folder's Modules\\classic\\Notes: as the Developer Capture key (Shift+F12). The console's note command adds a typed line."),
             new DeveloperValue("Captures", () => captures == 0 ? "None this run" : captures.ToString(ci) + " this run"),
         ], listName: "Level"));
         pages.Add(InspectorPage());

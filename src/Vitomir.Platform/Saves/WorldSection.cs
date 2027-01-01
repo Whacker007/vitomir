@@ -35,18 +35,25 @@ public sealed class WorldSection(World world) : ISaveSection
     public int Version => 1;
     public bool Optional => false;
 
-    public string Save()
+    public string Save() => Taken()();
+
+    /// <summary>
+    /// The world's state taken now, between its steps, and a function that makes its text from it later, on any thread: what
+    /// <see cref="Save"/> returns, the same bytes. Entity slots, random streams, time and services are kept at once (they are small); a
+    /// store of plain components (no references) is copied, and its entries made into text by the function; a store whose components hold
+    /// references is made into text at once, since what they point at may change. So a save written on a worker
+    /// (<see cref="SaveService.WriteSoon"/>) holds play up only for the copy. What refuses a save (a digested service that keeps its state
+    /// nowhere, entities still to be destroyed) refuses it here; a component that does not read back from its public fields is found when
+    /// its entries are made into text, wherever that is.
+    /// </summary>
+    internal Func<string> Taken()
     {
         var (tick, generations, alive, free) = world.KeepEntities();
-        var stores = new JsonObject();
+        var stores = new List<(string Name, Func<JsonArray> Entries)>();
         foreach (var s in world.Stores)
         {
-            try { stores[TypeName(s.ComponentType)] = (JsonNode)Generic(nameof(KeepStore), s.ComponentType).Invoke(null, [s])!; }
-            catch (System.Reflection.TargetInvocationException e) when (e.InnerException is { } inner)
-            {
-                // Names the component and what went wrong with it (the store's own call is made by reflection).
-                throw new InvalidOperationException($"the world's components {s.ComponentType.FullName} could not be kept in the save: {inner.GetType().Name}: {inner.Message}", inner);
-            }
+            try { stores.Add((TypeName(s.ComponentType), (Func<JsonArray>)Generic(nameof(TakeStore), s.ComponentType).Invoke(null, [s])!)); }
+            catch (TargetInvocationException e) when (e.InnerException is { } inner) { throw Unkept(s.ComponentType, inner); }
         }
         var services = new JsonObject();
         foreach (var d in world.DigestedServices)
@@ -55,26 +62,38 @@ public sealed class WorldSection(World world) : ISaveSection
             else if (d is not ISaveSection)
                 throw new InvalidOperationException($"the service {d.GetType().FullName} is part of the world's digest but keeps its state in no save section; make it one");
         }
-        var root = new JsonObject
+        var random = ((IKeptState)world.Random).Keep();
+        string policy = world.Time.Name;
+        var timeState = world.Time is IKeptState t ? t.Keep() : null;
+        return () =>
         {
-            ["tick"] = tick,
-            ["entities"] = new JsonObject
+            var kept = new JsonObject();
+            foreach (var (name, entries) in stores) kept[name] = entries();
+            var root = new JsonObject
             {
-                ["generations"] = new JsonArray([.. generations.Select(g => (JsonNode)g)]),
-                ["alive"] = new JsonArray([.. alive.Select(a => (JsonNode)a)]),
-                ["free"] = new JsonArray([.. free.Select(f => (JsonNode)f)]),
-            },
-            ["random"] = ((IKeptState)world.Random).Keep(),
-            ["time"] = new JsonObject
-            {
-                ["policy"] = world.Time.Name,
-                ["state"] = world.Time is IKeptState t ? t.Keep() : null,
-            },
-            ["stores"] = stores,
-            ["services"] = services,
+                ["tick"] = tick,
+                ["entities"] = new JsonObject
+                {
+                    ["generations"] = new JsonArray([.. generations.Select(g => (JsonNode)g)]),
+                    ["alive"] = new JsonArray([.. alive.Select(a => (JsonNode)a)]),
+                    ["free"] = new JsonArray([.. free.Select(f => (JsonNode)f)]),
+                },
+                ["random"] = random,
+                ["time"] = new JsonObject
+                {
+                    ["policy"] = policy,
+                    ["state"] = timeState,
+                },
+                ["stores"] = kept,
+                ["services"] = services,
+            };
+            return root.ToJsonString(Out);
         };
-        return root.ToJsonString(Out);
     }
+
+    // Names the component and what went wrong with it.
+    static InvalidOperationException Unkept(Type component, Exception inner) =>
+        new($"the world's components {component.FullName} could not be kept in the save: {inner.GetType().Name}: {inner.Message}", inner);
 
     public void Load(string json, int version)
     {
@@ -108,12 +127,27 @@ public sealed class WorldSection(World world) : ISaveSection
     static MethodInfo Generic(string method, Type component) =>
         typeof(WorldSection).GetMethod(method, BindingFlags.NonPublic | BindingFlags.Static)!.MakeGenericMethod(component);
 
-    static JsonArray KeepStore<T>(Store<T> store) where T : struct
+    // A store taken now: plain components copied and made into text by the function, others made into text at once.
+    static Func<JsonArray> TakeStore<T>(Store<T> store) where T : struct
+    {
+        if (RuntimeHelpers.IsReferenceOrContainsReferences<T>())
+        {
+            var now = KeepStore<T>(store.Entities, store.Data);
+            return () => now;
+        }
+        EntityId[] entities = store.Entities.ToArray();
+        T[] data = store.Data.ToArray();
+        return () =>
+        {
+            try { return KeepStore<T>(entities, data); }
+            catch (Exception e) { throw Unkept(typeof(T), e); }
+        };
+    }
+
+    static JsonArray KeepStore<T>(ReadOnlySpan<EntityId> entities, Span<T> data) where T : struct
     {
         var array = new JsonArray();
-        var entities = store.Entities;
-        var data = store.Data;
-        for (int i = 0; i < store.Count; i++)
+        for (int i = 0; i < data.Length; i++)
         {
             var node = JsonSerializer.SerializeToNode(data[i], Json);
             if (!RuntimeHelpers.IsReferenceOrContainsReferences<T>())

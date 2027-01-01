@@ -34,7 +34,8 @@ public enum CursorAnchor : byte
 /// 1.1's cursors: each one's art in 1.1's archives (<c>ui/Materials/cursor*.tga</c>, all 32 × 32, 32-bit; read from the player's
 /// install at run time and never shipped), its anchor (the blade's tip at the top left for the default, attack, pick-up and scroll
 /// cursors, the center for the rest), and which ones the Reimagined game's verbs show: <c>cursorDefault</c> for none,
-/// <c>cursorTalk</c> for talk, <c>cursorTarget</c> for a target, and <c>cursorNegative</c> for a refusal.
+/// <c>cursorTalk</c> for talk, <c>cursorTarget</c> for a target, <c>cursorNegative</c> for a refusal, and the hand's,
+/// <c>cursorPickup</c>, for working a part that moves.
 /// </summary>
 [Preview]
 public static class Cursors
@@ -83,6 +84,7 @@ public static class Cursors
         PointerVerb.Talk => CursorId.Talk,
         PointerVerb.Target => CursorId.Target,
         PointerVerb.Refused => CursorId.Negative,
+        PointerVerb.Work => CursorId.Pickup,   // ours: a part that moves, worked by the hand
         _ => CursorId.Default,
     };
 }

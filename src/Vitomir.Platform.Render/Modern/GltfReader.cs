@@ -113,6 +113,9 @@ internal static class GltfReader
         return json is null ? null : (json, bin);
     }
 
+    /// <summary>A node's own transform, as a row-vector matrix (its <c>matrix</c>, or its translation, rotation and scale).</summary>
+    internal static Matrix4x4 Local(JsonElement node) => Reader.LocalMatrix(node);
+
     /// <summary>The change from glTF's axes and meters to the engine's, as a row-vector matrix (p' = p · M).</summary>
     public static Matrix4x4 ToEngine(float unitsPerMetre) => new(
         unitsPerMetre, 0, 0, 0,
@@ -123,6 +126,8 @@ internal static class GltfReader
     sealed class Reader(JsonElement root, string folder, byte[]? glbBin, GltfReadOptions options)
     {
         readonly GltfScene scene = new();
+        /// <summary>Ours: the scene's movers (a request of the levels'), or null when it has none.</summary>
+        GltfMovers? movers;
         readonly Dictionary<int, byte[]> buffers = [];
         readonly Dictionary<int, byte[]> diskViews = [];
         /// <summary>Vitomir's own: the far tree kind each marked mesh is (<see cref="GltfImpostorKind"/>), by the mesh's index; −1 for a mesh read and not marked.</summary>
@@ -143,7 +148,9 @@ internal static class GltfReader
             ReadImages();
             ReadTextures();
             ReadMaterials();
-            foreach (int node in RootNodes()) Walk(node, Matrix4x4.Identity, 0, null);
+            movers = GltfMovers.Plan(root, scene.Warnings, i => Floats(i, out _));   // ours: the parts that move, found before the walk marks their meshes
+            foreach (int node in RootNodes()) Walk(node, Matrix4x4.Identity, 0, null, null, null);
+            movers?.Sample(scene, i => Floats(i, out _), scene.Warnings);
             GltfLayers.Expand(scene);   // ours: the stuffs blended over a surface, each its own material and triangles
             return scene;
         }
@@ -166,29 +173,83 @@ internal static class GltfReader
 
         /// <summary>
         /// A node and its children. <paramref name="sunShadow"/>: a node's <c>extras.sunShadow</c> above it (ours), null for none; the node's
-        /// own, or else that, decides for its meshes over their materials' own (<see cref="SunShadowed"/>).
+        /// own, or else that, decides for its meshes over their materials' own (<see cref="SunShadowed"/>). <paramref name="occluder"/>: the
+        /// same for <c>extras.occluder</c> (<see cref="Occluding"/>); <paramref name="within"/> for <c>extras.vitomir.drawWithin</c> or
+        /// <c>extras.drawWithin</c> (<see cref="Within"/>).
         /// </summary>
-        void Walk(int index, Matrix4x4 parent, int depth, bool? sunShadow)
+        void Walk(int index, Matrix4x4 parent, int depth, bool? sunShadow, bool? occluder, float? within)
         {
             if (depth > 256) { scene.Warnings.Add("node tree deeper than 256; cut off"); return; }
             var node = root.GetProperty("nodes")[index];
             var world = LocalMatrix(node) * parent;
             if (node.TryGetProperty("extras", out var nx) && nx.ValueKind == JsonValueKind.Object && nx.TryGetProperty("sunShadow", out var ss)
                 && ss.ValueKind is JsonValueKind.True or JsonValueKind.False) sunShadow = ss.GetBoolean();
+            if (nx.ValueKind == JsonValueKind.Object && nx.TryGetProperty("occluder", out var oc) && oc.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                occluder = oc.GetBoolean();
+            if (nx.ValueKind == JsonValueKind.Object && DrawWithin(nx) is { } w) within = w;
             if (node.TryGetProperty("mesh", out var mesh))
             {
                 string name = node.TryGetProperty("name", out var nm) ? nm.GetString() ?? "" : "";
-                if (Instances(node) is { } instances) foreach (var local in instances) AddMesh(mesh.GetInt32(), local * world, name, sunShadow);
-                else AddMesh(mesh.GetInt32(), world, name, sunShadow);
+                int mover = movers?.PartOf(index) ?? 0;
+                var joints = movers?.SkinPartsOf(index);   // ours: a prop on a skin, its triangles drawn by their joints
+                if (Instances(node) is { } instances) foreach (var local in instances) AddMesh(mesh.GetInt32(), local * world, name, sunShadow, mover, occluder, within: within);
+                else AddMesh(mesh.GetInt32(), world, name, sunShadow, mover, occluder, joints, within);
             }
             if (node.TryGetProperty("extensions", out var ext) && ext.TryGetProperty("KHR_lights_punctual", out var lp) && lp.TryGetProperty("light", out var li))
                 AddLight(li.GetInt32(), world);
             if (node.TryGetProperty("children", out var children))
-                foreach (var c in children.EnumerateArray()) Walk(c.GetInt32(), world, depth + 1, sunShadow);
+                foreach (var c in children.EnumerateArray()) Walk(c.GetInt32(), world, depth + 1, sunShadow, occluder, within);
+        }
+
+        /// <summary>Ours: the distance a node's or a material's extras give its draws (<c>vitomir.drawWithin</c>, else <c>drawWithin</c>), metres over 0.</summary>
+        static float? DrawWithin(JsonElement extras)
+        {
+            var at = extras.TryGetProperty("vitomir", out var v) && v.ValueKind == JsonValueKind.Object && v.TryGetProperty("drawWithin", out var a) ? a
+                   : extras.TryGetProperty("drawWithin", out var b) ? b : default;
+            return at.ValueKind == JsonValueKind.Number && at.GetSingle() is > 0f and < 1e6f and var m ? m : null;
+        }
+
+        /// <summary>Ours: each material's twins with a distance past which they aren't drawn.</summary>
+        readonly Dictionary<(int, float), int> withinTwins = [];
+
+        /// <summary>
+        /// Ours: the material a primitive of <paramref name="material"/> takes under a node whose extras give a draw distance
+        /// (<see cref="GltfMaterial.DrawWithin"/>): the material itself when it already has that distance, else its twin that does.
+        /// </summary>
+        int Within(int material, float? within)
+        {
+            if (within is not { } metres) return material;
+            var own = material >= 0 && material < scene.Materials.Count ? scene.Materials[material] : null;
+            if (own?.DrawWithin == metres) return material;
+            if (withinTwins.TryGetValue((material, metres), out int twin)) return twin;
+            var copy = own?.Clone() ?? GltfMaterial.Default();
+            copy.DrawWithin = metres;
+            scene.Materials.Add(copy);
+            return withinTwins[(material, metres)] = scene.Materials.Count - 1;
         }
 
         /// <summary>Ours: each material's twin that casts the sun's shadow the other way, made the first time a node asks for it.</summary>
         readonly Dictionary<int, int> sunTwins = [];
+
+        /// <summary>Ours: each material's twins that a node says are, or are not, occluders.</summary>
+        readonly Dictionary<(int, bool), int> occluderTwins = [];
+
+        /// <summary>
+        /// Ours: the material a primitive of <paramref name="material"/> takes under a node whose <c>extras.occluder</c> says whether it hides
+        /// what is behind it (the run's occlusion, <see cref="GltfMaterial.Occluder"/>): the material itself when it already says so, else
+        /// its twin that does (the same in every other way, its name too).
+        /// </summary>
+        int Occluding(int material, bool? occluder)
+        {
+            if (occluder is not { } hides) return material;
+            var own = material >= 0 && material < scene.Materials.Count ? scene.Materials[material] : null;
+            if (own?.Occluder == hides) return material;
+            if (occluderTwins.TryGetValue((material, hides), out int twin)) return twin;
+            var copy = own?.Clone() ?? GltfMaterial.Default();
+            copy.Occluder = hides;
+            scene.Materials.Add(copy);
+            return occluderTwins[(material, hides)] = scene.Materials.Count - 1;
+        }
 
         /// <summary>
         /// Ours: the material a primitive of <paramref name="material"/> takes under a node that says whether it casts the sun's shadow:
@@ -291,7 +352,8 @@ internal static class GltfReader
             return Matrix4x4.CreateScale(s) * Matrix4x4.CreateFromQuaternion(r) * Matrix4x4.CreateTranslation(t);
         }
 
-        void AddMesh(int meshIndex, Matrix4x4 world, string nodeName, bool? sunShadow = null)
+        void AddMesh(int meshIndex, Matrix4x4 world, string nodeName, bool? sunShadow = null, int mover = 0, bool? occluder = null, int[]? joints = null,
+                     float? within = null)
         {
             var mesh = root.GetProperty("meshes")[meshIndex];
             string name = mesh.TryGetProperty("name", out var n) ? n.GetString() ?? nodeName : nodeName;
@@ -307,11 +369,60 @@ internal static class GltfReader
                 var built = Primitive(prim, world, normalMatrix, det < 0, $"{name}#{p++}");
                 if (built is null) continue;
                 built.Impostor = kind;
-                built.Material = SunShadowed(built.Material, sunShadow);
-                scene.Primitives.Add(built);
-                scene.Min = Vector3.Min(scene.Min, built.Min);
-                scene.Max = Vector3.Max(scene.Max, built.Max);
+                built.Mover = mover;
+                built.Material = Within(Occluding(SunShadowed(built.Material, sunShadow), occluder), within);
+                foreach (var piece in joints is null ? [built] : ByJoint(prim, built, joints))
+                {
+                    scene.Primitives.Add(piece);
+                    scene.Min = Vector3.Min(scene.Min, piece.Min);
+                    scene.Max = Vector3.Max(scene.Max, piece.Max);
+                }
             }
+        }
+
+        /// <summary>
+        /// Ours (the levels' parts that move, stage 7): a prop on a skin's primitive split by its joints, each triangle into the part of
+        /// the joint its first corner is wholly bound to (<paramref name="joints"/>, by the joint's slot; 0 for one that doesn't move);
+        /// one piece a part, its vertices its own. A primitive whose vertices aren't the file's one for one (its normals made flat) is
+        /// kept whole, still, and said.
+        /// </summary>
+        IEnumerable<GltfPrimitive> ByJoint(JsonElement prim, GltfPrimitive built, int[] joints)
+        {
+            var attrs = prim.GetProperty("attributes");
+            var j = attrs.TryGetProperty("JOINTS_0", out var ja) ? Floats(ja.GetInt32(), out int jn, raw: true) : null;
+            var w = attrs.TryGetProperty("WEIGHTS_0", out var wa) ? Floats(wa.GetInt32(), out _) : null;
+            // The file's vertex each built one is: itself, or, with its normals made flat, the corner it was made from.
+            int[]? from = null;
+            if (j is not null && j.Length != built.Vertices.Length * 4 && prim.TryGetProperty("indices", out var ia)
+                && Floats(ia.GetInt32(), out _, raw: true) is { } corners && corners.Length == built.Vertices.Length)
+                from = [.. corners.Select(c => (int)c)];
+            if (j is null || w is null || w.Length != j.Length || (from is null && j.Length != built.Vertices.Length * 4) || (from?.Any(c => c * 4 >= j.Length) ?? false))
+            {
+                scene.Warnings.Add($"{built.Name}: its joints can't be read vertex for vertex; drawn still");
+                return [built];
+            }
+            var partOf = new int[built.Vertices.Length];
+            for (int i = 0; i < partOf.Length; i++)
+            {
+                int v = from?[i] ?? i;
+                int best = 0;
+                for (int k = 1; k < 4; k++) if (w[v * 4 + k] > w[v * 4 + best]) best = k;
+                int slot = (int)j[v * 4 + best];
+                partOf[i] = slot >= 0 && slot < joints.Length ? joints[slot] : 0;
+            }
+            // A triangle goes with the joint that moves among its corners (a thread from the loom's beam to its heddle), its other corners
+            // staying where they rest; one between two joints that move goes with its first corner's, and is said.
+            int between = 0;
+            int Part(int t)
+            {
+                int a = partOf[built.Indices[t]], b = partOf[built.Indices[t + 1]], c = partOf[built.Indices[t + 2]];
+                int moving = a != 0 ? a : b != 0 ? b : c;
+                if ((a != 0 && a != moving) || (b != 0 && b != moving) || (c != 0 && c != moving)) between++;
+                return moving;
+            }
+            var pieces = GltfPrimitive.SplitByPart(built, Part, v => partOf[v] == 0);
+            if (between > 0) scene.Warnings.Add($"{built.Name}: {between} triangles between two joints that move; each moves with one of them");
+            return pieces;
         }
 
         /// <summary>
@@ -600,6 +711,8 @@ internal static class GltfReader
                     }
                     mat.Tiling = GltfTilings.Read(ex);   // ours
                     if (ex.TryGetProperty("sunShadow", out var sx) && sx.ValueKind == JsonValueKind.False) mat.SunShadow = false;   // ours
+                    if (ex.TryGetProperty("occluder", out var ox) && ox.ValueKind is JsonValueKind.True or JsonValueKind.False) mat.Occluder = ox.GetBoolean();   // ours
+                    if (DrawWithin(ex) is { } dw) mat.DrawWithin = dw;   // ours
                     if (ex.TryGetProperty("wet", out var wt) && wt.ValueKind == JsonValueKind.Object)         // ours: how it takes the weather
                     {
                         if (wt.TryGetProperty("porosity", out var po) && po.ValueKind == JsonValueKind.Number) mat.Porosity = Math.Clamp(po.GetSingle(), 0f, 1f);

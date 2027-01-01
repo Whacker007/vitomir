@@ -430,7 +430,7 @@ internal static class ModernProbeBake
         pkg.Manifest.Extras[L2ProbeGrid.ExtrasKey] = L2ProbeGrid.FileName;
         if (date is not null) pkg.Manifest.Date = date;   // the probes and the level's sun agree
         if (north is not null) pkg.Manifest.North = north;
-        File.WriteAllText(Path.Combine(package, L2Package.ManifestFile), pkg.Manifest.Write(), new System.Text.UTF8Encoding(false));
+        L2Package.WriteManifest(package, pkg.Manifest);   // the moving parts' data kept beside it (movers.cell)
         log($"probes: {grid.Count:N0} probes, {bytes / 1048576.0:0.0} MB in {L2ProbeGrid.FileName}; {watch.Elapsed.TotalSeconds:0.0}s in all");
         return grid;
     }

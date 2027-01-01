@@ -28,7 +28,7 @@
     it) the line is the release version alone.
   -->
   <PropertyGroup>
-    <Version>2.1.0</Version>
+    <Version>2.2.0</Version>
   </PropertyGroup>
   <!--
     The notice after the version line where a player sees it (the game's main menu, the launcher's footer and About):

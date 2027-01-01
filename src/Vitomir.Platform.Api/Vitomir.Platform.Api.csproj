@@ -18,7 +18,7 @@
          dependencies. The package's version is the API's (PlatformApi.Version, which a test holds equal to it); the
          assembly's stays the release's. -->
     <PackageId>Vitomir.Platform.Api</PackageId>
-    <PackageVersion>2.16.0</PackageVersion>
+    <PackageVersion>2.17.0</PackageVersion>
     <Authors>Whacker007</Authors>
     <Description>The platform's API for a Vitomir module's code: the world, its entities, stores, events and schedule, the module's door to the platform's services, and each service's types; and the build step that lays out the module folder the platform loads.</Description>
     <PackageTags>vitomir;modding;sdk</PackageTags>

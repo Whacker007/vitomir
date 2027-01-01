@@ -31,8 +31,10 @@ public class DeveloperProgramPagesTests
         var pages = new Pages();
         Action<string>? pending = null;
         var logged = new List<string>();
+        bool onGpu = false, clusters = false;
         var measures = new DeveloperProgramPages.LookMeasures(() => (12.5, 3.0), () => "148 of 225, 26 lights", report => pending = report,
-                                                                () => "1, the last 21.4 ms");
+                                                                () => "1, the last 21.4 ms")
+        { GpuSkinning = () => onGpu, SetGpuSkinning = on => onGpu = on, CameraClusters = () => clusters, SetCameraClusters = on => clusters = on };
         DeveloperProgramPages.Add(pages, "reimagined", new DeveloperProgramPages.FrameClock(), () => null, _ => { }, () => "vulkan",
                                   measures: () => measures, say: logged.Add);
         var page = pages.Added.Single(p => p.Name == "Program");
@@ -51,6 +53,18 @@ public class DeveloperProgramPagesTests
         pending!(Line);                                                         // the next frame drawn and measured
         Assert.Equal("in all 20.5 ms on the GPU, 1.3 on the processor; surfaces 20.3, lights 0.2", Value("Costliest Stages"));
         Assert.Equal([Line], logged);
+        // The people skinned by the GPU, switched for the run.
+        var gpu = (DeveloperChoice)page.Rows.Single(r => r.Name == "People Skinned by the GPU");
+        Assert.Equal("Off", gpu.Get());
+        gpu.Set("On");
+        Assert.True(onGpu);
+        Assert.Equal("On", gpu.Get());
+        // The camera's clusters, the same.
+        var cameraClusters = (DeveloperChoice)page.Rows.Single(r => r.Name == "Camera's Clusters");
+        Assert.Equal("Off", cameraClusters.Get());
+        cameraClusters.Set("On");
+        Assert.True(clusters);
+        Assert.Equal("On", cameraClusters.Get());
     }
 
     /// <summary>

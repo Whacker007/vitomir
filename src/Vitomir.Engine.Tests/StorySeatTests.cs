@@ -40,7 +40,7 @@ public class StorySeatTests
         Assert.Equal(CommandKind.Click, info.Kind);
         Assert.Equal([KeyChord.Mouse(3, KeyMods.Alt)], info.Defaults);
         Assert.Equal("Alt+Right Click", info.Defaults[0].ToString());
-        Assert.Equal(KeyCommand.StoryMove, KeysPage.Groups[^1].Commands[0]);                     // the Storyteller's group: his move, then the seat's keys
+        Assert.Equal(KeyCommand.StoryMove, Array.Find(KeysPage.Groups, g => g.Heading == "The Storyteller").Commands[0]);   // his move, then the seat's keys
         Assert.Equal((3, InputModifier.Alt, false), KeyBindings.ClickAs(KeyCommand.StoryMove));
         Assert.Equal((3, InputModifier.None, false), KeyBindings.ClickAs(KeyCommand.Cast));
         Assert.Equal((1, InputModifier.Alt, true), KeyBindings.ClickAs(KeyCommand.AltClick));

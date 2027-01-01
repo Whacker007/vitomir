@@ -182,6 +182,28 @@ public interface IPointer
     void ConfineMouse(bool on);
 }
 
+/// <summary>
+/// The controllers plugged in (a host service, platform API 2.17.0): what each is (<see cref="LoopController"/>), so a game can
+/// tell one from another and know which inputs it has. Asked when a controller comes or goes (<see cref="LoopInputKind.ControlAdded"/>).
+/// </summary>
+[Preview]
+public interface IControllers
+{
+    /// <summary>The controllers plugged in now: the gamepads, then the joysticks by their numbers.</summary>
+    IReadOnlyList<LoopController> Controllers();
+}
+
+/// <summary>
+/// The keyboards plugged in (a host service, platform API 2.17.0): their names (<see cref="LoopKeyboard"/>), so a game can tell when
+/// one it has not seen comes. Cheap to ask; a game asks now and then, as the system sends no word of a keyboard coming in every case.
+/// </summary>
+[Preview]
+public interface IKeyboards
+{
+    /// <summary>The keyboards plugged in now, as the system lists them (empty where it lists none).</summary>
+    IReadOnlyList<LoopKeyboard> Keyboards();
+}
+
 /// <summary>The clipboard (a host service): the system's text clipboard.</summary>
 [Preview]
 public interface IClipboard

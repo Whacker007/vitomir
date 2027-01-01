@@ -30,6 +30,7 @@ static partial class KeyInput
         foreach (var input in HarnessHeld)
             if (!names.Contains(new KeyChord(input).ToString())) names.Add(new KeyChord(input).ToString());
         HarnessHeld.Clear();
+        ForgetControls();
         consumed = KeyMods.None;
         forced = InputModifier.None;
         modifierAlone = -1;

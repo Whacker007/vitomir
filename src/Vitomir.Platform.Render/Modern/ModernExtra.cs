@@ -50,6 +50,17 @@ internal sealed unsafe class ModernExtra : IDisposable
         public Vector4 BaseColorFactor { get; init; } = Vector4.One;
         /// <summary>The normal map's scale (glTF's <c>normalTexture.scale</c>), 1 by default.</summary>
         public float NormalScale { get; init; } = 1f;
+
+        /// <summary>
+        /// Vitomir's own (the people the GPU skins): what the draw's indices are read from when not the frame's (<see cref="Indices"/>):
+        /// its model, whose indices the GPU keeps once (<see cref="IndexBuffer"/>, filled in by whoever keeps them), counted from
+        /// <see cref="BaseVertex"/>; null for the frame's own.
+        /// </summary>
+        public object? IndexSource { get; init; }
+        /// <summary>The index buffer of <see cref="IndexSource"/> on the GPU (0 for the frame's own).</summary>
+        public nint IndexBuffer { get; init; }
+        /// <summary>The vertex the draw's indices count from (0 for the frame's own, which are counted from the start).</summary>
+        public int BaseVertex { get; init; }
     }
 
     /// <summary>Which of the frame's passes draw a piece of the extra geometry.</summary>
@@ -65,7 +76,13 @@ internal sealed unsafe class ModernExtra : IDisposable
 
     readonly Gpu gpu;
     readonly List<nint> textures = [];
-    readonly SDL_GPUTexture* white, flatNormal, neutralDetail;
+    readonly SDL_GPUTexture* white, clear, flatNormal, neutralDetail;
+
+    /// <summary>
+    /// A base color's index for a cut-out whose texture is still being read (Vitomir's own): drawn with a texel that is wholly see-through,
+    /// so the cut-out shows nothing until its texture is up, where −1's white would show its cards whole.
+    /// </summary>
+    public const int Clear = -2;
     readonly SDL_GPUSampler* sampler;
     SDL_GPUTransferBuffer* transfer;
     uint transferBytes, vertexBytes, indexBytes;
@@ -82,6 +99,7 @@ internal sealed unsafe class ModernExtra : IDisposable
         this.gpu = gpu;
         var up = new ModernDevice.Uploader(gpu);
         white = up.Texture(1, 1, [255, 255, 255, 255], srgb: false, mips: false);
+        clear = up.Texture(1, 1, [0, 0, 0, 0], srgb: false, mips: false);
         flatNormal = up.Texture(1, 1, [128, 128, 255, 255], srgb: false, mips: false);
         neutralDetail = up.TextureArray(1, bc7: false, [[[.. Vitomir.Formats.L2.L2DetailPack.Neutral]]]);   // the surfaces' detail slot: characters have none
         up.Submit();
@@ -109,10 +127,41 @@ internal sealed unsafe class ModernExtra : IDisposable
         return textures.Count - 1;
     }
 
+    /// <summary>A block-compressed texture (Vitomir's own: the people's, <c>PeopleTextureStore</c>); returns its index.</summary>
+    public int AddCompressed(Vitomir.Formats.L2.Ktx2 texture)
+    {
+        var up = new ModernDevice.Uploader(gpu);
+        textures.Add((nint)up.TextureCompressed(FormatOf(texture.Format), texture.Width, texture.Height, texture.Levels));
+        up.Submit();
+        return textures.Count - 1;
+    }
+
+    /// <summary>
+    /// The texture at <paramref name="index"/> drawn from now on as <paramref name="texture"/> (block-compressed): the one it replaces is let go
+    /// of once the GPU is done with it. Called between frames (a draw names a texture by its index, so no draw changes).
+    /// </summary>
+    public void Replace(int index, Vitomir.Formats.L2.Ktx2 texture)
+    {
+        if (index < 0 || index >= textures.Count) return;
+        var up = new ModernDevice.Uploader(gpu);
+        var made = up.TextureCompressed(FormatOf(texture.Format), texture.Width, texture.Height, texture.Levels);
+        up.Submit();
+        SDL_ReleaseGPUTexture(gpu.Device, (SDL_GPUTexture*)textures[index]);
+        textures[index] = (nint)made;
+    }
+
+    static SDL_GPUTextureFormat FormatOf(Vitomir.Formats.L2.Ktx2Format f) => f switch
+    {
+        Vitomir.Formats.L2.Ktx2Format.Bc7Srgb => SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_BC7_RGBA_UNORM_SRGB,
+        Vitomir.Formats.L2.Ktx2Format.Bc7Unorm => SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_BC7_RGBA_UNORM,
+        Vitomir.Formats.L2.Ktx2Format.Bc5Unorm => SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_BC5_RG_UNORM,
+        _ => throw new ArgumentException($"a character texture in {f}"),
+    };
+
     /// <summary>A draw's base color: its texture through the repeating, anisotropic sampler.</summary>
     public SDL_GPUTextureSamplerBinding BaseColour(int texture) => new()
     {
-        texture = texture >= 0 && texture < textures.Count ? (SDL_GPUTexture*)textures[texture] : white, sampler = sampler,
+        texture = texture >= 0 && texture < textures.Count ? (SDL_GPUTexture*)textures[texture] : texture == Clear ? clear : white, sampler = sampler,
     };
 
     /// <summary>A draw's data map (<see cref="Draw.Normal"/>, <see cref="Draw.Orm"/>), or its stand-in (the flat normal, or white) for −1.</summary>
@@ -125,35 +174,98 @@ internal sealed unsafe class ModernExtra : IDisposable
     public SDL_GPUTextureSamplerBinding DetailStandIn() => new() { texture = neutralDetail, sampler = sampler };
 
     /// <summary>
-    /// Writes this frame's geometry on <paramref name="cmd"/>, outside any render pass: the buffers grow
-    /// when they must and are cycled otherwise, so a frame still in flight keeps what it drew.
+    /// Whether the vertex buffer is also written by a compute pass (Vitomir's own: the people skinned by the GPU,
+    /// <c>PeopleGpuSkinning</c>); set before the first upload.
     /// </summary>
-    public void Upload(SDL_GPUCommandBuffer* cmd, ReadOnlySpan<ModernVertex> vertices, ReadOnlySpan<uint> indices)
+    public bool ComputeWritten
     {
-        uint vb = (uint)(vertices.Length * sizeof(ModernVertex)), ib = (uint)(indices.Length * sizeof(uint));
-        if (vb == 0 || ib == 0) { Draws.Clear(); return; }
-        Vertices = Grow(Vertices, ref vertexBytes, vb, SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_VERTEX);
-        Indices = Grow(Indices, ref indexBytes, ib, SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_INDEX);
-        if (vb + ib > transferBytes)
+        get;
+        set
+        {
+            // A vertex buffer made without the compute pass's use is made again at the next upload (let go of once the GPU is done with it).
+            if (value && !field && Vertices != null) { SDL_ReleaseGPUBuffer(gpu.Device, Vertices); Vertices = null; vertexBytes = 0; }
+            field = value;
+        }
+    }
+
+    /// <summary>
+    /// Writes this frame's geometry on <paramref name="cmd"/>, outside any render pass: the buffers grow
+    /// when they must and are cycled otherwise, so a frame still in flight keeps what it drew. With <paramref name="runs"/>
+    /// (Vitomir's own), only those runs of <paramref name="vertices"/> are sent (the rest a compute pass writes after it);
+    /// returns whether any vertex was sent, so that pass knows whether the buffer was cycled already. <paramref name="extent"/>, with
+    /// runs: how many vertices the buffer holds for the frame's draws, those runs' and the compute pass's after them (at least
+    /// <paramref name="vertices"/>' length).
+    /// </summary>
+    public bool Upload(SDL_GPUCommandBuffer* cmd, ReadOnlySpan<ModernVertex> vertices, ReadOnlySpan<uint> indices,
+                       IReadOnlyList<(int First, int Count)>? runs = null, int extent = 0)
+    {
+        uint vb = (uint)((runs is null ? vertices.Length : Math.Max(vertices.Length, extent)) * sizeof(ModernVertex)), ib = (uint)(indices.Length * sizeof(uint));
+        bool ownIndices = false;   // draws whose indices are their model's, kept on the GPU (the people it skins)
+        foreach (var d in Draws) if (d.IndexSource is not null) { ownIndices = true; break; }
+        if (vb == 0 || (ib == 0 && !ownIndices)) { Draws.Clear(); return false; }
+        uint sent = vb;
+        if (runs is not null)
+        {
+            sent = 0;
+            foreach (var (_, n) in runs) sent += (uint)(n * sizeof(ModernVertex));
+        }
+        Vertices = Grow(Vertices, ref vertexBytes, vb, ComputeWritten
+            ? SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_VERTEX | SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_COMPUTE_STORAGE_WRITE
+            : SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_VERTEX);
+        if (ib > 0) Indices = Grow(Indices, ref indexBytes, ib, SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_INDEX);
+        if (sent + ib == 0) return false;   // nothing of the CPU's this frame: the compute pass writes it all
+        if (sent + ib > transferBytes)
         {
             if (transfer != null) SDL_ReleaseGPUTransferBuffer(gpu.Device, transfer);
-            transferBytes = (vb + ib) * 3 / 2;
+            transferBytes = (sent + ib) * 3 / 2;
             var info = new SDL_GPUTransferBufferCreateInfo { usage = SDL_GPUTransferBufferUsage.SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, size = transferBytes };
             transfer = SDL_CreateGPUTransferBuffer(gpu.Device, &info);
             if (transfer == null) throw new SdlException("SDL_CreateGPUTransferBuffer (modern extra)");
         }
         var map = (byte*)SDL_MapGPUTransferBuffer(gpu.Device, transfer, true);
-        fixed (ModernVertex* v = vertices) Buffer.MemoryCopy(v, map, vb, vb);
-        fixed (uint* i = indices) Buffer.MemoryCopy(i, map + vb, ib, ib);
+        if (runs is null) fixed (ModernVertex* v = vertices) Buffer.MemoryCopy(v, map, vb, vb);
+        else
+        {
+            uint at = 0;
+            fixed (ModernVertex* v = vertices)
+                foreach (var (first, n) in runs)
+                {
+                    uint bytes = (uint)(n * sizeof(ModernVertex));
+                    Buffer.MemoryCopy(v + first, map + at, bytes, bytes);
+                    at += bytes;
+                }
+        }
+        fixed (uint* i = indices) Buffer.MemoryCopy(i, map + sent, ib, ib);
         SDL_UnmapGPUTransferBuffer(gpu.Device, transfer);
         var copy = SDL_BeginGPUCopyPass(cmd);
         var from = new SDL_GPUTransferBufferLocation { transfer_buffer = transfer, offset = 0 };
-        var to = new SDL_GPUBufferRegion { buffer = Vertices, offset = 0, size = vb };
-        SDL_UploadToGPUBuffer(copy, &from, &to, true);
-        from.offset = vb;
-        to = new SDL_GPUBufferRegion { buffer = Indices, offset = 0, size = ib };
-        SDL_UploadToGPUBuffer(copy, &from, &to, true);
+        if (runs is null)
+        {
+            var to = new SDL_GPUBufferRegion { buffer = Vertices, offset = 0, size = vb };
+            SDL_UploadToGPUBuffer(copy, &from, &to, true);
+        }
+        else
+        {
+            // The runs in turn, the first cycling the buffer (a frame in flight keeps its own), the rest into the same.
+            bool firstRun = true;
+            foreach (var (first, n) in runs)
+            {
+                uint bytes = (uint)(n * sizeof(ModernVertex));
+                if (bytes == 0) continue;
+                var to = new SDL_GPUBufferRegion { buffer = Vertices, offset = (uint)(first * sizeof(ModernVertex)), size = bytes };
+                SDL_UploadToGPUBuffer(copy, &from, &to, firstRun);
+                firstRun = false;
+                from.offset += bytes;
+            }
+        }
+        from.offset = sent;
+        if (ib > 0)
+        {
+            var toIndices = new SDL_GPUBufferRegion { buffer = Indices, offset = 0, size = ib };
+            SDL_UploadToGPUBuffer(copy, &from, &toIndices, true);
+        }
         SDL_EndGPUCopyPass(copy);
+        return sent > 0;
     }
 
     /// <summary>A buffer at least <paramref name="need"/> bytes: <paramref name="old"/> when it is big enough, else a new one half as big again.</summary>
@@ -175,6 +287,7 @@ internal sealed unsafe class ModernExtra : IDisposable
         if (transfer != null) SDL_ReleaseGPUTransferBuffer(gpu.Device, transfer);
         foreach (var t in textures) SDL_ReleaseGPUTexture(gpu.Device, (SDL_GPUTexture*)t);
         SDL_ReleaseGPUTexture(gpu.Device, white);
+        SDL_ReleaseGPUTexture(gpu.Device, clear);
         SDL_ReleaseGPUTexture(gpu.Device, flatNormal);
         SDL_ReleaseGPUTexture(gpu.Device, neutralDetail);
         SDL_ReleaseGPUSampler(gpu.Device, sampler);

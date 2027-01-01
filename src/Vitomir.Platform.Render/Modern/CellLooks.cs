@@ -162,6 +162,7 @@ internal sealed class CellLooks
         if (scene.Lights.Count > 0) return;
         float scale = level.Manifest.Units.EngineUnitsPerMetre;
         foreach (var l in level.Lights)
-            scene.Lights.Add(new ModernPointLight(l.Position * scale, l.Colour * l.Intensity, l.Range * scale, CastsShadows: l.Shadows, Clear: l.Clear * scale, Size: l.Size * scale));
+            scene.Lights.Add(new ModernPointLight(l.Position * scale, l.Colour * l.Intensity, l.Range * scale, CastsShadows: l.Shadows, Clear: l.Clear * scale, Size: l.Size * scale,
+                                                    ClearPlane: ModernPointLight.PlaneInUnits(l.ClearPlane, scale)));
     }
 }

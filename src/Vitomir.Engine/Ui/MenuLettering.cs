@@ -207,7 +207,8 @@ public static partial class MenuLettering
         else if (Is(stem, FrontEnd.LoadScreenFile)) Plaque(assets, nui, LoadingLabel, "loadscreen");
         else if (Is(stem, MpMenus.LoadFile)) Plaque(assets, nui, CommunicatingLabel, "networkloadscreen");
         else if (stem.Equals(FixesPage.File, StringComparison.OrdinalIgnoreCase)) OurPage(assets, nui, FixesPage.Title, "fxtitle", null);
-        else if (stem.Equals(KeysPage.File, StringComparison.OrdinalIgnoreCase)) OurPage(assets, nui, KeysPage.Title, "kbtitle", KeysPage.DefaultsButton);
+        else if (stem.Equals(KeysPage.File, StringComparison.OrdinalIgnoreCase)) OurPage(assets, nui, KeysPage.Title, "kbtitle", KeysPage.DefaultsButton, KeysPage.ControllerButton, KeysPage.SavedButton);
+        else if (stem.Equals(LayoutsPage.File, StringComparison.OrdinalIgnoreCase)) LayoutsPane(assets, nui);
         return nui;
     }
 
@@ -215,7 +216,7 @@ public static partial class MenuLettering
     public static readonly string[] Recipes =
     [
         OptionsMenu.OptionsFile, OptionsMenu.GameplayFile, OptionsMenu.ControlsFile, OptionsMenu.DisplayFile, OptionsMenu.AdvancedFile,
-        OptionsMenu.SoundFile, FixesPage.File, KeysPage.File,
+        OptionsMenu.SoundFile, FixesPage.File, KeysPage.File, LayoutsPage.File,
         FrontEnd.MainMenuFile, FrontEnd.SpFile, MpMenus.SelectFile, FrontEnd.EscapeFile, NetEscape.File, FrontEnd.LoadFile, FrontEnd.SaveFile,
         FrontEnd.MessageBoxFile, FrontEnd.InputBoxFile, FrontEnd.CreditsPaneFile, MpMenus.CreateGameFile, MpMenus.PlayerCreateFile,
         MpMenus.PlayerSelectFile, MpMenus.ChatFile, FrontEnd.LoadScreenFile, MpMenus.LoadFile,

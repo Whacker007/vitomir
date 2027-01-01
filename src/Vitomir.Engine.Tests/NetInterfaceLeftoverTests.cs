@@ -146,6 +146,55 @@ public class NetInterfaceLeftoverTests
     }
 
     [Fact]
+    public void The_network_bars_health_blood_and_frenzy_are_drawn_over_its_head_and_answer_no_click()
+    {
+        using var files = Install.Open();
+        var place = Location.Load(files, "P1_INN4", sky: false, player: "MP_Serena");
+        var bar = new StatusBar(new UiAssets(files).Pane("statusBarMP"), place);
+        // A vampire's three, shown, filled from her own pools, and drawn in the pass over the head.
+        foreach (var name in new[] { "statusHealth0", "statusBlood0", "statusFrenzy0" })
+        {
+            var c = bar[name]!;
+            Assert.True(c.Shown, name);
+            Assert.True(bar.OverHeads(c), name);
+            Assert.Null(c.Actor);                                  // no row's: a click on it is not the formation pip's
+        }
+        Assert.False(bar["statusMana0"]!.Shown);
+        Assert.False(bar["statusFaith0"]!.Shown);
+        Assert.Equal(place.Steered!.Actor!.MaxHealth, bar["statusHealth0"]!.Max);
+        // Nothing else of the network bar's goes over the head: the head's hotspot and the bar's buttons are under it.
+        Assert.False(bar.OverHeads(bar[NetRollovers.HeadHotspot]!));
+        Assert.All(bar.Controls.Where(bar.OverHeads), c => Assert.True(StatusBar.IsIndicator(c.Name), c.Name));
+
+        // The single-player bar is as it was: its rows' controls go over the heads, through the rows, and nothing loose.
+        var sp = new StatusBar(new UiAssets(files).Pane(StatusBar.PaneName), place);
+        Assert.All(sp.Controls.Where(sp.OverHeads), c => Assert.True(c.Row >= 0, c.Name));
+    }
+
+    [Fact]
+    public void The_network_bars_head_window_is_made_black_under_its_art_and_the_single_player_bars_heads_are_not()
+    {
+        using var files = Install.Open();
+        var place = Location.Load(files, "P1_INN4", sky: false, player: "MP_Serena");
+        var ui = new UiCanvas(new UiAssets(files));
+        var pass = new StatusBarPass(ui, place, "statusBarMP") { Enabled = true };
+        pass.Emit(1280, 720, null!, null!);
+        var head = pass.Bar[NetRollovers.HeadHotspot]!;
+        var images = ui.List.Images.ToList();
+        int black = images.FindIndex(i => i.Picture == 0 && i.X == head.X && i.Y == head.Y && i.W == head.Width && i.H == head.Height);
+        Assert.True(black >= 0, "no black box across the head's window");
+        Assert.Equal(new Tint(0f, 0f, 0f).Rgba, images[black].Tint);
+        // Under the art: every one of the pane's quads is drawn after it, so the frame lies over its edges.
+        Assert.All(pass.Bar.Pane.Quads, q => Assert.True(images.FindIndex(i => i.X == q.Pos[0] && i.Y == q.Pos[1] && i.Picture != 0) > black));
+
+        // The single-player bar keeps its heads' window as 1.1's: nothing paints it (the world stops above it).
+        var sp = new UiCanvas(new UiAssets(files));
+        var spPass = new StatusBarPass(sp, place) { Enabled = true };
+        spPass.Emit(1280, 960, null!, null!);
+        Assert.DoesNotContain(sp.List.Images, i => i.Picture == 0 && i.W == head.Width && i.H == head.Height);
+    }
+
+    [Fact]
     public void The_Storytellers_object_list_names_the_hovered_template_by_its_description_else_its_name()
     {
         using var files = Install.Open();

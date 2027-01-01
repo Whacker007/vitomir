@@ -48,7 +48,7 @@ New items and people, as rendered while they are made (none of them is in a rele
 
 Vitomir is a platform that games run on as modules. The original game is the first, and the reimagined campaign is the
 second. The platform is being built to carry much more: very large levels with many characters, modern rendering, new
-models and animation, and rules kept outside the engine, where they can be read and changed. Everything is switchable,
+models and animation, and rules kept outside the engine, where they can be read and changed. Every change can be turned on or off,
 singly or together, with the faithful game always there.
 
 ## Modding the new game

@@ -68,6 +68,12 @@ public static class PlatformDoor
     /// <summary>How far the world is drawn, as a multiple of 1.1's own (the program's draw distance row; 1 with none).</summary>
     public static float DrawDistance => GraphicsRows?.DrawDistance is { } d && float.IsFinite(d) && d > 1f ? Math.Min(d, 4f) : 1f;
 
+    /// <summary>The controllers plugged in (what each is), when the program has a window to hear them in.</summary>
+    public static IControllers? Controllers { get; set; }
+
+    /// <summary>The keyboards plugged in (their names), when the program has a window to hear them in.</summary>
+    public static IKeyboards? Keyboards { get; set; }
+
     /// <summary>Takes <paramref name="door"/>'s services, every one of them at once.</summary>
     public static void Take(IServices door)
     {
@@ -84,6 +90,8 @@ public static class PlatformDoor
         Window = door.Find<IWindow>();
         GraphicsPage = door.Find<IGraphicsPage>();
         GraphicsRows = door.Find<IGraphicsRows>();
+        Controllers = door.Find<IControllers>();
+        Keyboards = door.Find<IKeyboards>();
     }
 
     /// <summary>The layer of the imported player module in <paramref name="folder"/>; throws when it is not one, or no door offers the modules.</summary>

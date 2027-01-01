@@ -28,27 +28,58 @@ public enum KeyMods
 /// number — which is SDL's scan code, and like 1.1's DirectInput scan code names a *position* on
 /// the keyboard rather than the letter printed on it — and a mouse button is
 /// <see cref="MouseBase"/> plus SDL's button number (1 left, 2 middle, 3 right, 4 and 5 the side
-/// buttons).
+/// buttons). A <b>controller's</b> (Vitomir's own; GitHub #21) is <see cref="ControlBase"/> plus four times the platform's number
+/// for its button, axis or hat (<c>LoopControl</c>) plus which of it: 0 a button, 1 and 2 an axis pushed the negative and the
+/// positive way, 0 to 3 a hat's up, right, down and left. A controller's chord has no modifiers.
 /// </summary>
-public readonly record struct KeyChord(int Input, KeyMods Mods = KeyMods.None)
+/// <param name="With">A controller's input held while this one is pressed, for a pair (<c>Pad LB+Pad A</c>; Vitomir's own), or 0.</param>
+/// <param name="Long">A controller's long press (<c>Hold Pad Y</c>; Vitomir's own): acts once the input has been held
+/// <see cref="ControllerSettings.HoldTime"/>, and the same input's short press is then what a tap acts as.</param>
+public readonly record struct KeyChord(int Input, KeyMods Mods = KeyMods.None, int With = 0, bool Long = false)
 {
     /// <summary>Where mouse buttons start (Vitomir's own), well clear of every scan code.</summary>
     public const int MouseBase = 0x1000;
 
+    /// <summary>Where a controller's inputs start (Vitomir's own), clear of the mouse's.</summary>
+    public const int ControlBase = 0x100000;
+
     public static KeyChord Mouse(int button, KeyMods mods = KeyMods.None) => new(MouseBase + button, mods);
-    public bool IsMouse => Input > MouseBase;
+    public bool IsMouse => Input > MouseBase && Input < ControlBase;
     public int Button => IsMouse ? Input - MouseBase : 0;
+
+    /// <summary>A controller's input: the platform's number for a button, an axis or a hat (<c>LoopControl</c>) and which of it.</summary>
+    public static KeyChord Control(int code, int which = 0) => new(ControlBase + code * 4 + which);
+    /// <summary>Whether this is a controller's input.</summary>
+    public bool IsControl => Input >= ControlBase;
+    /// <summary>A controller input's platform number (<c>LoopControl</c>).</summary>
+    public int ControlCode => IsControl ? (Input - ControlBase) / 4 : -1;
+    /// <summary>Which of it: 0 a button; 1 an axis pushed the negative way, 2 the positive; 0 to 3 a hat's up, right, down, left.</summary>
+    public int ControlWhich => IsControl ? (Input - ControlBase) % 4 : 0;
 
     /// <summary>The name a person reads and the ini holds: <c>Shift+R</c>, <c>Keypad 4</c>, <c>Left Click</c>.</summary>
     public override string ToString() => KeyNames.Format(this);
     /// <summary>The same, shortened to fit a cell of the key page (<c>Kp 4</c>, <c>L Shift</c>).</summary>
-    public string Short => KeyNames.Format(this, brief: true);
+    public string Short => KeyNames.Format(this, brief: true, shown: true);
+    /// <summary>The long name as the key page and the notices show it: a gamepad's button as the pad plugged in has it printed.</summary>
+    public string Shown => KeyNames.Format(this, shown: true);
+
+    /// <summary>This chord alone: without its pair's other input or its long press.</summary>
+    public KeyChord Plain => this with { With = 0, Long = false };
 
     /// <summary>Reads what <see cref="ToString"/> writes, case-insensitively; null when it is not a key.</summary>
     public static KeyChord? Parse(string text)
     {
         var mods = KeyMods.None;
         string rest = text.Trim();
+        // A controller's long press, and a controller's pair: "Hold Pad Y", "Pad LB+Pad A" (Vitomir's own).
+        bool held = false;
+        if (rest.StartsWith("Hold ", StringComparison.OrdinalIgnoreCase)) { held = true; rest = rest[5..].Trim(); }
+        // The key page's short names drop the second "Pad" (Pad LB+A, Hold Y): read with it put back.
+        static int? Control(string name) => ControlNames.Input(name) ?? ControlNames.Input("Pad " + name.Trim());
+        for (int plus = rest.IndexOf('+'); plus > 0 && plus < rest.Length - 1; plus = rest.IndexOf('+', plus + 1))
+            if (ControlNames.Input(rest[..plus]) is { } with && Control(rest[(plus + 1)..]) is { } pressed)
+                return new KeyChord(pressed, KeyMods.None, with, held);
+        if (held) return Control(rest) is { } alone ? new KeyChord(alone, KeyMods.None, 0, true) : null;
         while (true)
         {
             int plus = rest.IndexOf('+');
@@ -130,6 +161,12 @@ public enum KeyCommand
     DeveloperWindow,
     // The developer's capture: a picture with a note of where it was taken (Vitomir's own, 2.0).
     DeveloperCapture,
+    // Stop the character you steer (Vitomir's own row: 1.1's Space handler, the same key as the skip, until then).
+    Stop,
+    // A controller's (Vitomir's own): held, the camera stick moves the pointer; the menus' items stepped through, a way each.
+    PointerHold, MenuUp, MenuDown, MenuLeft, MenuRight,
+    // The game menu, as Escape (Vitomir's own): for a controller's Start or another key; Escape itself stays the menu's.
+    Menu,
 }
 
 /// <summary>
@@ -148,6 +185,9 @@ public sealed partial class KeyBindings
     /// </summary>
     public const int MaxBindings = 3;
 
+    /// <summary>How many of a controller's inputs a command can have, beside its keys (Vitomir's own: three keys and two of a controller's).</summary>
+    public const int MaxControlBindings = 2;
+
     /// <summary>The ini section.</summary>
     public const string Section = "keys";
 
@@ -164,100 +204,107 @@ public sealed partial class KeyBindings
     /// <summary>Every command, in the key page's order, with 1.1's keys.</summary>
     public static readonly Info[] All =
     [
-        new(KeyCommand.Act, "act", "Act", CommandKind.Click, "Act on what is under the pointer: walk, attack, talk, pick up, use. Held, it keeps swinging.", [M(1)]),   // binding 1
-        new(KeyCommand.Cast, "cast", "Cast", CommandKind.Click, "Cast the current discipline or use what is held.", [M(3)]),   // binding 2
-        new(KeyCommand.SecondaryClick, "secondaryclick", "Secondary Click", CommandKind.Click, "A click with the secondary flag of its own: secondary attack, or run.", [M(2)]),   // binding 3: the middle button
-        new(KeyCommand.PartyClick, "partyclick", "Party Click", CommandKind.Click, "A click with the party flag of its own: party attack, or regroup there (ours).", []),
-        new(KeyCommand.AltClick, "altclick", "Alt Click", CommandKind.Click, "A click with the alt flag of its own: fire at the ground, or pick up to the cursor (ours).", []),
-        new(KeyCommand.HoldClick, "holdclick", "Hold Click", CommandKind.Click, "A click with the hold flag of its own: hold the attack, turn in place, drop here (ours).", []),
-        new(KeyCommand.Secondary, "secondary", "Secondary", CommandKind.Flag, "Held with a click: secondary attack on a target, run on the ground (bit 0x1 of the click's mask).", [K(KeyNames.LShift), K(KeyNames.RShift)]),
-        new(KeyCommand.Party, "party", "Party", CommandKind.Flag, "Held with a click: party attack, or the party regroups there (bit 0x2).", [K(KeyNames.LCtrl), K(KeyNames.RCtrl)]),
-        new(KeyCommand.Alt, "alt", "Alt", CommandKind.Flag, "Held with a click: fire at the ground, or pick up to the cursor (bit 0x4).", [K(KeyNames.LAlt), K(KeyNames.RAlt)]),
-        new(KeyCommand.Hold, "hold", "Hold", CommandKind.Flag, "Held with a click: hold the attack, turn in place, drop at once (bit 0x8).", [K(KeyNames.Space)]),
-        new(KeyCommand.TurnLeft, "turnleft", "Turn Left", CommandKind.Held, "Turn the camera left.", [K(KeyNames.Keypad(4))]),
-        new(KeyCommand.TurnRight, "turnright", "Turn Right", CommandKind.Held, "Turn the camera right.", [K(KeyNames.Keypad(6))]),
-        new(KeyCommand.TiltUp, "tiltup", "Tilt Up", CommandKind.Held, "Tilt the camera.", [K(KeyNames.Keypad(8))]),
-        new(KeyCommand.TiltDown, "tiltdown", "Tilt Down", CommandKind.Held, "Tilt the camera the other way.", [K(KeyNames.Keypad(2))]),
-        new(KeyCommand.ZoomOut, "zoomout", "Zoom Out", CommandKind.Held, "Back the camera off. 1.1's keypad - too, which is the quick load's by default (ours, KeyBindings.KeypadZoom).", [K(KeyNames.Minus)]),
-        new(KeyCommand.ZoomIn, "zoomin", "Zoom in", CommandKind.Held, "Bring the camera in. 1.1's keypad + too, which is the quick save's by default (ours, KeyBindings.KeypadZoom).", [K(KeyNames.EqualsKey)]),
-        new(KeyCommand.FirstPerson, "firstperson", "First Person", CommandKind.Held, "Held: look out of the character's eyes.", [K(KeyNames.Letter('Z')), M(4)]),
+        new(KeyCommand.Act, "act", "Act", CommandKind.Click, "Walks, attacks, talks, picks up or uses what is under the cursor. Held, it keeps swinging.", [M(1)]),   // binding 1
+        new(KeyCommand.Cast, "cast", "Cast", CommandKind.Click, "Casts the current discipline or uses what is held.", [M(3)]),   // binding 2
+        new(KeyCommand.SecondaryClick, "secondaryclick", "Secondary Click", CommandKind.Click, "Clicks as if Secondary were held: a secondary attack on a target, or a run on the ground.", [M(2)]),   // binding 3: the middle button
+        new(KeyCommand.PartyClick, "partyclick", "Party Click", CommandKind.Click, "Clicks as if Party were held: a party attack, or the party regroups there (ours).", []),
+        new(KeyCommand.AltClick, "altclick", "Alt Click", CommandKind.Click, "Clicks as if Alt were held: fires at the ground, or picks an item up onto the cursor (ours).", []),
+        new(KeyCommand.HoldClick, "holdclick", "Hold Click", CommandKind.Click, "Clicks as if Hold were held: holds the attack, turns in place or drops an item here (ours).", []),
+        new(KeyCommand.Secondary, "secondary", "Secondary", CommandKind.Flag, "Held with a click, makes it a secondary attack on a target or a run on the ground (bit 0x1 of the click's mask).", [K(KeyNames.LShift), K(KeyNames.RShift)]),
+        new(KeyCommand.Party, "party", "Party", CommandKind.Flag, "Held with a click, makes it a party attack, or the party regroups there (bit 0x2).", [K(KeyNames.LCtrl), K(KeyNames.RCtrl)]),
+        new(KeyCommand.Alt, "alt", "Alt", CommandKind.Flag, "Held with a click, fires at the ground or picks an item up onto the cursor (bit 0x4).", [K(KeyNames.LAlt), K(KeyNames.RAlt)]),
+        new(KeyCommand.Hold, "hold", "Hold", CommandKind.Flag, "Held with a click, holds the attack, turns in place or drops an item at once (bit 0x8).", [K(KeyNames.Space)]),
+        new(KeyCommand.TurnLeft, "turnleft", "Turn Left", CommandKind.Held, "Turns the camera left.", [K(KeyNames.Keypad(4))]),
+        new(KeyCommand.TurnRight, "turnright", "Turn Right", CommandKind.Held, "Turns the camera right.", [K(KeyNames.Keypad(6))]),
+        new(KeyCommand.TiltUp, "tiltup", "Tilt Up", CommandKind.Held, "Tilts the camera.", [K(KeyNames.Keypad(8))]),
+        new(KeyCommand.TiltDown, "tiltdown", "Tilt Down", CommandKind.Held, "Tilts the camera the other way.", [K(KeyNames.Keypad(2))]),
+        new(KeyCommand.ZoomOut, "zoomout", "Zoom Out", CommandKind.Held, "Moves the camera back. In the original game the number pad - did too; here it is Quick Load by default (ours, KeyBindings.KeypadZoom).", [K(KeyNames.Minus)]),
+        new(KeyCommand.ZoomIn, "zoomin", "Zoom In", CommandKind.Held, "Moves the camera in. In the original game the number pad + did too; here it is Quick Save by default (ours, KeyBindings.KeypadZoom).", [K(KeyNames.EqualsKey)]),
+        new(KeyCommand.FirstPerson, "firstperson", "First Person", CommandKind.Held, "Held: you look out of the character's eyes.", [K(KeyNames.Letter('Z')), M(4)]),
         new(KeyCommand.Swivel, "swivel", "Swivel", CommandKind.Press, "Held: the mouse swivels the camera.", [K(KeyNames.Letter('X')), K(KeyNames.Keypad(5)), M(5)]),
-        new(KeyCommand.DragSwivel, "dragswivel", "Drag Swivel", CommandKind.Press, "Held and dragged: the camera swivels as with X (ours, [qol] camera). The middle button, which is 1.1's secondary click with the switch off.", [M(2)]),
-        new(KeyCommand.SwivelLock, "swivellock", "Swivel Lock", CommandKind.Press, "The swivel on without holding anything, or off again (ours, [qol] camera): ends itself in a menu, a cutscene, first person and the free camera.", [KeyChord.Mouse(2, KeyMods.Ctrl)]),
-        new(KeyCommand.QuickSave, "quicksave", "Quick Save", CommandKind.Press, "Save into the slot last saved to or loaded from since the program started; the save screen when there is none (ours).", [K(KeyNames.KeypadPlus)]),
-        new(KeyCommand.QuickLoad, "quickload", "Quick Load", CommandKind.Press, "Load that slot — asking first only with the Gameplay screen's Confirm Quick Load on; the load screen when there is none (ours; not in a network game).", [K(KeyNames.KeypadMinus)]),
-        new(KeyCommand.ShowObjects, "showobjects", "Show Objects", CommandKind.Held, "Held: every object on screen you could use or take glows as it would under the pointer - no characters (ours; [qol] keys).", [K(KeyNames.LAlt)]),
-        new(KeyCommand.FullScreen, "fullscreen", "Full Screen", CommandKind.Press, "Full screen or a window, anywhere - the menus, a film, a conversation; kept in vitomir.ini's [window] (ours; 1.1 is full screen unless started with -window).", [K(KeyNames.Return, KeyMods.Alt)]),
-        new(KeyCommand.SkipLine, "skipline", "Skip Line", CommandKind.Press, "Skip the line being spoken.", [K(KeyNames.Space)]),
-        new(KeyCommand.Regroup, "regroup", "Regroup", CommandKind.Press, "Everybody back into formation.", [K(KeyNames.Letter('R'))]),
-        new(KeyCommand.Ungroup, "ungroup", "Ungroup All", CommandKind.Press, "Everybody out of formation.", [K(KeyNames.Letter('R'), KeyMods.Shift)]),   // 1.1 only
-        new(KeyCommand.Group, "group", "In or Out", CommandKind.Press, "The character you steer in or out of the group.", [K(KeyNames.Letter('G'))]),
-        new(KeyCommand.StanceAttack, "attackstance", "Attack Stance", CommandKind.Press, "The whole party to the attack stance.", [K(KeyNames.Letter('A'))]),
-        new(KeyCommand.StanceNeutral, "neutralstance", "Neutral Stance", CommandKind.Press, "The whole party to neutral.", [K(KeyNames.Letter('N'))]),
-        new(KeyCommand.StanceDefense, "defencestance", "Defence Stance", CommandKind.Press, "The whole party to the defence stance.", [K(KeyNames.Letter('E'))]),
-        new(KeyCommand.Pause, "pause", "Pause", CommandKind.Press, "Pause combat, or carry on.", [K(KeyNames.Pause)]),
-        new(KeyCommand.CharacterSheet, "character", "Character", CommandKind.Press, "The character sheet.", [K(KeyNames.Letter('C'))]),
-        new(KeyCommand.Inventory, "inventory", "Inventory", CommandKind.Press, "The inventory.", [K(KeyNames.Letter('I'))]),
-        new(KeyCommand.Quests, "quests", "Quests", CommandKind.Press, "The quest pane.", [K(KeyNames.Letter('Q'))]),
-        new(KeyCommand.Disciplines, "disciplines", "Disciplines", CommandKind.Press, "The discipline pane.", [K(KeyNames.Letter('D'))]),
-        new(KeyCommand.Map, "map", "Map", CommandKind.Press, "The map.", [K(KeyNames.Letter('M'))]),
-        new(KeyCommand.ClosePanes, "closepanes", "Close Panes", CommandKind.Press, "Every pane down.", [K(KeyNames.Backspace)]),
-        new(KeyCommand.StatusBar, "statusbar", "Status Bar", CommandKind.Press, "The status bar up or down, in the game camera.", [K(KeyNames.F(11))]),   // the manual's F11
-        new(KeyCommand.NextCharacter, "nextcharacter", "Next Character", CommandKind.Press, "Steer the next member round.", [K(KeyNames.Tab)]),
-        new(KeyCommand.Character1, "character1", "Character 1", CommandKind.Press, "Steer the party's first slot.", [K(KeyNames.F(6))]),
-        new(KeyCommand.Character2, "character2", "Character 2", CommandKind.Press, "Steer the party's second slot.", [K(KeyNames.F(7))]),
-        new(KeyCommand.Character3, "character3", "Character 3", CommandKind.Press, "Steer the party's third slot.", [K(KeyNames.F(8))]),
-        new(KeyCommand.Character4, "character4", "Character 4", CommandKind.Press, "Steer the party's fourth slot.", [K(KeyNames.F(9))]),
-        new(KeyCommand.Quick1, "quick1", "Quick Item 1", CommandKind.Press, "Use what is in quick slot 1.", [K(KeyNames.F(1))]),
-        new(KeyCommand.Quick2, "quick2", "Quick Item 2", CommandKind.Press, "Use what is in quick slot 2.", [K(KeyNames.F(2))]),
-        new(KeyCommand.Quick3, "quick3", "Quick Item 3", CommandKind.Press, "Use what is in quick slot 3.", [K(KeyNames.F(3))]),
-        new(KeyCommand.Quick4, "quick4", "Quick Item 4", CommandKind.Press, "Use what is in quick slot 4.", [K(KeyNames.F(4))]),
-        new(KeyCommand.Quick5, "quick5", "Quick Item 5", CommandKind.Press, "Use what is in quick slot 5.", [K(KeyNames.F(5))]),
-        new(KeyCommand.Discipline1, "discipline1", "Discipline 1", CommandKind.Press, "Make quick discipline 1 the one a cast uses.", [K(KeyNames.Digit(1))]),
-        new(KeyCommand.Discipline2, "discipline2", "Discipline 2", CommandKind.Press, "Quick discipline 2.", [K(KeyNames.Digit(2))]),
-        new(KeyCommand.Discipline3, "discipline3", "Discipline 3", CommandKind.Press, "Quick discipline 3.", [K(KeyNames.Digit(3))]),
-        new(KeyCommand.Discipline4, "discipline4", "Discipline 4", CommandKind.Press, "Quick discipline 4.", [K(KeyNames.Digit(4))]),
-        new(KeyCommand.Discipline5, "discipline5", "Discipline 5", CommandKind.Press, "Quick discipline 5.", [K(KeyNames.Digit(5))]),
-        new(KeyCommand.Discipline6, "discipline6", "Discipline 6", CommandKind.Press, "Quick discipline 6.", [K(KeyNames.Digit(6))]),
-        new(KeyCommand.Feed, "feed", "Feed", CommandKind.Press, "Make Feed the one a cast uses.", [K(KeyNames.Letter('F'))]),
-        new(KeyCommand.Heal, "heal", "Heal", CommandKind.Press, "Blood Healing, or Heal for a human.", [K(KeyNames.Letter('H'))]),
-        new(KeyCommand.Screenshot, "screenshot", "Screenshot", CommandKind.Press, "A screenshot.", [K(KeyNames.F(12))]),
-        new(KeyCommand.Console, "console", "Console", CommandKind.Press, "The developer console, where there is one.", [K(KeyNames.Grave)]),
-        new(KeyCommand.Forward, "forward", "Walk Forward", CommandKind.Held, "Driving: walk the way the camera looks (ours, [qol] driving).", [K(KeyNames.Letter('W'))]),
-        new(KeyCommand.Back, "back", "Walk Back", CommandKind.Held, "Driving: walk back (ours).", [K(KeyNames.Letter('S'))]),
-        new(KeyCommand.StepLeft, "stepleft", "Step Left", CommandKind.Held, "Driving: side-step left (ours).", [K(KeyNames.Letter('A'))]),
-        new(KeyCommand.StepRight, "stepright", "Step Right", CommandKind.Held, "Driving: side-step right (ours).", [K(KeyNames.Letter('D'))]),
-        new(KeyCommand.Run, "run", "Run", CommandKind.Held, "Driving: run rather than walk (ours). The free camera: fly fast, 1.1's either Shift.", [K(KeyNames.LShift), K(KeyNames.RShift)]),
-        new(KeyCommand.StoryMove, "storymove", "Storyteller Move", CommandKind.Click, "In the Storyteller's seat, on the ground: the target is put there, or with Space only turned to face it.", [KeyChord.Mouse(3, KeyMods.Alt)]),   // 1.1's Alt and the right button, which is its cast out of the seat
-        new(KeyCommand.Chat, "chat", "Chat", CommandKind.Press, "A network game: the chat line opened, empty. In single player only its sound, as 1.1's.", [K(KeyNames.Return)]),
-        new(KeyCommand.ChatEmote, "chatemote", "Emote", CommandKind.Press, "A network game: the chat line opened with \":\", an emote.", [K(KeyNames.Semicolon, KeyMods.Shift)]),
-        new(KeyCommand.ChatWhisper, "chatwhisper", "Whisper", CommandKind.Press, "A network game: the chat line opened with \"/\", a whisper (/name) or the Storyteller's command.", [K(KeyNames.Slash)]),
-        new(KeyCommand.StorySeat, "storyseat", "Storyteller Seat", CommandKind.Press, "The host of a moderated game: the Storyteller's seat taken, or left.", [K(KeyNames.Backslash)]),
-        new(KeyCommand.StoryHome, "storyhome", "Own Character", CommandKind.Press, "In the Storyteller's seat: back to the host's own character.", [K(KeyNames.Period)]),
-        new(KeyCommand.StoryActors, "storyactors", "Actor Pane", CommandKind.Press, "In the Storyteller's seat: the actor pane up or away. With driving on, A is driving's.", [K(KeyNames.Letter('A'))]),
-        new(KeyCommand.StoryObjects, "storyobjects", "Object Pane", CommandKind.Press, "In the Storyteller's seat: the object pane up or away.", [K(KeyNames.Letter('O'))]),
-        new(KeyCommand.StoryControls, "storycontrols", "Controls Pane", CommandKind.Press, "In the Storyteller's seat: the controls pane up or away.", [K(KeyNames.Letter('V'))]),
-        new(KeyCommand.StoryLocations, "storylocations", "Location Pane", CommandKind.Press, "In the Storyteller's seat: the location pane up or away.", [K(KeyNames.Letter('L'))]),
-        new(KeyCommand.StoryScenes, "storyscenes", "Scene Pane", CommandKind.Press, "In the Storyteller's seat: the scene pane up or away. With driving on, S is driving's.", [K(KeyNames.Letter('S'))]),
-        new(KeyCommand.StoryPossess, "storypossess", "Possess", CommandKind.Press, "In the Storyteller's seat: the Storyteller bar's Possess pressed.", [K(KeyNames.Letter('P'))]),
-        new(KeyCommand.FlyForward, "flyforward", "Fly Forward", CommandKind.Fly, "The free camera: forward along the view, whatever the pitch.", [K(KeyNames.Letter('W'))]),
-        new(KeyCommand.FlyBack, "flyback", "Fly Back", CommandKind.Fly, "The free camera: back.", [K(KeyNames.Letter('S'))]),
-        new(KeyCommand.FlyLeft, "flyleft", "Fly Left", CommandKind.Fly, "The free camera: sideways to the left.", [K(KeyNames.Letter('A'))]),
-        new(KeyCommand.FlyRight, "flyright", "Fly Right", CommandKind.Fly, "The free camera: sideways to the right.", [K(KeyNames.Letter('D'))]),
-        new(KeyCommand.FlyUp, "flyup", "Fly Up", CommandKind.Fly, "The free camera: up along the camera's own up.", [K(KeyNames.Letter('X'))]),
-        new(KeyCommand.FlyDown, "flydown", "Fly Down", CommandKind.Fly, "The free camera: down.", [K(KeyNames.Letter('C'))]),
-        new(KeyCommand.FlyTurnLeft, "flyturnleft", "Fly Turn Left", CommandKind.Fly, "The free camera: turn left.", [K(KeyNames.Left)]),
-        new(KeyCommand.FlyTurnRight, "flyturnright", "Fly Turn Right", CommandKind.Fly, "The free camera: turn right.", [K(KeyNames.Right)]),
-        new(KeyCommand.FlyLookDown, "flylookdown", "Fly Look Down", CommandKind.Fly, "The free camera: tip the view down - 1.1's Up arrow, as a plane's stick.", [K(KeyNames.Up)]),
-        new(KeyCommand.FlyLookUp, "flylookup", "Fly Look Up", CommandKind.Fly, "The free camera: tip the view up - 1.1's Down arrow.", [K(KeyNames.Down)]),
-        new(KeyCommand.FlyRollLeft, "flyrollleft", "Fly Roll Left", CommandKind.Fly, "The free camera: roll to the left.", [K(KeyNames.KeypadDivide)]),
-        new(KeyCommand.FlyRollRight, "flyrollright", "Fly Roll Right", CommandKind.Fly, "The free camera: roll to the right.", [K(KeyNames.KeypadMultiply)]),
-        new(KeyCommand.FlyLevel, "flylevel", "Fly Level", CommandKind.Fly, "The free camera: the roll back to level.", [K(KeyNames.Home)]),
-        new(KeyCommand.FlyCamera, "freecamera", "Free Camera", CommandKind.Fly, "The free camera out, back to the game camera; in, only with the developer switch.", [K(KeyNames.Letter('P'), KeyMods.Ctrl)]),
-        new(KeyCommand.FlyLevelView, "flylevelview", "Fly Level View", CommandKind.Fly, "The free camera: the view level with the horizon, the heading kept (ours, [qol] driving; the keypad's 5 is the swivel elsewhere).", [K(KeyNames.Keypad(5))]),
-        new(KeyCommand.FlyDrag, "flydraglook", "Fly Drag Look", CommandKind.Fly, "The free camera: held, the mouse turns and tilts the view as the drag swivel turns the game camera (ours, [qol] driving).", [M(2)]),
-        new(KeyCommand.DeveloperWindow, "developerwindow", "Developer Window", CommandKind.Press, "The program's developer window, in developer mode (ours).", [K(KeyNames.F(10))]),
-        new(KeyCommand.DeveloperCapture, "developercapture", "Developer Capture", CommandKind.Press, "In developer mode, a picture with a note of where it was taken, in the Notes folder; otherwise a screenshot as F12's (ours).", [K(KeyNames.F(12), KeyMods.Shift)]),
+        new(KeyCommand.DragSwivel, "dragswivel", "Drag Swivel", CommandKind.Press, "Held and dragged, swivels the camera (ours, [qol] camera). With the Camera switch off, it is the secondary click.", [M(2)]),
+        new(KeyCommand.SwivelLock, "swivellock", "Swivel Lock", CommandKind.Press, "Turns the swivel on or off without holding a button (ours, [qol] camera). A menu, a cutscene or another camera ends it.", [KeyChord.Mouse(2, KeyMods.Ctrl)]),
+        new(KeyCommand.QuickSave, "quicksave", "Quick Save", CommandKind.Press, "Saves to the slot last saved or loaded since the start, or opens the save screen if there is none (ours).", [K(KeyNames.KeypadPlus)]),
+        new(KeyCommand.QuickLoad, "quickload", "Quick Load", CommandKind.Press, "Loads that slot, or the load screen if there is none. Confirm Quick Load asks first (ours; not in a network game).", [K(KeyNames.KeypadMinus)]),
+        new(KeyCommand.ShowObjects, "showobjects", "Show Objects", CommandKind.Held, "Held: every object on screen that you could use or take glows, as under the cursor; characters don't (ours; [qol] keys).", [K(KeyNames.LAlt)]),
+        new(KeyCommand.FullScreen, "fullscreen", "Full Screen", CommandKind.Press, "Switches between full screen and a window, in the menus, a film or a conversation too (ours; kept in vitomir.ini's [window]; 1.1 is full screen unless started with -window).", [K(KeyNames.Return, KeyMods.Alt)]),
+        new(KeyCommand.SkipLine, "skipline", "Skip Line", CommandKind.Press, "Skips the line being spoken.", [K(KeyNames.Space)]),
+        new(KeyCommand.Stop, "stop", "Stop", CommandKind.Press, "Stops the character you control, in the game camera (ours: 1.1's Space, which skips the line too; a row of its own).", [K(KeyNames.Space)]),
+        new(KeyCommand.PointerHold, "pointerhold", "Cursor Hold", CommandKind.Held, "Held: the camera stick moves the cursor, which otherwise stays centered while you use the sticks (ours, for a controller).", []),
+        new(KeyCommand.MenuUp, "menuup", "Menu Up", CommandKind.Press, "Moves the cursor to the next item up in a menu, a pane or the conversation replies; Act clicks it (ours, for a controller's d-pad).", []),
+        new(KeyCommand.MenuDown, "menudown", "Menu Down", CommandKind.Press, "Moves the cursor to the next item down in a menu, a pane or the conversation replies (ours).", []),
+        new(KeyCommand.MenuLeft, "menuleft", "Menu Left", CommandKind.Press, "Moves the cursor to the next item to the left in a menu or a pane (ours).", []),
+        new(KeyCommand.MenuRight, "menuright", "Menu Right", CommandKind.Press, "Moves the cursor to the next item to the right in a menu or a pane (ours).", []),
+        new(KeyCommand.Menu, "menu", "Game Menu", CommandKind.Press, "Opens the game menu or closes what is open, as Escape does. Escape still works too (ours, for a controller's button).", []),
+        new(KeyCommand.Regroup, "regroup", "Regroup", CommandKind.Press, "Brings everybody back into formation.", [K(KeyNames.Letter('R'))]),
+        new(KeyCommand.Ungroup, "ungroup", "Ungroup All", CommandKind.Press, "Takes everybody out of formation.", [K(KeyNames.Letter('R'), KeyMods.Shift)]),   // 1.1 only
+        new(KeyCommand.Group, "group", "In or Out", CommandKind.Press, "Takes the character you control into or out of the group.", [K(KeyNames.Letter('G'))]),
+        new(KeyCommand.StanceAttack, "attackstance", "Attack Stance", CommandKind.Press, "Puts the whole party in the attack stance.", [K(KeyNames.Letter('A'))]),
+        new(KeyCommand.StanceNeutral, "neutralstance", "Neutral Stance", CommandKind.Press, "Puts the whole party in the neutral stance.", [K(KeyNames.Letter('N'))]),
+        new(KeyCommand.StanceDefense, "defencestance", "Defense Stance", CommandKind.Press, "Puts the whole party in the defense stance.", [K(KeyNames.Letter('E'))]),
+        new(KeyCommand.Pause, "pause", "Pause", CommandKind.Press, "Pauses combat, or resumes it.", [K(KeyNames.Pause)]),
+        new(KeyCommand.CharacterSheet, "character", "Character", CommandKind.Press, "Opens or closes the character sheet.", [K(KeyNames.Letter('C'))]),
+        new(KeyCommand.Inventory, "inventory", "Inventory", CommandKind.Press, "Opens or closes the inventory.", [K(KeyNames.Letter('I'))]),
+        new(KeyCommand.Quests, "quests", "Quests", CommandKind.Press, "Opens or closes the quest pane.", [K(KeyNames.Letter('Q'))]),
+        new(KeyCommand.Disciplines, "disciplines", "Disciplines", CommandKind.Press, "Opens or closes the discipline pane.", [K(KeyNames.Letter('D'))]),
+        new(KeyCommand.Map, "map", "Map", CommandKind.Press, "Opens or closes the map.", [K(KeyNames.Letter('M'))]),
+        new(KeyCommand.ClosePanes, "closepanes", "Close Panes", CommandKind.Press, "Closes every open pane.", [K(KeyNames.Backspace)]),
+        new(KeyCommand.StatusBar, "statusbar", "Status Bar", CommandKind.Press, "Shows or hides the status bar, in the game camera.", [K(KeyNames.F(11))]),   // the manual's F11
+        new(KeyCommand.NextCharacter, "nextcharacter", "Next Character", CommandKind.Press, "Switches control to the next member of the party, in turn.", [K(KeyNames.Tab)]),
+        new(KeyCommand.Character1, "character1", "Character 1", CommandKind.Press, "Switches control to the character in the party's first slot.", [K(KeyNames.F(6))]),
+        new(KeyCommand.Character2, "character2", "Character 2", CommandKind.Press, "Switches control to the character in the party's second slot.", [K(KeyNames.F(7))]),
+        new(KeyCommand.Character3, "character3", "Character 3", CommandKind.Press, "Switches control to the character in the party's third slot.", [K(KeyNames.F(8))]),
+        new(KeyCommand.Character4, "character4", "Character 4", CommandKind.Press, "Switches control to the character in the party's fourth slot.", [K(KeyNames.F(9))]),
+        new(KeyCommand.Quick1, "quick1", "Quick Item 1", CommandKind.Press, "Uses what is in quick slot 1.", [K(KeyNames.F(1))]),
+        new(KeyCommand.Quick2, "quick2", "Quick Item 2", CommandKind.Press, "Uses what is in quick slot 2.", [K(KeyNames.F(2))]),
+        new(KeyCommand.Quick3, "quick3", "Quick Item 3", CommandKind.Press, "Uses what is in quick slot 3.", [K(KeyNames.F(3))]),
+        new(KeyCommand.Quick4, "quick4", "Quick Item 4", CommandKind.Press, "Uses what is in quick slot 4.", [K(KeyNames.F(4))]),
+        new(KeyCommand.Quick5, "quick5", "Quick Item 5", CommandKind.Press, "Uses what is in quick slot 5.", [K(KeyNames.F(5))]),
+        new(KeyCommand.Discipline1, "discipline1", "Discipline 1", CommandKind.Press, "Makes quick discipline 1 the one a cast uses.", [K(KeyNames.Digit(1))]),
+        new(KeyCommand.Discipline2, "discipline2", "Discipline 2", CommandKind.Press, "Makes quick discipline 2 the one a cast uses.", [K(KeyNames.Digit(2))]),
+        new(KeyCommand.Discipline3, "discipline3", "Discipline 3", CommandKind.Press, "Makes quick discipline 3 the one a cast uses.", [K(KeyNames.Digit(3))]),
+        new(KeyCommand.Discipline4, "discipline4", "Discipline 4", CommandKind.Press, "Makes quick discipline 4 the one a cast uses.", [K(KeyNames.Digit(4))]),
+        new(KeyCommand.Discipline5, "discipline5", "Discipline 5", CommandKind.Press, "Makes quick discipline 5 the one a cast uses.", [K(KeyNames.Digit(5))]),
+        new(KeyCommand.Discipline6, "discipline6", "Discipline 6", CommandKind.Press, "Makes quick discipline 6 the one a cast uses.", [K(KeyNames.Digit(6))]),
+        new(KeyCommand.Feed, "feed", "Feed", CommandKind.Press, "Makes Feed the one a cast uses.", [K(KeyNames.Letter('F'))]),
+        new(KeyCommand.Heal, "heal", "Heal", CommandKind.Press, "Heals with Blood Healing, or with Heal for a human.", [K(KeyNames.Letter('H'))]),
+        new(KeyCommand.Screenshot, "screenshot", "Screenshot", CommandKind.Press, "Takes a screenshot.", [K(KeyNames.F(12))]),
+        new(KeyCommand.Console, "console", "Console", CommandKind.Press, "Opens the developer console, where there is one.", [K(KeyNames.Grave)]),
+        new(KeyCommand.Forward, "forward", "Walk Forward", CommandKind.Held, "With Driving on, walks the way the camera looks (ours, [qol] driving).", [K(KeyNames.Letter('W'))]),
+        new(KeyCommand.Back, "back", "Walk Back", CommandKind.Held, "With Driving on, walks back (ours).", [K(KeyNames.Letter('S'))]),
+        new(KeyCommand.StepLeft, "stepleft", "Step Left", CommandKind.Held, "With Driving on, steps sideways to the left (ours).", [K(KeyNames.Letter('A'))]),
+        new(KeyCommand.StepRight, "stepright", "Step Right", CommandKind.Held, "With Driving on, steps sideways to the right (ours).", [K(KeyNames.Letter('D'))]),
+        new(KeyCommand.Run, "run", "Run", CommandKind.Held, "With Driving on, runs rather than walks (ours). In the free camera, flies fast.", [K(KeyNames.LShift), K(KeyNames.RShift)]),
+        new(KeyCommand.StoryMove, "storymove", "Storyteller Move", CommandKind.Click, "In the Storyteller's seat, puts the target where you click, or with Space turns it to face there.", [KeyChord.Mouse(3, KeyMods.Alt)]),   // 1.1's Alt and the right button, which is its cast out of the seat
+        new(KeyCommand.Chat, "chat", "Chat", CommandKind.Press, "In a network game, opens an empty chat line. In single player it only plays its sound.", [K(KeyNames.Return)]),
+        new(KeyCommand.ChatEmote, "chatemote", "Emote", CommandKind.Press, "In a network game, opens the chat line with \":\" for an emote.", [K(KeyNames.Semicolon, KeyMods.Shift)]),
+        new(KeyCommand.ChatWhisper, "chatwhisper", "Whisper", CommandKind.Press, "In a network game, opens the chat line with \"/\" for a whisper (/name) or a Storyteller command.", [K(KeyNames.Slash)]),
+        new(KeyCommand.StorySeat, "storyseat", "Storyteller Seat", CommandKind.Press, "For the host of a moderated game, takes or leaves the Storyteller's seat.", [K(KeyNames.Backslash)]),
+        new(KeyCommand.StoryHome, "storyhome", "Own Character", CommandKind.Press, "In the Storyteller's seat, goes back to the host's own character.", [K(KeyNames.Period)]),
+        new(KeyCommand.StoryActors, "storyactors", "Actor Pane", CommandKind.Press, "In the Storyteller's seat, shows or hides the actor pane. With Driving on, A steps left instead.", [K(KeyNames.Letter('A'))]),
+        new(KeyCommand.StoryObjects, "storyobjects", "Object Pane", CommandKind.Press, "In the Storyteller's seat, shows or hides the object pane.", [K(KeyNames.Letter('O'))]),
+        new(KeyCommand.StoryControls, "storycontrols", "Controls Pane", CommandKind.Press, "In the Storyteller's seat, shows or hides the controls pane.", [K(KeyNames.Letter('V'))]),
+        new(KeyCommand.StoryLocations, "storylocations", "Location Pane", CommandKind.Press, "In the Storyteller's seat, shows or hides the location pane.", [K(KeyNames.Letter('L'))]),
+        new(KeyCommand.StoryScenes, "storyscenes", "Scene Pane", CommandKind.Press, "In the Storyteller's seat, shows or hides the scene pane. With Driving on, S walks back instead.", [K(KeyNames.Letter('S'))]),
+        new(KeyCommand.StoryPossess, "storypossess", "Possess", CommandKind.Press, "In the Storyteller's seat, presses Possess on the Storyteller bar.", [K(KeyNames.Letter('P'))]),
+        new(KeyCommand.FlyForward, "flyforward", "Fly Forward", CommandKind.Fly, "In the free camera, flies forward along the view, however it is tilted.", [K(KeyNames.Letter('W'))]),
+        new(KeyCommand.FlyBack, "flyback", "Fly Back", CommandKind.Fly, "In the free camera, flies back.", [K(KeyNames.Letter('S'))]),
+        new(KeyCommand.FlyLeft, "flyleft", "Fly Left", CommandKind.Fly, "In the free camera, flies sideways to the left.", [K(KeyNames.Letter('A'))]),
+        new(KeyCommand.FlyRight, "flyright", "Fly Right", CommandKind.Fly, "In the free camera, flies sideways to the right.", [K(KeyNames.Letter('D'))]),
+        new(KeyCommand.FlyUp, "flyup", "Fly Up", CommandKind.Fly, "In the free camera, flies up along the camera's own up.", [K(KeyNames.Letter('X'))]),
+        new(KeyCommand.FlyDown, "flydown", "Fly Down", CommandKind.Fly, "In the free camera, flies down.", [K(KeyNames.Letter('C'))]),
+        new(KeyCommand.FlyTurnLeft, "flyturnleft", "Fly Turn Left", CommandKind.Fly, "In the free camera, turns left.", [K(KeyNames.Left)]),
+        new(KeyCommand.FlyTurnRight, "flyturnright", "Fly Turn Right", CommandKind.Fly, "In the free camera, turns right.", [K(KeyNames.Right)]),
+        new(KeyCommand.FlyLookDown, "flylookdown", "Fly Look Down", CommandKind.Fly, "In the free camera, tips the view down, as a plane's stick does.", [K(KeyNames.Up)]),
+        new(KeyCommand.FlyLookUp, "flylookup", "Fly Look Up", CommandKind.Fly, "In the free camera, tips the view up.", [K(KeyNames.Down)]),
+        new(KeyCommand.FlyRollLeft, "flyrollleft", "Fly Roll Left", CommandKind.Fly, "In the free camera, rolls to the left.", [K(KeyNames.KeypadDivide)]),
+        new(KeyCommand.FlyRollRight, "flyrollright", "Fly Roll Right", CommandKind.Fly, "In the free camera, rolls to the right.", [K(KeyNames.KeypadMultiply)]),
+        new(KeyCommand.FlyLevel, "flylevel", "Fly Level", CommandKind.Fly, "In the free camera, rolls back to level.", [K(KeyNames.Home)]),
+        new(KeyCommand.FlyCamera, "freecamera", "Free Camera", CommandKind.Fly, "Leaves the free camera for the game camera. Enters it only with the developer switch on.", [K(KeyNames.Letter('P'), KeyMods.Ctrl)]),
+        new(KeyCommand.FlyLevelView, "flylevelview", "Fly Level View", CommandKind.Fly, "In the free camera, levels the view with the horizon and keeps the heading (ours, [qol] driving; the keypad's 5 is the swivel elsewhere).", [K(KeyNames.Keypad(5))]),
+        new(KeyCommand.FlyDrag, "flydraglook", "Fly Drag Look", CommandKind.Fly, "In the free camera: held, the mouse turns and tilts the view, as Drag Swivel turns the game camera (ours, [qol] driving).", [M(2)]),
+        new(KeyCommand.DeveloperWindow, "developerwindow", "Developer Window", CommandKind.Press, "Opens the program's developer window, in developer mode (ours).", [K(KeyNames.F(10))]),
+        new(KeyCommand.DeveloperCapture, "developercapture", "Developer Capture", CommandKind.Press, "In developer mode, saves a picture to Notes with where it was taken; otherwise a screenshot (ours).", [K(KeyNames.F(12), KeyMods.Shift)]),
     ];
 
     /// <summary>A command's entry.</summary>
@@ -305,7 +352,8 @@ public sealed partial class KeyBindings
     /// held and let go, pointer pinned, half a degree a mickey.
     /// </summary>
     public static KeyChord HandedOn(KeyCommand c) =>
-        c == KeyCommand.DragSwivel ? Of(KeyCommand.Swivel).Defaults[0] : Of(c).Defaults[0];
+        c == KeyCommand.Menu ? new KeyChord(KeyNames.Escape)                   // the game menu: Escape, which is no command's
+        : c == KeyCommand.DragSwivel ? Of(KeyCommand.Swivel).Defaults[0] : Of(c).Defaults[0];
 
     /// <summary>
     /// How a click command is handed on (Vitomir's own): the button 1.1 hears and the flags it carries whatever is
@@ -336,8 +384,61 @@ public sealed partial class KeyBindings
     /// <summary>A command's chords, in their order.</summary>
     public IReadOnlyList<KeyChord> this[KeyCommand c] => bound[c];
 
-    /// <summary>Replaces a command's chords (at most <see cref="MaxBindings"/>, duplicates dropped).</summary>
-    public void Set(KeyCommand c, IEnumerable<KeyChord> chords) => bound[c] = [.. chords.Distinct().Take(MaxBindings)];
+    /// <summary>
+    /// Replaces a command's chords, duplicates dropped: at most <see cref="MaxBindings"/> keys and mouse buttons, then at most
+    /// <see cref="MaxControlBindings"/> of a controller's (Vitomir's own), each in its order.
+    /// </summary>
+    public void Set(KeyCommand c, IEnumerable<KeyChord> chords)
+    {
+        var all = chords.Distinct().ToList();
+        bound[c] = [.. all.Where(k => !k.IsControl).Take(MaxBindings), .. all.Where(k => k.IsControl).Take(MaxControlBindings)];
+        pairs = null;
+        longs = null;
+    }
+
+    /// <summary>Every controller pair's two inputs bound to anything (<c>Pad LB+Pad A</c>: A with LB), built when first asked.</summary>
+    HashSet<(int Input, int With)>? pairs;
+    /// <summary>Every input with a long press bound to anything, alone or as a pair's second, built when first asked.</summary>
+    HashSet<int>? longs;
+
+    HashSet<(int Input, int With)> Pairs => pairs ??= [.. bound.Values.SelectMany(l => l).Where(b => b.With != 0).Select(b => (b.Input, b.With))];
+
+    /// <summary>
+    /// Returns whether a plain binding of <paramref name="input"/> stands aside now: a pair on it is bound to something and the
+    /// pair's other input is down (with Pad LB+Pad A bound, A pressed with LB held is the pair's alone).
+    /// </summary>
+    bool PairDown(int input, Func<int, bool>? down) =>
+        down is not null && Pairs.Any(p => p.Input == input && down(p.With));
+
+    /// <summary>
+    /// Returns whether a press of <paramref name="input"/> waits to be told short or long (Vitomir's own): something is bound to
+    /// its long press as it would answer now: a pair's with its other input down, a lone one's with no pair of the input's down
+    /// (with LB held, <c>Hold Pad Y</c> waits for nothing and <c>Pad LB+Pad Y</c> acts at once), so a short one acts only once it is let go.
+    /// </summary>
+    public bool WaitsForLong(int input, Func<int, bool>? down = null)
+    {
+        longs ??= [.. bound.Values.SelectMany(l => l).Where(b => b.Long).Select(b => b.Input)];
+        return longs.Contains(input) && bound.Values.SelectMany(l => l).Any(b => b.Long && b.Input == input
+            && (b.With != 0 ? down?.Invoke(b.With) == true : !PairDown(input, down)));
+    }
+
+    /// <summary>
+    /// Returns whether a press of <paramref name="input"/> now, with no modifier keys, is one of <paramref name="c"/>'s, long or short
+    /// (a pair's when its other input is down): what the menus ask, which act at once.
+    /// </summary>
+    public bool Answers(KeyCommand c, int input, Func<int, bool>? down) =>
+        bound[c].Any(b => Answers(b, input, KeyMods.None, down, b.Long));
+
+    /// <summary>
+    /// Returns whether a binding answers a press of <paramref name="input"/> now: its input, its modifiers held, its pair's
+    /// other input down (or, for a plain one, no pair of its input's standing in front of it), and long or short as asked.
+    /// </summary>
+    bool Answers(KeyChord b, int input, KeyMods held, Func<int, bool>? down, bool longPress) =>
+        b.Input == input && (b.Mods & ~held) == 0 && b.Long == longPress
+        && (b.With != 0 ? down?.Invoke(b.With) == true : !PairDown(input, down));
+
+    /// <summary>A command's keys and mouse buttons (the key page's three cells), or its controller's (the other two).</summary>
+    public IReadOnlyList<KeyChord> Chords(KeyCommand c, bool controller) => [.. bound[c].Where(k => k.IsControl == controller)];
 
     /// <summary>A copy, for the key page to edit.</summary>
     public KeyBindings Clone()
@@ -375,14 +476,14 @@ public sealed partial class KeyBindings
     /// drive there as everywhere.
     /// </summary>
     public List<(KeyCommand Command, KeyChord Chord)> Pressed(int input, KeyMods held, bool driving, bool camera = false, bool flying = false,
-                                                              NetPlace net = default)
+                                                              NetPlace net = default, Func<int, bool>? down = null, bool longPress = false)
     {
         var found = new List<(KeyCommand, KeyChord)>();
         if (flying && Flies(input, held, driving)) return found;
         int best = -1;
-        bool drivingHas = driving && Driving.Any(d => bound[d].Any(b => b.Input == input && (b.Mods & ~held) == 0));
-        bool cameraHas = camera && Camera.Any(c => bound[c].Any(b => b.Input == input && (b.Mods & ~held) == 0));
-        bool seatHas = net.Seat && Seat.Any(c => bound[c].Any(b => b.Input == input && (b.Mods & ~held) == 0));
+        bool drivingHas = driving && Driving.Any(d => bound[d].Any(b => Answers(b, input, held, down, longPress)));
+        bool cameraHas = camera && Camera.Any(c => bound[c].Any(b => Answers(b, input, held, down, longPress)));
+        bool seatHas = net.Seat && Seat.Any(c => bound[c].Any(b => Answers(b, input, held, down, longPress)));
         bool stancesOff = driving && StancesCollide();
         foreach (var info in All)
         {
@@ -394,8 +495,9 @@ public sealed partial class KeyBindings
             if (stancesOff && Stances.Contains(info.Command)) continue;
             foreach (var b in bound[info.Command])
             {
-                if (b.Input != input || (b.Mods & ~held) != 0) continue;
-                int score = System.Numerics.BitOperations.PopCount((uint)b.Mods);
+                if (!Answers(b, input, held, down, longPress)) continue;
+                // A pair is the most specific of all: with Pad LB+Pad A bound, A with LB held is the pair's.
+                int score = System.Numerics.BitOperations.PopCount((uint)b.Mods) + (b.With != 0 ? 8 : 0);
                 if (score > best) { best = score; found.Clear(); }
                 if (score == best) found.Add((info.Command, b));
                 break;
@@ -413,8 +515,9 @@ public sealed partial class KeyBindings
         Stances.Any(s => bound[s].Any(b => Driving.Any(d => bound[d].Contains(b))));
 
     /// <summary>Returns whether a held command is down: any of its chords with its input down and its modifiers held.</summary>
-    public bool Held(KeyCommand c, Func<int, bool> down, KeyMods held) =>
-        bound[c].Any(b => down(b.Input) && (b.Mods & ~held) == 0);
+    public bool Held(KeyCommand c, Func<int, bool> down, KeyMods held, Func<int, bool>? longDown = null) =>
+        bound[c].Any(b => (b.Long ? longDown?.Invoke(b.Input) == true : down(b.Input)) && (b.Mods & ~held) == 0
+                          && (b.With != 0 ? down(b.With) : !PairDown(b.Input, down)));
 
     /// <summary>
     /// Returns whether a click is held <b>as that click</b> — what the end of a swing and held
@@ -425,7 +528,7 @@ public sealed partial class KeyBindings
     /// the drag as the middle button held until then, so a swivel in a fight swung the second attack.
     /// </summary>
     public bool HeldClick(KeyCommand c, Func<int, bool> down, KeyMods held, bool camera) =>
-        bound[c].Any(b => down(b.Input) && (b.Mods & ~held) == 0
+        bound[c].Any(b => down(b.Input) && (b.Mods & ~held) == 0 && !b.Long && (b.With != 0 ? down(b.With) : !PairDown(b.Input, down))
                           && !(camera && Camera.Any(k => bound[k].Any(x => x.Input == b.Input && (x.Mods & ~held) == 0))));
 
     /// <summary>The modifier mask 1.1 would build from the flag commands held.</summary>
@@ -571,8 +674,17 @@ public static class KeyNames
     }
 
     /// <summary>A chord's name: its modifiers, then its key; an unnamed key is <c>Key 123</c>.</summary>
-    public static string Format(KeyChord chord, bool brief = false)
+    public static string Format(KeyChord chord, bool brief = false, bool shown = false)
     {
+        if (chord.IsControl)
+        {
+            string? family = shown ? ControllerDevices.Family : null;
+            string name = ControlNames.Format(chord.Plain, brief, family);
+            // A cell is narrow: there the pair's and the long press's second "Pad" goes (Pad LB+A, Hold Y).
+            string Cut(string n) => brief && n.StartsWith("Pad ", StringComparison.Ordinal) ? n[4..] : n;
+            if (chord.With != 0) name = ControlNames.Format(new KeyChord(chord.With), brief, family) + "+" + Cut(name);
+            return chord.Long ? "Hold " + (chord.With != 0 ? name : Cut(name)) : name;
+        }
         string key = Named.TryGetValue(chord.Input, out var n) ? (brief ? n.Short : n.Name)
                    : chord.IsMouse ? $"Mouse {chord.Button}" : $"Key {chord.Input}";
         var sb = new StringBuilder();
@@ -586,6 +698,7 @@ public static class KeyNames
     public static int? Input(string name)
     {
         name = name.Trim();
+        if (ControlNames.Input(name) is { } control) return control;
         foreach (var (k, (full, brief)) in Named)
             if (full.Equals(name, StringComparison.OrdinalIgnoreCase) || brief.Equals(name, StringComparison.OrdinalIgnoreCase)) return k;
         if (name.StartsWith("Mouse ", StringComparison.OrdinalIgnoreCase) && int.TryParse(name[6..], out int b) && b is > 0 and < 32)

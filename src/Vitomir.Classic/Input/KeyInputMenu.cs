@@ -38,7 +38,7 @@ static partial class KeyInput
         // Said as a focus change says what it let go of, so a key that seems stuck can be followed — but not for
         // 1.1's keys that open what then has the keyboard (the console's `, the map's M, the chat line's Enter), whose
         // own release always comes under it.
-        if (was.Any(w => w.Kind != LoopInputKind.KeyDown || !Opens(w.Code)))
+        if (was.Any(w => w.Event.Kind != LoopInputKind.KeyDown || !Opens(w.Event.Code)))
             Console.WriteLine($"  keys: {new KeyChord(input)} let go under a menu; released for the game too");
         Release(was, e);
         while (pending.TryDequeue(out var up)) worldReleases.Enqueue(up.Event);

@@ -541,6 +541,57 @@ public sealed class PeopleDrawingTests
         return n == 0 ? 0f : (float)yes / n;
     }
 
+    /// <summary>
+    /// The people skinned by the GPU (Vitomir's own; <c>VITOMIR_GPU_SKINNING</c>) are drawn as the CPU's skinning draws them: the board, and
+    /// the same board on a skin of two bones, its upper half blended and turned about X, the same picture to within the last bits of the
+    /// arithmetic (a few pixels along the edges at most), and none of their vertices sent.
+    /// </summary>
+    [Fact]
+    public void The_GPU_s_skinning_draws_people_as_the_CPU_s_does()
+    {
+        var s = Open(480, 200);
+        var plain = TestPeople.Board(new TestPeople.Quad(TestPeople.Plain("a")), new TestPeople.Quad(TestPeople.Plain("b", TestPeople.Grey)));
+        // The same board on two bones: every vertex above its middle half on the second, which the skin turns a little about X.
+        var bent = new SkinnedModel
+        {
+            Name = "bent board", Indices = plain.Indices, Parts = plain.Parts, Tangents = plain.Tangents, Colors = plain.Colors,
+            Vertices = [.. plain.Vertices.Select(v => v.Position.Z > TestPeople.Bottom + TestPeople.Size / 2
+                ? v with { Bones = SkinVertex.PackBones(0, 1), Weights = new Vector4(0.5f, 0.5f, 0, 0) } : v)],
+            Skeleton = new Skeleton
+            {
+                Bones = [new BoneInfo("root", -1, BoneTransform.Identity), new BoneInfo("top", 0, BoneTransform.Identity)],
+                InverseBind = [Matrix4x4.Identity, Matrix4x4.Identity],
+            },
+            BoundsMin = plain.BoundsMin, BoundsMax = plain.BoundsMax,
+        };
+        var turn = Matrix4x4.CreateTranslation(0, 0, -0.8f) * Matrix4x4.CreateRotationX(0.5f) * Matrix4x4.CreateTranslation(0, 0, 0.8f);
+        byte[] Picture(SkinnedModel model, Matrix4x4[] skin, bool gpu, string name)
+        {
+            s.Renderer.GpuSkinning = gpu;
+            s.Frame.Characters.Clear();
+            s.Frame.Characters.Add(new DrawnCharacter { Model = model, World = s.Place, Skin = skin, Entity = 1 });
+            Stills.Still(s.Renderer, s.Frame);
+            Stills.Save(s.Renderer, name);
+            if (gpu) Assert.Equal((1, 0), (s.Renderer.CharacterCost.OnGpu, s.Renderer.CharacterCost.Sent ?? -1));
+            return s.Renderer.Pixels(out _, out _);
+        }
+        bool was = s.Renderer.GpuSkinning;
+        try
+        {
+            foreach (var (model, skin, name) in new[] { (plain, new[] { Matrix4x4.Identity }, "plain"), (bent, new[] { Matrix4x4.Identity, turn }, "bent") })
+            {
+                var cpu = Picture(model, skin, gpu: false, $"people-gpu-{name}-cpu");
+                var gpu = Picture(model, skin, gpu: true, $"people-gpu-{name}-gpu");
+                Assert.True(Changed(s, cpu, (0, 0, s.Width, s.Height)) > 0.02f, $"{name}: the person is in the picture");
+                int off = 0;
+                for (int i = 0; i < cpu.Length; i += 4)
+                    if (Math.Abs(cpu[i] - gpu[i]) > 12 || Math.Abs(cpu[i + 1] - gpu[i + 1]) > 12 || Math.Abs(cpu[i + 2] - gpu[i + 2]) > 12) off++;
+                Assert.True(off <= s.Width * s.Height / 500, $"{name}: {off} pixels apart between the CPU's skinning and the GPU's");
+            }
+        }
+        finally { s.Renderer.GpuSkinning = was; }
+    }
+
     [Fact]
     public void Each_kind_of_material_is_drawn_as_it_says()
     {

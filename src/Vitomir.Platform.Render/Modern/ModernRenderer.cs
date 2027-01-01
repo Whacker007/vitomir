@@ -71,6 +71,27 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
         public Vector4 Sway;
         public Vector4 Clear;          // ours: the shadow cube's light (xyz) and the room round it nothing casts in (w, units; 0 none);
                                        // for the surfaces' stage, the eye a far tree's square turns to (ModernImpostor.hlsli)
+        public Matrix4x4 Move;         // ours: a level's moving part's pose now (the identity for all else; Mover)
+        public Matrix4x4 MoveNormal;   // ours: its normals' matrix
+        public Vector4 MoveUv;         // ours: xy what its first texture coordinates are multiplied by (1, 1 but for a stretched part's)
+    }
+
+    /// <summary>
+    /// The shadows' fragment constants (ModernShadow.hlsl's Material): the cut-out, and, ours, a light's cube's clearance's plane
+    /// (<see cref="NoClearPlane"/> for all else), the plane the fragment's own constant beside the cut-out it is tested with.
+    /// </summary>
+    [StructLayout(LayoutKind.Sequential)]
+    struct ShadowFragmentUniforms
+    {
+        public Vector4 Params;
+        public Vector4 ClearPlane;
+    }
+
+    /// <summary>Pushes a shadow caster's fragment constants (<see cref="ShadowFragmentUniforms"/>).</summary>
+    static void PushShadowFragment(SDL_GPUCommandBuffer* cmd, Vector4 parameters, Vector4 clearPlane)
+    {
+        var u = new ShadowFragmentUniforms { Params = parameters, ClearPlane = clearPlane };
+        SDL_PushGPUFragmentUniformData(cmd, 0, (nint)(&u), (uint)sizeof(ShadowFragmentUniforms));
     }
 
     /// <summary>The prepass's constants: the cut-out and, Vitomir's own, the roughness that marks surfaces for screen-space reflections.</summary>
@@ -81,7 +102,8 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
         public Vector4 Tiling;   // ours: the roughness read through hex tiling's cells
         public Vector4 Wet;      // ours: how wet the surface may be, and whether water may stand on it (the screen's reflections' mark)
         public Vector4 Joints0, Joints1, Joints2, Joints3;   // ours: as the surfaces'
-        public Vector4 Impostor;   // ours: as the surfaces'
+        public Vector4 Impostor;   // ours: x as the surfaces'; y the distance (engine units) a deco card is gone at (0: never)
+        public Vector4 Eye;        // ours: xyz the eye, for that distance (the vertex stage's constants are not the pixels')
     }
 
     /// <summary>The surface shader's sampler slots (ModernPbr.hlsl): the material's five maps, the shadows, occlusion, shafts, the lights' cubes, glass's transmission map, the height map, the atmosphere's three tables, the light probes and the screen's reflections.</summary>
@@ -113,7 +135,38 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
 
     void PushVertex(SDL_GPUCommandBuffer* cmd, Matrix4x4 viewProj, Vector4 sway, Vector4 clear = default)
     {
-        var u = new VertexUniforms { ViewProj = viewProj, Sway = sway, Clear = clear };
+        var u = new VertexUniforms { ViewProj = viewProj, Sway = sway, Clear = clear, Move = Matrix4x4.Identity, MoveNormal = Matrix4x4.Identity, MoveUv = NoUvScale };
+        vertexNow = u;
+        moverNow = 0;
+        SDL_PushGPUVertexUniformData(cmd, 0, (nint)(&u), (uint)sizeof(VertexUniforms));
+    }
+
+    static readonly Vector4 NoUvScale = new(1f, 1f, 0f, 0f);
+
+    /// <summary>The vertex constants last pushed, and the moving part whose pose they carry with how its texture is tiled (0: none; ours).</summary>
+    VertexUniforms vertexNow;
+    int moverNow;
+
+    /// <summary>
+    /// Before a scene's draw (Vitomir's own): the pose of the level's moving part it is (<see cref="ModernScene.Draw.Mover"/>), pushed
+    /// with the constants last pushed when it is not the one they carry; a part at rest, and every other draw, the identity. A stretched
+    /// part's first texture coordinates along its length (<paramref name="uvAlong"/>: 1 its U, 2 its V; 0 neither) are multiplied by
+    /// how far it is stretched, so a rope's texture is tiled along it rather than drawn out.
+    /// </summary>
+    void Mover(SDL_GPUCommandBuffer* cmd, ModernScene scene, int mover, int uvAlong)
+    {
+        if (mover != 0 && !scene.MoverAway(mover)) mover = 0;
+        float stretch = mover != 0 && uvAlong != 0 ? scene.MoverStretch(mover) : 1f;
+        if (stretch == 1f) uvAlong = 0;
+        int key = mover * 4 + uvAlong;
+        if (key == moverNow) return;
+        moverNow = key;
+        var u = vertexNow with
+        {
+            Move = scene.MoverPose(mover), MoveNormal = scene.MoverNormal(mover),
+            MoveUv = new Vector4(uvAlong == 1 ? stretch : 1f, uvAlong == 2 ? stretch : 1f, 0f, 0f),
+        };
+        vertexNow = u;
         SDL_PushGPUVertexUniformData(cmd, 0, (nint)(&u), (uint)sizeof(VertexUniforms));
     }
 
@@ -123,6 +176,9 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
     readonly SDL_GPUGraphicsPipeline*[] glassFilter = new SDL_GPUGraphicsPipeline*[2], glassLight = new SDL_GPUGraphicsPipeline*[2];   // [doubleSided]
     readonly SDL_GPUGraphicsPipeline*[] prepass = new SDL_GPUGraphicsPipeline*[2];   // [doubleSided]
     readonly SDL_GPUGraphicsPipeline* shadowPipeline, shadowPipelineCulled, skyPipeline, tonemapPipeline, fxaaPipeline;
+    // The lights' cubes' casters (ours): ModernShadow.hlsl clipped at the cube's near plane, as a perspective view must be (the
+    // sun's and the height map's views are square on and clamp what lies before them instead).
+    readonly SDL_GPUGraphicsPipeline* pointShadowPipeline;
     // The sun's solid casters (ModernShadowOpaque.hlsl): depth with no fragment work, so the GPU writes it at its depth-only rate.
     readonly SDL_GPUGraphicsPipeline* shadowSolid, shadowSolidCulled;
     readonly SDL_GPUGraphicsPipeline* depthRestore;   // a viewport of a depth target copied from another's (ours; ModernDepthRestore.hlsl)
@@ -185,6 +241,7 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
         fs = ModernDevice.LoadShader(gpu, "ModernShadow", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, 2, 1);
         shadowPipeline = ShadowPipeline(vs, fs, cull: false);
         shadowPipelineCulled = ShadowPipeline(vs, fs, cull: true);
+        pointShadowPipeline = ShadowPipeline(vs, fs, cull: false, depthClip: true);
         SDL_ReleaseGPUShader(gpu.Device, vs); SDL_ReleaseGPUShader(gpu.Device, fs);
         vs = ModernDevice.LoadShader(gpu, "ModernShadowOpaque", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_VERTEX, 0, 1);
         fs = ModernDevice.LoadShader(gpu, "ModernShadowOpaque", SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, 0, 0);
@@ -330,7 +387,13 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
         return p;
     }
 
-    SDL_GPUGraphicsPipeline* ShadowPipeline(SDL_GPUShader* vs, SDL_GPUShader* fs, bool cull)
+    /// <summary>
+    /// A shadow map's casters' pipeline. Depth clipped only for a light's cube (<paramref name="depthClip"/>, ours): the sun's views
+    /// clamp a caster before their near plane to it, so a tower behind the camera still casts; in a cube's perspective view a caster
+    /// reaching behind the light (a wall the light hangs on, its far side above and behind the face) must be clipped there: clamped,
+    /// Direct3D 12 on an NVIDIA card drew no such wall into the face at all, and the light went through it.
+    /// </summary>
+    SDL_GPUGraphicsPipeline* ShadowPipeline(SDL_GPUShader* vs, SDL_GPUShader* fs, bool cull, bool depthClip = false)
     {
         var desc = stackalloc SDL_GPUVertexBufferDescription[1];
         var attrs = stackalloc SDL_GPUVertexAttribute[6];
@@ -348,7 +411,7 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
                 // No clamp: a clamp needs Vulkan's depthBiasClamp feature, which SDL does not turn on (the
                 // validation layer's VUID-…-00754), and 0.01 of a cascade's depth was meters, never reached.
                 enable_depth_bias = true, depth_bias_constant_factor = 1f, depth_bias_slope_factor = 1.5f, depth_bias_clamp = 0f,
-                enable_depth_clip = false,
+                enable_depth_clip = depthClip,
             },
             depth_stencil_state = new SDL_GPUDepthStencilState
             {
@@ -482,6 +545,9 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
             viewProj = Jittered(camera, aspect, j.X * 2f / w, j.Y * 2f / h);
         }
         var planes = ModernMath.FrustumPlanes(unjittered);
+        cameraPlanes = CameraClusters ? planes : null;
+        (cameraKept, cameraAll) = (0, 0);
+        LastCameraClusters = (0, 0);
         surfaceEye = new Vector4(camera.Position, 1f);
         // What the camera sees, sorted for the passes, in lists that are kept from frame to frame (Vitomir's own; ModernDrawOrder).
         order.See(scene.Draws, scene.Source, planes, camera.Position);
@@ -602,7 +668,8 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
                 {
                     if (d.Material == had)
                     {
-                        SDL_DrawGPUIndexedPrimitives(pass, d.IndexCount, 1, d.FirstIndex, d.BaseVertex, 0);
+                        Mover(cmd, scene, d.Mover, d.UvAlong);
+                        DrawSeen(pass, scene, d, count: true);
                         continue;
                     }
                     had = d.Material;
@@ -619,10 +686,12 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
                         Tiling = TilingFor(m),
                         Wet = WetMark(m, Settings),
                         Joints0 = j0, Joints1 = j1, Joints2 = j2, Joints3 = j3,
-                        Impostor = new Vector4(m.ImpostorFrames, 0f, 0f, 0f),
+                        Impostor = new Vector4(m.ImpostorFrames, m.DrawWithin * ModernMath.UnitsPerMetre, 0f, 0f),   // y: small deco's distance (ours)
+                        Eye = surfaceEye,
                     };
                     SDL_PushGPUFragmentUniformData(cmd, 0, (nint)(&p), (uint)sizeof(CutUniforms));
-                    SDL_DrawGPUIndexedPrimitives(pass, d.IndexCount, 1, d.FirstIndex, d.BaseVertex, 0);
+                    Mover(cmd, scene, d.Mover, d.UvAlong);
+                    DrawSeen(pass, scene, d, count: true);
                 }
             }
         }
@@ -738,7 +807,9 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
         int key = SurfaceHadKey(d.Material, mode);
         if (key == surfaceHad)
         {
-            SDL_DrawGPUIndexedPrimitives(pass, d.IndexCount, 1, d.FirstIndex, d.BaseVertex, 0);
+            Mover(cmd, scene, d.Mover, d.UvAlong);
+            if (mode == SurfaceMode.Opaque) DrawSeen(pass, scene, d, count: false);
+            else SDL_DrawGPUIndexedPrimitives(pass, d.IndexCount, 1, d.FirstIndex, d.BaseVertex, 0);
             return;
         }
         surfaceHad = key;
@@ -759,6 +830,43 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
         SDL_BindGPUFragmentSamplers(pass, 0, bindings, SurfaceSamplers);
         var u = MaterialFor(m, mode);
         SDL_PushGPUFragmentUniformData(cmd, 1, (nint)(&u), (uint)sizeof(MaterialUniforms));
+        Mover(cmd, scene, d.Mover, d.UvAlong);
+        if (mode == SurfaceMode.Opaque) DrawSeen(pass, scene, d, count: false);
+        else SDL_DrawGPUIndexedPrimitives(pass, d.IndexCount, 1, d.FirstIndex, d.BaseVertex, 0);
+    }
+
+    /// <summary>
+    /// Whether the camera's passes draw a streamed cell's clustered draw only by its clusters in view (Vitomir's own; <see cref="CellClusters"/>,
+    /// the sun's clusters): a cell's draw of one material spans much of its 48 m, and the view takes only part of it. Off by default until
+    /// measured on a real machine (more, smaller draw calls against fewer triangles): <c>VITOMIR_CAMERA_CLUSTERS=1</c>.
+    /// </summary>
+    public bool CameraClusters { get; set; } = CameraClustersFromEnvironment();
+
+    /// <summary>Whether <see cref="CameraClusters"/> starts on: <c>VITOMIR_CAMERA_CLUSTERS=1</c>.</summary>
+    public static bool CameraClustersFromEnvironment() => Environment.GetEnvironmentVariable("VITOMIR_CAMERA_CLUSTERS") is "1" or "on" or "true";
+
+    Vector4[]? cameraPlanes;
+    readonly List<(int Offset, int Count)> cameraRuns = [];
+    long cameraKept, cameraAll;
+
+    /// <summary>The last frame's camera's clustered draws: the triangles drawn of theirs in all (<see cref="CameraClusters"/>; 0 of 0 when off).</summary>
+    public (long Drawn, long Of) LastCameraClusters { get; private set; }
+
+    /// <summary>
+    /// One of the camera's opaque draws: by its clusters in view when <see cref="CameraClusters"/> is on and it has them (not swayed by the
+    /// wind, whose clusters' boxes don't hold the sway), each run a draw call; else whole. <paramref name="count"/>: counted in
+    /// <see cref="LastCameraClusters"/> (once a frame, in the prepass).
+    /// </summary>
+    void DrawSeen(SDL_GPURenderPass* pass, ModernScene scene, in ModernScene.Draw d, bool count)
+    {
+        if (cameraPlanes is { } planes && d.Clusters is { } cl && !scene.Material(d.Material).Foliage)
+        {
+            var runs = cl.Runs(null, planes, d.Min, d.Max, cameraRuns, out int kept);
+            if (count) { cameraKept += kept / 3; cameraAll += d.IndexCount / 3; LastCameraClusters = (cameraKept, cameraAll); }
+            for (int r = 0; r < runs.Count; r++)
+                SDL_DrawGPUIndexedPrimitives(pass, (uint)runs[r].Count, 1, d.FirstIndex + (uint)runs[r].Offset, d.BaseVertex, 0);
+            return;
+        }
         SDL_DrawGPUIndexedPrimitives(pass, d.IndexCount, 1, d.FirstIndex, d.BaseVertex, 0);
     }
 
@@ -853,6 +961,7 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
         SDL_BindGPUFragmentSamplers(pass, 0, bindings, GlassFilterSamplers);
         var u = MaterialFor(m, SurfaceMode.GlassLight);
         SDL_PushGPUFragmentUniformData(cmd, 1, (nint)(&u), (uint)sizeof(MaterialUniforms));
+        Mover(cmd, scene, d.Mover, d.UvAlong);
         SDL_DrawGPUIndexedPrimitives(pass, d.IndexCount, 1, d.FirstIndex, d.BaseVertex, 0);
     }
 
@@ -943,6 +1052,7 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
                                 var runs = cl.Runs(SunMarks(cl, occlusionVersion), planes, d.Min, d.Max, clusterRuns, out int kept);
                                 if (kept == 0) continue;
                                 if (!sway.Equals(swayHad)) { PushVertex(cmd, lvp, sway); swayHad = sway; }
+                                Mover(cmd, scene, d.Mover, d.UvAlong);
                                 for (int r = 0; r < runs.Count; r++)
                                     SDL_DrawGPUIndexedPrimitives(pass, (uint)runs[r].Count, 1, d.FirstIndex + (uint)runs[r].Offset, d.BaseVertex, 0);
                                 CountCaster(c, (uint)kept, false);
@@ -953,9 +1063,10 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
                             {
                                 Gpu.BindFragmentSampler(pass, scene.Binding(m.BaseColorTexture, srgb: true));
                                 var p = new Vector4(m.AlphaCutoff, m.BaseColorFactor.W, m.BaseColorTexture.TexCoord, m.Foliage ? 1 : 0);
-                                SDL_PushGPUFragmentUniformData(cmd, 0, (nint)(&p), (uint)sizeof(Vector4));
+                                PushShadowFragment(cmd, p, NoClearPlane);
                                 maskHad = d.Material;
                             }
+                            Mover(cmd, scene, d.Mover, d.UvAlong);
                             SDL_DrawGPUIndexedPrimitives(pass, d.IndexCount, 1, d.FirstIndex, d.BaseVertex, 0);
                             CountCaster(c, d.IndexCount, masked);
                         }
@@ -1151,6 +1262,7 @@ internal sealed unsafe partial class ModernRenderer : IDisposable
         foreach (var p in prepass) SDL_ReleaseGPUGraphicsPipeline(gpu.Device, p);
         SDL_ReleaseGPUGraphicsPipeline(gpu.Device, shadowPipeline);
         SDL_ReleaseGPUGraphicsPipeline(gpu.Device, shadowPipelineCulled);
+        SDL_ReleaseGPUGraphicsPipeline(gpu.Device, pointShadowPipeline);
         SDL_ReleaseGPUGraphicsPipeline(gpu.Device, shadowSolid);
         SDL_ReleaseGPUGraphicsPipeline(gpu.Device, shadowSolidCulled);
         SDL_ReleaseGPUGraphicsPipeline(gpu.Device, depthRestore);

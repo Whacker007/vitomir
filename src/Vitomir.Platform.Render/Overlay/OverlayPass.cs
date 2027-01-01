@@ -147,6 +147,13 @@ internal sealed unsafe partial class OverlayPass : IDisposable
     static readonly Vector4 ReticleLight = new(0.95f, 0.95f, 0.92f, 0.9f), ReticleBlocked = new(0.95f, 0.35f, 0.25f, 0.95f),
                             ReticleRim = new(0f, 0f, 0f, 0.55f);
 
+    /// <summary>Empties what is laid, for a picture with nothing of a frame's own (the program's loading screen): a screen laid after it is all that is drawn.</summary>
+    public void Begin()
+    {
+        vertices.Clear();
+        runs.Clear();
+    }
+
     /// <summary>
     /// The overlay for <paramref name="frame"/> on a picture of <paramref name="w"/> × <paramref name="h"/>:
     /// the reticle (a dot when it is on nothing, a cross otherwise, tinted when blocked), the banner and the

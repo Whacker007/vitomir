@@ -201,6 +201,14 @@ namespace Vitomir
             Vitomir.Engine.Save.Jsonc.Strict = Flag("--save-strict-json");             // saves and .vplayer without comments (ours)
             // The key bindings: 1.1's keys, then vitomir.ini's [keys].
             KeyBindings.Configure(complain: Console.WriteLine);
+            ControllerSettings.Current = ControllerSettings.Parse(complain: Console.WriteLine);   // a controller's own (ours; GitHub #21)
+            // The controllers the bindings were made with (ours): a controller plugged in is matched against them (ControllerDevices).
+            ControllerDevices.Records = File.Exists(Vitomir.Engine.Diagnostics.Diag.UserSettingsPath)
+                ? ControllerDevices.Read(IniFile.Read(Vitomir.Engine.Diagnostics.Diag.UserSettingsPath)) : [];
+            // A keyboard's own settings, and the keyboards the bindings were made with (ours; KeyboardDevices).
+            KeyboardSettings.Current = KeyboardSettings.Parse(complain: Console.WriteLine);
+            KeyboardDevices.Seen = File.Exists(Vitomir.Engine.Diagnostics.Diag.UserSettingsPath)
+                ? KeyboardDevices.Read(IniFile.Read(Vitomir.Engine.Diagnostics.Diag.UserSettingsPath)) : [];
             (GameOptions.Current, KeyBindings.Current) = (MenuChoices.Session.Over(GameOptions.Current), MenuChoices.Session.Over(KeyBindings.Current));   // this session's choices
             // How the interface's sheet is laid on the picture (Vitomir's own, UiLayout): the 16:9 stretch, fitted, or 1.1's stretch.
             Vitomir.Engine.Ui.UiLayout.Configure(Arg("--ui-layout"), Console.WriteLine);

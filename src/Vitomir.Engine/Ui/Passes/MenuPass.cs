@@ -156,8 +156,9 @@ public sealed class MenuPass(UiCanvas ui, FrontEnd menus) : IUiPass
                     if (Picture(e, pane.Buttons.GetValueOrDefault(e.Name)) is { } art) ui.Draw(art, x, y, e.Size[0], e.Size[1]);
                     else if (pane.Texts.TryGetValue(e.Name, out var caption) && !pane.Worded.Contains(e.Name))
                     {
-                        if (lettered) DrawOurCaption(e, caption, pane.Buttons.GetValueOrDefault(e.Name), x, y);
-                        else DrawCaption(e, caption, pane.Buttons.GetValueOrDefault(e.Name), x, y);
+                        uint? own = pane.Colours.TryGetValue(e.Name, out uint c) ? c : null;
+                        if (lettered) DrawOurCaption(e, caption, pane.Buttons.GetValueOrDefault(e.Name), x, y, own);
+                        else DrawCaption(e, caption, pane.Buttons.GetValueOrDefault(e.Name), x, y, own);
                     }
                     break;
                 case "imagearray" when pane.Images.TryGetValue(e.Name, out var images) && images.Shown is { } picture:
@@ -235,14 +236,14 @@ public sealed class MenuPass(UiCanvas ui, FrontEnd menus) : IUiPass
     /// caption centered in the button's own font, white, yellow under the pointer and red while held —
     /// the text list's three colors, so it lights the way the game's lists do.
     /// </summary>
-    void DrawCaption(NuiElement e, string caption, ButtonState state, float x, float y)
+    void DrawCaption(NuiElement e, string caption, ButtonState state, float x, float y, uint? own = null)
     {
         var font = ui.Assets.Font(MenuPane.FontOf(e));
         uint colour = state switch
         {
             ButtonState.Pressed => MenuList.CurrentColour,
             ButtonState.Rollover => MenuList.HoverColour,
-            _ => MenuList.RowColour,
+            _ => own ?? MenuList.RowColour,
         };
         float tx = x + (e.Size[0] - font.Measure(caption)) / 2f, ty = y + (e.Size[1] - font.LineHeight) / 2f;
         ui.Text(font, tx, ty, caption, Tint.From(colour));
@@ -402,13 +403,13 @@ public sealed class MenuPass(UiCanvas ui, FrontEnd menus) : IUiPass
     }
 
     /// <summary>A button's caption of Vitomir's in Vitomir's faces: centered, in the list's colors as <see cref="DrawCaption"/> has them.</summary>
-    void DrawOurCaption(NuiElement e, string caption, ButtonState state, float x, float y)
+    void DrawOurCaption(NuiElement e, string caption, ButtonState state, float x, float y, uint? own = null)
     {
         uint colour = state switch
         {
             ButtonState.Pressed => MenuList.CurrentColour,
             ButtonState.Rollover => MenuList.HoverColour,
-            _ => MenuList.RowColour,
+            _ => own ?? MenuList.RowColour,
         };
         var kind = MenuText.KindOf(e);
         float em = Fitted(kind, caption, EmOf(e, kind), e.Size[0] - 2f);
@@ -458,6 +459,8 @@ public sealed class MenuPass(UiCanvas ui, FrontEnd menus) : IUiPass
     void DrawWords(MenuPane pane, Vitomir.Formats.NuiElement e, float x, float y)
     {
         var w = MenuLettering.Read(e);
+        // A word the pane gives text of its own (ours: the key page's controller button, which says the view it turns to).
+        if (pane.Texts.TryGetValue(e.Name, out var own)) w = w with { Text = own };
         if (w.Text.Length == 0) return;
         Tint fill = w.Style == MenuLettering.MenuStyle ? Beige : Gold;
         if (w.Button is { } button)

@@ -19,19 +19,16 @@ public class FrameTests(Headless h)
     /// <summary>
     /// Two draws of the same level are the same picture.
     ///
-    /// <b>This fails on Linux's software Vulkan (Mesa `lvp`), and the failure is
-    /// real rather than driver noise.</b> Measured, four frames in a row: the <b>first</b>
-    /// differs from the other three in 0.19% of its pixels, and frames two, three and four are
-    /// byte-identical to each other, in the same places every run. Each frame builds a fresh
-    /// `Location` and `FrameRenderer` and only the `Gpu` is shared, so something that belongs to the
-    /// device — most likely a texture upload — is not finished when the first frame is drawn. A
-    /// missing wait of that kind can hide entirely on one driver and show on another, and that is
-    /// what is happening: the suite run on <b>Direct3D 12</b> the same day had all nineteen
-    /// tests pass, none skipped. So the difference is Vulkan-only, and the open question is whether
-    /// it is a barrier this tree owes and D3D12 happens to supply, or a Mesa `lvp` artifact. The
-    /// upload path itself (`Gpu.Upload`) submits its copy pass on its own command buffer, which
-    /// SDL_GPU orders against later submissions, so the suspect is narrower than "uploads": the one
-    /// thing that happens once per device rather than once per frame.
+    /// <b>It failed on Vulkan, Linux's software one and an NVIDIA card's alike, until the mip chains were cut short</b>: the first
+    /// draw on a device differed from the rest at the far edges of things (0.06% of the pixels on an RTX card, 0.19% on Mesa's `lvp`), every
+    /// later draw the same as the second. The textures' mip chains ran down to where the longer side is one texel, and SDL's
+    /// Vulkan driver halves each side without stopping at one, so the levels past where the shorter side ends were blits of
+    /// nothing: never written, read by the sampler at a distance. A new device's memory gave the first draw whatever it held;
+    /// every later draw got the levels the last texture there had left. Direct3D 12 hands out memory cleared and SDL's own
+    /// Direct3D 12 driver stops at one (fixed upstream in January 2025), so it never showed there. Found by drawing on fresh
+    /// devices with textures made without mips (alike) and with every upload waited for (still unlike). GPU-made chains now
+    /// end where the shorter side does (<c>ModernDevice.GeneratedMipLevels</c>). On a failure the message says where the
+    /// draws differ and, with <c>VTMR_SHOTS</c> or a runner's <c>VITOMIR_USERDATA</c>, keeps them as pictures.
     /// </summary>
     [Fact]
     public void A_level_draws_the_same_frame_twice()
@@ -39,7 +36,12 @@ public class FrameTests(Headless h)
         Ready();
         var a = h.Frame("P1_HAVN");
         var b = h.Frame("P1_HAVN");
-        Assert.Equal(a, b);
+        if (a.AsSpan().SequenceEqual(b)) return;
+        // A third draw says whether only the first is off (the measured case) or every draw is its own.
+        var c = h.Frame("P1_HAVN");
+        string kept = Headless.Keep("same-frame-twice", 320, 180, ("1", a), ("2", b), ("3", c));
+        Assert.Fail($"{h.Gpu!.Driver}: the first two draws differ in {Headless.Differing(a, b):P2} of the pixels, "
+                  + $"{Headless.Where(a, b, 320)}; the second and third in {Headless.Differing(b, c):P2}, {Headless.Where(b, c, 320)}{kept}");
     }
 
     [Theory]

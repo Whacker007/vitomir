@@ -3,7 +3,7 @@
 ## What is Vitomir, in a sentence?
 
 A new engine for *Vampire: The Masquerade – Redemption* that plays the game you own as patch 1.1 did, on today's
-Windows, with modern comforts you can switch on or off. See the [features](features.md).
+Windows, with modern comforts you can turn on or off. See the [features](features.md).
 
 ## Do I need to own the game?
 
@@ -65,7 +65,7 @@ time, the storage space and the processing.
 Yes, for the most part: texture packs, models, sounds, interface art, fan chronicles and mods' scripts are added as
 player modules from the launcher's **Modules** page, straight from a zip or the mod's own installer. Changes a mod makes
 to the original game's program are not run. In short, *Neural Redemption* and *Age of Redemption* work fully, and
-*Crimson Edition*'s files work (and what its program changes were for, Vitomir does itself). The
+*Crimson Edition*'s files work, and Vitomir does itself what its program changes were for. The
 [Features](features.md#mods-for-the-original-game) page has the details.
 
 ## Why won't Vitomir allow a 7z or RAR archive as a .nob?
@@ -84,7 +84,7 @@ without running it.)
 
 ## My character is stuck on a corner or a step. What do I do?
 
-Click to move a short way past the spot: a click finds its own path around what is in the way, and you can carry on from
+Click to move a short way past the spot: a click finds its own path around what is in the way, and you can continue from
 there. Characters get caught on some edges, steps and corners in the original game too, and Vitomir keeps its movement as
 it was. It shows most in driving mode, where the keys push straight ahead. Companions can be caught the same way: we
 kept the game's own AI as it was, to keep the original experience. See [Known limitations](features.md#known-limitations).
@@ -121,20 +121,29 @@ No. It is an unofficial fan project, not affiliated with or endorsed by the owne
 
 Not officially. Vitomir is made and tested on Windows only: there is no Linux or Mac machine to test it on, and a
 release nobody has tested is not one to offer. Much of it is already written to be portable, so this may change; if you
-try it elsewhere, reports are welcome. As for controllers: the original game was made for the keyboard and mouse and
-uses a lot of both, so adapting it to a controller would be exceptionally difficult. It's likely not impossible, but it is
-low priority unless there's enough interest in it.
+try it elsewhere, reports are welcome.
+
+## Can I play with a controller?
+
+Since 2.2.0, yes, if you set it up. The original game was made for the keyboard and mouse and uses a lot of both, so
+nothing on a controller is bound until you bind it on the key page (Options, keybinds, then **controller**). The rows at
+the foot of the key list give a stick to the cursor, the camera or walking; whatever you bind to Act or Cast clicks the
+menus too, and the d-pad can step through them and the game's own panes once you bind Menu Up, Down, Left and Right. A
+cell can hold a pair of buttons (`Pad LB+A`) or a long press (`Hold Y`), and Game Menu puts the game menu on a button, as Escape does.
+While you play with the sticks the cursor sits in the middle of the view, so Act acts on what you are facing. Sets of bindings can be saved
+and loaded with **saved bindings**, one kind for the keyboard and one for a controller. The original game's controls don't all
+map neatly onto a pad, so expect to keep the mouse within reach.
 
 ## Does Vitomir change how the game plays?
 
-Not unless you ask it to. The rules and the story are the original's. The [quality-of-life](features.md) switches,
-which are on, change how you control the game, not its outcomes; the Fixes, which change the game's own quirks, are off
-until you switch them on.
+Not unless you ask it to. The rules and the story are the original game's. The [quality-of-life](features.md) settings,
+which are on by default, change how you control the game, not its outcomes; the Fixes, which change the game's own
+quirks, are off until you turn them on.
 
 ## Can I play a network game with people on the original game?
 
-No: everyone in a game needs Vitomir, the same release, and an unmodified GOG or Steam copy. The original's matchmaking
-service is long gone anyway; Vitomir's hosting needs no server.
+No: everyone in a game needs Vitomir, the same release, and an unmodified GOG or Steam copy. The original game's matchmaking
+service (WON) is long gone anyway; Vitomir's hosting needs no server.
 
 ## Is it only in English?
 

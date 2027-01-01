@@ -2,10 +2,10 @@
 // Free for noncommercial use, never to be sold, never shipped with the original game's files.
 using System.Numerics;
 
-namespace Vitomir.LevelCook;
+namespace Vitomir.Formats.L2;
 
 /// <summary>
-/// Vitomir's own (Phase 3): a BC7 encoder that writes mode 6 only — every 4 × 4 block as one line through
+/// Vitomir's own (Phase 3; the cook's maps and the people's textures): a BC7 encoder that writes mode 6 only — every 4 × 4 block as one line through
 /// RGBA space, its two ends 7 bits a channel plus a shared low bit each (the "p-bits"), and sixteen
 /// 4-bit steps along it (Microsoft, "BC7 format", and the Khronos Data Format Specification, section
 /// 21.2). One mode of eight is a legal BC7 file every decoder reads; it is the mode that suits smooth

@@ -118,5 +118,37 @@ public sealed class SkinnedModel
 }
 
 /// <summary>An image ready for the GPU: RGBA, eight bits per channel, rows top to bottom.</summary>
+/// <remarks>
+/// An image its maker can read again (<see cref="Reload"/>) may have its pixels let go once the renderer holds it (Vitomir's own:
+/// the people's textures, compressed on the GPU and kept on disk by <see cref="Key"/>): <see cref="Rgba"/> is then empty and
+/// <see cref="Pixels"/> reads them again. An image without <see cref="Reload"/> always keeps its pixels.
+/// </remarks>
 [Preview]
-public sealed record TextureImage(string Name, int Width, int Height, byte[] Rgba);
+public sealed record TextureImage(string Name, int Width, int Height, byte[] Rgba)
+{
+    byte[] rgba = Rgba;
+
+    /// <summary>The pixels, or an empty array once let go (<see cref="ReleasePixels"/>; <see cref="Pixels"/> reads them again).</summary>
+    public byte[] Rgba { get => rgba; init => rgba = value; }
+
+    /// <summary>
+    /// A name for these pixels that stays the same from run to run while the image does (its file's content and how it was read),
+    /// so a compressed copy kept on disk can be found again without them; null: the renderer names them by their own bytes.
+    /// </summary>
+    public string? Key { get; init; }
+
+    /// <summary>Reads the pixels again (the same as <see cref="Rgba"/> was), for an image that may let them go; null: it never does.</summary>
+    public Func<byte[]>? Reload { get; init; }
+
+    /// <summary>Whether the pixels are held (<see cref="Rgba"/> whole).</summary>
+    public bool PixelsHeld => rgba.Length >= Width * Height * 4;
+
+    /// <summary>Lets the pixels go when the image can read them again (<see cref="Reload"/>); otherwise does nothing.</summary>
+    public void ReleasePixels()
+    {
+        if (Reload is not null) rgba = [];
+    }
+
+    /// <summary>The pixels: <see cref="Rgba"/> when held, else read again (not kept); empty when they can't be.</summary>
+    public byte[] Pixels() => PixelsHeld || Reload is null ? rgba : Reload();
+}

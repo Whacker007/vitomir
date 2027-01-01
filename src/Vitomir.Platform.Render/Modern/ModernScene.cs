@@ -18,10 +18,13 @@ internal sealed unsafe class ModernScene : IDisposable
 {
     /// <summary>
     /// One primitive's indices in the shared buffer. <see cref="BaseVertex"/> is added to every index (a
-    /// streamed cell's buffers sit anywhere in the shared ones, their indices counted from their own start).
+    /// streamed cell's buffers sit anywhere in the shared ones, their indices counted from their own start). <see cref="Mover"/>,
+    /// Vitomir's own: the level's moving part it is (from 1; 0 none), drawn by that part's pose (<see cref="MoverPose(int)"/>), its box
+    /// where it is now; <see cref="Moved"/> counts that pose's changes, so the lights' cubes see a part that has moved;
+    /// <see cref="UvAlong"/>, which of its first texture coordinates runs along a stretched part's length (1 U, 2 V, 0 neither).
     /// </summary>
     public readonly record struct Draw(uint FirstIndex, uint IndexCount, int Material, Vector3 Min, Vector3 Max, int BaseVertex = 0,
-                                       CellClusters? Clusters = null)
+                                       CellClusters? Clusters = null, int Mover = 0, int Moved = 0, int UvAlong = 0)
     {
         public Vector3 Centre => (Min + Max) * 0.5f;
     }
@@ -49,6 +52,12 @@ internal sealed unsafe class ModernScene : IDisposable
     /// texture for an image (0 for none yet, and the file's or the stand-in is used).
     /// </summary>
     public Func<int, bool, nint>? TextureSource { get; set; }
+
+    /// <summary>
+    /// How many times the streamed textures have changed (Vitomir's own: a texture streamer's loads and shrinks, each a texture made
+    /// again with other mips; null: they never change), so what was drawn from them can be told stale: the height map kept.
+    /// </summary>
+    public Func<long>? TextureChanges { get; set; }
     /// <summary>Whether anything is drawn: the file had primitives, or a streamer set draws (Vitomir's own).</summary>
     public bool Empty => Source.Empty && Draws.Count == 0;
     /// <summary>
@@ -63,6 +72,44 @@ internal sealed unsafe class ModernScene : IDisposable
     /// the level's fixtures each frame (<see cref="ModernFixtures.Haze"/>), and the clock their shimmer runs on (seconds).
     /// </summary>
     public List<ModernHazeSource> Haze { get; } = [];
+
+    // The level's moving parts' poses (Vitomir's own; CellStreamScene.Movers): by part, from 1 as a draw's Mover, on row vectors in
+    // engine units; whether each is away from its rest; its normals' matrix.
+    Matrix4x4[] moverPoses = [], moverNormals = [];
+    float[] moverStretch = [];
+    bool[] moverAway = [];
+
+    /// <summary>How far moving part <paramref name="mover"/> is stretched along its length (Vitomir's own; 1 for any but a stretched one).</summary>
+    public float MoverStretch(int mover) => MoverAway(mover) ? moverStretch[mover - 1] : 1f;
+
+    /// <summary>Whether moving part <paramref name="mover"/> (from 1) is away from where it rests (Vitomir's own): drawn by its pose.</summary>
+    public bool MoverAway(int mover) => mover > 0 && mover <= moverAway.Length && moverAway[mover - 1];
+
+    /// <summary>Moving part <paramref name="mover"/>'s pose (Vitomir's own): its change from where it rests, on row vectors in engine units.</summary>
+    public Matrix4x4 MoverPose(int mover) => MoverAway(mover) ? moverPoses[mover - 1] : Matrix4x4.Identity;
+
+    /// <summary>The same for moving part <paramref name="mover"/>'s normals: the pose's inverse, transposed, without its move.</summary>
+    public Matrix4x4 MoverNormal(int mover) => MoverAway(mover) ? moverNormals[mover - 1] : Matrix4x4.Identity;
+
+    /// <summary>
+    /// Sets moving part <paramref name="mover"/>'s pose (Vitomir's own), in engine units; the identity puts it back at rest.
+    /// <paramref name="stretch"/>: how far it is stretched along its length (a rope's; 1 for a part that turns or slides).
+    /// </summary>
+    public void MoverPose(int mover, Matrix4x4 pose, float stretch = 1f)
+    {
+        if (mover <= 0) return;
+        if (mover > moverPoses.Length)
+        {
+            Array.Resize(ref moverPoses, mover);
+            Array.Resize(ref moverNormals, mover);
+            Array.Resize(ref moverStretch, mover);
+            Array.Resize(ref moverAway, mover);
+        }
+        moverPoses[mover - 1] = pose;
+        moverStretch[mover - 1] = stretch;
+        moverAway[mover - 1] = !pose.IsIdentity;
+        moverNormals[mover - 1] = ModernMath.NormalMatrix(pose);
+    }
     /// <inheritdoc cref="Haze"/>
     public double HazeSeconds { get; set; }
 
@@ -154,7 +201,7 @@ internal sealed unsafe class ModernScene : IDisposable
         foreach (var p in scene.Primitives)
         {
             uint baseVertex = (uint)vAt;
-            draws.Add(new Draw((uint)iAt, (uint)p.Indices.Length, p.Material, p.Min, p.Max));
+            draws.Add(new Draw((uint)iAt, (uint)p.Indices.Length, p.Material, p.Min, p.Max, Mover: p.Mover));   // its moving part, posed as the cells' are (ours)
             p.Vertices.CopyTo(vertices, vAt);
             vAt += p.Vertices.Length;
             foreach (var i in p.Indices) indices[iAt++] = i + baseVertex;

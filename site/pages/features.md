@@ -4,21 +4,21 @@ Vitomir plays *Redemption* as patch 1.1 does, then gives you a modern PC's comfo
 off. Its changes come in three kinds:
 
 - ![](assets/art/icons/mark-fixes.svg){.icon} **Fixes**: the original game's own bugs and quirks that are part of how it plays. They stay as they were unless you
-  switch a fix on. **Off by default.**
-- ![](assets/art/icons/mark-quality-of-life.svg){.icon} **Quality of life**: comforts the original never had. **On by default**, each one switchable.
+  turn a fix on. **Off by default.**
+- ![](assets/art/icons/mark-quality-of-life.svg){.icon} **Quality of life**: comforts the original never had. **On by default**, and each one can be turned off.
 - ![](assets/art/icons/mark-repairs.svg){.icon} **Repairs**: defects that break the game, such as losing items. **Always on**; there is nothing faithful about losing
   your sword.
 
-Every switch is on the game's options page, with a line saying what it does.
+Every setting is on the game's options page, with a line saying what it does.
 
-<figure class="shot narrow"><img src="assets/media/options-fixes.webp" alt="The game's Fixes page: Gameplay Fixes and Visual Fixes, each with a box to tick" width="900" height="1117" loading="lazy"><figcaption>The Fixes page in the game's options. The pointer over a switch says what it does.</figcaption></figure>
+<figure class="shot narrow"><img src="assets/media/options-fixes.webp" alt="The game's Fixes page: Gameplay Fixes and Visual Fixes, each with a box to tick" width="900" height="1117" loading="lazy"><figcaption>The Fixes page in the game's options. Point at a setting to see what it does.</figcaption></figure>
 
 ## <img class="icon" src="assets/art/icons/feature-faithful.svg" alt=""> Faithful to 1.1
 
 The rules, the numbers and the behavior are patch 1.1's, read from the original game and measured against it: the
 disciplines, the combat, the blood, the shops, the scripts, the quests and the story. The game's own Java scripts run as
-they did. When the faithful choice and a modern one differ, the faithful one is the default and the modern one is a
-switch.
+they did. When the faithful choice and a modern one differ, the faithful one is the default and the modern one is an
+option.
 
 ## <img class="icon" src="assets/art/icons/feature-widescreen.svg" alt=""> Your screen
 
@@ -37,28 +37,39 @@ switch.
 | Quick Equip | Shift + right-click an item in the inventory to put it on or take it off. |
 | Driving | Steer your character with the keyboard as well as by clicking. |
 | Camera | The mouse wheel zooms, the arrow keys turn the camera and a middle-button drag swivels it. |
-| Keys | The game uses the keys you set on the Keys page. |
+| Keys | The game uses the keys you set on the keybinds page. |
 | Held Shift | Holding Shift with the attack button keeps using the second attack. |
 | Party Order | Drag a companion's portrait along the bar to change the party's order. |
 | Drop Cells | An item you put down in the inventory lands in the cells it covers most. |
 | Soak Pie | The soak wedge on a portrait fills evenly from 0 to 100. |
 | Spawn Walls | Creatures that appear during play (a rat out of a barrel) stay on the floor's paths. |
-| Keep Swivel Lock | The pointer lock (Ctrl + middle button) comes back on after menus, conversations, cutscenes and level changes. |
+| Keep Swivel Lock | The swivel lock (Ctrl + middle button) comes back on after menus, conversations, cutscenes and level changes. |
 | Whisper Echo | A whisper you send also shows in your own chat. |
 | Movie Volume | Movies play at the Sound slider's volume. |
 | Alt+Tab | Alt+Tab switches away from the game even while it has the keyboard. |
 
-Off by default, for those who want them: **Free Camera** (Ctrl+P frees the camera, once a developer's key), **Windows
+Off by default, for those who want them: **Free Camera** (Ctrl+P frees the camera; the original game kept that key for its developers), **Windows
 Key** (the Windows key does nothing while you play), **Skip Opening Movies** and **Skip Story Movies**.
 
-Always on, with no switch: **quick trade**. In a shop, a right click buys a shelf item at once, and a right click on one
-of your own items sells it at once, both by the shop's own rules (your purse, its stock, your pack's room, what it will
+Always on, with no setting: **quick trade**. In a shop, a right click buys a shelf item at once, and a right click on one
+of your own items sells it at once, both by the shop's own rules (your purse, its stock, the room in your pack, what it will
 buy), with no confirmation box.
+
+## Keys and controllers
+
+- **Every command can be rebound** on the keybinds page in Options, with up to three keys or mouse buttons each. A key can
+  do more than one thing, unless the two commands undo each other, and the page says what else is on a shared key.
+- **Gamepads and joysticks** (2.2.0). Nothing on a controller is bound until you bind it, so you set it up the way you
+  like: a stick for the cursor, the camera or walking, two buttons together (`Pad LB+A`) or one held a moment
+  (`Hold Y`), the game menu on a button, and the d-pad through the menus and the game's own panes. While you play with
+  the sticks, the cursor stays in the middle of the view.
+- **Saved bindings** (2.2.0). Save as many sets of keyboard or controller bindings as you like, load them again, and share
+  them as files.
 
 ## See it in play
 
 Every control the original game had is still there, with Vitomir's own controls alongside them. The clips show the default
-keys; you can change them on the Keys screen in Options.
+keys; you can change them on the keybinds page in Options.
 
 <figure class="clip"><video class="clip" muted loop playsinline preload="none" poster="assets/media/click-to-move.jpg" aria-label="The original game: click the floor to walk there."><source src="assets/media/click-to-move.mp4" type="video/mp4"></video><figcaption>The original game: click the floor to walk there.</figcaption></figure>
 
@@ -69,14 +80,14 @@ keys; you can change them on the Keys screen in Options.
 The camera eases into each move instead of jumping, and it keeps within the level: in a small room the walls hold it in,
 so zooming out does little until there is space behind the character.
 
-<figure class="shot"><img src="assets/media/show-objects.webp" alt="Christof in Prague's Old Town with Left Alt held: the things he could use or take glow" width="1600" height="900" loading="lazy"><figcaption>New: hold Left Alt and everything on screen you can use or take glows, as it would under the pointer (characters are left out).</figcaption></figure>
+<figure class="shot"><img src="assets/media/show-objects.webp" alt="Christof in Prague's Old Town with Left Alt held: the things he could use or take glow" width="1600" height="900" loading="lazy"><figcaption>New: hold Left Alt and everything on screen you can use or take glows, as it would under the cursor (characters are left out).</figcaption></figure>
 
 <figure class="clip"><video class="clip" muted loop playsinline preload="none" poster="assets/media/driving.jpg" aria-label="New: steer with W, A, S and D, and hold Shift to run."><source src="assets/media/driving.mp4" type="video/mp4"></video><figcaption>New: steer with W, A, S and D, and hold Shift to run.</figcaption></figure>
 
 Steered with the keys, a character walks, and Shift runs. **Always run**, a box on the Gameplay options page, turns that
-round: the keys run, and Shift walks. Clicks are not affected.
+around: the keys run, and Shift walks. Clicks are not affected.
 
-<figure class="shot"><img src="assets/media/options-always-run.webp" alt="The game options page with Always run ticked and its explanation under the pointer" width="1180" height="720" loading="lazy"><figcaption>Always run on the game options page.</figcaption></figure>
+<figure class="shot"><img src="assets/media/options-always-run.webp" alt="The game options page with Always run ticked and its explanation under the cursor" width="1180" height="720" loading="lazy"><figcaption>Always run on the game options page.</figcaption></figure>
 
 <figure class="clip"><video class="clip" muted loop playsinline preload="none" poster="assets/media/swivel-lock.jpg" aria-label="New: Ctrl + middle click locks the camera to the mouse; a click still walks."><source src="assets/media/swivel-lock.mp4" type="video/mp4"></video><figcaption>New: Ctrl + middle click locks the camera to the mouse; a click still walks.</figcaption></figure>
 
@@ -88,14 +99,14 @@ round: the keys run, and Shift walks. Clicks are not affected.
 
 | Fix | What it changes |
 |---|---|
-| Held Attack | Holding the attack button on an enemy attacks as soon as the character can, after a cast or a stagger too. Needs Auto Repeat Attack. |
+| Held Attack | Holding the attack button on an enemy attacks as soon as the character can, after a cast or a stagger too. Requires Auto Repeat Attack. |
 | Gun Reach | A gun fired at the very edge of its range hits. |
 | Berserker | The Berserker weapon's strongest frenzy works. |
 | Wake on Hit | NPCs held in place by a script 'awaken' and attack when damaged by a party member, at any range. |
 | Soaked Void | Fortitude and Skin of the Adder flash white when they soak a whole blow. |
 | Shape Torch | A character who changes shape puts its torch away until the shape ends, so a wolf can bite. |
-| Live Rollover | The name box under the pointer keeps updating while you hold still (blood rising as you feed). |
-| Glow Colors | What the pointer is over glows yellow for a door or chest and red for an enemy, the colors the original asks for. |
+| Live Rollover | The name box under the cursor keeps updating while you hold still (blood rising as you feed). |
+| Glow Colors | What the cursor is over glows yellow for a door or chest and red for an enemy, the colors the original asks for. |
 | Move Speed | Walk and run animations play at the speed the character is really moving. |
 | Matched Gait | Leg animation speed matches the character's movement speed - no foot sliding. |
 | Body Collision | A character moved with the keyboard stops at walls and corners instead of clipping into them. This fix can cause increased issues with driving mode and getting caught on invisible boundaries and objects. Turn this off if that behavior becomes excessive. |
@@ -120,7 +131,7 @@ These original bugs are fixed with no setting to change:
 
 - **Setup** finds your Steam or GOG copy, checks its files and imports them once, and brings across your old saves.
 - **Modules** adds texture packs, new models and sounds, fan chronicles and mods' scripts as player modules, laid over the
-  game in the order you choose, each one switchable and checked. Installers are read without being run, and the page
+  game in the order you choose, each one checked and each one can be turned on or off. Installers are read without being run, and the page
   shows which module wins where two change the same thing. Your copy of the game is never changed.
 - **Play** starts the game, with VSync and a frame limit to choose.
 - **Movies** makes and manages the upscaled movies.
@@ -163,7 +174,7 @@ and pick up where it left off, and every file it makes, tools included, can be r
   can stream a session safely.
 - A **dedicated host** can run in its own window, with no player at it.
 - **Network game keys** (for the chat line and the Storyteller, including the six keys of the Storyteller's seat) can be
-  changed on the Keys screen like any other key.
+  changed on the keybinds page like any other key.
 
 ## Known limitations
 
@@ -173,7 +184,7 @@ These come from the original game, and Vitomir keeps them as they were.
   height of the ground and the shape of what is nearby, and some spots catch a character: an edge, a low step, the corner
   of a table or a wall. It is easiest to notice in driving mode, where the keys push straight ahead into whatever is
   there. **The way out:** click to move a short way past the spot. A click finds its own path around what is in the way,
-  and you can carry on with the keys from there.
+  and you can continue with the keys from there.
 - **Party members get caught too.** Companions following the leader can catch on objects in the same way. We chose not
   to rewrite the game's own AI, to keep the original experience.
 

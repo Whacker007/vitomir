@@ -42,6 +42,39 @@ public static unsafe class SdlEvents
                 return new LoopInput(LoopInputKind.Text) { Text = PtrToStringUTF8(e.text.text, false) ?? "", TimeNs = t };
             case SDL_EventType.SDL_EVENT_QUIT:
                 return new LoopInput(LoopInputKind.Quit) { TimeNs = t };
+            // Controllers (Vitomir's own; GitHub #21): a gamepad's by SDL's standard names, a joystick's by its number (SdlControllers).
+            case SDL_EventType.SDL_EVENT_GAMEPAD_ADDED:
+                return SdlControllers.AddGamepad(e.gdevice.which) ? new LoopInput(LoopInputKind.ControlAdded) { TimeNs = t } : null;
+            case SDL_EventType.SDL_EVENT_GAMEPAD_REMOVED:
+                return SdlControllers.RemoveGamepad(e.gdevice.which) ? new LoopInput(LoopInputKind.ControlRemoved) { TimeNs = t } : null;
+            case SDL_EventType.SDL_EVENT_GAMEPAD_BUTTON_DOWN or SDL_EventType.SDL_EVENT_GAMEPAD_BUTTON_UP:
+                return new LoopInput(e.Type == SDL_EventType.SDL_EVENT_GAMEPAD_BUTTON_DOWN ? LoopInputKind.ControlDown : LoopInputKind.ControlUp)
+                {
+                    Code = e.gbutton.button, TimeNs = t,
+                };
+            case SDL_EventType.SDL_EVENT_GAMEPAD_AXIS_MOTION:
+                return new LoopInput(LoopInputKind.ControlAxis) { Code = LoopControl.AxisBase + e.gaxis.axis, X = SdlControllers.Axis(e.gaxis.value), TimeNs = t };
+            case SDL_EventType.SDL_EVENT_JOYSTICK_ADDED:
+                return SdlControllers.AddJoystick(e.jdevice.which) is > 0 and var added
+                    ? new LoopInput(LoopInputKind.ControlAdded) { Code = added, TimeNs = t } : null;
+            case SDL_EventType.SDL_EVENT_JOYSTICK_REMOVED:
+                return SdlControllers.RemoveJoystick(e.jdevice.which) is > 0 and var removed
+                    ? new LoopInput(LoopInputKind.ControlRemoved) { Code = removed, TimeNs = t } : null;
+            case SDL_EventType.SDL_EVENT_JOYSTICK_BUTTON_DOWN or SDL_EventType.SDL_EVENT_JOYSTICK_BUTTON_UP:
+                return SdlControllers.JoystickNumber(e.jbutton.which) is > 0 and var jb
+                    ? new LoopInput(e.Type == SDL_EventType.SDL_EVENT_JOYSTICK_BUTTON_DOWN ? LoopInputKind.ControlDown : LoopInputKind.ControlUp)
+                      {
+                          Code = LoopControl.JoystickButton(jb, e.jbutton.button), TimeNs = t,
+                      }
+                    : null;
+            case SDL_EventType.SDL_EVENT_JOYSTICK_AXIS_MOTION:
+                return SdlControllers.JoystickNumber(e.jaxis.which) is > 0 and var ja
+                    ? new LoopInput(LoopInputKind.ControlAxis) { Code = LoopControl.JoystickAxis(ja, e.jaxis.axis), X = SdlControllers.Axis(e.jaxis.value), TimeNs = t }
+                    : null;
+            case SDL_EventType.SDL_EVENT_JOYSTICK_HAT_MOTION:
+                return SdlControllers.JoystickNumber(e.jhat.which) is > 0 and var jh
+                    ? new LoopInput(LoopInputKind.ControlAxis) { Code = LoopControl.JoystickHat(jh, e.jhat.hat), X = e.jhat.value, TimeNs = t }
+                    : null;
         }
         if (WindowKind(e.Type) is not { } kind) return null;
         return new LoopInput(kind) { X = e.window.data1, Y = e.window.data2, TimeNs = t };

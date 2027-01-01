@@ -20,14 +20,31 @@ internal sealed unsafe partial class ModernRenderer
     /// </summary>
     public ModernExtra? Extra { get; set; }
 
-    bool HasExtra => Extra is { Vertices: not null, Indices: not null, Draws.Count: > 0 };
+    bool HasExtra => Extra is { Vertices: not null, Draws.Count: > 0 };
+
+    // The index buffer bound for the extra geometry in the pass being recorded (the frame's, or a model's own: ExtraIndices).
+    SDL_GPUBuffer* extraIndices;
 
     void BindExtra(SDL_GPURenderPass* pass)
     {
         var vb = new SDL_GPUBufferBinding { buffer = Extra!.Vertices };
-        var ib = new SDL_GPUBufferBinding { buffer = Extra.Indices };
         SDL_BindGPUVertexBuffers(pass, 0, &vb, 1);
+        extraIndices = null;
+    }
+
+    /// <summary>
+    /// Binds the indices <paramref name="d"/> reads (the frame's, or its model's own kept on the GPU: the people the GPU skins, Vitomir's
+    /// own) when they aren't bound already; false when it has none to read.
+    /// </summary>
+    bool ExtraIndices(SDL_GPURenderPass* pass, in ModernExtra.Draw d)
+    {
+        var buffer = d.IndexBuffer != 0 ? (SDL_GPUBuffer*)d.IndexBuffer : d.IndexSource is null ? Extra!.Indices : null;
+        if (buffer == null) return false;
+        if (buffer == extraIndices) return true;
+        var ib = new SDL_GPUBufferBinding { buffer = buffer };
         SDL_BindGPUIndexBuffer(pass, &ib, SDL_GPUIndexElementSize.SDL_GPU_INDEXELEMENTSIZE_32BIT);
+        extraIndices = buffer;
+        return true;
     }
 
     /// <summary>The extra geometry into each of the <paramref name="count"/> cascades of the shadow atlas (inside the shadow pass).</summary>
@@ -49,7 +66,7 @@ internal sealed unsafe partial class ModernRenderer
             int bound = -1;   // the pipeline bound: cut-out * 2 + double-sided
             foreach (var d in extra.Draws)
             {
-                if (!d.InShadows || !ModernMath.BoxVisible(planes, d.Min, d.Max)) continue;
+                if (!d.InShadows || !ModernMath.BoxVisible(planes, d.Min, d.Max) || !ExtraIndices(pass, d)) continue;
                 bool masked = d.AlphaCutoff >= 0;   // a part that cuts nothing out casts with no fragment work (ModernShadowOpaque.hlsl)
                 int kind = (masked ? 2 : 0) + (d.DoubleSided ? 1 : 0);
                 if (bound != kind)
@@ -64,9 +81,9 @@ internal sealed unsafe partial class ModernRenderer
                     var b = extra.BaseColour(d.Texture);
                     Gpu.BindFragmentSampler(pass, b);
                     var p = new Vector4(d.AlphaCutoff, d.BaseColorFactor.W, 0, 0);   // the factor's alpha (1 for 1.1's parts)
-                    SDL_PushGPUFragmentUniformData(cmd, 0, (nint)(&p), (uint)sizeof(Vector4));
+                    PushShadowFragment(cmd, p, NoClearPlane);
                 }
-                SDL_DrawGPUIndexedPrimitives(pass, d.IndexCount, 1, d.FirstIndex, 0, 0);
+                SDL_DrawGPUIndexedPrimitives(pass, d.IndexCount, 1, d.FirstIndex, d.BaseVertex, 0);
                 CountCaster(c, d.IndexCount, masked);
             }
         }
@@ -82,7 +99,7 @@ internal sealed unsafe partial class ModernRenderer
         bool? bound = null;
         foreach (var d in extra.Draws)
         {
-            if (!d.InView || !ModernMath.BoxVisible(planes, d.Min, d.Max)) continue;
+            if (!d.InView || !ModernMath.BoxVisible(planes, d.Min, d.Max) || !ExtraIndices(pass, d)) continue;
             if (bound != d.DoubleSided)
             {
                 SDL_BindGPUGraphicsPipeline(pass, prepass[d.DoubleSided ? 1 : 0]);
@@ -93,7 +110,7 @@ internal sealed unsafe partial class ModernRenderer
             SDL_BindGPUFragmentSamplers(pass, 0, bindings, 2);
             var p = new CutUniforms { Cut = new Vector4(d.AlphaCutoff, d.BaseColorFactor.W, 0, 0) };   // the factor's alpha (1 for 1.1's parts)
             SDL_PushGPUFragmentUniformData(cmd, 0, (nint)(&p), (uint)sizeof(CutUniforms));
-            SDL_DrawGPUIndexedPrimitives(pass, d.IndexCount, 1, d.FirstIndex, 0, 0);
+            SDL_DrawGPUIndexedPrimitives(pass, d.IndexCount, 1, d.FirstIndex, d.BaseVertex, 0);
         }
     }
 
@@ -108,7 +125,7 @@ internal sealed unsafe partial class ModernRenderer
         bool? bound = null;
         foreach (var d in extra.Draws)
         {
-            if (!d.InView || !ModernMath.BoxVisible(planes, d.Min, d.Max)) continue;
+            if (!d.InView || !ModernMath.BoxVisible(planes, d.Min, d.Max) || !ExtraIndices(pass, d)) continue;
             if (bound != d.DoubleSided)
             {
                 BindSurface(cmd, pass, surface[d.DoubleSided ? 1 : 0], viewProj, frame, storage);
@@ -137,7 +154,7 @@ internal sealed unsafe partial class ModernRenderer
                 Tint = new Vector4(1f, 0f, 0f, 0f),      // the vertex colour as glTF has it
             };
             SDL_PushGPUFragmentUniformData(cmd, 1, (nint)(&u), (uint)sizeof(MaterialUniforms));
-            SDL_DrawGPUIndexedPrimitives(pass, d.IndexCount, 1, d.FirstIndex, 0, 0);
+            SDL_DrawGPUIndexedPrimitives(pass, d.IndexCount, 1, d.FirstIndex, d.BaseVertex, 0);
         }
     }
 }

@@ -98,7 +98,8 @@ public sealed class L2ProbeGrid
             var bytes = br.ReadBytes(count * 2);
             if (bytes.Length != count * 2) throw new NodFormatException($"{Tag}: the body ends early");
             var f = new float[count];
-            for (int i = 0; i < count; i++) f[i] = (float)BitConverter.ToHalf(bytes, i * 2);
+            var halves = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, Half>(bytes);   // little-endian, as BitConverter read them
+            for (int i = 0; i < halves.Length; i++) f[i] = (float)halves[i];
             return f;
         }
         if (state.Length != n) throw new NodFormatException($"{Tag}: the body ends early");

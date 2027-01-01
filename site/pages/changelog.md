@@ -1,11 +1,99 @@
 # Changes
 
+## 2.2.0
+
+Controllers, saved sets of key bindings, keys that more than one thing can share, a fix for packs' scripts and one for the
+network game's portrait, as players asked on GitHub. The release is also smaller and compiled ahead of time.
+
+### Gameplay
+
+- **Gamepads and joysticks** ([issue #21](https://github.com/Whacker007/vitomir/issues/21)). Nothing on a controller is
+  bound until you bind it: the **controller** button on the key page switches each command to two cells for a controller,
+  beside the three for keys, and a button, a stick pushed one way, a trigger or a joystick's hat goes in a cell like a key.
+  The title at the top of the page says which you are looking at, **keyboard bindings** or **controller bindings**. A stick counts
+  once it is pushed past the dead zone. What you bind to Act or Cast also clicks the menus. Plugging one in or out while you
+  play is fine.
+  - **A stick for each job.** The rows at the foot of the key list give a stick to the cursor, the camera (turn and tilt,
+    either way inverted if you like) or walking the character you control, with the cursor's and the camera's speed and the
+    dead zone. A stick does one job, so giving it one takes it from another. **Cursor Hold**, held, lends the camera stick
+    to the cursor, so one stick can do both. **Speed by Push**, off until you turn it on, makes the camera turn faster the
+    further you push and the character run when the stick is pushed far; off, a stick turns at the full speed you chose and
+    walks, and Run runs.
+  - **Button combos and long presses** (asked for in [issue #21](https://github.com/Whacker007/vitomir/issues/21)). A
+    cell can hold two buttons, one held while the other is pressed (`Pad LB+A`), or one button held a moment (`Hold Y`),
+    each a binding of its own: Y can open the inventory when tapped and the character sheet when held, and a shoulder
+    button can make a second layer of commands on the face buttons. To bind one, hold the buttons and let go; the key
+    page's **Long Press** row sets how long a hold is.
+  - **The game menu on a button.** Bind **Game Menu** (Start, say) and it does what Escape does: opens the menu, or backs
+    out of what is open. Escape still always does.
+  - **Aiming from the middle.** While you play with the sticks, the cursor sits in the middle of the view, as the swivel
+    lock holds it, and what you bind to Act acts on what the camera is turned to. Move the mouse and the cursor is the
+    mouse's again; hold Cursor Hold to move it with a stick.
+  - **The d-pad through the menus.** Bind Menu Up, Down, Left and Right (the new group at the end of the list) and they put
+    the cursor on the next button, row or cell that way: in every menu, on a conversation's replies, and on the game's own
+    panes (the inventory, the character sheet, the disciplines, the quests, a shop, a document); Act clicks it.
+  - **Your controller's own names.** A PlayStation pad's cells say Cross, Circle, L1 and R2, a Nintendo pad's B, A, ZL and
+    Plus, where they are on that pad.
+  - **A different controller.** Your bindings name the buttons by where they are, so another pad of the same kind just
+    works. A pad of another kind gets your bindings on its buttons in the same places, and the game says so once and asks
+    you to check them. A joystick is known by its make, so it keeps its bindings whatever order they are plugged in. A
+    bound button the controller plugged in doesn't have shows red on the key page as `<missing>`, with the reason at the
+    foot of the page.
+- **A different keyboard.** Windows doesn't say which keys a keyboard has, so the key page's new **Number Pad** row lets you
+  say there isn't one: bindings on number pad keys then show red as `<missing>`. When a keyboard your bindings weren't made
+  with is plugged in, the game says so as it starts and asks you to check them; **Keyboard Warning** on the key page turns
+  that off.
+- **Saved bindings** (suggested in [issue #21](https://github.com/Whacker007/vitomir/issues/21)). The key page's **saved
+  bindings** button keeps the keyboard's bindings and the controller's apart, each in a file of its own kind, as many sets
+  as you like under names you give them: save the page as a new set, load one onto the page (OK keeps it), or delete one.
+  The files are in the `Layouts` folder beside your settings, and can be copied to another player.
+- **A key can do more than one thing** ([issue #22](https://github.com/Whacker007/vitomir/issues/22)). The key page binds
+  a key another command has without asking, unless the two undo each other (turning left and right, two clicks on one
+  button, a quick save and a quick load, and the like). A shared key is marked with a `*`, and the line at the foot of the
+  page says what else is on it. Before, giving a key to a second command took it from the first: putting Space on Pause
+  took it off Skip Line, and Space no longer skipped lines.
+- **Stop has a key of its own.** In the original game Space both skips a line of a conversation and stops the character
+  you control. They are now two commands, Skip Line and Stop, both on Space, so nothing changes until you move one.
+  Before, moving Skip Line took the stop with it and left Space stopping nothing.
+- **The key page's hints** say what each command does in a plain sentence, and two commands' names now read like the
+  rest: **Zoom In** and **Defense Stance**.
+- **The network game's portrait** ([issue #20](https://github.com/Whacker007/vitomir/issues/20)) shows its health, blood
+  and frenzy bars, which were drawn under the head, and no sliver of the world above the head.
+- **A pack's scripts that look around the place now find what they look for** ([issue
+  #23](https://github.com/Whacker007/vitomir/issues/23)). The original game lets a script walk through everything in the
+  place starting from the place itself, and Vitomir didn't have that start, so such a script found nothing. The DiabloPak's
+  creatures are the case that showed it: its Fallen now flee when one of theirs dies, its shamans raise them again, and its
+  Hidden and Scavengers have their tricks back.
+
+### Smaller and quicker to start
+
+- **A rare hang as the game starts is fixed.** Two parts of the program could each wait for the other while loading the
+  scripting runtime, and the game then never got past the start. It loads those libraries first now.
+- **The release is compiled ahead of time**, so the programs have less to compile as they start.
+- **About a quarter smaller to download**: each module carried a second copy of the .NET runtime, 81 MB of it, in every
+  release since 1.0.0. They now share the program's.
+
+### For modules (the SDK)
+
+The platform API is 2.17.0. All additions; nothing was removed or changed, so modules built for 2.0 keep working.
+
+- **Controllers in the neutral input**: `ControlDown`, `ControlUp`, `ControlAxis`, `ControlAdded` and `ControlRemoved`
+  events, with `LoopControl`'s numbers for a gamepad's buttons, sticks and triggers and a joystick's buttons, axes and hats;
+  and what is plugged in (`IControllers`, `LoopController`): each controller's kind of pad, name, make and the inputs it has;
+  and the keyboards by name (`IKeyboards`, `LoopKeyboard`).
+- **A level's moving parts**: doors, lids, wheels and the like, moved on the world's ticks, their states kept and saved
+  (`LevelMovers`, `SpaceMover`), solid where they are (`MovingSpace`), and routes kept off a shut way (`ShutWays`).
+- **A loading screen for a game's start** (`GameStart.Loading`, `GameLoading`, `ILoadingSteps`): the window and a bar up
+  while the game is built.
+- **A save written on a worker** (`ISaves.WriteSoon`), and a texture's pixels let go and read again
+  (`TextureImage.ReleasePixels`).
+
 ## 2.1.0
 
 A fix for Age of Redemption's guns, a few additions to the developer window, and more for modules to use. The Classic
 game's own code is unchanged apart from the fix.
 
-### Playing
+### Gameplay
 
 - **Age of Redemption's automatic weapons fire their bursts again**
   ([issue #19](https://github.com/Whacker007/vitomir/issues/19)). Its soldiers with guns fired once and then stood frozen
@@ -45,7 +133,7 @@ Storyteller's object list.
 
 - **The object list lists the original game's templates exactly as the original does.** 2.0.0 also listed about a hundred
   that the original leaves out, among them the claws, bites and fists that creatures fight with, the wolves a vampire turns
-  into (which stood still when placed), and many of the original's own entries a second time under the other heading. A
+  into (which stood still when placed), and many of the original game's own entries a second time under the other heading. A
   module's own templates are still listed by what they are, so a module's creatures and items all show.
 - **You can keep templates off the object list:** the first time you take the Storyteller's seat, Vitomir creates
   `storyteller-hidden.txt`, with instructions, in the `Modules\classic\` folder of your user folder
@@ -64,7 +152,7 @@ Storyteller's object list.
 - **The advancement screen can be finished from the Storyteller's seat.** Its Revert and OK buttons were hidden under the
   Storyteller's bar.
 
-### Playing
+### Gameplay
 
 - **Holding the mouse button keeps attacking on the computer hosting a network game**, with *Auto Repeat Attack* ticked
   on the Controls screen. The host's character had stopped after one attack.
@@ -194,8 +282,8 @@ game's own patch 1.1.
 - **Installers are read without being run**: a Windows Installer package (`.msi`), a cabinet (`.cab`), or a
   self-extracting zip, 7-Zip or RAR. Vitomir unpacks the files and runs nothing. An installer it cannot read (e.g. Inno
   Setup) is refused with a note on how to get the files out. The Add a module dialog now lists installers too.
-- **A copy of the original game with a mod installed into it** can be added as that mod, and a mod that ran from 1.1's
-  `-user` folder is found there.
+- **A copy of the original game with a mod installed into it** can be added as that mod, and a mod that ran from the original
+  game's `-user` folder is found there.
 - **Any valid zip is a `.nob`** (issue 9), whatever program made it and whatever compression method it uses: stored (no
   compression), Deflate, Deflate64, BZip2, LZMA or PPMd. 7-Zip and RAR format archives are not taken as game archives,
   and the launcher says so; the [FAQ](faq.md#why-wont-vitomir-allow-a-7z-or-rar-archive-as-a.nob) says why.
@@ -216,7 +304,7 @@ game's own patch 1.1.
 
 ### Fixes
 
-- **Upscaled movies are no longer zoomed in** (issue 7): the Best and Fast versions are drawn at the original's size.
+- **Upscaled movies are no longer zoomed in** (issue 7): the Best and Fast versions are drawn at the original movies' size.
 - **The Storyteller's bar and panes make their sounds** (issue 8).
 - **VSync and a frame limit** (issue 2), on the launcher's Play page, and the console's `framerate 1` shows the frame
   rate line as the original does.
@@ -254,7 +342,7 @@ A hotfix for what players found in the first week.
 - **The zip unpacks straight into the folder you choose** (no `Vitomir` folder inside it any more). To update, unzip it
   into your Vitomir folder, such as `C:\Games\Vitomir`, and let it replace the files; your saves, settings and imported
   game are kept. 1.0.0's zip had a folder of its own, so unzipping it into `C:\Games\Vitomir` made a second one inside.
-- **Keep Swivel Lock** (the quality-of-life switch that was *Relock After Menus*): the swivel lock now comes back on
+- **Keep Swivel Lock** (the quality-of-life setting that was *Relock After Menus*): the swivel lock now comes back on
   after conversations, cutscenes, level changes and loads too, not only after menus.
 
 ## 1.0.0
@@ -263,7 +351,7 @@ The first public release: the original game, faithfully, on a modern PC.
 
 - The whole of *Redemption* at patch 1.1, the single-player story, multiplayer and the Storyteller.
 - Widescreen at any resolution, or the original 4:3; Direct3D 12 or Vulkan.
-- The Fixes (off by default), the quality-of-life switches (on by default) and the repairs (always on): see
+- The Fixes (off by default), the quality-of-life settings (on by default) and the repairs (always on): see
   [Features](features.md).
 - The launcher: Setup imports your Steam or GOG copy and your old saves; player modules; upscaled movies; your user
   folder anywhere, or portable.

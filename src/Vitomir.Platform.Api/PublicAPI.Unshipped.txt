@@ -3617,8 +3617,15 @@ Vitomir.Platform.Assets.TextureImage.Deconstruct(out string! Name, out int Width
 Vitomir.Platform.Assets.TextureImage.Equals(Vitomir.Platform.Assets.TextureImage? other) -> bool
 Vitomir.Platform.Assets.TextureImage.Height.get -> int
 Vitomir.Platform.Assets.TextureImage.Height.init -> void
+Vitomir.Platform.Assets.TextureImage.Key.get -> string?
+Vitomir.Platform.Assets.TextureImage.Key.init -> void
 Vitomir.Platform.Assets.TextureImage.Name.get -> string!
 Vitomir.Platform.Assets.TextureImage.Name.init -> void
+Vitomir.Platform.Assets.TextureImage.Pixels() -> byte[]!
+Vitomir.Platform.Assets.TextureImage.PixelsHeld.get -> bool
+Vitomir.Platform.Assets.TextureImage.ReleasePixels() -> void
+Vitomir.Platform.Assets.TextureImage.Reload.get -> System.Func<byte[]!>?
+Vitomir.Platform.Assets.TextureImage.Reload.init -> void
 Vitomir.Platform.Assets.TextureImage.Rgba.get -> byte[]!
 Vitomir.Platform.Assets.TextureImage.Rgba.init -> void
 Vitomir.Platform.Assets.TextureImage.TextureImage(string! Name, int Width, int Height, byte[]! Rgba) -> void
@@ -4366,6 +4373,7 @@ Vitomir.Platform.Saves.ISaves.KeepWorld(Vitomir.Platform.Core.World! world) -> v
 Vitomir.Platform.Saves.ISaves.Read(string! path) -> System.Collections.Generic.IReadOnlyList<string!>!
 Vitomir.Platform.Saves.ISaves.Replace(Vitomir.Platform.Saves.ISaveSection! section) -> void
 Vitomir.Platform.Saves.ISaves.Write(string! path) -> void
+Vitomir.Platform.Saves.ISaves.WriteSoon(string! path) -> System.Threading.Tasks.Task!
 Vitomir.Platform.Saves.SavePlayed
 Vitomir.Platform.Saves.SavePlayed.<Clone>$() -> Vitomir.Platform.Saves.SavePlayed!
 Vitomir.Platform.Saves.SavePlayed.Deconstruct(out string! Place, out long Ticks, out double Seconds) -> void
@@ -4841,3 +4849,322 @@ static Vitomir.Platform.Space.SpaceLight.operator ==(Vitomir.Platform.Space.Spac
 static Vitomir.Platform.Space.SpaceSky.BounceOf(float r, float g, float b) -> float
 static Vitomir.Platform.Space.SpaceSky.OpenOf(System.ReadOnlySpan<float> visibility) -> float
 static Vitomir.Platform.Space.SpaceSky.SideOf(System.ReadOnlySpan<float> visibility) -> float
+Vitomir.Platform.Presentation.FrameView.MoverPoses.get -> System.Collections.Generic.List<System.Numerics.Matrix4x4>!
+Vitomir.Platform.Space.ISpace.MoverParts.get -> System.Collections.Generic.IReadOnlyList<Vitomir.Platform.Space.SpaceMoverPart!>!
+Vitomir.Platform.Space.ISpace.Movers.get -> System.Collections.Generic.IReadOnlyList<Vitomir.Platform.Space.SpaceMover!>!
+Vitomir.Platform.Space.LevelMovers
+Vitomir.Platform.Space.LevelMovers.Ask(string? all, System.Collections.Generic.IEnumerable<string!>! one, long tick, System.Collections.Generic.List<string!>! problems) -> void
+Vitomir.Platform.Space.LevelMovers.Count.get -> int
+Vitomir.Platform.Space.LevelMovers.Digest(ref Vitomir.Platform.Core.Fnv1a64 hash) -> void
+Vitomir.Platform.Space.LevelMovers.IndexOf(string! name) -> int
+Vitomir.Platform.Space.LevelMovers.Keep() -> System.Text.Json.Nodes.JsonNode!
+Vitomir.Platform.Space.LevelMovers.LevelMovers(System.Collections.Generic.IReadOnlyList<Vitomir.Platform.Space.SpaceMover!>! movers, System.Collections.Generic.IReadOnlyList<Vitomir.Platform.Space.SpaceMoverPart!>! parts) -> void
+Vitomir.Platform.Space.LevelMovers.MayMove.get -> System.Func<int, float, bool>?
+Vitomir.Platform.Space.LevelMovers.MayMove.set -> void
+Vitomir.Platform.Space.LevelMovers.Movers.get -> System.Collections.Generic.IReadOnlyList<Vitomir.Platform.Space.SpaceMover!>!
+Vitomir.Platform.Space.LevelMovers.Moving(int mover) -> bool
+Vitomir.Platform.Space.LevelMovers.Parts.get -> System.Collections.Generic.IReadOnlyList<Vitomir.Platform.Space.SpaceMoverPart!>!
+Vitomir.Platform.Space.LevelMovers.PoseIfAt(int part, float seconds) -> System.Numerics.Matrix4x4
+Vitomir.Platform.Space.LevelMovers.PoseOf(int part) -> System.Numerics.Matrix4x4
+Vitomir.Platform.Space.LevelMovers.Poses.get -> System.Collections.Generic.IReadOnlyList<System.Numerics.Matrix4x4>!
+Vitomir.Platform.Space.LevelMovers.Progress(int mover) -> float
+Vitomir.Platform.Space.LevelMovers.Restore(System.Text.Json.Nodes.JsonNode! kept) -> void
+Vitomir.Platform.Space.LevelMovers.Set(int mover, string! state, long tick) -> bool
+Vitomir.Platform.Space.LevelMovers.Since(int mover) -> long
+Vitomir.Platform.Space.LevelMovers.Start(bool night) -> void
+Vitomir.Platform.Space.LevelMovers.Start(float hour, int dayOfYear) -> void
+Vitomir.Platform.Space.LevelMovers.StateName(int mover) -> string!
+Vitomir.Platform.Space.LevelMovers.StateOf(int mover) -> int
+Vitomir.Platform.Space.LevelMovers.Step(float seconds, long tick) -> void
+Vitomir.Platform.Space.LevelMovers.Use(int mover, long tick) -> bool
+Vitomir.Platform.Space.LevelMovers.Work(int mover, string! state, long tick) -> bool
+Vitomir.Platform.Space.SpaceMover
+Vitomir.Platform.Space.SpaceMover.<Clone>$() -> Vitomir.Platform.Space.SpaceMover!
+Vitomir.Platform.Space.SpaceMover.At.get -> System.Numerics.Vector3?
+Vitomir.Platform.Space.SpaceMover.At.init -> void
+Vitomir.Platform.Space.SpaceMover.Axis.get -> System.Numerics.Vector3
+Vitomir.Platform.Space.SpaceMover.Axis.init -> void
+Vitomir.Platform.Space.SpaceMover.ClipBetween(string! from, string! to) -> (int Clip, bool Backward)
+Vitomir.Platform.Space.SpaceMover.Clips.get -> System.Collections.Generic.IReadOnlyList<Vitomir.Platform.Space.SpaceMoverClip!>!
+Vitomir.Platform.Space.SpaceMover.Clips.init -> void
+Vitomir.Platform.Space.SpaceMover.ClosesAfter.get -> float?
+Vitomir.Platform.Space.SpaceMover.ClosesAfter.init -> void
+Vitomir.Platform.Space.SpaceMover.Deconstruct(out string! Name, out string! Motion, out System.Collections.Generic.IReadOnlyList<string!>! States, out string! StartDay, out string! StartNight, out string! Rest) -> void
+Vitomir.Platform.Space.SpaceMover.Equals(Vitomir.Platform.Space.SpaceMover? other) -> bool
+Vitomir.Platform.Space.SpaceMover.Linked.get -> string?
+Vitomir.Platform.Space.SpaceMover.Linked.init -> void
+Vitomir.Platform.Space.SpaceMover.Motion.get -> string!
+Vitomir.Platform.Space.SpaceMover.Motion.init -> void
+Vitomir.Platform.Space.SpaceMover.Name.get -> string!
+Vitomir.Platform.Space.SpaceMover.Name.init -> void
+Vitomir.Platform.Space.SpaceMover.Parts.get -> System.Collections.Generic.IReadOnlyList<int>!
+Vitomir.Platform.Space.SpaceMover.Parts.init -> void
+Vitomir.Platform.Space.SpaceMover.Pivot.get -> System.Numerics.Vector3
+Vitomir.Platform.Space.SpaceMover.Pivot.init -> void
+Vitomir.Platform.Space.SpaceMover.Range.get -> float
+Vitomir.Platform.Space.SpaceMover.Range.init -> void
+Vitomir.Platform.Space.SpaceMover.Rest.get -> string!
+Vitomir.Platform.Space.SpaceMover.Rest.init -> void
+Vitomir.Platform.Space.SpaceMover.SpaceMover(string! Name, string! Motion, System.Collections.Generic.IReadOnlyList<string!>! States, string! StartDay, string! StartNight, string! Rest) -> void
+Vitomir.Platform.Space.SpaceMover.StartDay.get -> string!
+Vitomir.Platform.Space.SpaceMover.StartDay.init -> void
+Vitomir.Platform.Space.SpaceMover.StartNight.get -> string!
+Vitomir.Platform.Space.SpaceMover.StartNight.init -> void
+Vitomir.Platform.Space.SpaceMover.StateIndex(string! state) -> int
+Vitomir.Platform.Space.SpaceMover.States.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Vitomir.Platform.Space.SpaceMover.States.init -> void
+Vitomir.Platform.Space.SpaceMover.WalkOpen.get -> bool
+Vitomir.Platform.Space.SpaceMover.WalkOpen.init -> void
+Vitomir.Platform.Space.SpaceMoverClip
+Vitomir.Platform.Space.SpaceMoverClip.<Clone>$() -> Vitomir.Platform.Space.SpaceMoverClip!
+Vitomir.Platform.Space.SpaceMoverClip.Deconstruct(out string! Name, out string! From, out string! To, out float Seconds) -> void
+Vitomir.Platform.Space.SpaceMoverClip.Equals(Vitomir.Platform.Space.SpaceMoverClip? other) -> bool
+Vitomir.Platform.Space.SpaceMoverClip.From.get -> string!
+Vitomir.Platform.Space.SpaceMoverClip.From.init -> void
+Vitomir.Platform.Space.SpaceMoverClip.Name.get -> string!
+Vitomir.Platform.Space.SpaceMoverClip.Name.init -> void
+Vitomir.Platform.Space.SpaceMoverClip.Seconds.get -> float
+Vitomir.Platform.Space.SpaceMoverClip.Seconds.init -> void
+Vitomir.Platform.Space.SpaceMoverClip.SpaceMoverClip(string! Name, string! From, string! To, float Seconds) -> void
+Vitomir.Platform.Space.SpaceMoverClip.To.get -> string!
+Vitomir.Platform.Space.SpaceMoverClip.To.init -> void
+Vitomir.Platform.Space.SpaceMoverPart
+Vitomir.Platform.Space.SpaceMoverPart.Collision.get -> float[]!
+Vitomir.Platform.Space.SpaceMoverPart.End(int clip) -> System.Numerics.Matrix4x4
+Vitomir.Platform.Space.SpaceMoverPart.Mover.get -> int
+Vitomir.Platform.Space.SpaceMoverPart.Node.get -> string!
+Vitomir.Platform.Space.SpaceMoverPart.Pose(int clip, int index) -> System.Numerics.Matrix4x4
+Vitomir.Platform.Space.SpaceMoverPart.PoseAt(int clip, float seconds) -> System.Numerics.Matrix4x4
+Vitomir.Platform.Space.SpaceMoverPart.PoseCount(int clip) -> int
+Vitomir.Platform.Space.SpaceMoverPart.SpaceMoverPart(int mover, string! node, System.Collections.Generic.IReadOnlyList<float[]!>! poses, float[]! collision) -> void
+Vitomir.Platform.Space.SpaceMoverPart.Start(int clip) -> System.Numerics.Matrix4x4
+const Vitomir.Platform.Space.LevelMovers.AllSwitch = "--movers" -> string!
+const Vitomir.Platform.Space.LevelMovers.OneSwitch = "--mover" -> string!
+const Vitomir.Platform.Space.SpaceMoverPart.Rate = 30 -> int
+override Vitomir.Platform.Space.SpaceMover.Equals(object? obj) -> bool
+override Vitomir.Platform.Space.SpaceMover.GetHashCode() -> int
+override Vitomir.Platform.Space.SpaceMover.ToString() -> string!
+override Vitomir.Platform.Space.SpaceMoverClip.Equals(object? obj) -> bool
+override Vitomir.Platform.Space.SpaceMoverClip.GetHashCode() -> int
+override Vitomir.Platform.Space.SpaceMoverClip.ToString() -> string!
+static Vitomir.Platform.Space.LevelMovers.None.get -> Vitomir.Platform.Space.LevelMovers!
+static Vitomir.Platform.Space.SpaceMover.operator !=(Vitomir.Platform.Space.SpaceMover? left, Vitomir.Platform.Space.SpaceMover? right) -> bool
+static Vitomir.Platform.Space.SpaceMover.operator ==(Vitomir.Platform.Space.SpaceMover? left, Vitomir.Platform.Space.SpaceMover? right) -> bool
+static Vitomir.Platform.Space.SpaceMoverClip.operator !=(Vitomir.Platform.Space.SpaceMoverClip? left, Vitomir.Platform.Space.SpaceMoverClip? right) -> bool
+static Vitomir.Platform.Space.SpaceMoverClip.operator ==(Vitomir.Platform.Space.SpaceMoverClip? left, Vitomir.Platform.Space.SpaceMoverClip? right) -> bool
+Vitomir.Platform.Space.LevelMoversSystem
+Vitomir.Platform.Space.LevelMoversSystem.LevelMoversSystem() -> void
+Vitomir.Platform.Space.LevelMoversSystem.Run(Vitomir.Platform.Core.World! world) -> void
+const Vitomir.Platform.Space.LevelMoversSystem.Name = "platform.level-movers" -> string!
+Vitomir.Platform.Space.LevelMovers.Version.get -> long
+Vitomir.Platform.Space.SpaceMoverPart.Material.get -> int
+Vitomir.Platform.Space.SpaceMoverPart.Material.init -> void
+Vitomir.Platform.Space.MovingSpace
+Vitomir.Platform.Space.MovingSpace.Anchors.get -> System.Collections.Generic.IReadOnlyList<Vitomir.Platform.Space.LevelAnchor>!
+Vitomir.Platform.Space.MovingSpace.Bounds.get -> (System.Numerics.Vector3 Min, System.Numerics.Vector3 Max)
+Vitomir.Platform.Space.MovingSpace.CapsuleSweep(in Vitomir.Platform.Space.Capsule capsule, System.Numerics.Vector3 direction, float length, Vitomir.Platform.Space.SpaceSurface mask = Vitomir.Platform.Space.SpaceSurface.Solid) -> Vitomir.Platform.Space.CollisionHit?
+Vitomir.Platform.Space.MovingSpace.Corners(int triangle) -> (System.Numerics.Vector3 A, System.Numerics.Vector3 B, System.Numerics.Vector3 C)
+Vitomir.Platform.Space.MovingSpace.Depenetrate(ref Vitomir.Platform.Space.Capsule capsule, float skin, Vitomir.Platform.Space.SpaceSurface mask = Vitomir.Platform.Space.SpaceSurface.Solid, int passes = 4) -> System.Numerics.Vector3
+Vitomir.Platform.Space.MovingSpace.Exits.get -> System.Collections.Generic.IReadOnlyList<Vitomir.Platform.Space.LevelExit!>!
+Vitomir.Platform.Space.MovingSpace.FirstTriangle(int part) -> int
+Vitomir.Platform.Space.MovingSpace.Fixtures.get -> System.Collections.Generic.IReadOnlyList<Vitomir.Platform.Space.SpaceFixture!>!
+Vitomir.Platform.Space.MovingSpace.Floor(float x, float y, float z, float window, Vitomir.Platform.Space.SpaceSurface mask = Vitomir.Platform.Space.SpaceSurface.Walk) -> float?
+Vitomir.Platform.Space.MovingSpace.HoldNear(System.Numerics.Vector3 point, float reach, out System.Numerics.Vector3 hold) -> bool
+Vitomir.Platform.Space.MovingSpace.HoldsAt(System.Numerics.Vector3 point) -> Vitomir.Platform.Space.HoldsArea?
+Vitomir.Platform.Space.MovingSpace.Ladders.get -> System.Collections.Generic.IReadOnlyList<Vitomir.Platform.Space.Ladder>!
+Vitomir.Platform.Space.MovingSpace.Level.get -> Vitomir.Platform.Space.ISpace!
+Vitomir.Platform.Space.MovingSpace.Material(int triangle) -> ushort
+Vitomir.Platform.Space.MovingSpace.MoverParts.get -> System.Collections.Generic.IReadOnlyList<Vitomir.Platform.Space.SpaceMoverPart!>!
+Vitomir.Platform.Space.MovingSpace.Movers.get -> System.Collections.Generic.IReadOnlyList<Vitomir.Platform.Space.SpaceMover!>!
+Vitomir.Platform.Space.MovingSpace.MovingSpace(Vitomir.Platform.Space.ISpace! level, Vitomir.Platform.Space.LevelMovers! movers) -> void
+Vitomir.Platform.Space.MovingSpace.Name.get -> string!
+Vitomir.Platform.Space.MovingSpace.Navigation.get -> Vitomir.Platform.Space.INavigation?
+Vitomir.Platform.Space.MovingSpace.NoClimb(int triangle, System.Numerics.Vector3 point) -> bool
+Vitomir.Platform.Space.MovingSpace.NoStand(int triangle) -> bool
+Vitomir.Platform.Space.MovingSpace.Normal(int triangle) -> System.Numerics.Vector3
+Vitomir.Platform.Space.MovingSpace.PartMeets(int part, System.Numerics.Matrix4x4 pose, in Vitomir.Platform.Space.Capsule capsule, float tolerance = 0) -> bool
+Vitomir.Platform.Space.MovingSpace.PartOf(int triangle) -> int
+Vitomir.Platform.Space.MovingSpace.Penetration(in Vitomir.Platform.Space.Capsule capsule, Vitomir.Platform.Space.SpaceSurface mask, out int triangle) -> float
+Vitomir.Platform.Space.MovingSpace.PlaceAt(System.Numerics.Vector3 point) -> Vitomir.Platform.Space.PlaceKind
+Vitomir.Platform.Space.MovingSpace.Places.get -> Vitomir.Platform.Space.LevelPlaces!
+Vitomir.Platform.Space.MovingSpace.Ray(System.Numerics.Vector3 origin, System.Numerics.Vector3 direction, float length, Vitomir.Platform.Space.SpaceSurface mask = Vitomir.Platform.Space.SpaceSurface.Solid) -> Vitomir.Platform.Space.CollisionHit?
+Vitomir.Platform.Space.MovingSpace.Sky.get -> Vitomir.Platform.Space.SpaceSky?
+Vitomir.Platform.Space.MovingSpace.Source.get -> string!
+Vitomir.Platform.Space.MovingSpace.SphereSweep(System.Numerics.Vector3 origin, System.Numerics.Vector3 direction, float length, float radius, Vitomir.Platform.Space.SpaceSurface mask = Vitomir.Platform.Space.SpaceSurface.Solid) -> Vitomir.Platform.Space.CollisionHit?
+Vitomir.Platform.Space.MovingSpace.Surface(int triangle) -> Vitomir.Platform.Space.SpaceSurface
+Vitomir.Platform.Space.MovingSpace.Triangles.get -> int
+const Vitomir.Platform.Space.MovingSpace.WalkNormalZ = 0.7 -> float
+Vitomir.Platform.Space.INavigation.Route(System.Numerics.Vector3 from, System.Numerics.Vector3 to, System.Span<System.Numerics.Vector3> corners, Vitomir.Platform.Space.ShutWays? shut) -> int
+Vitomir.Platform.Space.MovingSpace.Shut.get -> Vitomir.Platform.Space.ShutWays!
+Vitomir.Platform.Space.ShutWays
+Vitomir.Platform.Space.ShutWays.Clear(int key) -> void
+Vitomir.Platform.Space.ShutWays.Count.get -> int
+Vitomir.Platform.Space.ShutWays.Crosses(System.Numerics.Vector3 a, System.Numerics.Vector3 b) -> bool
+Vitomir.Platform.Space.ShutWays.Set(int key, System.ReadOnlySpan<System.Numerics.Vector3> triangles) -> void
+Vitomir.Platform.Space.ShutWays.ShutWays(int count) -> void
+Vitomir.Platform.Space.ShutWays.Version.get -> long
+const Vitomir.Platform.Space.ShutWays.HeadHeight = 1.8 -> float
+const Vitomir.Platform.Space.ShutWays.StepHeight = 0.35 -> float
+Vitomir.Platform.Space.LevelMovers.PoseIn(int part, string! state) -> System.Numerics.Matrix4x4
+Vitomir.Platform.Space.SpaceMover.Away.get -> string!
+Vitomir.Platform.Cameras.PointerVerb.Work = 4 -> Vitomir.Platform.Cameras.PointerVerb
+Vitomir.Platform.Space.SpaceMover.Label.get -> string?
+Vitomir.Platform.Space.SpaceMover.Label.init -> void
+Vitomir.Platform.Space.SpaceMoverClip.OneWay.get -> bool
+Vitomir.Platform.Space.SpaceMoverClip.OneWay.init -> void
+Vitomir.Platform.Space.SpaceMover.CarriedBy.get -> string?
+Vitomir.Platform.Space.SpaceMover.CarriedBy.init -> void
+Vitomir.Platform.Core.World.SystemTimes.get -> System.Collections.Generic.Dictionary<string!, double>?
+Vitomir.Platform.Core.World.SystemTimes.set -> void
+Vitomir.Platform.Saves.ISaves.LastStateTimes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, double>?
+Vitomir.Platform.Hosting.GameStart.Loading.get -> Vitomir.Platform.Hosting.GameLoading?
+Vitomir.Platform.Hosting.GameStart.Loading.init -> void
+Vitomir.Platform.Hosting.GameLoading
+Vitomir.Platform.Hosting.GameLoading.<Clone>$() -> Vitomir.Platform.Hosting.GameLoading!
+Vitomir.Platform.Hosting.GameLoading.Equals(Vitomir.Platform.Hosting.GameLoading? other) -> bool
+Vitomir.Platform.Hosting.GameLoading.GameLoading() -> void
+Vitomir.Platform.Hosting.GameLoading.Level.get -> string?
+Vitomir.Platform.Hosting.GameLoading.Level.init -> void
+Vitomir.Platform.Hosting.GameLoading.Look.get -> System.Func<Vitomir.Platform.Hosting.ModernLookAsk!, Vitomir.Platform.Hosting.ModernLookAsk!>?
+Vitomir.Platform.Hosting.GameLoading.Look.init -> void
+override Vitomir.Platform.Hosting.GameLoading.Equals(object? obj) -> bool
+override Vitomir.Platform.Hosting.GameLoading.GetHashCode() -> int
+override Vitomir.Platform.Hosting.GameLoading.ToString() -> string!
+static Vitomir.Platform.Hosting.GameLoading.operator !=(Vitomir.Platform.Hosting.GameLoading? left, Vitomir.Platform.Hosting.GameLoading? right) -> bool
+static Vitomir.Platform.Hosting.GameLoading.operator ==(Vitomir.Platform.Hosting.GameLoading? left, Vitomir.Platform.Hosting.GameLoading? right) -> bool
+Vitomir.Platform.Hosting.ILoadingSteps
+Vitomir.Platform.Hosting.ILoadingSteps.Step(string! words, float reached) -> void
+Vitomir.Platform.Presentation.IModernLook.LevelFolder.get -> string?
+Vitomir.Platform.Space.LevelMovers.Place(int mover, System.Numerics.Matrix4x4 pose) -> void
+Vitomir.Platform.Space.LevelMovers.Unplace(int mover) -> void
+Vitomir.Platform.Space.LevelMovers.IsPlaced(int mover) -> bool
+Vitomir.Platform.Space.LevelMovers.PlacedPose(int mover) -> System.Numerics.Matrix4x4
+Vitomir.Platform.Space.LevelMovers.CarriedPose(int mover) -> System.Numerics.Matrix4x4
+Vitomir.Platform.Space.LevelMovers.CarrierOf(int mover) -> int
+const Vitomir.Platform.Space.LevelMovers.Gravity = 9.81 -> float
+const Vitomir.Platform.Space.LevelMovers.MinSwingLength = 0.15 -> float
+const Vitomir.Platform.Space.LevelMovers.MostSwingDegrees = 30 -> float
+const Vitomir.Platform.Space.LevelMovers.SwingDies = 0.8 -> float
+Vitomir.Platform.Space.LevelMovers.Knock(int mover, System.Numerics.Vector3 velocity) -> bool
+Vitomir.Platform.Space.LevelMovers.Swinging(int mover) -> bool
+Vitomir.Platform.Space.LevelMovers.SwingTilt(int mover) -> System.Numerics.Vector2
+Vitomir.Platform.Space.SpaceMover.Length.get -> float?
+Vitomir.Platform.Space.SpaceMover.Length.init -> void
+Vitomir.Platform.Space.SpaceMover.Period.get -> float?
+Vitomir.Platform.Space.SpaceMover.Period.init -> void
+Vitomir.Platform.Space.SpaceMover.Placed.get -> bool
+Vitomir.Platform.Space.SpaceMover.Swings.get -> bool
+Vitomir.Platform.Space.MovingSpace.PartBox(int part) -> (System.Numerics.Vector3 Min, System.Numerics.Vector3 Max)
+Vitomir.Platform.Space.MovingSpace.Without(int mover) -> Vitomir.Platform.Space.ISpace!
+Vitomir.Platform.Space.LevelMovers.Play(int mover, int clipIndex, long tick) -> bool
+Vitomir.Platform.Space.SpaceMoverClip.Round.get -> bool
+Vitomir.Platform.Space.SpaceMover.Hold.get -> System.Numerics.Vector3?
+Vitomir.Platform.Space.SpaceMover.Hold.init -> void
+Vitomir.Platform.Space.SpaceMover.HoldFacing.get -> System.Numerics.Vector3?
+Vitomir.Platform.Space.SpaceMover.HoldFacing.init -> void
+Vitomir.Platform.Modules.LoopControl
+Vitomir.Platform.Modules.LoopInput.IsControl.get -> bool
+Vitomir.Platform.Modules.LoopInputKind.ControlAdded = 22 -> Vitomir.Platform.Modules.LoopInputKind
+Vitomir.Platform.Modules.LoopInputKind.ControlAxis = 21 -> Vitomir.Platform.Modules.LoopInputKind
+Vitomir.Platform.Modules.LoopInputKind.ControlDown = 19 -> Vitomir.Platform.Modules.LoopInputKind
+Vitomir.Platform.Modules.LoopInputKind.ControlRemoved = 23 -> Vitomir.Platform.Modules.LoopInputKind
+Vitomir.Platform.Modules.LoopInputKind.ControlUp = 20 -> Vitomir.Platform.Modules.LoopInputKind
+const Vitomir.Platform.Modules.LoopControl.AxisBase = 64 -> int
+const Vitomir.Platform.Modules.LoopControl.Back = 4 -> int
+const Vitomir.Platform.Modules.LoopControl.DpadDown = 12 -> int
+const Vitomir.Platform.Modules.LoopControl.DpadLeft = 13 -> int
+const Vitomir.Platform.Modules.LoopControl.DpadRight = 14 -> int
+const Vitomir.Platform.Modules.LoopControl.DpadUp = 11 -> int
+const Vitomir.Platform.Modules.LoopControl.East = 1 -> int
+const Vitomir.Platform.Modules.LoopControl.Guide = 5 -> int
+const Vitomir.Platform.Modules.LoopControl.HatDown = 4 -> int
+const Vitomir.Platform.Modules.LoopControl.HatLeft = 8 -> int
+const Vitomir.Platform.Modules.LoopControl.HatRight = 2 -> int
+const Vitomir.Platform.Modules.LoopControl.HatUp = 1 -> int
+const Vitomir.Platform.Modules.LoopControl.JoystickAxes = 2048 -> int
+const Vitomir.Platform.Modules.LoopControl.JoystickHats = 3072 -> int
+const Vitomir.Platform.Modules.LoopControl.JoystickSpan = 4096 -> int
+const Vitomir.Platform.Modules.LoopControl.LeftPaddle1 = 17 -> int
+const Vitomir.Platform.Modules.LoopControl.LeftPaddle2 = 19 -> int
+const Vitomir.Platform.Modules.LoopControl.LeftShoulder = 9 -> int
+const Vitomir.Platform.Modules.LoopControl.LeftStick = 7 -> int
+const Vitomir.Platform.Modules.LoopControl.LeftTrigger = 68 -> int
+const Vitomir.Platform.Modules.LoopControl.LeftX = 64 -> int
+const Vitomir.Platform.Modules.LoopControl.LeftY = 65 -> int
+const Vitomir.Platform.Modules.LoopControl.Misc1 = 15 -> int
+const Vitomir.Platform.Modules.LoopControl.North = 3 -> int
+const Vitomir.Platform.Modules.LoopControl.RightPaddle1 = 16 -> int
+const Vitomir.Platform.Modules.LoopControl.RightPaddle2 = 18 -> int
+const Vitomir.Platform.Modules.LoopControl.RightShoulder = 10 -> int
+const Vitomir.Platform.Modules.LoopControl.RightStick = 8 -> int
+const Vitomir.Platform.Modules.LoopControl.RightTrigger = 69 -> int
+const Vitomir.Platform.Modules.LoopControl.RightX = 66 -> int
+const Vitomir.Platform.Modules.LoopControl.RightY = 67 -> int
+const Vitomir.Platform.Modules.LoopControl.South = 0 -> int
+const Vitomir.Platform.Modules.LoopControl.Start = 6 -> int
+const Vitomir.Platform.Modules.LoopControl.Touchpad = 20 -> int
+const Vitomir.Platform.Modules.LoopControl.West = 2 -> int
+static Vitomir.Platform.Modules.LoopControl.JoystickAxis(int joystick, int axis) -> int
+static Vitomir.Platform.Modules.LoopControl.JoystickButton(int joystick, int button) -> int
+static Vitomir.Platform.Modules.LoopControl.JoystickHat(int joystick, int hat) -> int
+static Vitomir.Platform.Modules.LoopControl.JoystickOf(int code) -> int
+Vitomir.Platform.Hosting.IControllers
+Vitomir.Platform.Hosting.IControllers.Controllers() -> System.Collections.Generic.IReadOnlyList<Vitomir.Platform.Modules.LoopController!>!
+Vitomir.Platform.Modules.LoopController
+Vitomir.Platform.Modules.LoopController.<Clone>$() -> Vitomir.Platform.Modules.LoopController!
+Vitomir.Platform.Modules.LoopController.Axes.get -> int
+Vitomir.Platform.Modules.LoopController.Axes.init -> void
+Vitomir.Platform.Modules.LoopController.Buttons.get -> int
+Vitomir.Platform.Modules.LoopController.Buttons.init -> void
+Vitomir.Platform.Modules.LoopController.Equals(Vitomir.Platform.Modules.LoopController? other) -> bool
+Vitomir.Platform.Modules.LoopController.Family.get -> string!
+Vitomir.Platform.Modules.LoopController.Family.init -> void
+Vitomir.Platform.Modules.LoopController.Guid.get -> string!
+Vitomir.Platform.Modules.LoopController.Guid.init -> void
+Vitomir.Platform.Modules.LoopController.Hats.get -> int
+Vitomir.Platform.Modules.LoopController.Hats.init -> void
+Vitomir.Platform.Modules.LoopController.Inputs.get -> System.Collections.Generic.IReadOnlyList<int>!
+Vitomir.Platform.Modules.LoopController.Inputs.init -> void
+Vitomir.Platform.Modules.LoopController.Joystick.get -> int
+Vitomir.Platform.Modules.LoopController.Joystick.init -> void
+Vitomir.Platform.Modules.LoopController.LoopController() -> void
+Vitomir.Platform.Modules.LoopController.Name.get -> string!
+Vitomir.Platform.Modules.LoopController.Name.init -> void
+Vitomir.Platform.Modules.LoopController.Product.get -> int
+Vitomir.Platform.Modules.LoopController.Product.init -> void
+Vitomir.Platform.Modules.LoopController.Vendor.get -> int
+Vitomir.Platform.Modules.LoopController.Vendor.init -> void
+Vitomir.Platform.Modules.LoopControllerFamily
+const Vitomir.Platform.Modules.LoopControllerFamily.GameCube = "gamecube" -> string!
+const Vitomir.Platform.Modules.LoopControllerFamily.JoyConLeft = "joyconleft" -> string!
+const Vitomir.Platform.Modules.LoopControllerFamily.JoyConPair = "joyconpair" -> string!
+const Vitomir.Platform.Modules.LoopControllerFamily.JoyConRight = "joyconright" -> string!
+const Vitomir.Platform.Modules.LoopControllerFamily.Joystick = "joystick" -> string!
+const Vitomir.Platform.Modules.LoopControllerFamily.PlayStation3 = "ps3" -> string!
+const Vitomir.Platform.Modules.LoopControllerFamily.PlayStation4 = "ps4" -> string!
+const Vitomir.Platform.Modules.LoopControllerFamily.PlayStation5 = "ps5" -> string!
+const Vitomir.Platform.Modules.LoopControllerFamily.Standard = "standard" -> string!
+const Vitomir.Platform.Modules.LoopControllerFamily.Steam = "steam" -> string!
+const Vitomir.Platform.Modules.LoopControllerFamily.SwitchPro = "switchpro" -> string!
+const Vitomir.Platform.Modules.LoopControllerFamily.Xbox360 = "xbox360" -> string!
+const Vitomir.Platform.Modules.LoopControllerFamily.XboxOne = "xboxone" -> string!
+override Vitomir.Platform.Modules.LoopController.Equals(object? obj) -> bool
+override Vitomir.Platform.Modules.LoopController.GetHashCode() -> int
+override Vitomir.Platform.Modules.LoopController.ToString() -> string!
+static Vitomir.Platform.Modules.LoopController.operator !=(Vitomir.Platform.Modules.LoopController? left, Vitomir.Platform.Modules.LoopController? right) -> bool
+static Vitomir.Platform.Modules.LoopController.operator ==(Vitomir.Platform.Modules.LoopController? left, Vitomir.Platform.Modules.LoopController? right) -> bool
+Vitomir.Platform.Hosting.IKeyboards
+Vitomir.Platform.Hosting.IKeyboards.Keyboards() -> System.Collections.Generic.IReadOnlyList<Vitomir.Platform.Modules.LoopKeyboard!>!
+Vitomir.Platform.Modules.LoopKeyboard
+Vitomir.Platform.Modules.LoopKeyboard.<Clone>$() -> Vitomir.Platform.Modules.LoopKeyboard!
+Vitomir.Platform.Modules.LoopKeyboard.Equals(Vitomir.Platform.Modules.LoopKeyboard? other) -> bool
+Vitomir.Platform.Modules.LoopKeyboard.Id.get -> uint
+Vitomir.Platform.Modules.LoopKeyboard.Id.init -> void
+Vitomir.Platform.Modules.LoopKeyboard.LoopKeyboard() -> void
+Vitomir.Platform.Modules.LoopKeyboard.Name.get -> string!
+Vitomir.Platform.Modules.LoopKeyboard.Name.init -> void
+override Vitomir.Platform.Modules.LoopKeyboard.Equals(object? obj) -> bool
+override Vitomir.Platform.Modules.LoopKeyboard.GetHashCode() -> int
+override Vitomir.Platform.Modules.LoopKeyboard.ToString() -> string!
+static Vitomir.Platform.Modules.LoopKeyboard.operator !=(Vitomir.Platform.Modules.LoopKeyboard? left, Vitomir.Platform.Modules.LoopKeyboard? right) -> bool
+static Vitomir.Platform.Modules.LoopKeyboard.operator ==(Vitomir.Platform.Modules.LoopKeyboard? left, Vitomir.Platform.Modules.LoopKeyboard? right) -> bool

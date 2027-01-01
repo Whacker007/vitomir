@@ -103,9 +103,10 @@ public class ClassicSnapshotTests
         Assert.Same(a, p.Snapshot.Front);
         // The copy itself (the things, the batches' bits, the posed and relit vertices, the materials' frames) into a frame
         // whose lists have grown to the place: nothing allocated.
+        // Warmed up past the runtime's own first calls (its tiered compilation counts 30 calls before it recompiles a method,
+        // and a fill now and then allocated a few kilobytes on a busy machine with only two before the measure).
         var scene = new ClassicScene();
-        p.Snapshot.Scene.Fill(scene, 1f);
-        p.Snapshot.Scene.Fill(scene, 1f);
+        for (int i = 0; i < 50; i++) p.Snapshot.Scene.Fill(scene, 1f);
         long before = GC.GetAllocatedBytesForCurrentThread();
         for (int i = 0; i < 10; i++) p.Snapshot.Scene.Fill(scene, 1f);
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;

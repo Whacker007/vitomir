@@ -58,7 +58,7 @@ public static class RelayoutL2Command
                 if (Directory.Exists(entry)) Directory.CreateSymbolicLink(link, entry); else File.CreateSymbolicLink(link, entry);
             }
         }
-        File.WriteAllText(Path.Combine(target, L2Package.ManifestFile), manifest.Write(), new UTF8Encoding(false));
+        L2Package.WriteManifest(target, manifest);   // the movers' parts' data beside it
         Console.WriteLine($"relayout: {target}: {report}");
         return 0;
     }

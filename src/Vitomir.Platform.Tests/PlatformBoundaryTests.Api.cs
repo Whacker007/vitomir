@@ -104,14 +104,14 @@ public sealed partial class PlatformBoundaryTests
     }
 
     [Fact]
-    public void The_API_version_is_2_16_and_a_module_built_for_2_0_still_runs_and_one_for_1_x_no_longer()
+    public void The_API_version_is_2_17_and_a_module_built_for_2_0_still_runs_and_one_for_1_x_no_longer()
     {
-        Assert.Equal(new ModuleVersion(2, 16, 0), PlatformApi.Version);
+        Assert.Equal(new ModuleVersion(2, 17, 0), PlatformApi.Version);
         Assert.Null(PlatformApi.Refuses(new ModuleVersion(2, 0, 0)));
         Assert.Null(PlatformApi.Refuses(new ModuleVersion(2, 12, 0)));
         Assert.NotNull(PlatformApi.Refuses(new ModuleVersion(1, 26, 0)));      // another major: the modules' own loops are gone
-        Assert.Null(PlatformApi.Refuses(new ModuleVersion(2, 15, 0)));
-        Assert.NotNull(PlatformApi.Refuses(new ModuleVersion(2, 17, 0)));
+        Assert.Null(PlatformApi.Refuses(new ModuleVersion(2, 16, 0)));
+        Assert.NotNull(PlatformApi.Refuses(new ModuleVersion(2, 18, 0)));
         Assert.NotNull(PlatformApi.Refuses(new ModuleVersion(3, 0, 0)));
     }
 

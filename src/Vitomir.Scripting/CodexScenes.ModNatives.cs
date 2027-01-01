@@ -47,6 +47,19 @@ public sealed partial class CodexScenes
             walkAt = (place, place.Things[head], head);
             return CodexHost.Box(place.Things[head].Guid);
         });
+        // `CodexWorld.GetFirstThing()`: the same head, of the world the object names rather than a thing's:
+        // `WORLD_CURRENT` (12345678) is the world the party is in, any other number a loaded world by its index; `world+0xa0`'s
+        // GUID, or 0 for a world not loaded or with nothing in it. A pack's scripts walk the world from it (GitHub #23: the
+        // DiabloPak's Fallen, shamans, Hidden and Scavengers each find the others this way, and found nothing while it was 0).
+        Engine.On("CodexWorld.GetFirstThing", (self, _) =>
+        {
+            int world = runtime.GuidOf(self);
+            if (location is not { } place || (world != WorldCurrent && world != (Chronicle?.Current ?? -1)) || place.Things.Count == 0)
+                return CodexHost.Box(0);
+            int head = place.Things.Count - 1;
+            walkAt = (place, place.Things[head], head);
+            return CodexHost.Box(place.Things[head].Guid);
+        });
         Engine.On("CodexThing.NextInWorld", (self, _) => CodexHost.Box(Step(self, -1)));
         Engine.On("CodexThing.PrevInWorld", (self, _) => CodexHost.Box(Step(self, +1)));
 

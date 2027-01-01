@@ -216,4 +216,24 @@ public sealed partial class PackageContentsTests
         Assert.NotEmpty(absolute);
         foreach (Match m in Regex.Matches(text, absolute)) Assert.Matches(generic, m.Value);
     }
+
+    /// <summary>
+    /// The programs are published compiled ahead (ReadyToRun), and so are the modules' own libraries, once the module's copies of the
+    /// program's own files are left out (a self-contained publish put a second runtime in the Classic module's folder): in that order,
+    /// both before the refusals and the zip.
+    /// </summary>
+    [Fact]
+    public void The_package_compiles_ahead_and_keeps_one_copy_of_the_programs_own_files()
+    {
+        Assert.SkipWhen(!File.Exists(Release1), "the source tree's tools folder is not beside the tests");
+        string script = File.ReadAllText(Release1);
+        int publish = script.IndexOf("-p:PublishReadyToRun=true", StringComparison.Ordinal);
+        int twins = script.IndexOf("$twin = Join-Path $bin $f.Name", StringComparison.Ordinal);
+        int compile = script.IndexOf("$cgArgs = @($dll.FullName", StringComparison.Ordinal);
+        int refusals = script.IndexOf("# ---- the refusals", StringComparison.Ordinal);
+        Assert.True(publish > 0 && twins > publish && compile > twins && refusals > compile, $"publish {publish}, twins {twins}, compile {compile}, refusals {refusals}");
+        Assert.Contains("(Get-FileHash $twin -Algorithm SHA256).Hash -eq (Get-FileHash $f.FullName -Algorithm SHA256).Hash", script, StringComparison.Ordinal);   // by name and bytes alike
+        Assert.Contains("$_.Name -like \"Vitomir.*.dll\" -or $_.Name -eq \"ecj.dll\" -or $_.Name -eq \"NLayer.dll\"", script, StringComparison.Ordinal);   // not IKVM's
+        Assert.Contains("throw \"crossgen2 could not compile", script, StringComparison.Ordinal);   // a library left uncompiled stops the package
+    }
 }

@@ -12,7 +12,7 @@ namespace Vitomir.Platform.Modules;
 /// </summary>
 public sealed class FrameParts
 {
-    readonly long[] sums;
+    readonly long[] sums, atFrame;
     long since = Stopwatch.GetTimestamp();
     int frames;
 
@@ -21,8 +21,16 @@ public sealed class FrameParts
     {
         Names = names;
         sums = new long[names.Length];
+        atFrame = new long[names.Length];
         LastSecond = new double[names.Length];
+        LastFrame = new double[names.Length];
     }
+
+    /// <summary>Each part's milliseconds in the frame last ended (the start's first frames are told by these; the same array each frame).</summary>
+    public double[] LastFrame { get; }
+
+    /// <summary>How many frames have ended since it was made.</summary>
+    public long Ended { get; private set; }
 
     /// <summary>The parts' names.</summary>
     public IReadOnlyList<string> Names { get; }
@@ -40,6 +48,8 @@ public sealed class FrameParts
     public void Frame()
     {
         frames++;
+        Ended++;
+        for (int i = 0; i < sums.Length; i++) { LastFrame[i] = (sums[i] - atFrame[i]) * 1000.0 / Stopwatch.Frequency; atFrame[i] = sums[i]; }
         long now = Stopwatch.GetTimestamp();
         if (now - since < Stopwatch.Frequency) return;
         double ms = 1000.0 / Stopwatch.Frequency / frames;
@@ -47,6 +57,7 @@ public sealed class FrameParts
         for (int i = 0; i < sums.Length; i++) means[i] = sums[i] * ms;
         (LastSecond, Frames) = (means, frames);
         Array.Clear(sums);
+        Array.Clear(atFrame);
         (frames, since) = (0, now);
     }
 }

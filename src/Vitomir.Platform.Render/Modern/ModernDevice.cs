@@ -52,6 +52,15 @@ internal static unsafe class ModernDevice
     public static int MipLevels(int width, int height) => (int)Math.Floor(Math.Log2(Math.Max(1, Math.Max(width, height)))) + 1;
 
     /// <summary>
+    /// The levels of a chain the GPU makes (<c>SDL_GenerateMipmapsForGPUTexture</c>): down to where the shorter side is one texel, not
+    /// the longer (Vitomir's own). Past that, SDL's Vulkan driver halves the shorter side to nothing and writes nothing into the
+    /// level, which the sampler still reads: the first picture drawn on a device got whatever the memory held, and every later one
+    /// the levels of the last texture there (an NVIDIA card's Vulkan; Direct3D 12 hands out memory cleared). A level that small is a
+    /// texel or two across at any distance, so the chain's end is not missed.
+    /// </summary>
+    public static int GeneratedMipLevels(int width, int height) => (int)Math.Floor(Math.Log2(Math.Max(1, Math.Min(width, height)))) + 1;
+
+    /// <summary>
     /// A sampled RGBA8 texture (sRGB-encoded when <paramref name="srgb"/>, so the hardware decodes color
     /// to linear light before filtering) with its full mip chain made on the GPU, uploaded on
     /// <paramref name="copy"/>; the mips are generated after the copy pass by the caller
@@ -174,7 +183,7 @@ internal static unsafe class ModernDevice
 
         public SDL_GPUTexture* Texture(int width, int height, byte[] rgba, bool srgb, bool mips)
         {
-            int levels = mips ? MipLevels(width, height) : 1;
+            int levels = mips ? GeneratedMipLevels(width, height) : 1;
             var tex = CreateTexture(gpu, width, height, srgb, levels);
             items.Add((rgba, 0, (nint)tex, width, height, levels > 1, 0, 0));
             Pending += rgba.Length;
@@ -190,6 +199,28 @@ internal static unsafe class ModernDevice
         {
             var tex = CreateTexture(gpu, width, height, srgb, levels.Length);
             for (int l = 0; l < levels.Length; l++)
+            {
+                items.Add((levels[l], 0, (nint)tex, Math.Max(1, width >> l), Math.Max(1, height >> l), false, l, 0));
+                Pending += levels[l].Length;
+            }
+            return tex;
+        }
+
+        /// <summary>
+        /// A block-compressed texture (Vitomir's own: the people's, <c>PeopleTextureStore</c>) with its levels given, the first
+        /// <paramref name="width"/> × <paramref name="height"/>: BC7 (sRGB or linear) or BC5.
+        /// </summary>
+        public SDL_GPUTexture* TextureCompressed(SDL_GPUTextureFormat format, int width, int height, IReadOnlyList<byte[]> levels)
+        {
+            var info = new SDL_GPUTextureCreateInfo
+            {
+                type = SDL_GPUTextureType.SDL_GPU_TEXTURETYPE_2D, format = format, usage = SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_SAMPLER,
+                width = (uint)width, height = (uint)height, layer_count_or_depth = 1, num_levels = (uint)levels.Count,
+                sample_count = SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_1,
+            };
+            var tex = SDL_CreateGPUTexture(gpu.Device, &info);
+            if (tex == null) throw new SdlException("SDL_CreateGPUTexture (a compressed character texture)");
+            for (int l = 0; l < levels.Count; l++)
             {
                 items.Add((levels[l], 0, (nint)tex, Math.Max(1, width >> l), Math.Max(1, height >> l), false, l, 0));
                 Pending += levels[l].Length;

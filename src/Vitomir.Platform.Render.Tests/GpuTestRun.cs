@@ -54,7 +54,7 @@ public sealed unsafe class GpuTestRun : IDisposable
                 throw new InvalidOperationException(refused = "no video: " + SDL_GetError());
             try
             {
-                device = GpuDrivers.Open(null, null, debug: false, _ => { });
+                device = GpuDrivers.Open(null, GpuDrivers.TestDriver, debug: false, _ => { });   // Vulkan first on Windows, unless asked
                 ownsSdl = init;
                 return device;
             }

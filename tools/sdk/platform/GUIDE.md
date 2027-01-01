@@ -30,7 +30,7 @@ build fails otherwise, and the loader and the checker refuse it. A platform modu
   "name": "MyModule",
   "description": "What the module does, for people.",
   "version": "1.0.0",
-  "platform": "2.16.0",
+  "platform": "2.17.0",
   "kind": "rules",
   "dependencies": {},
   "assembly": "bin/MyModule.dll",

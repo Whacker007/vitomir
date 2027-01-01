@@ -16,6 +16,9 @@ cbuffer Vertex : register(b0, space1)
     float4x4 VertexViewProj;
     float4 VertexSway;      // foliage (ModernFoliage.hlsli): x its sway (0: none), y the clock (s), zw the wind's direction
     float4 VertexEye;       // ours: the eye, a far tree's square turned to it (ModernImpostor.hlsli)
+    float4x4 VertexMove;        // ours: a level's moving part's pose now, on where it rests (the identity for all else; ModernRenderer.Mover)
+    float4x4 VertexMoveNormal;  // ours: the same for its normals (the pose's inverse, transposed)
+    float4 VertexMoveUv;        // ours: xy what its first texture coordinates are multiplied by (a stretched rope's tiled along it; 1, 1 else)
 };
 
 struct VSIn
@@ -55,12 +58,16 @@ VSOut VSMain(VSIn i)
         o.Color = float4(i.Pos, 1.0);
         return o;
     }
-    float3 p = i.Pos + SwayOffset(i.Pos, i.Color.a, VertexSway);
+    // A moving part where it is now (ours): its pose on its rest position, its normal and tangent turned with it. The identity
+    // for everything else, which leaves every number as it was. A prop on a skin's corner bound to a joint that doesn't move (its
+    // tangent's side 1.25 long, not 1; ModernVertex) stays where it rests: a loom's thread from its beam to the heddle stretches.
+    float stays = abs(i.Tangent.w) > 1.1 && abs(i.Tangent.w) < 1.5 ? 1.0 : 0.0;
+    float3 p = lerp(mul(VertexMove, float4(i.Pos, 1.0)).xyz, i.Pos, stays) + SwayOffset(i.Pos, i.Color.a, VertexSway);
     o.Pos = mul(VertexViewProj, float4(p, 1.0));
     o.World = p;
-    o.Normal = i.Normal;
-    o.Tangent = i.Tangent;
-    o.Uv = float4(i.Uv0, i.Uv1);
+    o.Normal = lerp(mul((float3x3)VertexMoveNormal, i.Normal), i.Normal, stays);
+    o.Tangent = float4(lerp(mul((float3x3)VertexMove, i.Tangent.xyz), i.Tangent.xyz, stays), i.Tangent.w);
+    o.Uv = float4(i.Uv0 * VertexMoveUv.xy, i.Uv1);
     o.Color = i.Color;
     return o;
 }

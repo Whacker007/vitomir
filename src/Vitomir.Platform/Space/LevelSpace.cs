@@ -68,9 +68,22 @@ public sealed class LevelSpace : ISpace
     /// own state of them with <see cref="LevelFixtures"/>'s constructor.
     /// </summary>
     public IReadOnlyList<SpaceFixture> Fixtures { get; init; } = [];
+    /// <summary>The level's parts that move (Vitomir's own; the manifest's <c>movers</c>).</summary>
+    public IReadOnlyList<SpaceMover> Movers { get; init; } = [];
+    /// <summary>The movers' parts (the manifest's <c>moverParts</c>).</summary>
+    public IReadOnlyList<SpaceMoverPart> MoverParts { get; init; } = [];
 
     /// <summary>The open sky about the level from its baked light probes (<see cref="SpaceSky"/>); null for a level with none.</summary>
-    public SpaceSky? Sky { get; init; }
+    public SpaceSky? Sky { get => skyLater is { } later ? later.Value : sky; init => sky = value; }
+
+    /// <summary>
+    /// The sky worked out from the package's probes the first time it is asked (Vitomir's own; <see cref="Open"/>'s): the probes'
+    /// decoding (a tenth of a second at a large level) is spent only by a game that asks for the level's own sky.
+    /// </summary>
+    public Func<SpaceSky?> SkyLater { init => skyLater = new Lazy<SpaceSky?>(value, LazyThreadSafetyMode.ExecutionAndPublication); }
+
+    SpaceSky? sky;
+    Lazy<SpaceSky?>? skyLater;
 
     /// <summary>
     /// A manifest's fixture as a game sees it, its own lights found by name among <paramref name="lights"/> (the level's placed
@@ -191,8 +204,27 @@ public sealed class LevelSpace : ISpace
         {
             Source = packageFolder, Exits = LevelExits.From(manifest.Exits), Bounds = bounds,
             Places = LevelPlacesReading.From(manifest), Fixtures = [.. (manifest.Fixtures ?? []).Select(f => FixtureOf(f, lights))],
-            Sky = ProbesOf(packageFolder, manifest) is { } probes ? SkyOf(probes) : null,
+            Movers = MoversOf(manifest),
+            MoverParts = [.. (manifest.MoverParts ?? []).Select(p => new SpaceMoverPart(p.Mover, p.Node, p.Poses, p.Collision) { Material = p.Material ?? -1 })],
+            SkyLater = () => ProbesOf(packageFolder, manifest) is { } probes ? SkyOf(probes) : null,
         };
+    }
+
+    /// <summary>The manifest's movers as the game sees them, each with the indices of its parts.</summary>
+    static List<SpaceMover> MoversOf(L2Manifest manifest)
+    {
+        var parts = manifest.MoverParts ?? [];
+        static Vector3 V(float[]? a, Vector3 or) => a is { Length: 3 } ? new Vector3(a[0], a[1], a[2]) : or;
+        return [.. (manifest.Movers ?? []).Select((m, i) => new SpaceMover(m.Name, m.Motion, m.States, m.Start.Day, m.Start.Night, m.Rest)
+        {
+            Axis = V(m.Axis, Vector3.UnitZ), Pivot = V(m.Pivot, Vector3.Zero), Range = m.Range,
+            Clips = [.. m.Clips.Select(c => new SpaceMoverClip(c.Name, c.From, c.To, c.Seconds) { OneWay = c.OneWay == true })],
+            Parts = [.. Enumerable.Range(0, parts.Count).Where(k => parts[k].Mover == i)],
+            WalkOpen = m.WalkOpen == true, ClosesAfter = m.ClosesAfter, At = m.At is { Length: 3 } at ? new Vector3(at[0], at[1], at[2]) : null,
+            Linked = m.Linked, Label = m.Label, CarriedBy = m.CarriedBy, Length = m.Length, Period = m.Period,
+            Hold = m.Hold is { Length: 3 } hold ? new Vector3(hold[0], hold[1], hold[2]) : null,
+            HoldFacing = m.HoldFacing is { Length: 3 } facing ? new Vector3(facing[0], facing[1], facing[2]) : null,
+        })];
     }
 
     static int NextPowerOfTwo(int n) { int p = 1; while (p < n) p <<= 1; return p; }

@@ -57,9 +57,13 @@ public class AlwaysRunTests
             .Where(f => !f.Contains("Tests", StringComparison.Ordinal) && !f.EndsWith("AlwaysRunOption.cs", StringComparison.Ordinal))
             .SelectMany(f => File.ReadLines(f).Where(l => l.Contains("AlwaysRunOption.Runs(", StringComparison.Ordinal)).Select(l => (f, l)))
             .ToList();
-        Assert.Equal(3, readers.Count);                           // the steered character, a player's machine, the carried body
-        Assert.All(readers, r => Assert.True(r.f.EndsWith(Path.Combine("Vitomir.Classic", "Controller", "ClassicGame.Frame.cs"), StringComparison.Ordinal)
-                                             && (r.l.Contains("Drive(", StringComparison.Ordinal) || r.l.Contains("player.Running", StringComparison.Ordinal)), r.l));
+        // One reader, driving's: what it says is handed to the steered character, a player's machine and the carried body alike.
+        var (file, line) = Assert.Single(readers);
+        Assert.EndsWith(Path.Combine("Vitomir.Classic", "Controller", "ClassicGame.Frame.cs"), file);
+        var frame = File.ReadAllText(file);
+        Assert.Contains("player.Running = runs;", frame);
+        Assert.Contains("Drive(push, runs, dt)", frame);
+        Assert.Contains("push, runs, player,", frame);
     }
 
     [Fact]

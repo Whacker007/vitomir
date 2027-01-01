@@ -220,6 +220,23 @@ public sealed class RendererTests
         r.Graphics = null;
         Stills.Still(r, frame);
         Assert.Equal((w, h), r.WorldSize);
+        r.Graphics = new GraphicsChoice { RenderScalePercent = GraphicsChoice.AutoRenderScale };   // Auto with no window: the picture's own size
+        Stills.Still(r, frame);
+        Assert.Equal((w, h), r.WorldSize);
+        Assert.Null(r.AutoRenderScalePercent);
+    }
+
+    /// <summary>The Low preset's own render scale is Auto (an integrated GPU's); the others' the picture's own size.</summary>
+    [Fact]
+    public void The_low_presets_own_render_scale_is_auto_and_the_others_the_pictures_own()
+    {
+        var level = Stills.Level();
+        foreach (var (quality, own) in new[] { ("low", GraphicsChoice.AutoRenderScale), ("medium", 100), ("high", 100) })
+        {
+            using var r = Stills.Headless(64, 36, quality);
+            r.LoadLevel(level);
+            Assert.Equal(own, r.LookDefaults.RenderScalePercent);
+        }
     }
 
     [Fact]

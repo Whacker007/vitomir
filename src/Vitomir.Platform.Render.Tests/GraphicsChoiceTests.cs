@@ -25,6 +25,8 @@ public sealed class GraphicsChoiceTests
         Assert.Equal(100, new GraphicsChoice { DrawDistancePercent = 20 }.Checked().DrawDistancePercent);
         Assert.Equal(8, new GraphicsChoice { Multisample = 64 }.Checked().Multisample);
         Assert.Equal(50, new GraphicsChoice { RenderScalePercent = 10 }.Checked().RenderScalePercent);
+        Assert.Equal(GraphicsChoice.AutoRenderScale, new GraphicsChoice { RenderScalePercent = GraphicsChoice.AutoRenderScale }.Checked().RenderScalePercent);   // Auto kept
+        Assert.Equal("render scale auto", new GraphicsChoice { RenderScalePercent = GraphicsChoice.AutoRenderScale }.Line());
         Assert.Equal("each look's own", new GraphicsChoice().Line());
         Assert.Equal("anisotropic filtering 16x, ambient occlusion half, bloom 0 %, sharpening 100 %, render scale 200 %, draw distance 400 %, multisampling 2x", c.Line());
     }

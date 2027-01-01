@@ -24,6 +24,20 @@ public static unsafe class GpuDrivers
     /// <summary>SDL's name for its Direct3D 12 driver.</summary>
     public const string Direct3D12 = "direct3d12";
 
+    /// <summary>The environment variable that names the one driver the tests' devices are made with.</summary>
+    public const string TestVariable = "VITOMIR_TEST_GPU";
+
+    /// <summary>
+    /// The driver the tests are asked to draw with (<see cref="TestVariable"/>: <c>vulkan</c>, <c>direct3d12</c>), or null
+    /// when it is unset or blank and each harness makes its device as it always has. A harness asked for a driver that cannot
+    /// be made fails its tests rather than skip them, so a run asked for a second driver never passes on none.
+    /// </summary>
+    public static string? TestDriver => TestDriverFrom(Environment.GetEnvironmentVariable(TestVariable));
+
+    /// <summary><see cref="TestDriver"/> from the variable's value: trimmed, in lower case, null when blank.</summary>
+    public static string? TestDriverFrom(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim().ToLowerInvariant();
+
     /// <summary>
     /// The drivers to try, in order; null is SDL's own choice. <paramref name="asked"/> (<c>--gpu</c>) is
     /// tried alone; with nothing asked, Windows tries <see cref="Vulkan"/> and then SDL's choice, and

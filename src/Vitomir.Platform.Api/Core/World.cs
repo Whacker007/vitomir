@@ -33,6 +33,14 @@ public sealed class World
     /// <summary>The step-end systems (<see cref="WorldBuilder.StepEndSystem(int, string, ISystem)"/>), in their run order once built.</summary>
     internal List<(int Order, string Name, ISystem System)> StepEndSystems { get; } = [];
     ISystem[] stepEndRun = [];
+    string[] stepEndNames = [];
+
+    /// <summary>
+    /// While set (Vitomir's own, a developer's measure): each system's time added to its name, in milliseconds, at every step
+    /// (the tick's systems and the step's end); null, the default, times nothing. It changes nothing a step does.
+    /// </summary>
+    [Preview]
+    public Dictionary<string, double>? SystemTimes { get; set; }
 
     internal World(ulong seed)
     {
@@ -225,11 +233,17 @@ public sealed class World
     public void Step()
     {
         foreach (var q in queues) q.TurnOver();
-        Schedule.Run(this);
+        var times = SystemTimes;
+        if (times is null) Schedule.Run(this); else Schedule.Run(this, times);
         Reap();
         Tick++;
         var ended = stepEndRun;
-        for (int i = 0; i < ended.Length; i++) ended[i].Run(this);
+        for (int i = 0; i < ended.Length; i++)
+        {
+            long begun = times is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
+            ended[i].Run(this);
+            if (times is not null) Schedule.Add(times, stepEndNames[i], begun);
+        }
     }
 
     /// <summary>Whether a module registered a frame system, through which the world draws (or does anything once per shown frame).</summary>
@@ -252,7 +266,9 @@ public sealed class World
     internal void OrderFrameSystems()
     {
         frameRun = [.. FrameSystems.OrderBy(f => f.Order).ThenBy(f => f.Name, StringComparer.Ordinal).Select(f => f.System)];
-        stepEndRun = [.. StepEndSystems.OrderBy(f => f.Order).ThenBy(f => f.Name, StringComparer.Ordinal).Select(f => f.System)];
+        var ended = StepEndSystems.OrderBy(f => f.Order).ThenBy(f => f.Name, StringComparer.Ordinal).ToArray();
+        stepEndRun = [.. ended.Select(f => f.System)];
+        stepEndNames = [.. ended.Select(f => f.Name)];
     }
 
     /// <summary>

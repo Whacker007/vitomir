@@ -92,21 +92,10 @@ internal sealed unsafe class TextureStreamer : IDisposable
     {
         this.gpu = gpu;
         BudgetBytes = budgetBytes;
-        foreach (var f in files)
-        {
-            var path = Path.Combine(folder, f);
-            using var fs = File.OpenRead(path);
-            var head = new byte[Math.Min(fs.Length, 4096)];
-            fs.ReadExactly(head);
-            var h = Ktx2.ReadHeader(head, fs.Length, path);
-            int small = 0;
-            while (small < h.Levels.Length - 1 && Math.Max(h.Width >> small, h.Height >> small) > SmallEdge) small++;
-            var tex = new Tex { File = path, Header = h, Format = FormatOf(h.Format), Top = small, Small = small };
-            tex.LevelBytes = new long[h.Levels.Length];
-            for (int l = 0; l < h.Levels.Length; l++) tex.LevelBytes[l] = h.Levels[l].Length;
-            tex.Read = ReadLevels(tex, small, fs);
-            textures.Add(tex);
-        }
+        // Each map's head and small mips, read side by side and kept in the files' order (Vitomir's own): a level opened for the first
+        // time on a machine reads hundreds of files its system hasn't cached yet, and in turn each one waited for the last (a gate's
+        // scene took 1.7 s so, against 0.2 s once its files were cached).
+        textures.AddRange(SideBySide.Read(files.Count, i => OpenMap(Path.Combine(folder, files[i])), Free));
         // The small mips of every map, in one go.
         var cmd = SDL_AcquireGPUCommandBuffer(gpu.Device);
         foreach (var t in textures) Swap(cmd, t, t.Small, t.Read, null);
@@ -115,6 +104,22 @@ internal sealed unsafe class TextureStreamer : IDisposable
         SDL_ReleaseGPUFence(gpu.Device, fence);
         foreach (var t in textures) Free(t);
         ReleasePending(all: true);
+    }
+
+    /// <summary>A map's head read, its mips' sizes and its small mips' chain (<see cref="SmallEdge"/> texels and under) read into memory.</summary>
+    static Tex OpenMap(string path)
+    {
+        using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize: 0);
+        var head = new byte[Math.Min(fs.Length, 4096)];
+        fs.ReadExactly(head);
+        var h = Ktx2.ReadHeader(head, fs.Length, path);
+        int small = 0;
+        while (small < h.Levels.Length - 1 && Math.Max(h.Width >> small, h.Height >> small) > SmallEdge) small++;
+        var tex = new Tex { File = path, Header = h, Format = FormatOf(h.Format), Top = small, Small = small };
+        tex.LevelBytes = new long[h.Levels.Length];
+        for (int l = 0; l < h.Levels.Length; l++) tex.LevelBytes[l] = h.Levels[l].Length;
+        tex.Read = ReadLevels(tex, small, fs);
+        return tex;
     }
 
     static SDL_GPUTextureFormat FormatOf(Ktx2Format f) => f switch
@@ -451,6 +456,8 @@ internal static class CellMaterials
             Layer = m.LayerSource > 0 ? new L2Layer { Source = m.LayerSource == 2 ? "mask" : "vertex", Sharpness = m.LayerSharpness } : null,   // ours: a blended stuff
             Impostor = m.ImpostorFrames > 0 ? new L2Impostor { Frames = m.ImpostorFrames } : null,   // ours: a far tree's pictures
             SunShadow = m.SunShadow ? null : false,   // ours: written only when it casts none
+            Occluder = m.Occluder,                    // ours: written only when given
+            DrawWithin = m.DrawWithin > 0f ? m.DrawWithin : null,   // ours: written only when given
         };
     }
 
@@ -478,9 +485,10 @@ internal static class CellMaterials
             }
             return new GltfTextureSlot(t, map.TexCoord);
         }
-        foreach (var f in materialFiles)
+        // The definitions read side by side, as the maps' heads are (the files a first opening waits on in turn), then taken in order.
+        var read = SideBySide.Read(materialFiles.Count, i => L2Material.Read(File.ReadAllText(Path.Combine(package, materialFiles[i])), materialFiles[i]));
+        foreach (var m in read)
         {
-            var m = L2Material.Read(File.ReadAllText(Path.Combine(package, f)), f);
             scene.Materials.Add(new GltfMaterial
             {
                 Name = m.Name, BaseColorFactor = new Vector4(m.BaseColorFactor[0], m.BaseColorFactor[1], m.BaseColorFactor[2], m.BaseColorFactor[3]),
@@ -504,8 +512,43 @@ internal static class CellMaterials
                 LayerSource = m.Layer is { } layer ? (layer.Source == "mask" ? 2 : 1) : 0, LayerSharpness = Math.Clamp(m.Layer?.Sharpness ?? 0f, 0f, 200f),   // ours
                 ImpostorFrames = m.Impostor is { } imp ? Math.Clamp(imp.Frames, ModernImpostorBake.FewestFrames, ModernImpostorBake.MostFrames) : 0,   // ours
                 SunShadow = m.SunShadow ?? true,   // ours
+                Occluder = m.Occluder,             // ours
+                DrawWithin = m.DrawWithin is > 0f and var within ? within : 0f,   // ours
             });
         }
         return (scene, files);
+    }
+}
+
+/// <summary>
+/// Files read side by side (Vitomir's own): <see cref="Read{T}"/> runs a read for each index on up to <see cref="AtOnce"/> threads (the
+/// calling one among them) and returns the results in the indices' order, whatever order they finished in. A file the system hasn't
+/// cached yet costs its wait, not its bytes, so the waits overlap. A read that fails stops the rest: what was read is let go
+/// (<c>free</c>), and the first failure in the indices' order is thrown as itself.
+/// </summary>
+internal static class SideBySide
+{
+    /// <summary>How many reads at once: the processors, at most 8.</summary>
+    public static int AtOnce => Math.Clamp(Environment.ProcessorCount, 1, 8);
+
+    public static T[] Read<T>(int count, Func<int, T> read, Action<T>? free = null)
+    {
+        var made = new T[count];
+        var done = new bool[count];
+        var failed = new Exception?[count];
+        int stop = 0;
+        Parallel.For(0, count, new ParallelOptions { MaxDegreeOfParallelism = AtOnce }, i =>
+        {
+            if (Volatile.Read(ref stop) != 0) return;
+            try { made[i] = read(i); done[i] = true; }
+            catch (Exception e) { failed[i] = e; Volatile.Write(ref stop, 1); }
+        });
+        int bad = Array.FindIndex(failed, e => e is not null);
+        if (bad < 0) return made;
+        if (free is not null)
+            for (int i = 0; i < count; i++)
+                if (done[i]) free(made[i]);
+        System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failed[bad]!).Throw();
+        return made;   // not reached
     }
 }

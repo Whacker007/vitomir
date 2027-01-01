@@ -70,6 +70,15 @@ public sealed class L2Manifest
     [JsonPropertyName("fixtures")] public List<L2Fixture>? Fixtures { get; set; }
     /// <summary>Vitomir's own: the draws' fixture parts (a draw's part <c>k</c> is entry <c>k − 1</c>; <see cref="L2FixturePart"/>).</summary>
     [JsonPropertyName("fixtureParts")] public List<L2FixturePart>? FixtureParts { get; set; }
+    /// <summary>Vitomir's own: the parts of the level that move (<see cref="L2Mover"/>); null in a level with none.</summary>
+    [JsonPropertyName("movers")] public List<L2Mover>? Movers { get; set; }
+    /// <summary>Vitomir's own: the movers' parts (a draw's mover <c>k</c> is entry <c>k − 1</c>; <see cref="L2MoverPart"/>).</summary>
+    [JsonPropertyName("moverParts")] public List<L2MoverPart>? MoverParts { get; set; }
+    /// <summary>
+    /// Vitomir's own: the file beside the manifest that holds the movers' parts' poses and collision (<see cref="L2MoverPartsChunk"/>,
+    /// <c>movers.cell</c>), so the manifest stays small; null when the parts carry them in the manifest itself (packages cooked before it).
+    /// </summary>
+    [JsonPropertyName("moverData")] public string? MoverData { get; set; }
     /// <summary>Top-level properties this build does not know, kept for the write.</summary>
     [JsonExtensionData] public Dictionary<string, JsonElement>? Unknown { get; set; }
 

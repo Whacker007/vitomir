@@ -76,6 +76,12 @@ public sealed class FrameView
     /// by the fixture's index in the level's manifest, an index into its states; empty, or −1 for one, for its start at the hour.
     /// </summary>
     public List<int> FixtureStates { get; } = [];
+    /// <summary>
+    /// The pose of each part of the level's movers (Vitomir's own; the world's <c>LevelMovers.Poses</c>), by the part's index in the level's
+    /// manifest: its change from where the level places it, on row vectors in meters in the level's frame (the identity at rest); empty
+    /// for a level without movers.
+    /// </summary>
+    public List<Matrix4x4> MoverPoses { get; } = [];
     /// <summary>Simulation seconds at this frame (for animated materials, clouds, water).</summary>
     public double Seconds { get; set; }
     /// <summary>A line drawn in a corner (build, frame time, sandbox warning), or null.</summary>

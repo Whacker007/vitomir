@@ -72,6 +72,12 @@ public sealed class CellCookInput
     /// so it is left out of the navigation mesh by either bake.
     /// </summary>
     public bool[]? TriangleNoStand { get; init; }
+    /// <summary>
+    /// Vitomir's own (the levels' parts that move): triangles the navigation is baked round but that are no collision, meters in the
+    /// level's frame, three corners each: each moving part where it is when out of the way (a door open, a lid off), so the paths go
+    /// round an open door, and a shut one is closed by the game while it stays so. Null for none.
+    /// </summary>
+    public IReadOnlyList<Vector3>? NavObstacles { get; init; }
     /// <summary>The glTF file the level is drawn from, copied into the package's <c>assets/</c>.</summary>
     public string? Asset { get; init; }
     /// <summary>The asset's draws, for the <c>MESH</c> chunk (meters).</summary>
@@ -95,6 +101,10 @@ public sealed class CellCookInput
     public List<L2Fixture>? Fixtures { get; init; }
     /// <summary>The fixture parts a mesh's <see cref="CookMesh.Part"/> names (1 and up), in order.</summary>
     public List<L2FixturePart>? FixtureParts { get; init; }
+    /// <summary>The parts of the level that move (Vitomir's own; <see cref="L2Mover"/>); null for none.</summary>
+    public List<L2Mover>? Movers { get; init; }
+    /// <summary>The mover parts a mesh's <see cref="CookMesh.Mover"/> names (1 and up), in order.</summary>
+    public List<L2MoverPart>? MoverParts { get; init; }
     /// <summary>The level's ladders for the manifest (Vitomir's own, <see cref="L2Traversal"/>), or null for none.</summary>
     public L2Traversal? Traversal { get; init; }
     /// <summary>Free-form settings kept in the manifest's <c>extras</c> (the sun's bearing and height for the modern renderer).</summary>
@@ -124,9 +134,10 @@ public sealed class CellCookInput
 /// <summary>
 /// One material's triangles for drawing: vertices in meters, Z up (the renderer's layout), and a material index into the cook's list;
 /// <see cref="Part"/> is its fixture part (1 and up, <see cref="CellCookInput.FixtureParts"/>), drawn only in its fixture's states, or 0;
-/// <see cref="Impostor"/> the kind of far tree it is (0 and up: left out of the far versions, <see cref="CellCookInput.Impostors"/>), or −1.
+/// <see cref="Impostor"/> the kind of far tree it is (0 and up: left out of the far versions, <see cref="CellCookInput.Impostors"/>), or −1;
+/// <see cref="Mover"/> the mover part it belongs to (1 and up, <see cref="CellCookInput.MoverParts"/>), drawn where that part is now, or 0.
 /// </summary>
-public sealed record CookMesh(string Name, int Material, L2Vertex[] Vertices, uint[] Indices, int Part = 0, int Impostor = -1);
+public sealed record CookMesh(string Name, int Material, L2Vertex[] Vertices, uint[] Indices, int Part = 0, int Impostor = -1, int Mover = 0);
 
 /// <summary>
 /// Vitomir's own: one tree drawn far off as its picture: its kind's pictures' material, its sphere's middle (meters, Z up), its

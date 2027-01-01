@@ -9,8 +9,9 @@ namespace Vitomir.Platform.Render.Characters;
 
 /// <summary>
 /// How the frame's people of the models repository are skinned when there are several (the townsfolk on the crowd): the
-/// skinning is on the CPU (about 2.5 ms a person a frame on a test machine's processor; the GPU would need a skinning shader, which this
-/// project's build cannot compile everywhere). Presentation only: none of it reaches the simulation, the hit volumes or a recording.
+/// skinning is on the CPU (about 2.5 ms a person a frame on a test machine's processor), unless the GPU skins them
+/// (<see cref="CharacterBatch.GpuSkinning"/>, <c>VITOMIR_GPU_SKINNING</c>), which leaves out none in view and skins every one every frame.
+/// Presentation only: none of it reaches the simulation, the hit volumes or a recording.
 /// <list type="bullet">
 /// <item><b>Only people in view</b> (<see cref="Cull"/>): a person whose bounds, grown by <see cref="ShadowReach"/> for the shadow it casts
 /// into the picture, are wholly outside the view's cone is not skinned or drawn.</item>
@@ -56,7 +57,13 @@ public sealed record PeopleSkinning
 /// A frame's characters on the CPU: the skinning (and the batch's other work) and the upload of their vertices to the GPU
 /// (ms), the vertices made, and the people skinned, drawn again from an earlier skinning, and left out of view.
 /// </summary>
-public readonly record struct CharacterCost(double SkinMilliseconds, double UploadMilliseconds, int Vertices, int Skinned, int Reused, int Culled);
+public readonly record struct CharacterCost(double SkinMilliseconds, double UploadMilliseconds, int Vertices, int Skinned, int Reused, int Culled)
+{
+    /// <summary>Of the people skinned, those the GPU skinned (Vitomir's own; <c>VITOMIR_GPU_SKINNING</c>), their vertices never sent.</summary>
+    public int OnGpu { get; init; }
+    /// <summary>The vertices sent to the GPU (all of them but those the GPU skins).</summary>
+    public int? Sent { get; init; }
+}
 
 /// <summary>The view a frame's people are skinned for (<see cref="PeopleSkinning"/>): the eye and the cone round its direction, in meters.</summary>
 internal readonly struct SkinView
@@ -136,7 +143,7 @@ public sealed class CharacterSkinningMeasure : IDisposable
         batch.Build(characters, new SkinView(view, aspect));
         double ms = System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
         var (skinned, reused, culled) = batch.LastPeople;
-        return new CharacterCost(ms, 0, batch.Vertices.Length, skinned, reused, culled);
+        return new CharacterCost(ms, 0, batch.Extent, skinned, reused, culled);
     }
 
     /// <summary>Whether the helper threads were found the faster (null while still timing, or with no large person yet).</summary>

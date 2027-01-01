@@ -198,13 +198,18 @@ public class MenuLetteringTests
         rig.Options.Keys.Open();
         var keys = rig.Options.Keys.Pane;
         var row = Words(keys).Where(w => w.Get("button") is not null).Select(MenuLettering.Read).ToList();
-        Assert.Equal(["defaults", "cancel", "ok"], row.Select(w => w.Text));
+        Assert.Equal(["controller", "defaults", "cancel", "ok", "saved bindings"], row.Select(w => w.Text));
         float Left(MenuLettering.Placed w) => w.X - MenuLettering.Measure(w.Text, w.Em) / 2f;
         float Right(MenuLettering.Placed w) => w.X + MenuLettering.Measure(w.Text, w.Em) / 2f;
         Assert.Equal(MenuLettering.KeysGap, Left(row[1]) - Right(row[0]), 0.01f);
         Assert.Equal(MenuLettering.KeysGap, Left(row[2]) - Right(row[1]), 0.01f);
-        Assert.Equal(320f, (Left(row[0]) + Right(row[2])) / 2f, 0.01f);
+        Assert.Equal(MenuLettering.KeysGap, Left(row[3]) - Right(row[2]), 0.01f);
+        Assert.Equal(MenuLettering.KeysGap, Left(row[4]) - Right(row[3]), 0.01f);
+        Assert.Equal(320f, (Left(row[1]) + Right(row[3])) / 2f, 0.01f);                       // the three where they always were
+        Assert.True(Right(row[4]) <= 630f);                                                    // on the sheet
         Assert.Contains(KeysPage.DefaultsButton, keys.Worded);                                // drawn by its word, not a caption
+        Assert.Contains(KeysPage.ControllerButton, keys.Worded);
+        Assert.Equal(KeysPage.ToController, keys.Texts[KeysPage.ControllerButton + "words"]);  // the word says the view it turns to
     }
 
     [Fact]

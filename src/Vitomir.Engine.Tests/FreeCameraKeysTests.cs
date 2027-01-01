@@ -66,13 +66,14 @@ public class FreeCameraKeysTests
         // Fast is 1.1's either Shift — the driving's run, which now has both.
         Assert.Equal([K(KeyNames.LShift), K(KeyNames.RShift)], keys[KeyCommand.Run]);
 
-        // Their own two groups, the seventh and eighth (the camera's and driving's are two), and nothing of theirs in any other.
+        // Their own two groups, the eighth and ninth (the camera's and driving's are two), and nothing of theirs in any other.
         var groups = KeysPage.Groups.Where(g => g.Heading.StartsWith("The Free Camera")).ToArray();
         Assert.Equal(new[] { "The Free Camera: Moving", "The Free Camera: Turning" }, groups.Select(g => g.Heading));
-        Assert.Equal(6, Array.IndexOf(KeysPage.Groups, groups[0]));
+        Assert.Equal(7, Array.IndexOf(KeysPage.Groups, groups[0]));
         Assert.Equal(KeyBindings.Flying.OrderBy(c => c), groups.SelectMany(g => g.Commands).OrderBy(c => c));
         Assert.Equal(16, KeyBindings.Flying.Length);
-        Assert.Equal("The Storyteller", KeysPage.Groups[^1].Heading);
+        Assert.Equal("The Storyteller", KeysPage.Groups[^2].Heading);
+        Assert.Equal("The Cursor and the Menus", KeysPage.Groups[^1].Heading);
 
         // Moved to Shift+E like any other command: read with the Shift held, not without, and the
         // [keys] line reads back.

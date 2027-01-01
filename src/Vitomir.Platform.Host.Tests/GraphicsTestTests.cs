@@ -61,6 +61,57 @@ public sealed class GraphicsTestTests
     }
 
     [Fact]
+    public void The_switch_test_takes_each_switch_the_other_way_over_the_run_s_own_says_the_frame_s_parts_and_passes_over_a_step_that_changes_nothing()
+    {
+        var start = new RenderSwitches(GpuSkinning: false, CameraClusters: false, FarCascadeEvery: 2, PeopleOwnIndices: true);   // a run with the CPU's skinning
+        var drawn = new List<RenderSwitches>();
+        int partsAsked = 0;
+        var test = new GraphicsTest(GraphicsTest.SwitchSteps, s => drawn.Add((s.Switches ?? default).Over(start)),
+                                    () => $"frame parts {++partsAsked}", "switch test", settleSeconds: 0.1, measureSeconds: 0.2,
+                                    taken: s => GraphicsTest.ChangesSomething(s, start));
+        test.Frame(3_000_000_000);
+        for (int i = 0; i < 1000 && !test.Done; i++) test.Frame(20_000_000);
+        Assert.True(test.Done);
+        Assert.Equal(
+        [
+            start,
+            start with { GpuSkinning = true },
+            start with { CameraClusters = true },
+            start with { FarCascadeEvery = 1 },
+            start with { PeopleOwnIndices = false },
+            start with { GpuSkinning = true, CameraClusters = true },
+            start,
+        ], drawn);   // the CPU's skinning, the clusters whole and the far cascades one frame in two are the run's own: passed over
+        Assert.Equal(7, test.StepList.Count);
+        Assert.Equal(7, test.Results.Count);
+        Assert.Equal(Enumerable.Range(1, 7).Select(i => $"frame parts {i}"), test.Results.Select(r => r.Parts));
+        var report = test.Report("reimagined", "a machine");
+        Assert.StartsWith("Vitomir switch test, ", report);
+        Assert.Contains("the people skinned by the GPU", report);
+        Assert.Contains("      frame parts 2", report);
+        Assert.DoesNotContain("the people skinned by the CPU", report);
+
+        // Run with the GPU's skinning on (its environment variable): its step is the CPU's.
+        var gpuRun = start with { GpuSkinning = true };
+        Assert.False(GraphicsTest.ChangesSomething(GraphicsTest.SwitchSteps[1], gpuRun));
+        Assert.True(GraphicsTest.ChangesSomething(GraphicsTest.SwitchSteps[2], gpuRun));
+        Assert.True(GraphicsTest.ChangesSomething(GraphicsTest.SwitchSteps[0], gpuRun));
+        Assert.Equal("people skinned by the GPU, camera's clusters off, far sun cascades every frame, people's indices the frame's",
+                     new RenderSwitches(true, false, 1, false).Line());
+    }
+
+    [Fact]
+    public void The_graphics_test_says_no_parts_and_keeps_its_name()
+    {
+        var test = new GraphicsTest(_ => { }, settleSeconds: 0.1, measureSeconds: 0.2);
+        test.Frame(3_000_000_000);
+        for (int i = 0; i < 2000 && !test.Done; i++) test.Frame(20_000_000);
+        Assert.All(test.Results, r => Assert.Null(r.Parts));
+        Assert.Equal(GraphicsTest.Steps.Length, test.StepList.Count);
+        Assert.StartsWith("Vitomir graphics test, ", test.Report("vtmr", "a machine"));
+    }
+
+    [Fact]
     public void A_step_s_frames_are_summed_up_by_their_mean_middle_95th_and_worst()
     {
         var step = GraphicsTest.Steps[0];

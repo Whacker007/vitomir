@@ -128,6 +128,8 @@ internal sealed unsafe class CellStreamScene : IDisposable
         public bool Boxed;
         /// <summary>Its draws' clusters by level of detail (<see cref="CellClusters"/>; null for a draw drawn whole), when the sun's occlusion is on.</summary>
         public CellClusters?[][]? Clusters;
+        /// <summary>Which first texture coordinate runs along each stretched part's draw, by level of detail and draw (Vitomir's own; null: none).</summary>
+        public byte[][]? UvAlong;
         /// <summary>Its full detail's solid draws as occluders from the sun (<see cref="Modern.SunOcclusion"/>), when that is on.</summary>
         public SunOcclusion.Source? Occluders;
         public int Block = -1;
@@ -150,14 +152,16 @@ internal sealed unsafe class CellStreamScene : IDisposable
     bool occlusionWanted = true, occlusionWait, loadingNow, occlusionSaid;
 
     /// <summary>A cell's full detail's solid draws as occluders from the sun: positions in engine units, the runs of its draws that are
-    /// solid (opaque, not seen through, not cut out, not swayed by the wind, not a fixture's part, casting the sun's shadow).</summary>
+    /// solid (opaque, not seen through, not cut out, not swayed by the wind, not a fixture's part, not a moving part, casting the sun's shadow),
+    /// or that the level says are (<see cref="GltfMaterial.Occluder"/>: true counts one the rules would leave out, false leaves one out).</summary>
     SunOcclusion.Source OccludersOf(L2MeshLod lod)
     {
         var ranges = new List<(int, int)>();
         foreach (var d in lod.Draws)
         {
             var m = Scene.Material(d.Material);
-            if (d.Part != 0 || m.SeenThrough || m.AlphaMode != GltfAlphaMode.Opaque || m.Foliage || !m.SunShadow) continue;
+            if (d.Part != 0 || d.Mover != 0 || m.Occluder == false) continue;
+            if (m.Occluder != true && (m.SeenThrough || m.AlphaMode != GltfAlphaMode.Opaque || m.Foliage || !m.SunShadow || m.DrawWithin > 0f)) continue;
             ranges.Add((d.FirstIndex, d.IndexCount));
         }
         var v = lod.Vertices;
@@ -257,6 +261,87 @@ internal sealed unsafe class CellStreamScene : IDisposable
     internal ModernFixtures? Fixtures { get; }
     readonly int[][] materialImages;
 
+    // The level's moving parts as last drawn (Vitomir's own): each part's pose in engine units, and how often it has changed.
+    Matrix4x4[] moverPoses = [];
+    int[] moverMoved = [];
+    bool[] moverOnSkin = [];   // a prop on a skin's part: some of its corners stay where they rest, so its box keeps its rest one too
+
+    /// <summary>
+    /// The level's moving parts where the world has them (Vitomir's own; the frame's <c>MoverPoses</c>): each part's pose on row vectors
+    /// in meters in the level's frame (the identity at rest; none given, all at rest), put in engine units for the scene, which draws
+    /// each part's draws by it; a part's box follows it, so it is culled, casts and lights' cubes see it where it is.
+    /// </summary>
+    public void Movers(IReadOnlyList<Matrix4x4> poses)
+    {
+        int n = level.Manifest.MoverParts?.Count ?? 0;
+        if (n == 0) return;
+        if (moverPoses.Length != n)
+        {
+            moverPoses = new Matrix4x4[n];
+            Array.Fill(moverPoses, Matrix4x4.Identity);
+            moverMoved = new int[n];
+            var m = level.Manifest;
+            moverOnSkin = [.. Enumerable.Range(0, n).Select(p => m.MoverParts![p].Mover is int k && m.Movers is { } all && k >= 0 && k < all.Count
+                                                                && string.Equals(all[k].Motion, "skin", StringComparison.OrdinalIgnoreCase))];
+        }
+        for (int p = 0; p < n; p++)
+        {
+            var pose = p < poses.Count ? poses[p] : Matrix4x4.Identity;
+            pose.M41 *= scale; pose.M42 *= scale; pose.M43 *= scale;
+            if (pose == moverPoses[p]) continue;
+            moverPoses[p] = pose;
+            moverMoved[p]++;
+            Scene.MoverPose(p + 1, pose, StretchAxis(p) is { } axis ? Vector3.TransformNormal(axis, pose).Length() : 1f);
+        }
+    }
+
+    /// <summary>The unit axis a stretched part's length runs along (Vitomir's own; its mover's, in the level's frame), or null for a part that doesn't stretch.</summary>
+    Vector3? StretchAxis(int part)
+    {
+        var m = level.Manifest;
+        if (m.MoverParts is not { } parts || part >= parts.Count || m.Movers is not { } movers || parts[part].Mover >= movers.Count) return null;
+        var mover = movers[parts[part].Mover];
+        if (!string.Equals(mover.Motion, "stretch", StringComparison.OrdinalIgnoreCase) || mover.Axis is not { Length: 3 } a) return null;
+        var axis = new Vector3(a[0], a[1], a[2]);
+        return axis.LengthSquared() > 1e-12f ? Vector3.Normalize(axis) : null;
+    }
+
+    /// <summary>
+    /// Which of a draw's first texture coordinates runs along <paramref name="axis"/> (Vitomir's own; a stretched rope's): 1 its U, 2 its
+    /// V, whichever follows the vertices' places along the axis more closely, and only when it follows them closely (a correlation of
+    /// 0.8 or more either way); 0 for neither.
+    /// </summary>
+    internal static byte UvAlong(L2MeshLod lod, L2MeshDraw draw, Vector3 axis)
+    {
+        double n = 0, sa = 0, saa = 0, su = 0, suu = 0, sv = 0, svv = 0, sau = 0, sav = 0;
+        var v = lod.Vertices; var idx = lod.Indices;
+        for (int k = draw.FirstIndex; k < draw.FirstIndex + draw.IndexCount && k < idx.Length; k++)
+        {
+            if (idx[k] >= v.Length) continue;
+            var x = v[idx[k]];
+            double a = Vector3.Dot(x.Position, axis), u = x.Uv0.X, w = x.Uv0.Y;
+            n++; sa += a; saa += a * a; su += u; suu += u * u; sv += w; svv += w * w; sau += a * u; sav += a * w;
+        }
+        if (n < 3) return 0;
+        double va = saa - sa * sa / n, vu = suu - su * su / n, vv = svv - sv * sv / n;
+        double ru = va > 1e-12 && vu > 1e-12 ? Math.Abs((sau - sa * su / n) / Math.Sqrt(va * vu)) : 0;
+        double rv = va > 1e-12 && vv > 1e-12 ? Math.Abs((sav - sa * sv / n) / Math.Sqrt(va * vv)) : 0;
+        return Math.Max(ru, rv) < 0.8 ? (byte)0 : ru >= rv ? (byte)1 : (byte)2;
+    }
+
+    /// <summary>A moving part's box (engine units) where its pose puts it: the box round its eight corners moved.</summary>
+    static (Vector3 Min, Vector3 Max) MovedBox(Vector3 min, Vector3 max, Matrix4x4 pose)
+    {
+        var lo = new Vector3(float.MaxValue);
+        var hi = new Vector3(float.MinValue);
+        for (int i = 0; i < 8; i++)
+        {
+            var c = Vector3.Transform(new Vector3((i & 1) == 0 ? min.X : max.X, (i & 2) == 0 ? min.Y : max.Y, (i & 4) == 0 ? min.Z : max.Z), pose);
+            lo = Vector3.Min(lo, c); hi = Vector3.Max(hi, c);
+        }
+        return (lo, hi);
+    }
+
     public CellStreamScene(Gpu gpu, RenderLevel level, float anisotropy, ModernStreamSettings? settings = null)
     {
         this.gpu = gpu;
@@ -286,6 +371,7 @@ internal sealed unsafe class CellStreamScene : IDisposable
             Scene = new ModernScene(gpu, materials, vertexBuffer, indexBuffer, anisotropy, uploadImages: false);
             var textures = Textures;
             Scene.TextureSource = (image, _) => textures.Texture(image);
+            Scene.TextureChanges = () => textures.Loads + textures.Shrinks;
         }
         else
         {
@@ -311,7 +397,8 @@ internal sealed unsafe class CellStreamScene : IDisposable
             Scene.Probes = Probes;
         }
         int firstLight = Scene.Lights.Count;
-        Scene.Lights.AddRange(level.Lights.Select(l => new ModernPointLight(l.Position * scale, l.Colour * l.Intensity, l.Range * scale, CastsShadows: l.Shadows, Clear: l.Clear * scale, Size: l.Size * scale)));
+        Scene.Lights.AddRange(level.Lights.Select(l => new ModernPointLight(l.Position * scale, l.Colour * l.Intensity, l.Range * scale, CastsShadows: l.Shadows, Clear: l.Clear * scale, Size: l.Size * scale,
+                                                                  ClearPlane: ModernPointLight.PlaneInUnits(l.ClearPlane, scale))));
         // The lights a player can put out and light (Vitomir's own; ModernFixtures): their lights eased to their states, their parts shown in them.
         if (level.Manifest.Fixtures is { Count: > 0 }) Fixtures = new ModernFixtures(level.Manifest, level.Lights, Scene.Lights, firstLight);
         if (Settings.SunOcclusion) Scene.SunOcclusion = sunOcclusion = new SunOcclusion();
@@ -492,10 +579,24 @@ internal sealed unsafe class CellStreamScene : IDisposable
                 var d = meshDraws[k];
                 if (d.Part != 0 && Fixtures is { } fixtures && !fixtures.Shown(d.Part)) continue;   // a fixture's flame in a state without it
                 var min = d.Min * scale; var max = d.Max * scale;
+                // A moving part (ours): its box where it is now, seen by that box, and the count of its pose's changes.
+                int moved = 0;
+                bool inView = seen;
+                if (d.Mover > 0 && d.Mover <= moverPoses.Length)
+                {
+                    if (Scene.MoverAway(d.Mover))
+                    {
+                        var (lo, hi) = MovedBox(min, max, moverPoses[d.Mover - 1]);
+                        (min, max) = moverOnSkin[d.Mover - 1] ? (Vector3.Min(min, lo), Vector3.Max(max, hi)) : (lo, hi);
+                    }
+                    moved = moverMoved[d.Mover - 1];
+                    inView = ModernMath.BoxVisible(planes, min, max);
+                }
                 var draw = new ModernScene.Draw((uint)(r.Index + d.FirstIndex), (uint)d.IndexCount, d.Material, min, max, (int)r.Vertex,
-                                                item.Clusters is { } byLod && lod < byLod.Length && k < byLod[lod].Length ? byLod[lod][k] : null);
+                                                d.Mover == 0 && item.Clusters is { } byLod && lod < byLod.Length && k < byLod[lod].Length ? byLod[lod][k] : null,
+                                                d.Mover, moved, item.UvAlong is { } uvs && lod < uvs.Length && k < uvs[lod].Length ? uvs[lod][k] : 0);
                 casters.Add(draw);
-                if (!seen) continue;
+                if (!inView) continue;
                 draws.Add(draw);
                 triangles += d.IndexCount / 3;
                 // The maps this draw's surface wants at its distance: the screen's pixels a meter there.
@@ -805,7 +906,10 @@ internal sealed unsafe class CellStreamScene : IDisposable
                 var cell = L2Cell.ReadFile(Path.Combine(level.Package, item.File), t => t == L2Mesh.Tag);
                 var mesh = cell.Find(L2Mesh.Tag) is { } m && L2MeshBuffers.IsBuffers(m.Version) ? L2MeshBuffers.Decode(m) : new L2MeshBuffers();
                 if (item.Boxed && sunOcclusion is not null)   // the clusters, in the file's meters, their boxes in engine units
-                    item.Clusters = [.. mesh.Lods.Select(lod => CellClusters.Build(lod, scale, d => !Scene.Material(d.Material).SeenThrough))];
+                    item.Clusters = [.. mesh.Lods.Select(lod => CellClusters.Build(lod, scale, d => d.Mover == 0 && !Scene.Material(d.Material).SeenThrough))];
+                // A stretched part's draws: which texture coordinate runs along it, so its texture is tiled as it lengthens (ours).
+                if (mesh.Lods.Any(l => l.Draws.Any(d => d.Mover > 0 && StretchAxis(d.Mover - 1) is not null)))
+                    item.UvAlong = [.. mesh.Lods.Select(lod => lod.Draws.Select(d => d.Mover > 0 && StretchAxis(d.Mover - 1) is { } axis ? UvAlong(lod, d, axis) : (byte)0).ToArray())];
                 foreach (var lod in mesh.Lods)
                 {
                     var v = lod.Vertices;

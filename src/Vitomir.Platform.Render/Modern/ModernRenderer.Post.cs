@@ -131,15 +131,18 @@ internal sealed unsafe partial class ModernRenderer
         var clusters = clusterSorter.Assign(lights, camera.View, xs, ys, w, h);   // its arrays kept from frame to frame
         var matrices = new Matrix4x4[Math.Max(shadowed.Count, 1) * 6];
         var clears = new Vector4[Math.Max(shadowed.Count, 1)];
+        var clearPlanes = new Vector4[clears.Length];
         for (int k = 0; k < shadowed.Count; k++)
         {
             var sl = lights[shadowed[k]];
             for (int f = 0; f < 6; f++)
                 matrices[k * 6 + f] = ModernLights.CubeFaceViewProjection(sl.Position, f, sl.Range, pointShadowRes);
             clears[k] = new Vector4(sl.Position, MathF.Max(sl.Clear, 0f));
+            clearPlanes[k] = ClearPlaneOf(sl);
         }
         pointShadowMatrices = matrices;
         pointShadowClears = clears;
+        pointShadowClearPlanes = clearPlanes;
         GatherPointCasters(scene, lights);
         int lightBytes = packed.Length * 16, clusterBytes = Math.Min(clusters.Length, clusterCapacity) * 4, matrixBytes = matrices.Length * 64;
         int total = lightBytes + clusterBytes + matrixBytes;
@@ -175,6 +178,13 @@ internal sealed unsafe partial class ModernRenderer
     Func<int, float>? strengthOf;
     Matrix4x4[] pointShadowMatrices = [];
     Vector4[] pointShadowClears = [], pointShadowClearsDrawn = [];   // each cube's light and the room round it nothing casts in (ours)
+    Vector4[] pointShadowClearPlanes = [], pointShadowClearPlanesDrawn = [];   // each cube's clearance's plane, as ModernShadow.hlsl reads it (ours)
+
+    /// <summary>A light's clearance's plane as the cube's shader reads it (ours): its own (<see cref="ModernPointLight.PlaneInUnits"/>), or with none (0, 0, 0, 1), which leaves out all within the clearance.</summary>
+    internal static Vector4 ClearPlaneOf(ModernPointLight light) => light.ClearPlane is { X: 0f, Y: 0f, Z: 0f } ? NoClearPlane : light.ClearPlane;
+
+    /// <summary>The plane of a cube whose light has none: every point on its side, so all within the clearance is left out.</summary>
+    internal static readonly Vector4 NoClearPlane = new(0, 0, 0, 1);
     ModernScene? pointShadowScene;
     Matrix4x4[] pointShadowDrawn = [];
     // Each shadowed light's casters, light after light (pointCasterStart[k] to [k + 1]), this frame's and as last drawn (ours).
@@ -218,8 +228,12 @@ internal sealed unsafe partial class ModernRenderer
     /// </summary>
     bool PointShadowsAsDrawn(ModernScene scene) =>
         ReferenceEquals(scene, pointShadowScene) && pointShadowMatrices.AsSpan().SequenceEqual(pointShadowDrawn)
-        && pointShadowClears.AsSpan().SequenceEqual(pointShadowClearsDrawn)
+        && pointShadowClears.AsSpan().SequenceEqual(pointShadowClearsDrawn) && pointShadowClearPlanes.AsSpan().SequenceEqual(pointShadowClearPlanesDrawn)
         && pointCasterStart.AsSpan().SequenceEqual(pointCasterStartDrawn) && CollectionsMarshal.AsSpan(pointCasters).SequenceEqual(pointCastersDrawn);
+
+    /// <summary>Each cube's clearance and its plane as the cubes were last drawn, and how many times they have been drawn (for the tests).</summary>
+    internal (Vector4[] Clears, Vector4[] Planes, int Passes) PointShadowsLastDrawn => (pointShadowClearsDrawn, pointShadowClearPlanesDrawn, pointShadowPasses);
+    int pointShadowPasses;
 
     /// <summary>As <see cref="PointShadowsAsDrawn"/>; when not, what is to be drawn is kept as drawn.</summary>
     bool PointShadowsCurrent(ModernScene scene)
@@ -228,6 +242,7 @@ internal sealed unsafe partial class ModernRenderer
         pointShadowScene = scene;
         pointShadowDrawn = pointShadowMatrices;
         pointShadowClearsDrawn = pointShadowClears;
+        pointShadowClearPlanesDrawn = pointShadowClearPlanes;
         pointCasterStartDrawn = [.. pointCasterStart];
         pointCastersDrawn = [.. pointCasters];
         return false;
@@ -256,11 +271,12 @@ internal sealed unsafe partial class ModernRenderer
             texture = pointShadowAtlas, clear_depth = 1, load_op = SDL_GPULoadOp.SDL_GPU_LOADOP_CLEAR, store_op = SDL_GPUStoreOp.SDL_GPU_STOREOP_STORE,
             stencil_load_op = SDL_GPULoadOp.SDL_GPU_LOADOP_DONT_CARE, stencil_store_op = SDL_GPUStoreOp.SDL_GPU_STOREOP_DONT_CARE,
         };
+        pointShadowPasses++;
         var pass = SDL_BeginGPURenderPass(cmd, null, 0, &ds);
         if (scene.Vertices != null && shadowed.Count > 0)
         {
             BindScene(pass, scene);
-            SDL_BindGPUGraphicsPipeline(pass, shadowPipeline);
+            SDL_BindGPUGraphicsPipeline(pass, pointShadowPipeline);
             int res = pointShadowRes;
             for (int k = 0; k < shadowed.Count; k++)
                 for (int f = 0; f < 6; f++)
@@ -272,8 +288,10 @@ internal sealed unsafe partial class ModernRenderer
                     var m = pointShadowMatrices[k * 6 + f];
                     var planes = ModernMath.FrustumPlanes(m);
                     // Foliage at rest: the cubes are drawn once for a static scene (Vitomir's own). Nothing within the
-                    // light's clearance casts into its cube: its own fixture's pan, ring or chains round the flame (ours).
+                    // light's clearance casts into its cube: its own fixture's pan, ring or chains round the flame, only on the light's
+                    // side of the wall it is fixed to when its layout gives that wall (ours).
                     PushVertex(cmd, m, Vector4.Zero, k < pointShadowClears.Length ? pointShadowClears[k] : default);
+                    var wall = k < pointShadowClearPlanes.Length ? pointShadowClearPlanes[k] : NoClearPlane;
                     for (int i = pointCasterStart[k]; i < pointCasterStart[k + 1]; i++)
                     {
                         var d = pointCasters[i];
@@ -281,7 +299,8 @@ internal sealed unsafe partial class ModernRenderer
                         if (!ModernMath.BoxVisible(planes, d.Min, d.Max)) continue;
                         Gpu.BindFragmentSampler(pass, scene.Binding(mat.BaseColorTexture, srgb: true));
                         var p = new Vector4(mat.AlphaMode == GltfAlphaMode.Mask ? mat.AlphaCutoff : -1f, mat.BaseColorFactor.W, mat.BaseColorTexture.TexCoord, mat.Foliage ? 1 : 0);
-                        SDL_PushGPUFragmentUniformData(cmd, 0, (nint)(&p), (uint)sizeof(Vector4));
+                        PushShadowFragment(cmd, p, wall);
+                        Mover(cmd, scene, d.Mover, d.UvAlong);
                         SDL_DrawGPUIndexedPrimitives(pass, d.IndexCount, 1, d.FirstIndex, d.BaseVertex, 0);
                     }
                 }
@@ -384,10 +403,53 @@ internal sealed unsafe partial class ModernRenderer
     /// camera seen from straight above, orthographically, its depth running from the scene's top down to
     /// its bottom. The square moves in whole texels with the camera, so skylines do not crawl.
     /// </summary>
+    /// <summary>
+    /// Whether the height map is kept from the frame before when nothing under it has changed (Vitomir's own): the same scene, the
+    /// same square (it moves in whole texels with the camera), the same casters in it and each moving one's pose the same. The
+    /// picture is the same either way; false draws it every frame (the tests' comparison).
+    /// </summary>
+    internal bool KeepHeightMap { get; set; } = KeepHeightMapByDefault;
+
+    /// <summary>Whether a renderer made now keeps its height map (<see cref="KeepHeightMap"/>; a test's comparison sets it before making one).</summary>
+    internal static bool KeepHeightMapByDefault { get; set; } = true;
+
+    /// <summary>The height maps drawn, and those kept from the frame before (<see cref="KeepHeightMap"/>), since the renderer was made.</summary>
+    internal (int Drawn, int Kept) HeightMaps => (heightDrawn, heightKept);
+
+    int heightDrawn, heightKept, heightMade, heightDrawnOn = -1;   // heightMade: the maps made (EnsureHeightMap); heightDrawnOn: the one last drawn
+    ModernScene? heightScene;
+    Matrix4x4 heightView;
+    long heightTextures;
+    List<(ModernScene.Draw Draw, Matrix4x4 Pose, float Stretch)> heightCasters = [], heightCastersDrawn = [];
+
     (Vector2 Centre, float Half, float Top, float Range) HeightPass(SDL_GPUCommandBuffer* cmd, ModernScene scene, FreeCamera camera)
     {
         var m = HeightView(scene, camera, out int res, out var centre, out float half, out float top, out float range);
         EnsureHeightMap(res);
+        var planes = ModernMath.FrustumPlanes(m);
+        // Every draw near the camera, in view or not (Vitomir's own): the sun's casters where the streamer
+        // chose them apart from the view; before, only what was in view, so the sky's occlusion changed as the
+        // camera turned. Each moving one with its pose now, so a part that moved draws the map again.
+        heightCasters.Clear();
+        foreach (var d in order.Cast(scene.Casters ?? scene.Draws, scene.Source))       // the frame's opaque casters, found once (ModernDrawOrder)
+        {
+            if (!ModernMath.BoxVisible(planes, d.Min, d.Max)) continue;
+            bool moved = d.Mover != 0 && scene.MoverAway(d.Mover);
+            heightCasters.Add((d, moved ? scene.MoverPose(d.Mover) : Matrix4x4.Identity, moved && d.UvAlong != 0 ? scene.MoverStretch(d.Mover) : 1f));
+        }
+        long textures = scene.TextureChanges?.Invoke() ?? 0;   // a cut-out's mips changed under its draw: its shape in the map may have
+        if (KeepHeightMap && ReferenceEquals(scene, heightScene) && heightDrawnOn == heightMade && m == heightView && textures == heightTextures
+            && CollectionsMarshal.AsSpan(heightCasters).SequenceEqual(CollectionsMarshal.AsSpan(heightCastersDrawn)))
+        {
+            heightKept++;
+            return (centre, half, top, range);
+        }
+        (heightCasters, heightCastersDrawn) = (heightCastersDrawn, heightCasters);
+        heightScene = scene;
+        heightView = m;
+        heightTextures = textures;
+        heightDrawnOn = heightMade;
+        heightDrawn++;
         var ds = new SDL_GPUDepthStencilTargetInfo
         {
             texture = heightMap, clear_depth = 1, load_op = SDL_GPULoadOp.SDL_GPU_LOADOP_CLEAR, store_op = SDL_GPUStoreOp.SDL_GPU_STOREOP_STORE,
@@ -395,19 +457,15 @@ internal sealed unsafe partial class ModernRenderer
         };
         var pass = SDL_BeginGPURenderPass(cmd, null, 0, &ds);
         BindScene(pass, scene);
-        var planes = ModernMath.FrustumPlanes(m);
         SDL_BindGPUGraphicsPipeline(pass, shadowPipeline);
         PushVertex(cmd, m, Vector4.Zero);
-        // Every draw near the camera, in view or not (Vitomir's own): the sun's casters where the streamer
-        // chose them apart from the view; before, only what was in view, so the sky's occlusion changed as the
-        // camera turned.
-        foreach (var d in order.Cast(scene.Casters ?? scene.Draws, scene.Source))       // the frame's opaque casters, found once (ModernDrawOrder)
+        foreach (var (d, _, _) in heightCastersDrawn)
         {
             var mat = scene.Material(d.Material);
-            if (!ModernMath.BoxVisible(planes, d.Min, d.Max)) continue;
             Gpu.BindFragmentSampler(pass, scene.Binding(mat.BaseColorTexture, srgb: true));
             var p = new Vector4(mat.AlphaMode == GltfAlphaMode.Mask ? mat.AlphaCutoff : -1f, mat.BaseColorFactor.W, mat.BaseColorTexture.TexCoord, mat.Foliage ? 1 : 0);
-            SDL_PushGPUFragmentUniformData(cmd, 0, (nint)(&p), (uint)sizeof(Vector4));
+            PushShadowFragment(cmd, p, NoClearPlane);
+            Mover(cmd, scene, d.Mover, d.UvAlong);
             SDL_DrawGPUIndexedPrimitives(pass, d.IndexCount, 1, d.FirstIndex, d.BaseVertex, 0);
         }
         SDL_EndGPURenderPass(pass);
@@ -422,6 +480,7 @@ internal sealed unsafe partial class ModernRenderer
         heightMap = gpu.CreateTarget(res, res, shadowFormat,
             SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET | SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_SAMPLER);
         heightSize = res;
+        heightMade++;   // a new map holds nothing yet: it is drawn, whatever was kept before
     }
 
     /// <summary>The heat haze's constants (ModernHaze.hlsl's <c>Haze</c>): the count, the clock and the bend; each plume's flame and radius, and its height and strength.</summary>

@@ -3,7 +3,7 @@
   "name": "Vampire: The Masquerade - Redemption (1.1), the base game",
   "description": "1.1's own rules, story and simulation as Vitomir remade them (Vitomir.Engine and Vitomir.Scripting, in bin\\), keeping its own time: each frame stepped by its wall time as 1.1 steps it. Headless and, now, in a window (1.1's frame controller, Vitomir.Classic in bin\\, on the program's host); the 1.1 install is the player's own (oneone). Its switches below are the players' (a dedicated host's now); every other (the harness's, a developer's, --host, --join, --name, --player-template) needs --developer.",
   "version": "0.1.0",
-  "platform": "2.16.0",
+  "platform": "2.17.0",
   "kind": "rules",
   "dependencies": {},
   "assembly": "bin/Vitomir.Modules.Classic.dll",

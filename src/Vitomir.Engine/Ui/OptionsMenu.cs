@@ -154,7 +154,7 @@ public sealed class OptionsMenu
 
     /// <summary>Returns whether a pane is one of these screens.</summary>
     public bool Owns(MenuPane pane) => pane.File is OptionsFile or GameplayFile or ControlsFile or DisplayFile
-        or AdvancedFile or SoundFile or FixesPage.File or KeysPage.File
+        or AdvancedFile or SoundFile or FixesPage.File or KeysPage.File or LayoutsPage.File
         || pane.File.Equals(AdvancedFile, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>A button released over itself on one of these screens.</summary>
@@ -163,6 +163,7 @@ public sealed class OptionsMenu
         string name = button.Name.ToLowerInvariant();
         if (pane.File == FixesPage.File) { Fixes.Clicked(name); return; }
         if (pane.File == KeysPage.File) { Keys.Clicked(name); return; }
+        if (pane.File == LayoutsPage.File) { Keys.Layouts.Clicked(name); return; }
         switch (pane.File)
         {
             case OptionsFile:
@@ -223,6 +224,7 @@ public sealed class OptionsMenu
         if (key != MenuKey.Escape) return;
         if (pane.File == FixesPage.File) { Fixes.Cancel(); return; }
         if (pane.File == KeysPage.File) { Keys.Cancel(); return; }
+        if (pane.File == LayoutsPage.File) { Keys.Layouts.Cancel(); return; }
         // The Advanced screen's key hook: the touched flag back to what it was on the way in, then popped.
         if (pane.File.Equals(AdvancedFile, StringComparison.OrdinalIgnoreCase)) { madeCustom = madeCustomAtOpen; Pop(); return; }
         switch (pane.File)

@@ -62,4 +62,14 @@ public class GpuDriversTests
         Assert.Equal("gpu: vulkan (SDL's choice; --gpu <name> for another)", GpuDrivers.Line("vulkan", null, null, windows: false));
         Assert.Equal("gpu: metal (SDL's choice; --gpu <name> for another)", GpuDrivers.Line("metal", null, null, windows: false));
     }
+
+    [Fact]
+    public void The_tests_driver_is_the_variables_value_trimmed_and_in_lower_case_and_none_when_it_is_blank()
+    {
+        Assert.Equal("VITOMIR_TEST_GPU", GpuDrivers.TestVariable);
+        Assert.Null(GpuDrivers.TestDriverFrom(null));
+        Assert.Null(GpuDrivers.TestDriverFrom("  "));
+        Assert.Equal("vulkan", GpuDrivers.TestDriverFrom(" Vulkan "));
+        Assert.Equal("direct3d12", GpuDrivers.TestDriverFrom("direct3d12"));
+    }
 }

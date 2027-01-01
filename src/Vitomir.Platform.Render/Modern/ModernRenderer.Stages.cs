@@ -68,7 +68,7 @@ internal sealed unsafe partial class ModernRenderer
         clock.End("bloom, tone and the last filter", last, false);
         SDL_ReleaseGPUTexture(gpu.Device, target);
         LastStages = clock.Stages;
-        report(StagesLine(LastStages, w, h, LastDrawn, scene.Draws.Count, LastLights, LastCasters));
+        report(StagesLine(LastStages, w, h, LastDrawn, scene.Draws.Count, LastLights, LastCasters, CameraClusters ? LastCameraClusters : null));
     }
 
     // The sun's casters the last shadow pass drew, by cascade (ShadowPass and ExtraShadows count them; the measured frame's line says them).
@@ -110,7 +110,7 @@ internal sealed unsafe partial class ModernRenderer
     /// totals, the draws and the lights, and the sun's casters by cascade when there were any.
     /// </summary>
     internal static string StagesLine(IReadOnlyList<Stage> stages, int w, int h, int drawn, int draws, int lights,
-                                      IReadOnlyList<Casters>? casters = null)
+                                      IReadOnlyList<Casters>? casters = null, (long Drawn, long Of)? clusters = null)
     {
         var ci = CultureInfo.InvariantCulture;
         double cpu = stages.Sum(s => s.ProcessorMs), gpuMs = stages.Sum(s => s.GpuMs);
@@ -119,6 +119,7 @@ internal sealed unsafe partial class ModernRenderer
              + string.Join(", ", stages.Select(s => string.Create(ci, $"{s.Name} {s.GpuMs:0.0} ({s.ProcessorMs:0.0})")))
              + string.Create(ci, $"; in all {gpuMs:0.0} ms on the GPU, {cpu:0.0} on the processor; the costliest: {string.Join(", ", costliest)}; ")
              + string.Create(ci, $"{drawn} of {draws} draws in view, {lights} lights")
+             + (clusters is { } k ? string.Create(ci, $"; the camera's clustered draws by their clusters in view: {Millions(k.Drawn)} of {Millions(k.Of)} triangles") : "")
              + (casters is { Count: > 0 } ? "; the sun's casters by cascade, near to far: " + string.Join(", ", casters.Select(c =>
                    string.Create(ci, $"{c.Draws} {(c.Draws == 1 ? "draw" : "draws")} of {Millions(c.Triangles)} triangles ({Share(c.CutTriangles, c.Triangles)} cut out)"))) : "");
 

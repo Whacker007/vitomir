@@ -179,6 +179,41 @@ public sealed record GameStart
     /// shows it, loads nothing, and ends the run with exit code 2.
     /// </summary>
     public string? Refusal { get; init; }
+
+    /// <summary>
+    /// The loading screen the game asks for, or null for none (the game built before its window opens, as before). Asked, a game played
+    /// in a window with the modern look and the program's menus has its window and look opened at once, its world built on a worker
+    /// meanwhile, and the loading screen drawn until the world is built (<see cref="GameLoading"/>). A run with no window builds as before.
+    /// </summary>
+    public GameLoading? Loading { get; init; }
+}
+
+/// <summary>
+/// The loading screen a game asks for at its start (<see cref="GameStart.Loading"/>): what the program opens before the game is built, so
+/// the window shows at once and the look is ready when the game's first frame comes. The game's registration then runs off the program's
+/// thread: it must not call the window, the look or the GPU (what it asks of them waits for its first frame), and it may say how far it
+/// has come (<see cref="ILoadingSteps"/>).
+/// </summary>
+[Preview]
+public sealed record GameLoading
+{
+    /// <summary>The level package made ready to draw while the game is built (its folder), or null for none: the game's first frame finds it loaded (<see cref="Presentation.IModernLook.LevelFolder"/>).</summary>
+    public string? Level { get; init; }
+
+    /// <summary>The modern look the game opens, made from the program's ask (<see cref="PlaySetup.Look"/>); null for the program's own.</summary>
+    public Func<ModernLookAsk, ModernLookAsk>? Look { get; init; }
+}
+
+/// <summary>
+/// How far a game's loading has come (offered at the services door while the game is built behind the loading screen,
+/// <see cref="GameStart.Loading"/>): each named step said as it finishes, with the share of the game's loading done by then. The loading
+/// screen's bar fills by it and never goes back. Called from the thread that builds the game; after the build, a step is ignored.
+/// </summary>
+[Preview]
+public interface ILoadingSteps
+{
+    /// <summary>The step named by <paramref name="words"/> is done, and the game's loading has come <paramref name="reached"/> of the way (0 to 1).</summary>
+    void Step(string words, float reached);
 }
 
 /// <summary>

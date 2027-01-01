@@ -611,6 +611,12 @@ public interface ISpace
     /// <summary>The level's lights a player can put out and light (Vitomir's own; <see cref="LevelFixtures"/> keeps their states); none by default.</summary>
     IReadOnlyList<SpaceFixture> Fixtures => [];
 
+    /// <summary>The level's parts that move (Vitomir's own; <see cref="LevelMovers"/> keeps their states); none by default.</summary>
+    IReadOnlyList<SpaceMover> Movers => [];
+
+    /// <summary>The movers' parts, each with its poses and its collision at rest (Vitomir's own; <see cref="SpaceMoverPart"/>); none by default.</summary>
+    IReadOnlyList<SpaceMoverPart> MoverParts => [];
+
     /// <summary>The open sky about the level, from its baked light probes (Vitomir's own; <see cref="SpaceSky"/>); null for a level with none.</summary>
     SpaceSky? Sky => null;
 
@@ -658,6 +664,13 @@ public interface INavigation
 
     /// <summary>Returns a route's corners, or null.</summary>
     List<Vector3>? Route(Vector3 from, Vector3 to);
+
+    /// <summary>
+    /// Writes a route's corners that keeps off <paramref name="shut"/>'s ways (Vitomir's own; the level's parts that move): one that
+    /// could only go through a shut way is no route, as when there is none. With none shut, as
+    /// <see cref="Route(Vector3, Vector3, Span{Vector3})"/>; by default that, a navigation that knows no parts.
+    /// </summary>
+    int Route(Vector3 from, Vector3 to, Span<Vector3> corners, ShutWays? shut) => Route(from, to, corners);
 
     /// <summary>Returns a walkable point anywhere, chosen by <paramref name="rng"/>.</summary>
     bool RandomPoint(Rng rng, out Vector3 point);

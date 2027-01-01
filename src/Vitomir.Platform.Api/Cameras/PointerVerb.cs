@@ -6,7 +6,7 @@ using Vitomir.Platform.Modules;
 
 namespace Vitomir.Platform.Cameras;
 
-/// <summary>What clicking the focus would do: nothing, talk to a person, accept a requested target, or refuse one.</summary>
+/// <summary>What clicking the focus would do: nothing, talk to a person, accept a requested target, refuse one, or work a part that moves.</summary>
 [Preview]
 public enum PointerVerb : byte
 {
@@ -17,4 +17,6 @@ public enum PointerVerb : byte
     Target = 2,
     /// <summary>Something a target request does not accept (<c>TargetRefusal</c> says why).</summary>
     Refused = 3,
+    /// <summary>A part of the level that moves (a door, a lid, a gate's windlass) within use's reach and in sight: use works it (Vitomir's own).</summary>
+    Work = 4,
 }

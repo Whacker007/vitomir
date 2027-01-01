@@ -218,6 +218,16 @@ public sealed class L2Material
     /// the sun can't reach, still drawn and casting into the lights' cubes; null (written only when false) for true, as every older package's.
     /// </summary>
     [JsonPropertyName("sunShadow"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public bool? SunShadow { get; set; }
+    /// <summary>
+    /// Whether what is drawn with it hides what is behind it from the run's occlusion (Vitomir's own, the glTF's <c>extras.occluder</c>):
+    /// true counts it, false leaves it out; null (written only when given) leaves it to the rules, as every older package's.
+    /// </summary>
+    [JsonPropertyName("occluder"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public bool? Occluder { get; set; }
+    /// <summary>
+    /// The distance in metres past which what is drawn with it isn't drawn (Vitomir's own, the glTF's <c>extras.vitomir.drawWithin</c>:
+    /// the levels' small deco cards); null (written only when given) for any distance, as every older package's.
+    /// </summary>
+    [JsonPropertyName("drawWithin"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public float? DrawWithin { get; set; }
     /// <summary>Whether the cook took the surface for ground (walkable when it faces up) and for passable (no collision).</summary>
     [JsonPropertyName("ground")] public bool Ground { get; set; }
     [JsonPropertyName("passable")] public bool Passable { get; set; }

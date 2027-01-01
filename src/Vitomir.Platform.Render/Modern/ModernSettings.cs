@@ -171,8 +171,11 @@ internal sealed class ModernSettings
     /// or so late; a second atlas while there are more than two cascades); at 1 every cascade every frame.
     /// <c>VITOMIR_FAR_CASCADES_EVERY</c> sets it for a run, for measuring.
     /// </summary>
-    public int FarCascadeEvery = Environment.GetEnvironmentVariable("VITOMIR_FAR_CASCADES_EVERY") is { Length: > 0 } every
-                                 && int.TryParse(every, out int n) ? Math.Clamp(n, 1, 8) : 2;
+    public int FarCascadeEvery = FarCascadeEveryFromEnvironment();
+
+    /// <summary>What <see cref="FarCascadeEvery"/> starts at: 2, or <c>VITOMIR_FAR_CASCADES_EVERY</c>'s (1 to 8).</summary>
+    public static int FarCascadeEveryFromEnvironment() =>
+        Environment.GetEnvironmentVariable("VITOMIR_FAR_CASCADES_EVERY") is { Length: > 0 } every && int.TryParse(every, out int n) ? Math.Clamp(n, 1, 8) : 2;
     /// <inheritdoc cref="HeatHaze"/>
     public float HeatHazeBend = 0.01f * ModernMath.UnitsPerMetre;
     public int VolumetricSteps = 24;

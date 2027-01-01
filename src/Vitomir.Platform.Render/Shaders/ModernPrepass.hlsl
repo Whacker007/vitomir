@@ -22,8 +22,13 @@ cbuffer Cut : register(b0, space3)
     float4 Wet;     // ours: x how wet the surface may be (the weather or its dampness; 0: dry or not taking the weather); y 1 = water may
                     // stand on it (the shading pass works out where): what faces up is marked for the screen's reflections
     float4 Joints[4];   // ours: as ModernPbr.hlsl's (a coursed stuff's own joints, Tiling.w 1)
-    float4 Impostor;    // ours: as ModernPbr.hlsl's (x a far tree's frames per side; 0: not one)
+    float4 Impostor;    // ours: as ModernPbr.hlsl's (x a far tree's frames per side; 0: not one); y the distance (engine units)
+                        // small deco is gone at (GltfMaterial.DrawWithin; 0: never), dithered out over its last tenth
+    float4 Eye;         // ours: xyz the eye that distance is from
 };
+
+// Ours: interleaved gradient noise (Jimenez), held still, for the deco's fade.
+float DecoNoise(float2 pixel) { return frac(52.9829189 * frac(dot(pixel, float2(0.06711056, 0.00583715)))); }
 
 [[vk::combinedImageSampler]] [[vk::binding(0, 2)]] Texture2D<float4> BaseTex : register(t0, space2);
 [[vk::combinedImageSampler]] [[vk::binding(0, 2)]] SamplerState BaseSmp : register(s0, space2);
@@ -32,6 +37,9 @@ cbuffer Cut : register(b0, space3)
 
 float4 PSMain(VSOut i, bool front : SV_IsFrontFace) : SV_Target0
 {
+    // Small deco past its distance (ours): what the prepass cuts the surfaces' equal depth test cuts too.
+    if (Impostor.y > 0.0)
+        clip(saturate((Impostor.y - distance(i.World, Eye.xyz)) / (Impostor.y * 0.1)) - DecoNoise(i.Pos.xy) - 1e-4);
     // A far tree's picture (ours; ModernImpostor.hlsli): cut where the four frames round the eye's direction cover less than
     // half; its normal the square's, and nothing for the screen's reflections.
     if (Impostor.x > 0.5)

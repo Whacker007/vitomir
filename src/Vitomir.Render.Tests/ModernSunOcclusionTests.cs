@@ -190,4 +190,47 @@ public class ModernSunOcclusionTests(Headless h)
         Assert.Equal(plain.Pixels, occluded.Pixels);
         Assert.True(occluded.Triangles < plain.Triangles, $"the casters {occluded.Triangles} against {plain.Triangles}");
     }
+
+    /// <summary>
+    /// The camera's clustered draws by their clusters in view (Vitomir's own; <c>VITOMIR_CAMERA_CLUSTERS</c>): looking along the room's
+    /// row of boxes from one end, the picture is the same to the byte with the camera's clusters on and off, and fewer of the draw's
+    /// triangles are drawn with them on.
+    /// </summary>
+    [Fact]
+    public void The_camera_draws_a_clustered_draw_by_its_clusters_in_view_and_the_picture_is_the_same()
+    {
+        Assert.SkipWhen(h.Skip is not null, h.Skip ?? "");
+        var lod = Room().Lod();
+        var cl = CellClusters.Build(lod, M, fewest: 0)[0]!;
+        var room = new GltfScene();
+        room.Materials.Add(new GltfMaterial { Name = "stuff", BaseColorFactor = new Vector4(0.6f, 0.6f, 0.6f, 1), MetallicFactor = 0, RoughnessFactor = 1 });
+        var verts = lod.Vertices.Select(v => new ModernVertex { Position = v.Position * M, Normal = Vector3.UnitZ, Tangent = new Vector4(1, 0, 0, 1), Color = 0xffffffff }).ToArray();
+        var min = lod.Draws[0].Min * M; var max = lod.Draws[0].Max * M;
+        room.Primitives.Add(new GltfPrimitive { Vertices = verts, Indices = [.. lod.Indices], Material = 0, Min = min, Max = max });
+        room.Min = min; room.Max = max;
+        var settings = new ModernSettings
+        {
+            SunElevation = 55, SunAzimuth = 30, HazeVisibilityMetres = 0, Bloom = false, LensFlare = false, AmbientOcclusion = false, SkyOcclusion = false,
+            Volumetric = false, SsrSteps = 0, Fxaa = false, Taa = false, MacroVariation = false, Shadows = true, LightShadows = 0,
+        };
+        // From past the row's far end, low, looking back along it a little aside: the near boxes in view, the floor's far side and the roof's left out.
+        var eye = new FreeCamera { Position = new Vector3(13, 6, 1.2f) * M, Yaw = 200, Pitch = -12 };
+        (byte[] Pixels, (long Drawn, long Of) Clusters) Look(bool clusters)
+        {
+            using var scene = new ModernScene(h.Gpu!, room);
+            scene.Lights.Clear();
+            var d = scene.Draws[0];
+            scene.Draws = [d with { Clusters = cl }];
+            using var renderer = new ModernRenderer(h.Gpu!, settings, h.Gpu!.ColorFormat) { CameraClusters = clusters };
+            var pixels = renderer.RenderToImage(scene, eye, 320, 240);
+            return (pixels, renderer.LastCameraClusters);
+        }
+        var whole = Look(false);
+        var byClusters = Look(true);
+        Assert.Equal((0L, 0L), whole.Clusters);
+        Assert.Equal(whole.Pixels, byClusters.Pixels);
+        Assert.Equal(lod.Indices.Length / 3, byClusters.Clusters.Of);
+        Assert.True(byClusters.Clusters.Drawn < byClusters.Clusters.Of, $"the camera drew {byClusters.Clusters.Drawn} of {byClusters.Clusters.Of} triangles");
+        Assert.True(byClusters.Clusters.Drawn > 0);
+    }
 }
