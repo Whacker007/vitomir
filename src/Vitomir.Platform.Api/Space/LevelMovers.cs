@@ -106,6 +106,7 @@ public sealed class SpaceMoverPart
 
     readonly IReadOnlyList<float[]> poses;
 
+    /// <summary>Creates a part of a mover: its node, its pose in each of the mover's clips, and its collision at rest.</summary>
     /// <param name="mover">Its mover, an index into the space's <see cref="ISpace.Movers"/>.</param>
     /// <param name="node">Its node's name.</param>
     /// <param name="poses">For each of its mover's clips, twelve numbers a pose (the matrix's first three rows, then the translation).</param>
